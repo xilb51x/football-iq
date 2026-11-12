@@ -8,14 +8,14 @@ Deterministic (no LLM) version of the numbers part of football-db/review.py, rea
   - by model_version: the same headline numbers
   - worst game misses (margin error) and the floor misses count by stat
 Output: markdown returned in the run result AND stored in NCB `load_log`
-(tbl = report:weekly-review, row_key = report:weekly-review|<date>), cut to the TEXT limit.
+(tbl = report:weekly-review, one row per ET date matched on ts_et; no row_key), cut to the TEXT limit.
 box/pull_reports.py writes it to /workspace/knowledge/weekly-review/<date>/Football IQ Bot.md
 (file out; no messages). The OPEN TASKS / NEEDS / IDEAS sections of the old Grok routine are
 judgment work and stay with the bot (see docs/ROUTINES.md).
 Modes: auto, dry (no writes).  Keys are run inputs; never printed.
 """
 
-VERSION = "football-weekly-review v1 2026-11-12"
+VERSION = "football-weekly-review v1.1 2026-11-12"
 BASE_MARGIN_MAE, BASE_TOTAL_MAE = 10.62, 10.82
 
 #@@HELPERS@@

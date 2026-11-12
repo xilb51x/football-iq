@@ -7,9 +7,9 @@ The official inactives post about 90 minutes before each kickoff window. This fu
      1pm 12:00-15:59, late 16:00-18:59, snf 19:00+ (ET).
   2. Reads each team's ESPN game roster (core API); players with didNotPlay = true are the inactives
      (same source 1 as inactives_fetch.py). A team counts as RELEASED only with >= min_inactives names.
-  3. Upserts NCB `inactives` rows (row_key = season|week|team|name|window|src, src = notte-espn) — idempotent.
+  3. Upserts NCB `inactives` rows (natural key season+week+team+name+inactive_window+src, src = notte-espn) — idempotent.
   4. When every team in the window is released, writes a `load_log` row tbl = notte:refreeze-request
-     (row_key = notte:refreeze-request|<season>|<week>|<window>, one request per window) listing the game_ids.
+     (one request per window, matched on note request_key) listing the game_ids.
      The re-freeze itself (run.sh --window, then predict.py from the published slate with a
      *_post_inactives model version, NEVER --force-late) needs the model code + DuckDB, so it runs on
      the box: box/refreeze_post_inactives.sh (see docs/ROUTINES.md).
@@ -17,7 +17,7 @@ Beat-writer / team-post manual lists (inactives/manual_<window>.csv) stay a box 
 Modes: auto, dry (no writes), smoke (ESPN only).  Keys are run inputs; never printed.
 """
 
-VERSION = "football-sunday-inactives v1 2026-11-12"
+VERSION = "football-sunday-inactives v1.1 2026-11-12"
 
 #@@HELPERS@@
 
@@ -71,7 +71,7 @@ def run(ncb_api_key: str = "", ncb_instance: str = "", mode: str = "auto", windo
         else:
             win = window
             sel = [e for e in evs if window_of(e["kickoff_et"]) == win]
-        out.update({"week": wk, "window": win or None, "games": [game_id(int(season), wk, e["away"], e["home"]) for e in sel]})
+        out.update({"week": wk, "inactive_window": win or None, "games": [game_id(int(season), wk, e["away"], e["home"]) for e in sel]})
         if not sel:
             out["skip"] = "no not-final games in this window"
             return out
@@ -94,19 +94,21 @@ def run(ncb_api_key: str = "", ncb_instance: str = "", mode: str = "auto", windo
                 if mode == "smoke":
                     continue
                 for nm, pos in lst:
-                    rec = {"row_key": f"{season}|{wk}|{team}|{nm}|{win}|notte-espn", "team": team, "name": nm, "pos": pos,
+                    rec = {"team": team, "name": nm, "pos": pos,
                            "sources": f"ESPN game roster didNotPlay (core API, pulled {pulled} ET)",
-                           "season": int(season), "week": wk, "window": win, "src": "notte-espn"}
+                           "season": int(season), "week": wk, "inactive_window": win, "src": "notte-espn"}
                     try:
-                        ncb_upsert("inactives", "row_key", rec, dry)
-                        written += 1
+                        ncb_upsert_on("inactives",
+                                      ["season", "week", "team", "name", "inactive_window", "src"], rec, dry)
+                        written = written + 1
                     except Exception as exc:
                         _err(f"inactives {team} {nm}", exc)
         out.update({"released": {t: len(v) for t, v in released.items()}, "not_released": missing, "rows_written": written})
         if mode != "smoke":
             if not missing and released:
-                req = {"window": win, "season": int(season), "week": wk, "games": out["games"],
-                       "action": "box/refreeze_post_inactives.sh", "requested_at_et": iso_et(n)}
+                req = {"inactive_window": win, "season": int(season), "week": wk, "games": out["games"],
+                       "action": "box/refreeze_post_inactives.sh", "requested_at_et": iso_et(n),
+                       "request_key": f"{season}|{wk}|{win}"}
                 log_row("notte:refreeze-request", mode, len(out["games"]), req, dry, key_suffix=f"{season}|{wk}|{win}")
                 out["refreeze_requested"] = True
             log_row("notte:football-sunday-inactives", mode, written, out, dry)

@@ -19,14 +19,18 @@ ESPN odds/pickcenter keys are stripped on receipt (James's Oct 27 2026 no-bettin
 Keys are run inputs (Notte blocks the os module). Never printed.
 """
 
-VERSION = "football-nightly-cycle v1 2026-11-12"
+VERSION = "football-nightly-cycle v1.1 2026-11-12"
 BASE_MARGIN_MAE, BASE_TOTAL_MAE = 10.62, 10.82     # same baselines as football-db/pred_lib.py
 
 #@@HELPERS@@
 
 
 def grade_game_row(f: dict, ev: dict, now: str) -> dict:
-    """Mirror of football-db/grade.py grade_game() for the game row (causes left to grade.py)."""
+    """Mirror of football-db/grade.py grade_game() for the game row (causes left to grade.py).
+
+    pred_id / game_id / line_id are the original varchar text keys (e.g. 2026_08_CAR_GB).
+    line_id is null for a game-level grade. grade_id is "<pred_id>|game".
+    """
     hs, as_ = ev["home_score"], ev["away_score"]
     res = hs - as_
     tot = hs + as_
@@ -90,7 +94,7 @@ def run(ncb_api_key: str = "", ncb_instance: str = "", mode: str = "auto", seaso
                 continue
             gid = f"{f['pred_id']}|game"
             if gid in have:
-                skipped += 1
+                skipped = skipped + 1
                 continue
             try:
                 ncb_upsert("prediction_grades", "grade_id", grade_game_row(f, ev, ts), dry)

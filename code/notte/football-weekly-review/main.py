@@ -8,14 +8,14 @@ Deterministic (no LLM) version of the numbers part of football-db/review.py, rea
   - by model_version: the same headline numbers
   - worst game misses (margin error) and the floor misses count by stat
 Output: markdown returned in the run result AND stored in NCB `load_log`
-(tbl = report:weekly-review, row_key = report:weekly-review|<date>), cut to the TEXT limit.
+(tbl = report:weekly-review, one row per ET date matched on ts_et; no row_key), cut to the TEXT limit.
 box/pull_reports.py writes it to /workspace/knowledge/weekly-review/<date>/Football IQ Bot.md
 (file out; no messages). The OPEN TASKS / NEEDS / IDEAS sections of the old Grok routine are
 judgment work and stay with the bot (see docs/ROUTINES.md).
 Modes: auto, dry (no writes).  Keys are run inputs; never printed.
 """
 
-VERSION = "football-weekly-review v1 2026-11-12"
+VERSION = "football-weekly-review v1.1 2026-11-12"
 BASE_MARGIN_MAE, BASE_TOTAL_MAE = 10.62, 10.82
 
 # ---------------- shared helpers (pasted into every main.py by code/notte/_shared/build.py; edit HERE, then rebuild) ----------------
@@ -191,13 +191,76 @@ def ncb_upsert(table: str, field: str, record: dict, dry: bool) -> str:
     return "created"
 
 
+# NCB schema notes (v1.1): `inactives.window` is `inactive_window` on NCB (reserved word). There is no `row_key`
+# column on any NCB table, so no payload sends one; upserts key on the natural columns instead.
+# game_id / pred_id / line_id / grade_id are plain varchar text keys (e.g. 2026_08_CAR_GB), never numeric parent ids.
+
+
+def ncb_upsert_on(table: str, fields: list, record: dict, dry: bool) -> str:
+    """Idempotent upsert keyed by the natural columns in `fields` (equality filters; newest matching id wins).
+    dry=True writes nothing. Used for inactives and load_log, which have no single varchar key."""
+    if dry:
+        return "dry"
+    filters = {f: record[f] for f in fields if record.get(f) is not None}
+    existing = None
+    if filters:
+        rows = ncb_read_all(table, filters, max_pages=4)
+        if rows:
+            existing = max(rows, key=lambda_free_id)
+    if existing and existing.get("id") is not None:
+        _ncb("PUT", f"/update/{table}/{existing['id']}", body=record)
+        return "updated"
+    _ncb("POST", f"/create/{table}", body=record)
+    return "created"
+
+
+def _is_date(s: str) -> bool:
+    return len(s) == 10 and s[4] == "-" and s[7] == "-" and s.replace("-", "").isdigit()
+
+
+def _note_key(note) -> str:
+    try:
+        d = json.loads(str(note or ""))
+    except (TypeError, ValueError):
+        return ""
+    return str(d.get("request_key") or "") if isinstance(d, dict) else ""
+
+
+def _load_log_existing(job: str, key_suffix: str):
+    """Find a prior load_log row for (tbl, key_suffix) to update. NCB load_log has no row_key column.
+    Date suffixes (daily/weekly reports) match the ET date prefix of ts_et; any other suffix
+    (refreeze requests) must equal the request_key field of the row's JSON note."""
+    rows = ncb_read_all("load_log", {"tbl": job}, max_pages=20)
+    hits = []
+    for r in rows:
+        if _is_date(key_suffix):
+            if str(r.get("ts_et") or "").startswith(key_suffix):
+                hits.append(r)
+        elif _note_key(r.get("note")) == key_suffix:
+            hits.append(r)
+    return max(hits, key=lambda_free_id) if hits else None
+
+
 def log_row(job: str, mode: str, n: int, note, dry: bool, key_suffix: str = "") -> str:
-    """One load_log row per run (same columns as DuckDB load_log + row_key). note is JSON or markdown, cut to TEXT_MAX."""
+    """One load_log row per run. NCB columns only: ts_et, tbl, mode, n, note (no row_key).
+
+    key_suffix set (daily/weekly report per ET date, refreeze request per season|week|window):
+    the matching existing row is updated, else one is created. No key_suffix: upsert on the
+    natural columns ts_et + tbl + mode (a retry within the same second updates, never duplicates).
+    """
     ts = iso_et(now_et())
     txt = note if isinstance(note, str) else json.dumps(note, default=str)
-    rec = {"row_key": f"{job}|{key_suffix or ts}", "ts_et": ts, "tbl": job, "mode": mode, "n": int(n),
-           "note": txt[:TEXT_MAX]}
-    return ncb_upsert("load_log", "row_key", rec, dry)
+    rec = {"ts_et": ts, "tbl": job, "mode": mode, "n": int(n), "note": txt[:TEXT_MAX]}
+    if dry:
+        return "dry"
+    if not key_suffix:
+        return ncb_upsert_on("load_log", ["ts_et", "tbl", "mode"], rec, dry)
+    existing = _load_log_existing(job, key_suffix)
+    if existing and existing.get("id") is not None:
+        _ncb("PUT", f"/update/load_log/{existing['id']}", body=rec)
+        return "updated"
+    _ncb("POST", "/create/load_log", body=rec)
+    return "created"
 
 
 def b01(v):

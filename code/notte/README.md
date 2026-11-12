@@ -19,6 +19,16 @@ the Notte API key and the NCB key are never committed. Run inputs (set as Notte 
 Modes: `auto` (normal), `dry` (reads, no writes), `smoke` (ESPN only; no NCB). Every run is bounded (`time_budget_s`,
 default 240 s) and resumable (rows already written are skipped; keys are deterministic).
 
+## v1.1 (Nov 12 2026) — prepared in git, NOT redeployed (awaiting CTO review)
+Deployed v1 (FUNCTION-IDS.json) sends `row_key` to `load_log` from all four functions, and sunday-inactives also sends
+`row_key` + `window` to `inactives`. Neither `row_key` nor `window` exists on NCB (load_log is ts_et, tbl, mode, n, note;
+the inactives column is `inactive_window`). v1.1 fixes all four:
+- No payload sends `row_key`. Upserts key on natural columns: inactives (season, week, team, name, inactive_window, src);
+  load_log run rows (ts_et, tbl, mode); report rows (tbl + ET date of ts_et); refreeze requests (tbl + note request_key).
+- sunday-inactives writes `inactive_window`; the run input is still named `window`.
+- Varchar text keys only (game_id, pred_id, line_id, grade_id); no FK / numeric parent-id mapping.
+- Function ids unchanged; schedules stay empty/disabled. Redeploy only after the CTO approves the diff.
+
 ## What does NOT run on Notte (and where it runs instead)
 - **The 1.3 GB DuckDB warehouse** (update.py, PBP loads, grade.py stat lines and football causes, game_script.py, review.py's
   DB parts) — Notte cannot host it. Box fallback: `box/nightly_fallback.sh` (Notte first, box where Notte cannot), then
@@ -42,3 +52,6 @@ ESPN payloads include betting keys; `strip_market()` drops `odds`, `pickcenter`,
   winner/margin/total match grade.py's rows exactly (0 diffs); a re-run wrote 0 (resumable); weekly-review and daily-done rendered.
 - `football-sunday-inactives` roster parser against a past game (CAR, Week 8 TNF): 8 inactives returned.
 - No real NCB or Notte call was made.
+- v1.1 (Nov 12 2026, box): build.py --check exit 0; all four mains run against an in-memory fake NCB that rejects any column
+  not on the NCB table: 0 `row_key` / `window` keys sent; re-runs update in place (8 inactives, 1 refreeze request,
+  1 report row per date, 1 nightly grade then 0 on re-run).

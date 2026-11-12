@@ -5,19 +5,32 @@
   "functions": [
     {
       "name": "football-nightly-cycle",
-      "function_id": "524e564d-056a-4809-ba58-18927d805893"
+      "function_id": "524e564d-056a-4809-ba58-18927d805893",
+      "deployed_code": "v1",
+      "deployed_notte_version": "v20261112_052019"
     },
     {
       "name": "football-sunday-inactives",
-      "function_id": "ead7ad7f-2bfc-40a8-87f3-cbcb0154766b"
+      "function_id": "ead7ad7f-2bfc-40a8-87f3-cbcb0154766b",
+      "deployed_code": "v1",
+      "deployed_notte_version": "v20261112_052019"
     },
     {
       "name": "football-weekly-review",
-      "function_id": "ced6c117-8822-4920-af3f-12b5e0f84d65"
+      "function_id": "ced6c117-8822-4920-af3f-12b5e0f84d65",
+      "deployed_code": "v1",
+      "deployed_notte_version": "v20261112_052020"
     },
     {
       "name": "football-daily-done",
-      "function_id": "a103cab1-792e-4d2b-8188-19647d7d7553"
+      "function_id": "a103cab1-792e-4d2b-8188-19647d7d7553",
+      "deployed_code": "v1",
+      "deployed_notte_version": "v20261112_052021"
     }
-  ]
+  ],
+  "v1_1": {
+    "status": "prepared in git, not redeployed; awaiting CTO review of the diff vs 60496d0",
+    "changes": "no row_key in any payload; inactives field window -> inactive_window; load_log/inactives upsert on natural columns",
+    "function_ids": "unchanged (redeploy updates the same ids)"
+  }
 }

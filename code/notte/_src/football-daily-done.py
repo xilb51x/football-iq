@@ -7,12 +7,12 @@ No-model gate from the old Grok routine, made deterministic:
   - otherwise -> DONE (up to 3 lines with the jobs that ran), KPI (season floor hit rate by stat
     vs the 90% target, ON/BEHIND/NO DATA), RISKS (job errors seen in today's load_log notes),
     NEEDS: none.  IDEAS / LEARNED / COLLAB need judgment and stay with the bot (docs/ROUTINES.md).
-Output: stored in NCB `load_log` (tbl = report:daily-done, row_key = report:daily-done|<date>) and
+Output: stored in NCB `load_log` (tbl = report:daily-done, one row per ET date matched on ts_et; no row_key) and
 returned; box/pull_reports.py writes /workspace/knowledge/daily-ideas/<date>/football-iq-bot.md.
 Sends no messages.  Modes: auto, dry.  Keys are run inputs; never printed.
 """
 
-VERSION = "football-daily-done v1 2026-11-12"
+VERSION = "football-daily-done v1.1 2026-11-12"
 FLOOR_TARGET = 0.90
 
 #@@HELPERS@@
