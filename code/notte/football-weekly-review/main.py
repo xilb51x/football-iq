@@ -66,7 +66,7 @@ def strip_market(o):
 
 def espn(url: str, params=None):
     for attempt in range(3):
-        STATS["espn_calls"] += 1
+        STATS["espn_calls"] = STATS["espn_calls"] + 1
         try:
             r = requests.get(url, params=params, timeout=30, headers={"User-Agent": "Mozilla/5.0"})
             if r.status_code < 400:
@@ -130,9 +130,9 @@ READ_SEQ = [0]
 def _ncb(method: str, path: str, params=None, body=None):
     if not KEYS.get("ncb") or not KEYS.get("ncb_instance"):
         raise RuntimeError("ncb_api_key / ncb_instance run inputs are empty")
-    STATS["ncb_calls"] += 1
+    STATS["ncb_calls"] = STATS["ncb_calls"] + 1
     if method != "GET":
-        STATS["ncb_writes"] += 1
+        STATS["ncb_writes"] = STATS["ncb_writes"] + 1
     p = {"Instance": KEYS["ncb_instance"]}
     p.update(params or {})
     r = requests.request(method, NCB + path, params=p, json=body, timeout=30,
@@ -160,7 +160,7 @@ def ncb_read_all(table: str, filters=None, max_pages: int = 40) -> list:
     out, page = [], 1
     filters = filters or {}
     while page <= max_pages:
-        READ_SEQ[0] += 1
+        READ_SEQ[0] = READ_SEQ[0] + 1
         res = _ncb("GET", f"/read/{table}", dict(filters, page=page, limit=PAGE))
         rows = [r for r in _rows(res) if all(str(r.get(k)) == str(v) for k, v in filters.items())]
         out.extend(rows)

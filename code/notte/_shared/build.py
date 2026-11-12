@@ -2,7 +2,7 @@
 """Build code/notte/<function>/main.py = code/notte/_src/<function>.py with _shared/helpers.py pasted at the #@@HELPERS@@ marker.
 Notte deploys ONE file per function, so every main.py is self-contained. Edit _src/ or _shared/, then run:
     python3 code/notte/_shared/build.py          (from the repo root)   --check  : fail if a main.py is out of date
-Also checks the Notte sandbox rules on the result: no `import os`, no `os.`, no threading, no lambda."""
+Also checks the Notte sandbox rules on the result: no `import os`, no `os.`, no threading, no lambda, no item `+=`."""
 import pathlib, re, sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 helpers = (ROOT / "_shared" / "helpers.py").read_text()
@@ -16,6 +16,11 @@ for src in sorted((ROOT / "_src").glob("*.py")):
     hits = [m.group(0) for m in bad_re.finditer(out)]
     if hits:
         print(f"FAIL {src.stem}: Notte-blocked constructs {hits}"); rc = 1
+    aug = re.compile(r"^[\t ]*[A-Za-z_][\w.]*\[[^\]]+\]\s*\+=")
+    aughits = [f"L{i}: {ln.strip()}" for i, ln in enumerate(out.splitlines(), 1)
+               if aug.search(ln) and not ln.lstrip().startswith("#")]
+    if aughits:
+        print(f"FAIL {src.stem}: item += (Notte rejects this) {aughits}"); rc = 1
     compile(out, src.stem, "exec")
     dst = ROOT / src.stem / "main.py"
     dst.parent.mkdir(exist_ok=True)

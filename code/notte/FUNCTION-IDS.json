@@ -1,0 +1,23 @@
+{
+  "deployed_at_et": "2026-11-12 12:20 AM ET",
+  "schedules": "none \u2014 left disabled until James approves activation",
+  "version": "v20261112_052019 to v20261112_052021",
+  "functions": [
+    {
+      "name": "football-nightly-cycle",
+      "function_id": "524e564d-056a-4809-ba58-18927d805893"
+    },
+    {
+      "name": "football-sunday-inactives",
+      "function_id": "ead7ad7f-2bfc-40a8-87f3-cbcb0154766b"
+    },
+    {
+      "name": "football-weekly-review",
+      "function_id": "ced6c117-8822-4920-af3f-12b5e0f84d65"
+    },
+    {
+      "name": "football-daily-done",
+      "function_id": "a103cab1-792e-4d2b-8188-19647d7d7553"
+    }
+  ]
+}

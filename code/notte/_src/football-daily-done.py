@@ -36,7 +36,7 @@ def run(ncb_api_key: str = "", ncb_instance: str = "", mode: str = "auto", seaso
             jobs = {}
             for r in logs:
                 jobs.setdefault(str(r.get("tbl")), 0)
-                jobs[str(r.get("tbl"))] += int(float(r.get("n") or 0))
+                jobs[str(r.get("tbl"))] = jobs[str(r.get("tbl"))] + int(float(r.get("n") or 0))
             done = [f"- {t}: {k} rows (proof: NCB load_log {day})" for t, k in sorted(jobs.items())][:3]
             if today:
                 done = (done + [f"- graded {len(today)} prediction rows today (proof: NCB prediction_grades graded_at_et {day})"])[:3]
