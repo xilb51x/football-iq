@@ -1,0 +1,6 @@
+s1_proff	{"pr_off":true}
+s2_proff_scr10	{"pr_off":true,"scr_sd":10}
+s2b_proff_scr14	{"pr_off":true,"scr_sd":13.5}
+s3_p_s10_neu	{"pr_off":true,"scr_sd":10,"neutral":true}
+s4_p_s10_neu_div	{"pr_off":true,"scr_sd":10,"neutral":true,"home_div":0.5}
+s4b_p_s14_neu_div	{"pr_off":true,"scr_sd":13.5,"neutral":true,"home_div":0.5}

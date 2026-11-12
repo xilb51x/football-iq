@@ -1,0 +1,36 @@
+{
+ "_note": "WEEK 8 QB/starter notes (INJURY-FIRST rule). Entry = [short, full, dated sources, is_new_starter, role]. role 'returning' = regular starter back from injury. Written Thu Oct 29 2026 ~8:55 AM ET before the full Week 8 build; Sunday/Monday entries are provisional and must be re-checked at the Fri Oct 30 report and window inactives.",
+ "checked_iso": "2026-10-29T08:55:00-04:00",
+ "checked_by": "Thu Oct 29 2026 8:50-8:55 AM ET pass: NFL.com Week 8 injury report (pull Oct 29 08:49 ET), ESPN injuries API (Oct 29 08:49 ET), Packers.com report Oct 27, Charlotte Observer final reports, Ravens.com/ESPN Hensley Oct 28, Eagles depth chart via Eagles Wire Oct 28",
+ "STATUS": {
+  "CAR": "CONFIRMED Thu Oct 29 8:50 AM ET: Bryce Young starts TNF. Knee listing early week, FULL Mon/Tue/Wed, NO game designation on final report (NFL.com Week 8 report; Packers.com/Panthers report Oct 27; Charlotte Observer final report). Haynes King backup",
+  "GB": "CONFIRMED Thu Oct 29 8:50 AM ET: Jordan Love starts TNF. Not on the Packers injury report all week (NFL.com Week 8 report; Packers.com Oct 27 report); ESPN API status Active",
+  "BAL": "PROVISIONAL Thu Oct 29: Lamar Jackson FULL participant Wed Oct 28 (first full practice since Oct 2) - projected to start; Questionable on ESPN API, return date Nov 1. Re-check Fri Oct 30 report + Sunday 1pm inactives",
+  "PHI": "CONFIRMED Oct 28: Tanner McKee starts (Hurts on IR, blood clots, expected out for season). Eagles depth chart Oct 27 (Eagles Wire Oct 28)",
+  "TB": "Thu Oct 29: Mayfield FULL participant Wed Oct 28 (thumb; Brianna Dix, Buccaneers.com via ESPN API note 2026-10-28 7:16 PM ET); started and finished Week 7. Jalon Daniels backup",
+  "OTHER": "All other starters match last-2-game passers; re-check at the Fri Oct 30 report"
+ },
+ "ROOF": {},
+ "QB": {
+  "BAL": [
+   "L.Jackson",
+   "Lamar Jackson",
+   "Lamar Jackson projected to start Week 8 at BUF: full participant Wed Oct 28 2026 (Ravens.com Ryan Mink Oct 28 2:17 PM ET; ESPN Jamison Hensley Oct 28 5:53 PM ET; NFL.com Week 8 report pulled Oct 29 08:49 ET). Missed wks 5-7 (high ankle sprain); Huntley started wks 5-7. PROVISIONAL - re-check Fri Oct 30 and Sunday inactives",
+   false,
+   "returning"
+  ],
+  "PHI": [
+   "T.McKee",
+   "Tanner McKee",
+   "Tanner McKee starts Week 8 at WAS: Eagles depth chart Oct 27 2026 (Eagles Wire Oct 28) lists McKee QB1, Milton QB2; Hurts on IR (blood clots, Northeast Times Oct 29). pbp: McKee started wks 6-7 (80 att)",
+   true
+  ],
+  "TB": [
+   "B.Mayfield",
+   "Baker Mayfield",
+   "Baker Mayfield starts Week 8 vs ATL: full participant Wed Oct 28 2026 (Brianna Dix, Buccaneers.com, via ESPN injuries API note 2026-10-28 7:16 PM ET; NFL.com Week 8 report pulled Oct 29 08:49 ET). Started Week 7 (11 att, game decided early); Jalon Daniels started wks 4-6",
+   false,
+   "returning"
+  ]
+ }
+}

@@ -1,0 +1,64 @@
+{
+ "_note": "WEEK 7 QB/starter notes (INJURY-FIRST rule, Oct 22 2026). Entry = [short, full, dated sources, is_new_starter, role]. role 'returning' = regular starter back from injury: named by this note but NOT given backup/new-starter adjustments. Every status below carries its date + source; re-check at the Friday Oct 23 report.",
+ "checked_iso": "2026-10-25T19:05:00-04:00",
+ "checked_by": "Sunday 1pm-window inactives pass Oct 25 2026 11:45 AM ET: beat-writer/team X inactives lists (inactives/manual_1pm.csv), FantasyPros inactives, Colts.com/Vikings.com final reports",
+ "STATUS": {
+  "TB": "SETTLED Sun Oct 25 11:30 AM ET: Mayfield ACTIVE (Schefter X 11:30 AM ET; not on Bucs inactives per @JennaLaineESPN 11:35 AM ET). Starts",
+  "BAL": "SETTLED Sun Oct 25 11:32 AM ET: Lamar Jackson INACTIVE (Hensley, Zrebiec, @Ravens). Huntley starts",
+  "NYG": "confirmed Oct 21 (Harbaugh)",
+  "PHI": "confirmed Oct 19 (Hurts IR)",
+  "OTHER": "Fri Oct 23 re-check: ARI Brissett (Beck Q is backup), SEA Darnold (Lock Q is backup), GB Love no designation (Rob Demovsky, X Oct 23 4:12 PM ET), NYG McCarthy, PHI McKee; all other starters off the report or full",
+  "OTHER_1PM": "Sun Oct 25 1pm-window check: SF Purdy, ATL Penix (Dalton + Strand inactive, @marcraimondi/@ByDanielFlick), CLE Watson (Taylen Green 3QB inactive; PTSportsPicks: Gabriel out, Watson starts), TEN Ward, IND D.Jones (Leonard 3QB inactive, @Colts), MIN K.Murray (Brosmer 3QB inactive, @Vikings), MIA Willis, NYJ G.Smith, CAR B.Young (King 3QB inactive), CIN Burrow, NYG McCarthy (Haener 3QB inactive, Winston active backup), HOU Stroud; all match last-2-game passers except BAL/TB/NYG which carry notes",
+  "SEA": "SETTLED Sun Oct 25 6:55 PM ET: Darnold starts; Lock inactive emergency 3rd QB (Henderson, Corbin Smith, @seahawksPR)",
+  "KC": "SETTLED Sun Oct 25 7:00 PM ET: Mahomes starts (McMullen, @Chiefs)"
+ },
+ "ROOF": {},
+ "QB": {
+  "TB": [
+   "B.Mayfield",
+   "Baker Mayfield",
+   "Baker Mayfield starts Week 7: Todd Bowles said Friday Oct 23 Mayfield (right thumb) is ready for Sunday at Carolina (Greg Auman, FOX, via ESPN injuries API note 2026-10-23 12:40 PM ET). FULL participant Wed/Thu/Fri (NFL.com Week 7 report, Fri Oct 23 pull 17:39 ET); listed Questionable (ESPN API Oct 23). Jalon Daniels started wks 4-6",
+   false,
+   "returning"
+  ],
+  "BAL": [
+   "T.Huntley",
+   "Tyler Huntley",
+   "Tyler Huntley starts Week 7 vs CIN: Lamar Jackson (high ankle sprain) on official inactives (X @jamisonhensley ESPN 11:32 AM ET Oct 25; X @jeffzrebiec 11:31 AM ET; @Ravens official graphic 11:30 AM ET). Third straight missed game. pbp: Huntley started wks 5-6 (64 att)",
+   true
+  ],
+  "NYG": [
+   "J.McCarthy",
+   "J.J. McCarthy",
+   "J.J. McCarthy starts Week 7: Harbaugh confirmed Wed Oct 21 (ESPN injuries API note Oct 21; Jeremy Fowler, ESPN, Oct 21; NFL.com, CBS, NBC Oct 21). Jaxson Dart on IR (knee; Giants.com). pbp: Winston started wks 4-6, McCarthy relieved wk6 (24 att)",
+   true
+  ],
+  "PHI": [
+   "T.McKee",
+   "Tanner McKee",
+   "Tanner McKee starts MNF vs DAL: Jalen Hurts on IR (AP/NFL.com Oct 19); McKee not on inactives, Joe Milton the No. 2 QB, Cole Payton emergency 3rd (X @Tim_McManus ESPN 6:46 PM ET Oct 26; X @EJSmith94 6:46 PM ET). pbp: McKee started wk6 (48 att)",
+   true
+  ],
+  "SEA": [
+   "S.Darnold",
+   "Sam Darnold",
+   "Sam Darnold starts SNF vs KC: active and the starter; Drew Lock (right elbow) inactive as emergency 3rd QB, Jalen Milroe the backup (X @BradyHenderson ESPN 6:55 PM ET Oct 25; X @CorbinSmithNFL 6:54 PM ET; X @seahawksPR 6:50 PM ET). pbp: Darnold threw 81 passes wks 5-6",
+   false,
+   "returning"
+  ],
+  "KC": [
+   "P.Mahomes",
+   "Patrick Mahomes",
+   "Patrick Mahomes starts SNF at SEA: not on Chiefs inactives (X @KCChiefs_Matt 7:00 PM ET Oct 25; @Chiefs graphic 7:01 PM ET); Garrett Nussmeier inactive 3rd QB. Full practice all week (NFL.com Week 7 report). pbp: Mahomes threw 61 passes wks 4,6",
+   false,
+   "returning"
+  ],
+  "DAL": [
+   "D.Prescott",
+   "Dak Prescott",
+   "Dak Prescott starts MNF at PHI: not on Cowboys inactives (X @toddarcher ESPN 6:45 PM ET Oct 26; X @jonmachota 6:47 PM ET). pbp: Prescott threw all 98 DAL passes wks 5-6",
+   false,
+   "returning"
+  ]
+ }
+}

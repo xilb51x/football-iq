@@ -1,0 +1,173 @@
+{
+ "_note": "TNF-fix backtest Oct 23 2026 (backtest/TNF_FIXES_BACKTEST.md). Set a value to 0/null to disable. Only candidate 1 passed the keep rule. Oct 24 2026: publish_calibration added (backtest/IMPROVE_20261024.md, candidate 3, passed the keep rule).",
+ "qb_overlay_cap": 0.15,
+ "qb_overlay_decline_cut": 0.03,
+ "publish_calibration": {
+  "_note": "Disclosed published-number option, not a change to the model median (Method b column keeps the uncalibrated mean). Player floor/median/ceiling multiplied after team reconciliation. k = walk-forward fit on 2026 weeks 2-6 (all player rows, published and blank), argmin sum|actual - k x projected|, shrunk toward 1 with 50 rows, capped at 1. Refit each week (backtest/cal.py). Set to null to turn off.",
+  "fit_through_week": 6,
+  "k": {
+   "rec yds": 0.94,
+   "receptions": 0.94,
+   "rush att": 0.95,
+   "rush yds": 0.91
+  }
+ },
+ "score_model": {
+  "_note": "IMPROVE ROUND 2 Oct 24 2026 (backtest/IMPROVE_ROUND2_20261024.md), passed the keep rule stacked with publish_calibration. ppd_shrink_games_k: team pts/drive deviation shrink = games/(games+k) instead of fixed 0.3 (null -> 0.3). to_diff_weight: multiplier on the 9.2 turnover-differential points term (null -> 1.0). Set to null to turn off.",
+  "ppd_shrink_games_k": 8,
+  "to_diff_weight": 0.9
+ },
+ "int_model": {
+  "_note": "IMPROVE ROUND 3 Oct 25 2026 (backtest/IMPROVE_ROUND3_20261025.md), passed the INT keep rule (Poisson log-loss better on TUNE, HOLD, W6, W7 TNF and PIT@NO; published-number MAE not worse). no_int_count_notch: the 3.3/4.2 pressure notch no longer adds +1 to the INT \u03bb (sack notch unchanged). qb_season_blend: INT \u03bb = (1-w) x rate model + w x (QB 2026 INTs + league INTs/team-game x prior_games)/(QB games + prior_games). Set to null to turn off.",
+  "no_int_count_notch": true,
+  "qb_season_blend": 0.5,
+  "prior_games": 4
+ },
+ "publish_conservative": {
+  "_note": "IMPROVE ROUND 3 Oct 25 2026 (James 2:47/2:50 PM ET; backtest/IMPROVE_ROUND3_20261025.md, backtest/cons3.py). Hit = actual >= published for every stat. Published stat number = round(k x the model number) (yards to 5s, counts to whole numbers), applied in thresholds.py after all other rules; k = walk-forward 2026 fit through fit_through_week: largest k <= 1 whose hit rate on prior weeks reaches the category target tau (90% where the number stays useful, else the best target >= 75%). INT / pass TD / team FG = highest count with Poisson P(X >= n) >= poisson_tau (never above the median). Model medians: PUBLISHED_MEDIANS.md and the game files. Winner/margin/total/leader/yes-no picks unchanged. ROUND 4 Oct 25 2026 ~4:45 PM ET (backtest/IMPROVE_ROUND4_20261025.md, fb_improve/backtest/cons_r4_refit.py): refit through week 7 incl. the W7 1 PM games; tau raised to 0.90-0.92 where the number stays useful (QB stats, rush att, team points, team total yards); rec yds / receptions / rush yds / rush+rec / team sacks keep the round-3 targets because 90% there needs near-zero numbers (see alt_k_tau90_not_live). Refit weekly with backtest/cons_r4_refit.py. Set to null to turn off. count_floor_1: a count the model puts at 1 or more never publishes as 0. ROUND 8 Oct 26 2026 (backtest/IMPROVE_ROUND8_20261026.md): team total yards k 0.70 -> 0.65 (backtest hit .933 -> .967, every set >= .948; mean published 219 -> 203 vs mean actual 333). Stricter alternative 0.62 (.972).",
+  "fit_through_week": 7,
+  "tau": {
+   "completions": 0.9,
+   "pass att": 0.92,
+   "pass yds": 0.92,
+   "rush att": 0.92,
+   "rush yds": 0.75,
+   "receptions": 0.85,
+   "rec yds": 0.8,
+   "rush+rec yds": 0.75,
+   "team points": 0.9,
+   "team sacks": 0.75,
+   "team total yards": 0.96
+  },
+  "k": {
+   "completions": 0.66,
+   "pass att": 0.72,
+   "pass yds": 0.59,
+   "rush att": 0.47,
+   "rush yds": 0.5,
+   "receptions": 0.5,
+   "rec yds": 0.49,
+   "rush+rec yds": 0.69,
+   "team points": 0.5,
+   "team sacks": 0.74,
+   "team total yards": 0.65
+  },
+  "poisson_tau": 0.75,
+  "count_floor_1": true,
+  "alt_k_tau90_not_live": {
+   "_note": "Round 4: k that would reach a 90% target in the flagged categories (fit through wk7). NOT used by thresholds.py; swap into k only if James accepts these numbers (rec yds 0.18x median with 28% zero lines; rush yds 0.27x; rush+rec 0.38x; receptions OOS .86 with count floor; team sacks 0.25 -> 74% zero lines).",
+   "rush yds": 0.29,
+   "receptions": 0.49,
+   "rec yds": 0.16,
+   "rush+rec yds": 0.38,
+   "team sacks": 0.25
+  },
+  "sack_poisson_tau": 0.85,
+  "_note_r13": "ROUND 13 (Oct 27 2026, R13-02, backtest/improve_round13_20261027, WEEK7_MNF_SELF_ANALYSIS.md): team sacks floor = largest n with Poisson P(X>=n) >= sack_poisson_tau at lambda = model median (count_floor_1 kept), replacing k['team sacks']. 2026 walk-forward W2-W7 MNF hit .767 -> .826 (every test set >=, MNF 0/2 -> 1/2), ratio .473 vs matched-hit frontier .458; history 2022-26 higher hit every season. Set sack_poisson_tau to 0 or null to go back to k 0.74.",
+  "receptions_poisson_tau": 0.91,
+  "_note_r14": "ROUND 14 (Oct 27 2026, R14-01, backtest/improve_round14_20261027, IMPROVE_ROUND14_20261027.md): receptions floor = largest n with Poisson P(X>=n) >= receptions_poisson_tau at lambda = model median (never above the median; count_floor_1 kept), replacing k['receptions']. 2026 walk-forward W5-W7 MNF hit .843 -> .881 (every test set >=), ratio .388 vs matched-hit live frontier .329; history 2022-25 (rounded trailing-8 means) hit .874 -> .892, higher every season, ratio .446 vs frontier .438. Set receptions_poisson_tau to 0 or null to go back to k 0.50."
+ },
+ "publish_triplet": {
+  "_note": "TRIPLET FORMAT Oct 26 2026 (James 8:40 AM ET; backtest/TRIPLET_FORMAT_20261026.md). Display only: every numeric stat line shown as floor / prediction / ceiling. Floor = publish_conservative number (grading unchanged), prediction = model median, ceiling (family sqrt) = prediction + z x sqrt(prediction x s), s 10 yards / 1 counts, yards to 5s, counts >= prediction+1; INT/pass TD/team FG = Poisson poisson_tau quantile. z = walk-forward fit tau .85 through week 7 (OOS pooled coverage .870, n 1457). family 'mult' (ceiling = k x prediction, OOS .874) kept as alternative: it over-covers big projections (rec yds top-third coverage .97, ceiling ~3x). Which categories: output_flags.json include_stats. Default OFF until James confirms the stat list.",
+  "enabled": true,
+  "family": "sqrt",
+  "tau": 0.85,
+  "count_plus1": true,
+  "poisson_tau": 0.8,
+  "fit_through_week": 7,
+  "z": {
+   "pass att": 1.55,
+   "completions": 1.3,
+   "pass yds": 2.45,
+   "rush att": 1.85,
+   "rush yds": 1.75,
+   "receptions": 1.45,
+   "rec yds": 2.7,
+   "rush+rec yds": 1.75,
+   "team points": 2.15,
+   "team sacks": 1.55,
+   "team total yards": 1.75
+  },
+  "k": {
+   "pass att": 1.27,
+   "completions": 1.29,
+   "pass yds": 1.52,
+   "rush att": 1.42,
+   "rush yds": 1.69,
+   "receptions": 1.84,
+   "rec yds": 2.82,
+   "rush+rec yds": 1.68,
+   "team points": 1.41,
+   "team sacks": 2.26,
+   "team total yards": 1.33
+  },
+  "alt_tau90_not_live": "tau .90 + count_plus1: pooled OOS .913 but rec yds ceiling ~3.3x and rush yds ~2.0x the prediction (see note)",
+  "tau_by_cat": {
+   "pass yds": 0.88,
+   "rush att": 0.9,
+   "rush yds": 0.88,
+   "team points": 0.88,
+   "team sacks": 0.88,
+   "_default": 0.85
+  },
+  "z_change_20261026": "Triplet backtest Oct 26 2026 (backtest/TRIPLET_BACKTEST_20261026.md): walk-forward z fit at tau .85 under-covered OOS for these cats (ceiling hit pass yds .87, rush att .79, rush yds .81, team points .85, team sacks .82). Fit tau raised per tau_by_cat; z refit on the same pool (through W7 1PM). old z {'pass yds': 2.3, 'rush att': 1.4, 'rush yds': 1.5, 'team points': 1.95} -> new {'pass yds': 2.45, 'rush att': 1.85, 'rush yds': 1.75, 'team points': 2.15}; team sacks z unchanged (1.55 already reaches .88 on the full pool). OOS ceiling hit pooled .872 -> .888, no OOS set lower (HOLD .878->.896, W6 .901->.905, TNF .84->.84, PIT@NO .824->.863, W7 1PM .808->.842, W7 4PM+SNF .889->.901). Floors and predictions unchanged. Backup audit_bak/pre_triplet_backtest_20261026/."
+ },
+ "lower_probability": {
+  "_note": "LOWER PROBABILITY flag (James rule Oct 26 2026): after ~100 hypotheses (119 tested, backtest/HYPOTHESES.md) metrics whose floor still hits < 90% keep the best rule and their lines are shown with a tag + the measured 2026 rate. DISPLAY ONLY: PUBLISHED.json item 'lines' (graded floor form) never carry the tag; item 'display', THRESHOLDS.md and MESSAGE.md do. Rates refit with each backtest (backtest/CATEGORY_HIT_RATES.md, round8_prepared/catcmp.py). Set enabled false to remove every tag.",
+  "enabled": true,
+  "tag": " \u25bd",
+  "fit_through": "2026 weeks 2-7 (through W7 SNF); source backtest/round8_prepared/FLAG_DRAFT.md",
+  "cut": 0.9,
+  "rates": {
+   "receptions": 0.88,
+   "rec yds": 0.81,
+   "rush yds": 0.77,
+   "rush+rec yds": 0.74,
+   "team sacks": 0.85
+  },
+  "approx": [
+   "team sacks"
+  ],
+  "team_sacks_rule": "tag only when Poisson P(sacks >= 1) < cut under the live team-sacks lambda (games with P >= .90 reached their floor 90%)",
+  "winner": {
+   "rate": 0.67,
+   "right": 60,
+   "n": 89,
+   "_note": "60 of 89 = backtest with the round-8 Elo blend (applied after MNF by apply_after_mnf.sh); until winner_elo_blend is in model_flags the model-only record is shown",
+   "model_only": {
+    "right": 56,
+    "n": 89
+   }
+  },
+  "_note_r14": "Oct 27 2026 R14-01: receptions rate 0.84 -> 0.88 = 2026 walk-forward hit of the Poisson tau .91 receptions floor (W5-W7 MNF, 416 of 472). Other rates unchanged."
+ },
+ "winner_elo_blend": {
+  "w": 0.15,
+  "_note": "ROUND 8 Oct 26 2026 (backtest/IMPROVE_ROUND8_20261026.md, elo_pick.py): published WINNER and WINNING MARGIN = (1-w) x model home margin + w x walk-forward Elo home margin (round-5 hist.py ratings, pre-kickoff, scored games only; no market lines). Player stats, projected score, total, script and volume keep the model margin. Backtest 89 games: winners 56 -> 60, no test set loses a win, margin MAE 9.39 -> 9.22. Set w to 0 to turn off."
+ },
+ "display_r13": {
+  "_note": "ROUND 13 (Oct 27 2026) DISPLAY-ONLY labels; published/graded numbers unchanged. Each label sits after the ' \u25bd' tag so every parser strip() removes it. Needs lower_probability.enabled. Set enabled false (all) or an item's enabled false to remove it. Label text must not contain '(' or ';' (MESSAGE.md parser).",
+  "enabled": true,
+  "anytime_td_model": {
+   "enabled": true,
+   "cut": 0.5,
+   "show_max": 0.7,
+   "source": "td_model_probs.csv from /usr/bin/python3 td_live.py SEASON WEEK (Round 11 model, trained on seasons before the current one; no market inputs)",
+   "text": "model p 50%+ tier scored: 53% hist / 63% 2026"
+  },
+  "questionable_tag": {
+   "enabled": true,
+   "text": "Questionable this week, now active: lines hit 72% in 2026"
+  },
+  "winner_star": {
+   "enabled": true,
+   "cut": 0.75,
+   "text": "High-confidence winner, Elo win prob 75%+: right 77% in 2015-25, 416 of 539, and 13 of 17 in 2026"
+  }
+ },
+ "total_elo_blend": {
+  "_note": "ROUND 13 R13-01, applied Oct 27 2026 by James's decision (5:40 AM ET 'Yes, apply R13-01') although it narrowly fails the strict keep rule (team-points floor ratio .459 vs .464 at hit tie .907; total MAE better on every set, ALL 11.35 vs 11.59). gen.py: game total = (1-weight) x model total + weight x walk-forward Elo total (elo_pick.elo_total, football results only, no betting lines); team points scaled by model share. Off switch: enabled=false. Revert: audit_bak/r13_01_20261027_054123/revert.sh.",
+  "enabled": true,
+  "weight": 0.25
+ }
+}

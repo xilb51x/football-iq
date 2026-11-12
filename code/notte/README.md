@@ -1,0 +1,44 @@
+# Notte functions — Football IQ
+
+Layout (CTO standard, same as the trading-system repo): `code/notte/<function>/main.py` + `VERSION.txt` + `schedule.json`
+(cron + variable NAMES only, never values). Each `main.py` is self-contained because Notte deploys one file per function.
+Edit `_src/<function>.py` or `_shared/helpers.py`, then rebuild: `python3 code/notte/_shared/build.py` (`--check` in CI).
+The build fails if a main.py uses Notte-blocked constructs (`import os`, `os.environ`, `subprocess`, `threading`, `lambda`).
+
+**All schedules are `"state": "disabled"` until James approves activation.** The CTO deploys with the existing Notte account;
+the Notte API key and the NCB key are never committed. Run inputs (set as Notte schedule variables): `ncb_api_key`,
+`ncb_instance` (dedicated football NCB instance), `mode`, and per function `season`, `week`, `window`.
+
+| function | cron (UTC, Notte 6-field) | ET | does | writes (NCB) |
+|---|---|---|---|---|
+| football-nightly-cycle | `0 10 ? * * *` | ~5:00 AM (6:00 AM in EDT) | ESPN finals -> game-level grades for frozen predictions (same `grade_id` as grade.py), final scores on `games`, warehouse-freshness check, run summary | prediction_grades, games, load_log |
+| football-sunday-inactives | `0/15 12-23 ? * THU,SAT,SUN,MON *` | every 15 min 7 AM-6:45 PM game days | `window=auto`: games 60-100 min out; ESPN game-roster didNotPlay = inactives (>= 3 per team = released); then one re-freeze request per window | inactives, load_log (notte:refreeze-request) |
+| football-weekly-review | `0 17 ? * MON *` | Mon 12:00 PM | deterministic season review from prediction_grades (by week / stat / model version, MAE vs 10.62 / 10.82, worst misses) | load_log (report:weekly-review) |
+| football-daily-done | `0 0 ? * * *` | 7:00 PM | no-model gate: "DONE: nothing today" or DONE / KPI / RISKS / NEEDS lines; file only, no messages | load_log (report:daily-done) |
+
+Modes: `auto` (normal), `dry` (reads, no writes), `smoke` (ESPN only; no NCB). Every run is bounded (`time_budget_s`,
+default 240 s) and resumable (rows already written are skipped; keys are deterministic).
+
+## What does NOT run on Notte (and where it runs instead)
+- **The 1.3 GB DuckDB warehouse** (update.py, PBP loads, grade.py stat lines and football causes, game_script.py, review.py's
+  DB parts) — Notte cannot host it. Box fallback: `box/nightly_fallback.sh` (Notte first, box where Notte cannot), then
+  `box/sync_duckdb_to_ncb.py --apply` publishes the slim tables to NCB.
+- **Freezing and re-freezing predictions** (run.sh model pipeline + predict.py) — needs the model code and DuckDB. Box:
+  `box/refreeze_post_inactives.sh WINDOW` (acts on the Notte re-freeze request; never `--force-late`). The CTO's existing
+  `football_pregame` box job keeps doing the pre-inactives freeze.
+- **LLM self-improvement / hypothesis rounds** (`football-model-self-improvement`) — stay a Grok routine. Never on Notte.
+- **Writing report files** into /workspace/knowledge — Notte has no box filesystem; `box/pull_reports.py` copies the
+  report rows to the files.
+- Shadow-grading held model flags needs model re-runs on DuckDB, so it stays a box backtest step (football/backtest scripts);
+  no Notte function was added for it.
+
+## Data rule
+ESPN payloads include betting keys; `strip_market()` drops `odds`, `pickcenter`, `againstTheSpread`, `predictor`,
+`winprobability` on receipt, and nothing reads them (James's Oct 27 2026 rule).
+
+## Tested (Nov 12 2026, on the box)
+- `football-nightly-cycle` smoke against live ESPN (week 8: 14 games, all final).
+- All four functions against an in-memory mock of the NCB API loaded from football.duckdb: nightly wrote 15 game grades whose
+  winner/margin/total match grade.py's rows exactly (0 diffs); a re-run wrote 0 (resumable); weekly-review and daily-done rendered.
+- `football-sunday-inactives` roster parser against a past game (CAR, Week 8 TNF): 8 inactives returned.
+- No real NCB or Notte call was made.

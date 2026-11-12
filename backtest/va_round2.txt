@@ -1,0 +1,5 @@
+v2_lk05_ypt40	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "lead_k": 0.5, "ypt_k": 40}
+v2_lk025_ypt40	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "lead_k": 0.25, "ypt_k": 40}
+v2_lk05_ypt60	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "lead_k": 0.5, "ypt_k": 60}
+v2_lk05_ypt40_cr40	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "lead_k": 0.5, "ypt_k": 40, "cr_k": 40}
+v2_lk05_ypt40_s4	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "lead_k": 0.5, "ypt_k": 40, "script": 0.004}

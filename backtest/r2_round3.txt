@@ -1,0 +1,18 @@
+R2	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300}
+r3_cplg	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true}
+r3_scr06	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "scr_sd": 6}
+r3_sackw02	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "sack_w": 0.2}
+r3_msh02	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "mshrink": 0.2}
+r3_travel05	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "travel": 0.5}
+r3_ypap50	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "ypa_prior": 50}
+r3_script5	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "script": 0.005}
+r3_trail4	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "trail_x": 0.004}
+r3_ptsy01	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "pts_yds": 0.1}
+r3_ypcp75	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "ypc_prior": 75}
+r3_l4w04	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "l4w": 0.4}
+r3_l4w08	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "l4w": 0.8}
+r3_oppk2	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "opp_k": 2}
+r3_oppk5	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "opp_k": 5}
+r3_shr025	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "shrink": 0.25}
+r3_shr035	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "shrink": 0.35}
+r3_home175	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "home": 1.75}

@@ -1,0 +1,3 @@
+s2_p_neu	{"pr_off":true,"neutral":true}
+s3_p_neu_div05	{"pr_off":true,"neutral":true,"home_div":0.5}
+s3_p_neu_div10	{"pr_off":true,"neutral":true,"home_div":1.0}

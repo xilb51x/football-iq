@@ -1,0 +1,18 @@
+{
+ "_doc": "Per-game venue overrides (Oct 20 2026). nflverse sched.csv copies the designated home team's stadium attributes (roof/surface) onto international and other neutral-site games, and sched.csv is re-downloaded by data_refresh.py, so fixes live here instead. Key = nflverse game_id. Any field given replaces the schedule value: stadium, city, lat, lon, tz (IANA, used for weather local time and 8.2 travel time zones), roof (outdoors|dome|closed|open|retractable), surface, neutral (true = no home field / no home-crowd edge), kickoff_utc (checked against sched gameday+gametime ET; mismatch fails wx.py/gen.py), wx_source (weather.gov for US venues, open-meteo for venues abroad; met.no is pulled as a cross-check for open-meteo games). Read by venue_lib.py (wx.py, gen.py, slate.py).",
+ "games": {
+  "2026_07_PIT_NO": {
+   "stadium": "Stade de France",
+   "city": "Saint-Denis (Paris), France",
+   "lat": 48.9245,
+   "lon": 2.3602,
+   "tz": "Europe/Paris",
+   "roof": "outdoors",
+   "surface": "grass",
+   "neutral": true,
+   "kickoff_utc": "2026-10-25T13:30Z",
+   "wx_source": "open-meteo",
+   "note": "NFL International Series, Paris. Open-air bowl (the cantilevered roof covers the stands, not the field). Natural grass (ESPN venue grass=true). nflverse lists roof=dome / sportturf from the Superdome. Kickoff 9:30 AM ET = 13:30 UTC = 14:30 CET (France leaves summer time at 01:00 UTC that morning)."
+  }
+ }
+}

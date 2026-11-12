@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""DuckDB -> NoCodeBackend sync for the Football IQ operational tables (box side; safe and idempotent).
+
+Reads football.duckdb READ-ONLY and upserts the slim operational tables listed in ncb/tables.json into the
+dedicated football NCB instance. The warehouse (pbp, player_week, snaps, ngs, ... 46 tables) is never sent.
+
+    python3 box/sync_duckdb_to_ncb.py                    # DRY RUN (default): counts + changed rows, no network
+    python3 box/sync_duckdb_to_ncb.py --apply            # write; needs NOCODEBACKEND_API_KEY + NCB_INSTANCE in env
+    python3 box/sync_duckdb_to_ncb.py --apply --tables prediction_grades,predictions_frozen
+Env: FOOTBALL_DB (default /workspace/football-db/football.duckdb), SYNC_STATE (default <repo>/box/state/ncb_sync_state.json)
+
+Idempotent: each row has a stable key (natural key or row_key, see ncb/tables.json). A sha1 of the row is kept in
+the local state file, so unchanged rows are skipped and a re-run after a failure only sends what is left.
+Rows are converted for NCB: booleans -> 0/1, timestamps -> ISO text, NaN -> null, long text cut at 60000 chars.
+The no-market guard (football-db/no_market_guard.py banned()) runs on every column name first; any hit aborts.
+After a successful --apply it writes one load_log row (tbl = box:sync) that the Notte nightly uses as freshness."""
+import os, sys, json, math, hashlib, argparse, datetime, pathlib
+HERE = pathlib.Path(__file__).resolve().parent
+REPO = HERE.parent
+sys.path.insert(0, str(REPO / "ncb")); sys.path.insert(0, str(REPO / "football-db"))
+from no_market_guard import banned  # noqa: E402
+
+DB = os.environ.get("FOOTBALL_DB", "/workspace/football-db/football.duckdb")
+STATE = pathlib.Path(os.environ.get("SYNC_STATE", str(HERE / "state" / "ncb_sync_state.json")))
+DEFS = json.load(open(REPO / "ncb" / "tables.json"))["tables"]
+TEXT_MAX = 60000
+
+
+def clean(v):
+    if v is None: return None
+    if isinstance(v, bool): return 1 if v else 0
+    if isinstance(v, float) and (math.isnan(v) or math.isinf(v)): return None
+    if isinstance(v, (datetime.datetime, datetime.date)): return v.isoformat()
+    if hasattr(v, "item"): return clean(v.item())          # numpy scalars
+    if isinstance(v, str) and len(v) > TEXT_MAX: return v[:TEXT_MAX]
+    return v
+
+
+def rows_for(con, table, d):
+    key_expr = next((c["note"].split("= ", 1)[1] for c in d["columns"] if c["name"] == "row_key"), None)
+    sel = (f"{key_expr} as row_key, " if key_expr else "") + "*"
+    cur = con.execute(f"select {sel} from {table} where {d['sync_filter']}")
+    names = [x[0] for x in cur.description]
+    bad = [n for n in names if banned(n)]
+    if bad:
+        raise SystemExit(f"FAIL no-market guard: {table} has banned columns {bad}")
+    seen = set()
+    key = d["upsert_key"]
+    for tup in cur.fetchall():
+        r = {n: clean(v) for n, v in zip(names, tup)}
+        if r[key] in seen:          # exact-duplicate source rows (e.g. repeated load_log lines) collapse to one
+            continue
+        seen.add(r[key])
+        yield r
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--apply", action="store_true"); ap.add_argument("--tables")
+    a = ap.parse_args()
+    import duckdb
+    con = duckdb.connect(DB, read_only=True)
+    state = json.loads(STATE.read_text()) if STATE.exists() else {}
+    want = a.tables.split(",") if a.tables else list(DEFS)
+    from client import NCB
+    ncb = NCB(dry=not a.apply)
+    total = {"changed": 0, "unchanged": 0, "errors": 0}
+    for t in want:
+        d = DEFS[t]; key = d["upsert_key"]; st = state.setdefault(t, {})
+        idx = ncb.index(t, key) if a.apply else None
+        ch = un = er = 0
+        for r in rows_for(con, t, d):
+            k = str(r[key]); h = hashlib.sha1(json.dumps(r, sort_keys=True, default=str).encode()).hexdigest()
+            if st.get(k) == h:
+                un += 1; continue
+            try:
+                ncb.upsert(t, key, r, idx)
+                if a.apply: st[k] = h
+                ch += 1
+            except Exception as e:
+                er += 1; print(f"  ERROR {t} {k}: {str(e)[:200]}")
+        if a.apply:
+            STATE.parent.mkdir(parents=True, exist_ok=True); STATE.write_text(json.dumps(state))   # checkpoint per table
+        print(f"{'APPLY' if a.apply else 'DRY'} {t}: {ch} to send, {un} unchanged, {er} errors")
+        total["changed"] += ch; total["unchanged"] += un; total["errors"] += er
+    if a.apply and total["errors"] == 0:
+        ts = datetime.datetime.now().astimezone().replace(microsecond=0).isoformat()
+        ncb.upsert("load_log", "row_key", {"row_key": f"box:sync|{ts}", "ts_et": ts, "tbl": "box:sync", "mode": "apply",
+                                           "n": total["changed"], "note": json.dumps(total)})
+    print(json.dumps(total), f"ncb_calls={ncb.calls}")
+    sys.exit(1 if total["errors"] else 0)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,48 @@
+# --- data / warehouse (never in git) ---
+*.duckdb*
+*.db
+*.parquet
+*.pkl
+*.pickle
+*.csv.gz
+*.json.gz
+*.gz
+raw/
+**/raw/
+**/audit_bak/
+**/grading_bak_market_*
+**/grading_bak_*/
+**/snap_pre_inactives/
+**/src_hist/
+**/espn/*.json
+**/inactives/*.html
+week[0-9]*/
+week[0-9]*_*/
+.tmp/
+.tmp_*
+# --- logs with data (keep the folder) ---
+logs/*
+!logs/.gitkeep
+football-db/logs/*
+!football-db/logs/.gitkeep
+*.log
+box/state/*
+!box/state/.gitkeep
+# --- python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+# --- secrets (never) ---
+.env
+.env.*
+*.env
+**/.secrets/
+**/secrets/
+*nocodebackend*.env
+*notte_api_key*
+*.pem
+*.key
+# NCB dashboard inspection screenshots dropped by another agent during staging (account-specific UI captures; keep local)
+ncb/*.png

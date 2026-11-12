@@ -1,0 +1,3 @@
+football-weekly-review v1 2026-11-12
+notte_version (not deployed yet)
+state disabled until James approves

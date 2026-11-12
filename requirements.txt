@@ -1,0 +1,9 @@
+# Box runtime (tested versions on the box, Nov 2026). The live pipeline uses /usr/bin/python3 (has duckdb) and football/.venv.
+duckdb==2.0.0
+pandas==3.0.6
+numpy==2.5.4
+scikit-learn==1.9.1
+scipy==1.18.1
+requests==2.34.2
+joblib
+# Notte functions use only the standard library + requests.

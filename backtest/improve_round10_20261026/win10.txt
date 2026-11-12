@@ -1,0 +1,26 @@
+== history 2015-25
+Elo pm (base)                      n 2885 acc 0.6419 brier 0.2228 | tier p>=.75: cover 0.180 hit 0.771 mean-p 0.810 | rest 0.614 | min-season 0.602
+LR full                            n 2885 acc 0.6388 brier 0.2212 | tier p>=.75: cover 0.202 hit 0.764 mean-p 0.814 | rest 0.607 | min-season 0.591
+LR full+iso                        n 2885 acc 0.6319 brier 0.2213 | tier p>=.75: cover 0.145 hit 0.782 mean-p 0.814 | rest 0.607 | min-season 0.591
+GBM full                           n 2885 acc 0.6412 brier 0.2237 | tier p>=.75: cover 0.211 hit 0.758 mean-p 0.826 | rest 0.610 | min-season 0.596
+GBM full+iso                       n 2885 acc 0.6412 brier 0.2238 | tier p>=.75: cover 0.199 hit 0.764 mean-p 0.795 | rest 0.611 | min-season 0.596
+LR pm only+iso                     n 2885 acc 0.6357 brier 0.2231 | tier p>=.75: cover 0.155 hit 0.761 mean-p 0.812 | rest 0.613 | min-season 0.602
+== pbp era 2023-25 (train 2021+)
+Elo pm (base)                      n  815 acc 0.6380 brier 0.2242 | tier p>=.75: cover 0.178 hit 0.759 mean-p 0.811 | rest 0.612 | min-season 0.614
+LR pbp                             n  815 acc 0.5865 brier 0.2711 | tier p>=.75: cover 0.421 hit 0.586 mean-p 0.853 | rest 0.587 | min-season 0.463
+Traceback (most recent call last):
+  File "/workspace/football/backtest/improve_round10_20261026/win10.py", line 49, in <module>
+    p=wf(f,m,2021,[2023,2024,2025,2026],cal);R[lab]=p;rep(lab,p,P)
+  File "/workspace/football/backtest/improve_round10_20261026/win10.py", line 28, in wf
+    iso=IsotonicRegression(y_min=.5,y_max=1,out_of_bounds='clip').fit(fp,fy)
+  File "/workspace/r10venv/lib/python3.13/site-packages/sklearn/base.py", line 1403, in wrapper
+    return fit_method(estimator, *args, **kwargs)
+  File "/workspace/r10venv/lib/python3.13/site-packages/sklearn/isotonic.py", line 391, in fit
+    X = check_array(
+        X, input_name="X", dtype=[np.float64, np.float32], **check_params
+    )
+  File "/workspace/r10venv/lib/python3.13/site-packages/sklearn/utils/validation.py", line 1113, in check_array
+    raise ValueError(
+    ...<3 lines>...
+    )
+ValueError: Found array with 0 sample(s) (shape=(0,)) while a minimum of 1 is required.

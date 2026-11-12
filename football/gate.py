@@ -1,0 +1,160 @@
+"""Pre-output roster & injury gate (rulebook §1.5). Run FIRST. Writes gate.json + week7/GATE_LOG.md.
+Source A: ESPN team roster API (live pull; groups offense/defense/specialTeam = active; injuredReserveOrOut/suspended/practiceSquad = fail).
+Source B: nflverse weekly rosters 2026, week 6 rows (NFL GSIS feed; status ACT = active), release asset updated 2026-10-16 08:22 ET.
+Context (logged, not a pass source): Sleeper players API (live), ESPN transactions since Oct 1 (live).
+Injuries: NFL.com official Friday report (nfl_inj.csv) + ESPN injuries (live roster injury field + espn_inj_all.csv). Out/Doubtful/IR = fail; Questionable = flagged.
+A player passes only if ACTIVE ON THIS TEAM in BOTH A and B, no unresolved negative transaction, and not Out/Doubtful/IR. Anything unconfirmed fails."""
+import json,sys,re,time,urllib.request,pandas as pd,datetime as dt
+TEAMS=[t for e in json.load(open('order.json'))['events'] for t in (e['a'],e['h'])]  # WEEK SETUP Oct 20: this week's teams from order.json (was the hard-coded Week 6 list; bye teams excluded)
+E2N={'LAR':'LA','WSH':'WAS'}
+SL2N={'LAR':'LA','WSH':'WAS'}
+def get(u):
+    for i in range(3):
+        try: return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30))
+        except Exception as e: err=e;time.sleep(2)
+    raise SystemExit(f'GATE FAIL: cannot fetch {u}: {err}')
+now=lambda: dt.datetime.now().strftime('%b %d %H:%M ET')
+# INJURY-FIRST Oct 22 (standing rule): no gate on stale injury data. injury_fresh.py checks refresh.py's pull age (<=24 h) and that no newer
+# practice report has been posted since; the stale-QB check (stale_qb_check.py) runs at the end of this file.
+import injury_fresh as _if
+_ok,_ff,_fi=_if.check()
+for _x in _fi: print('INJURY FRESHNESS:',_x)
+if not _ok: raise SystemExit('GATE FAIL: INJURY FRESHNESS - '+' | '.join(_ff))
+src={}
+# ---- Source A: ESPN rosters
+tl=get('https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams')['sports'][0]['leagues'][0]['teams']
+tid={E2N.get(t['team']['abbreviation'],t['team']['abbreviation']):t['team']['id'] for t in tl}
+A={};tA=now()
+for t in TEAMS:
+    j=get(f'https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/{tid[t]}/roster')
+    for g in j['athletes']:
+        for x in g['items']:
+            A[str(x['id'])]=dict(team=t,name=x['fullName'],group=g['position'],status=x.get('status',{}).get('name'),pos=x.get('position',{}).get('abbreviation'),inj=[i.get('status') for i in x.get('injuries',[])])
+src['A']=f'ESPN team roster API (site.api.espn.com .../teams/{{id}}/roster), pulled {tA}'
+# ---- Source B: nflverse weekly roster wk6
+rw=pd.read_csv('gate_src/rw.csv',low_memory=False);wk=json.load(open('week.json'))['week'];rw=rw[rw.week==wk]  # WEEK SETUP: week.json week (was latest week in file)
+miss=[t for t in TEAMS if t not in set(rw.team)]
+if miss: raise SystemExit(f'GATE FAIL: nflverse weekly roster week {wk} missing teams {miss}')
+B={str(r.gsis_id):dict(team=r.team,status=r.status,name=r.full_name,espn=str(int(r.espn_id)) if pd.notna(r.espn_id) else None) for r in rw.itertuples()}
+src['B']=f'nflverse weekly_rosters 2026 week {wk} (NFL GSIS feed; downloaded '+json.load(open('gate_src/refresh.json'))['pulled']+')'
+# ---- context: Sleeper, transactions
+S={};tS=now()
+try:
+    sj=json.load(open('gate_src/sleeper.json'))
+    for v in sj.values():
+        if v.get('espn_id'): S[str(v['espn_id'])]=(v.get('team'),v.get('status'))
+except Exception: pass
+src['C']='Sleeper players API (context only), pulled '+json.load(open('gate_src/refresh.json'))['pulled']
+tx=[];p=1;tT=now()
+while True:
+    j=get(f'https://site.api.espn.com/apis/site/v2/sports/football/nfl/transactions?limit=200&page={p}')
+    ok=[x for x in j['transactions'] if x['date']>='2026-10-01']
+    tx+=ok
+    if len(ok)<len(j['transactions']) or p>=j.get('pageCount',1): break
+    p+=1
+src['T']=f'ESPN transactions API since Oct 1 ({len(tx)} transactions; latest dated {max(x["date"] for x in tx)[:16]}Z; Oct 17 moves/elevations posted: {sum(x["date"]>="2026-10-17" for x in tx)}), pulled {tT}'
+# ---- injuries
+nfl=pd.read_csv('nfl_inj.csv');RJ=json.load(open('gate_src/refresh.json'));src['I']='NFL.com official injury report (reg6, pulled '+RJ['pulled']+') + ESPN roster injury status (live, '+tA+')'
+# ---- Official 90-minute inactives (Sun Oct 18, 1 PM ET games). Each skill-player entry carries 2+ same-day sources (beat writers / team sites / CBS / ESPN).
+# Not listed inactive on a released list = active (rule from the Sunday re-check order).
+import os as _os
+OFFI=pd.read_csv('inactives/official_inactives.csv') if _os.path.exists('inactives/official_inactives.csv') else pd.DataFrame(columns=['team','name','pos','sources','season','week'])
+_WK=json.load(open('week.json'));OFFI=OFFI[(OFFI.season==_WK['season'])&(OFFI.week==_WK['week'])]  # PROCESS Oct 20: inactives are per week
+from practice_rule import load_released,pending as _pending
+REL=load_released();INACT_RELEASED=set(REL)  # PROCESS Oct 20: was a hard-coded set; now inactives/released.json (written by inactives_fetch.py per kickoff window)
+PEND=_pending()  # PROCESS Oct 20: DNP every logged practice day + no game designation -> pending until inactives clear him
+INACT={(r.team,r.name):r.sources for r in OFFI.itertuples()}
+src['X']=f"Official 90-min inactives, week {_WK['week']}: {len(OFFI)} players for released teams "+(', '.join(f"{t} ({v['released_at']}, {v['source'][:40]})" for t,v in sorted(REL.items())) or 'none')+'; file inactives/official_inactives.csv. Teams not listed: inactives not yet released, latest injury news used'
+src['P']=f'Practice-status rule (DNP every logged practice day + no game designation -> pending): {len(PEND)} players qualify (inactives/practice_log.csv)'
+NEG=re.compile(r'releas|waiv|trad|injured reserve|to the practice squad|to practice squad|suspend|terminat|reserve/|non-football|PUP',re.I)
+POS=re.compile(r'activat|promot|elevat|claimed|from the practice squad|re-?signed|signed(?! .{0,60}practice squad)|reinstat',re.I)
+def txcheck(t,name):
+    last=None
+    ln=name.split()[-1] if not re.search(r'(Jr\.|Sr\.|II|III|IV)$',name) else name.split()[-2]
+    for x in sorted(tx,key=lambda x:x['date']):
+        d=x['description']
+        if name.split()[0] in d and ln in d and E2N.get(x['team']['abbreviation'],x['team']['abbreviation'])==t:
+            # judge the clause containing the name
+            cl=[c for c in re.split(r'(?<=\.)\s|;',d) if ln in c] or [d]
+            c=cl[0];last=('NEG' if NEG.search(c) and not POS.search(c) else 'POS' if POS.search(c) else 'NEG' if NEG.search(c) else 'NEU',x['date'][:10],d)
+    return last
+pl=pd.read_csv('players.csv',low_memory=False)[['gsis_id','espn_id','display_name','position']]
+g2e={r.gsis_id:str(int(r.espn_id)) for r in pl.itertuples() if pd.notna(r.espn_id)}
+P=pd.read_pickle('all.pkl')
+ESPNEWS=pd.read_csv('espn_inj_all.csv');ESPNEWS['team']=ESPNEWS.team.replace({'LAR':'LA','WSH':'WAS'})
+def check(t,gid,name):
+    """returns (ok, reason, flags)"""
+    b=B.get(gid);e=(b or {}).get('espn') or g2e.get(gid);a=A.get(e) if e else None
+    if a is None:
+        # ESPN id not on any of the 26 pulled rosters
+        return False,f'Source A (ESPN roster): not on {t} roster (not found on any pulled roster)' + (f'; Source B: {b["team"]} {b["status"]}' if b else '; Source B: not found'),[]
+    if a['team']!=t: return False,f'Source A: on {a["team"]} roster, not {t} (traded/claimed); former-team stats context only',[]
+    if a['group'] in ('injuredReserveOrOut','suspended','practiceSquad'): return False,f'Source A: ESPN group {a["group"]}',[]
+    if b is None: return False,f'Source B (nflverse weekly roster wk{wk}): not found -> cannot confirm',[]
+    if b['team']!=t or b['status']!='ACT': return False,f'Source B: {b["team"]} status {b["status"]} (not ACT on {t})',[]
+    st=nfl[(nfl.team==t)&(nfl.name==a['name'])].game_status.dropna()
+    nst=st.iat[0] if len(st) else None
+    ei=[i for i in a['inj'] if i]
+    if (t,a['name']) in INACT: return False,f'OFFICIAL INACTIVE (90-min list; sources: {INACT[(t,a["name"])]})',[]
+    if t not in INACT_RELEASED and nst in ('Out','Doubtful') or t not in INACT_RELEASED and any(i in ('Out','Doubtful','Injured Reserve') for i in ei): return False,f'Injury: NFL.com {nst or "not listed"}, ESPN {ei or "none"}',[]
+    tr=txcheck(t,a['name'])
+    if tr and tr[0]=='NEG':
+        # AM Oct 18: a later ESPN news item (injuries API comment) reporting elevation/activation/signing to the active roster resolves an older negative move,
+        # but only when Source A (ESPN roster, active group) AND Source B (nflverse ACT) already agree -> ESPN + one other current source.
+        nw=ESPNEWS[(ESPNEWS.team==t)&(ESPNEWS.name==a['name'])&(ESPNEWS.date.astype(str).str[:10]>=tr[1])]
+        nw=nw[nw.comment.astype(str).str.contains(r'elevat|activat|signed .{0,40}(to the active roster|off (their|the) practice squad)',case=False,regex=True)]
+        if len(nw): tr=('POS',str(nw.date.iat[-1])[:10],'ESPN news: '+str(nw.comment.iat[-1])[:120]+' (resolves earlier: '+tr[2][:60]+')')
+    if tr and tr[0]=='NEG': return False,f'Transaction {tr[1]}: "{tr[2][:140]}" (both rosters active but transaction unresolved -> cannot confirm)',[]
+    fl=[]
+    if t in INACT_RELEASED and (nst in ('Out','Doubtful') or any(i in ('Out','Doubtful','Injured Reserve') for i in ei)):
+        return False,f'Injury: NFL.com {nst or "not listed"}, ESPN {ei or "none"} (not on official inactive list, but injury report says out -> cannot confirm active)',[]
+    if t in INACT_RELEASED and (nst=='Questionable' or 'Questionable' in ei): fl.append('was QUESTIONABLE -> ACTIVE (not on official 11:30 ET inactive list)')
+    elif nst=='Questionable' or 'Questionable' in ei: fl.append('QUESTIONABLE (inactives not yet released)')
+    elif (t,a['name']) in PEND and not any(i in ('Questionable','Out','Doubtful','Injured Reserve') for i in ei):  # no game designation on NFL.com (nst is None here) and none on ESPN
+        fl.append(('was PENDING (DNP all week) -> ACTIVE (not on official inactive list)') if t in INACT_RELEASED else ('PENDING DNP-ALL-WEEK: '+PEND[(t,a['name'])]))
+    sc=S.get(e)
+    if sc and SL2N.get(sc[0],sc[0])!=t: fl.append(f'Sleeper lists {sc[0]} (context; A+B agree on {t})')
+    return True,'A active + B ACT'+(f'; last transaction {tr[1]} {tr[0]}' if tr else ''),fl
+G=dict(built=dt.datetime.now().isoformat(),sources=src,teams={})
+for t in TEAMS:
+    x=P[P.posteam==t]
+    ids={}
+    for c_i,c_n in (('passer_player_id','passer_player_name'),('rusher_player_id','rusher_player_name'),('receiver_player_id','receiver_player_name')):
+        for i,n in x[[c_i,c_n]].dropna().drop_duplicates().values: ids[i]=n
+    # also current ESPN offensive skill players without stats for this team (arrivals) -> checked, context only
+    arr=[(gid,a) for gid,e in g2e.items() for a in [A.get(e)] if a and a['team']==t and a['group']=='offense' and a['pos'] in ('QB','RB','WR','TE','FB') and gid not in ids]
+    passed={};removed={};flags={}
+    for gid,abbr in ids.items():
+        nm=(A.get(g2e.get(gid,''),{}) or {}).get('name') or B.get(gid,{}).get('name') or abbr
+        ok,why,fl=check(t,gid,nm)
+        if ok: passed[gid]=nm
+        else: removed[gid]=(nm,why)
+        if fl: flags[gid]=(nm,fl)
+    arrp={}
+    for gid,a in arr:  # current-team players with no 2026 stats for this team (arrivals/backups): gate-checked too; former-team stats are context only
+        ok,why,fl=check(t,gid,a['name'])
+        if ok: arrp[gid]=a['name']
+        else: removed[gid]=(a['name'],why+' [no current-team stats]')
+        if fl: flags[gid]=(a['name'],fl)
+    G['teams'][t]=dict(passed=passed,removed=removed,flags=flags,arrivals_passed=arrp,n_checked=len(ids)+len(arr))
+json.dump(G,open('gate.json','w'),indent=1)
+tot=sum(v['n_checked'] for v in G['teams'].values());rem=sum(len(v['removed']) for v in G['teams'].values())
+print(f'GATE built: {tot} players checked, {rem} removed, {sum(len(v["passed"])+len(v["arrivals_passed"]) for v in G["teams"].values())} passed')
+
+# ---- GATE_LOG.md
+import os
+OUT=os.environ.get('OUT','week7');os.makedirs(OUT,exist_ok=True)
+L=[f"# GATE LOG - roster & injury gate (rulebook §1.5), built {now()}","Rule: a player is output only if ACTIVE on this team in BOTH Source A and Source B, has no unresolved negative transaction since Oct 1, and is not Out/Doubtful/IR. Unconfirmed = removed and his share redistributed. Former-team stats = context only.","","Sources:"]+[f"- {k}: {v}" for k,v in src.items()]
+L.append(f"\nTotals: {tot} players checked (every player with a 2026 pass/rush/target for the team, plus current offensive skill players on the ESPN roster), {sum(len(v['removed']) for v in G['teams'].values())} removed, {sum(len(v['passed'])+len(v['arrivals_passed']) for v in G['teams'].values())} passed.\n")
+for t,v in G['teams'].items():
+    L.append(f"## {t}: checked {v['n_checked']}, passed {len(v['passed'])} with 2026 {t} stats + {len(v['arrivals_passed'])} without, removed {len(v['removed'])}")
+    for gid,(n,w) in sorted(v['removed'].items(),key=lambda x:x[1][0]): L.append(f"- REMOVED {n} ({gid}): {w}")
+    for gid,(n,f) in v['flags'].items(): L.append(f"- FLAG {n}: {'; '.join(f)}")
+# INJURY-FIRST Oct 22: stale/drifting QB check (depth QB1 hasn't thrown in the last 2 games, or projected QB != last-2-games passer) - FAIL without a dated QB note
+from stale_qb_check import run as _qbrun,identity_text as _qbtxt
+_QR=_qbrun();L.append(f"\n## Stale-QB check ({_QR['checked']}): {'FAIL '+', '.join(_QR['fails']) if _QR['fails'] else 'OK'}")
+L+=[f"- {t}: {_qbtxt(t,_QR)}" for t,v in _QR['teams'].items() if v['status']!='ok']+[f"- {len([v for v in _QR['teams'].values() if v['status']=='ok'])} other teams ok (projected QB = depth QB1 = last-2-games passer)"]
+L.insert(1,f"Injury freshness: {' | '.join(_fi)}")
+open('GATE_LOG.md','w').write('\n'.join(L))
+print('STALE-QB CHECK',('FAIL: '+', '.join(_QR['fails'])) if _QR['fails'] else 'OK')
+if _QR['fails']: raise SystemExit('GATE FAIL: stale/drifting QB with no valid dated QB note: '+'; '.join(f"{t} ({', '.join(_QR['teams'][t]['why'])})" for t in _QR['fails']))

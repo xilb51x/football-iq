@@ -1,0 +1,15 @@
+F0chk	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true}
+v1_leadk05	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "lead_k": 0.5}
+v1_leadk0	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "lead_k": 0.0}
+v1_leadf0	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "leadf": 0.0}
+v1_leadk05_lf0	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "lead_k": 0.5, "leadf": 0.0}
+v1_tssnap05	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "ts_snap": 0.5}
+v1_tssnap1	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "ts_snap": 1.0}
+v1_yptk40	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "ypt_k": 40}
+v1_yptk10	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "ypt_k": 10}
+v1_crk40	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "cr_k": 40}
+v1_crk10	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "cr_k": 10}
+v1_cssnap05	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "cs_snap": 0.5}
+v1_scr10	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "scr_sd": 10}
+v1_trail0	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "trail_x": 0.0}
+v1_script4	{"pr_off": true, "neutral": true, "home_div": 0.5, "pl_k": 2, "ypa_w": 0.5, "cp_prior": 300, "cp_lg": true, "inact_pts": true, "script": 0.004}

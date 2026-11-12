@@ -1,0 +1,18 @@
+{
+  "function": "football-sunday-inactives",
+  "state": "disabled",
+  "schedules": [
+    {
+      "cron": "0/15 12-23 ? * THU,SAT,SUN,MON *",
+      "variable_names": [
+        "mode",
+        "ncb_api_key",
+        "ncb_instance",
+        "window",
+        "season",
+        "week"
+      ]
+    }
+  ],
+  "note": "variable NAMES only; values live in Notte. Cron is UTC (Notte/AWS 6-field). DISABLED until James approves activation. every 15 min 7:00 AM-6:45 PM ET (EST) on game days; window=auto picks games 60-100 min out. Covers all windows (TNF/Sat/Sun/MNF), not only Sunday."
+}

@@ -1,0 +1,88 @@
+pub winner | Winning margin: Pittsburgh by 0.2 | pred PIT act PIT | hit_tol 1 james 1 | Pittsburgh Steelers by 6 | 
+pub margin | Winning margin: Pittsburgh by 0.2 (margin ±7) | pred -0.2 act -6 | hit_tol 1 james 1 | Pittsburgh Steelers by 6 | 
+pub 1st-half leader | 1st-half leader: even (projected margin 0.0) | pred None act None | hit_tol 0 james 0 | Pittsburgh Steelers by 3 (13-10) | 
+pub 2nd-half leader | 2nd-half leader: even (projected margin 0.1) | pred None act None | hit_tol 0 james 0 | Pittsburgh Steelers by 3 (3-0) | 
+pub 1st-quarter leader | 1st-quarter leader: New Orleans by 0.0 | pred None act None | hit_tol 0 james 0 | Pittsburgh Steelers by 3 (3-0) | 
+pub 2nd-quarter leader | 2nd-quarter leader: even (projected margin 0.1) | pred None act None | hit_tol 1 james 1 | tied 10-10 | 
+pub 3rd-quarter leader | 3rd-quarter leader: even (projected margin 0.0) | pred None act None | hit_tol 0 james 0 | Pittsburgh Steelers by 3 (3-0) | 
+pub 4th-quarter leader | 4th-quarter leader: even (projected margin 0.1) | pred None act None | hit_tol 1 james 1 | tied 0-0 | 
+pub total | Total points: 46 | pred 46.0 act 26 | hit_tol 0 james 0 | 26 | 
+pub HT/FT leader | Half-time/full-time leader: Pittsburgh / Pittsburgh | pred None act None | hit_tol 1 james 1 | Pittsburgh Steelers / Pittsburgh Steelers | 
+pub both teams score | Both teams score points: yes (99%) | pred None act None | hit_tol 1 james 1 | yes | 
+pub both score every quarter | Both teams score in every quarter: no (4% yes) | pred None act None | hit_tol 1 james 1 | no (3-10-3-0 / 0-10-0-0) | 
+pub overtime | Overtime: no (4% yes) | pred None act None | hit_tol 1 james 1 | no | 
+pub def/ST TD | Defensive or special-teams TD: no (21% yes) | pred None act None | hit_tol 1 james 1 | no | 
+pub first TD team | First team to score a TD: Pittsburgh (55%) | pred None act None | hit_tol 1 james 1 | Pittsburgh Steelers | 
+pub first TD scorer | First TD scorer: Jaylen Warren (18%) | pred None act None | hit_tol 0 james 0 | Darnell Washington (passing touchdown, Pittsburgh Steelers) | 
+pub most rushing yds | Most rushing yards: Jaylen Warren (71%) | pred None act None | hit_tol 1 james 1 | Jaylen Warren 101 | 
+blank most receiving yds | Most receiving yards: blank, no clear leader (top: Chris Olave at 30%) | pred None act None | hit_tol None james None | Alvin Kamara / Barion Brown 57 | justified (top: Chris Olave did not lead)
+pub team points | Pittsburgh 23 team points | pred 23.0 act 16 | hit_tol 0 james 0 | 16 | 
+pub team FGs | Pittsburgh 2 team FGs | pred 2.0 act 3 | hit_tol 1 james 1 | 3 | 
+pub team sacks | Pittsburgh 3 team sacks | pred 3.0 act 2 | hit_tol 0 james 0 | 2 | 
+pub team total yards | Pittsburgh 305 team total yards | pred 305.0 act 343 | hit_tol 1 james 1 | 343 | 
+pub pass att | Aaron Rodgers 36 pass att | pred 36.0 act 30 | hit_tol 0 james 0 | 30 | 
+pub completions | Aaron Rodgers 22 completions | pred 22.0 act 19 | hit_tol 0 james 0 | 19 | 
+pub pass yds | Aaron Rodgers 205 pass yds | pred 205.0 act 212 | hit_tol 1 james 1 | 212 | 
+pub pass TD | Aaron Rodgers 2 pass TDs | pred 2.0 act 1 | hit_tol 0 james 0 | 1 | 
+pub INT | Aaron Rodgers 1 INT | pred 1.0 act 0 | hit_tol 0 james 0 | 0 | 
+pub rush att | Jaylen Warren 13 rush att | pred 13.0 act 18 | hit_tol 1 james 1 | 18 | 
+pub rush yds | Jaylen Warren 65 rush yds | pred 65.0 act 101 | hit_tol 1 james 1 | 101 | 
+pub receptions | Jaylen Warren 4 receptions | pred 4.0 act 3 | hit_tol 0 james 0 | 3 | 
+pub rec yds | Jaylen Warren 35 rec yds | pred 35.0 act 36 | hit_tol 1 james 1 | 36 | 
+pub rush+rec yds | Jaylen Warren 90 rush+rec yds | pred 90.0 act 137 | hit_tol 1 james 1 | 137 | 
+pub rush att | Rico Dowdle 7 rush att | pred 7.0 act 9 | hit_tol 1 james 1 | 9 | 
+pub rush yds | Rico Dowdle 25 rush yds | pred 25.0 act 41 | hit_tol 1 james 1 | 41 | 
+pub receptions | Rico Dowdle 2 receptions | pred 2.0 act 6 | hit_tol 1 james 1 | 6 | 
+pub rec yds | Rico Dowdle 10 rec yds | pred 10.0 act 45 | hit_tol 1 james 1 | 45 | 
+pub rush+rec yds | Rico Dowdle 35 rush+rec yds | pred 35.0 act 86 | hit_tol 1 james 1 | 86 | 
+pub receptions | DK Metcalf 4 receptions | pred 4.0 act 2 | hit_tol 0 james 0 | 2 | 
+pub rec yds | DK Metcalf 50 rec yds | pred 50.0 act 56 | hit_tol 1 james 1 | 56 | 
+pub rush+rec yds | DK Metcalf 50 rush+rec yds | pred 50.0 act 56 | hit_tol 1 james 1 | 56 | 
+pub receptions | Germie Bernard 4 receptions | pred 4.0 act 3 | hit_tol 0 james 0 | 3 | 
+pub rec yds | Germie Bernard 45 rec yds | pred 45.0 act 27 | hit_tol 0 james 0 | 27 | 
+pub rush+rec yds | Germie Bernard 45 rush+rec yds | pred 45.0 act 27 | hit_tol 0 james 0 | 27 | 
+pub receptions | Pat Freiermuth 4 receptions | pred 4.0 act 2 | hit_tol 0 james 0 | 2 | 
+pub rec yds | Pat Freiermuth 30 rec yds | pred 30.0 act 20 | hit_tol 0 james 0 | 20 | 
+blank blank | Pat Freiermuth rush+rec yds: blank, occasional carries make it less st | pred None act None | hit_tol None james None | rush+rec yds 20 (no model number) | no model number (blank by necessity)
+pub receptions | Darnell Washington 3 receptions | pred 3.0 act 1 | hit_tol 0 james 0 | 1 | 
+pub rec yds | Darnell Washington 25 rec yds | pred 25.0 act 4 | hit_tol 0 james 0 | 4 | 
+pub rush+rec yds | Darnell Washington 25 rush+rec yds | pred 25.0 act 4 | hit_tol 0 james 0 | 4 | 
+pub anytime TD | Jaylen Warren anytime TD (55%) | pred None act None | hit_tol 0 james 0 | no TD | 
+pub team points | New Orleans 23 team points | pred 23.0 act 10 | hit_tol 0 james 0 | 10 | 
+pub team FGs | New Orleans 2 team FGs | pred 2.0 act 1 | hit_tol 0 james 0 | 1 | 
+pub team sacks | New Orleans 4 team sacks | pred 4.0 act 3 | hit_tol 0 james 0 | 3 | 
+pub team total yards | New Orleans 280 team total yards | pred 280.0 act 281 | hit_tol 1 james 1 | 281 | 
+pub pass att | Tyler Shough 37 pass att | pred 37.0 act 38 | hit_tol 1 james 1 | 38 | 
+pub completions | Tyler Shough 23 completions | pred 23.0 act 30 | hit_tol 1 james 1 | 30 | 
+pub pass yds | Tyler Shough 180 pass yds | pred 180.0 act 278 | hit_tol 1 james 1 | 278 | 
+pub pass TD | Tyler Shough 1 pass TD | pred 1.0 act 1 | hit_tol 1 james 1 | 1 | 
+pub INT | Tyler Shough 2 INTs | pred 2.0 act 1 | hit_tol 0 james 0 | 1 | 
+pub rush att | Tyler Shough 4 rush att | pred 4.0 act 3 | hit_tol 0 james 0 | 3 | 
+pub rush yds | Tyler Shough 20 rush yds | pred 20.0 act 7 | hit_tol 0 james 0 | 7 | 
+blank blank | Kendre Miller rush att / rush yds: blank, NO projected to trail and le | pred None act None | hit_tol None james None | rush att 8 (would-be 11, would miss); rush yds 6 (would-be 35, would miss) | justified (volatile result)
+pub receptions | Kendre Miller 1 reception | pred 1.0 act 3 | hit_tol 1 james 1 | 3 | 
+pub rec yds | Kendre Miller 5 rec yds | pred 5.0 act 22 | hit_tol 1 james 1 | 22 | 
+blank blank | Kendre Miller rush+rec yds: blank, components too volatile | pred None act None | hit_tol None james None | rush+rec yds 28 (would-be 40, would miss) | justified (volatile result)
+pub rush att | Alvin Kamara 7 rush att | pred 7.0 act 6 | hit_tol 0 james 0 | 6 | 
+pub rush yds | Alvin Kamara 25 rush yds | pred 25.0 act 5 | hit_tol 0 james 0 | 5 | 
+pub receptions | Alvin Kamara 3 receptions | pred 3.0 act 7 | hit_tol 1 james 1 | 7 | 
+pub rec yds | Alvin Kamara 15 rec yds | pred 15.0 act 57 | hit_tol 1 james 1 | 57 | 
+pub rush+rec yds | Alvin Kamara 35 rush+rec yds | pred 35.0 act 62 | hit_tol 1 james 1 | 62 | 
+dnp receptions | CJ Donaldson 1 reception | pred None act None | hit_tol None james None | did not play | 
+dnp rec yds | CJ Donaldson 5 rec yds | pred None act None | hit_tol None james None | did not play | 
+pub receptions | Chris Olave 5 receptions | pred 5.0 act 6 | hit_tol 1 james 1 | 6 | 
+pub rec yds | Chris Olave 50 rec yds | pred 50.0 act 56 | hit_tol 1 james 1 | 56 | 
+pub rush+rec yds | Chris Olave 50 rush+rec yds | pred 50.0 act 56 | hit_tol 1 james 1 | 56 | 
+pub receptions | Devaughn Vele 4 receptions | pred 4.0 act 5 | hit_tol 1 james 1 | 5 | 
+pub rec yds | Devaughn Vele 30 rec yds | pred 30.0 act 54 | hit_tol 1 james 1 | 54 | 
+pub rush+rec yds | Devaughn Vele 30 rush+rec yds | pred 30.0 act 54 | hit_tol 1 james 1 | 54 | 
+pub receptions | Juwan Johnson 4 receptions | pred 4.0 act 1 | hit_tol 0 james 0 | 1 | 
+pub rec yds | Juwan Johnson 25 rec yds | pred 25.0 act 7 | hit_tol 0 james 0 | 7 | 
+pub rush+rec yds | Juwan Johnson 25 rush+rec yds | pred 25.0 act 7 | hit_tol 0 james 0 | 7 | 
+pub receptions | Bryce Lance 1 reception | pred 1.0 act 2 | hit_tol 1 james 1 | 2 | 
+pub rec yds | Bryce Lance 15 rec yds | pred 15.0 act 12 | hit_tol 0 james 0 | 12 | 
+pub receptions | Noah Fant 1 reception | pred 1.0 act 2 | hit_tol 1 james 1 | 2 | 
+pub rec yds | Noah Fant 10 rec yds | pred 10.0 act 11 | hit_tol 1 james 1 | 11 | 
+blank blank | Barion Brown: blank, minor role (about 0.8 catches, 10 yds projected), | pred None act None | hit_tol None james None | receptions 3 (would-be 1, would hit); rec yds 57 (would-be 10, would hit) | missed opportunity
+blank blank | Oscar Delp: blank, minor role (about 0.6 catches, 5 yds projected), to | pred None act None | hit_tol None james None | receptions 1 (would-be 1, would hit); rec yds 2 (would-be 5, would miss) | justified (volatile result)
+ls {'NO': [0, 10, 0, 0], 'PIT': [3, 10, 3, 0]} sc {'NO': 10, 'PIT': 16} T {'PIT': {'yds': 343, 'sacked': 3, 'fg': 3, 'sacks': 2}, 'NO': {'yds': 281, 'sacked': 2, 'fg': 1, 'sacks': 3}}

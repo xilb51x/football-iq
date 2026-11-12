@@ -1,0 +1,21 @@
+{
+  "_note": "Oct 23 2026 (James approved): longest rush/reception/completion and PPR fantasy lines dropped from all published output, grading counts and tracking. Set true to restore.",
+  "publish_longest_ppr": false,
+  "_include_stats_note": "TRIPLET Oct 26 2026: categories that get floor / prediction / ceiling when model_flags.json publish_triplet.enabled is true. Remove a category to keep it floor-only. Allowed: pass att, completions, pass yds, pass TDs, INTs, rush att, rush yds, receptions, rec yds, rush+rec yds, team points, team FGs, team sacks, team total yards.",
+  "include_stats": [
+    "pass att",
+    "completions",
+    "pass yds",
+    "pass TDs",
+    "INTs",
+    "rush att",
+    "rush yds",
+    "receptions",
+    "rec yds",
+    "rush+rec yds",
+    "team points",
+    "team FGs",
+    "team sacks",
+    "team total yards"
+  ]
+}

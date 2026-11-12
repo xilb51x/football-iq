@@ -1,0 +1,66 @@
+# Football IQ Bot — NFL projection model, database, backtests and automation
+
+Private repo for James's (Agent J) NFL projection work by Football IQ Bot: the live model, the football-only DuckDB
+cycle (update / predict / grade / review), every backtest method and report, the docs and the football knowledge base,
+plus Notte functions and a NoCodeBackend (NCB) layer for the operational tables.
+
+GitHub: `<GITHUB_URL — to be filled after the repo is created>`  ·  Notte functions: `<NOTTE_IDS — after CTO deploys>`  ·
+NCB instance: `<dedicated football instance — CTO>`
+
+## Hard rules (read first — full text: knowledge/RULES.md)
+- **No betting or line data, ever** (James, Oct 27 2026): never look at, test, cite or use spreads, totals, odds,
+  DraftKings, market lines, Kalshi prices or Linemate in projections, backtests, survivor picks or messages. Guards:
+  `football/market_guard.py`, `football-db/no_market_guard.py`; Notte strips ESPN odds keys; the NCB sync aborts on a banned column.
+- Model changes only through the walk-forward **keep rule** and `model_flags.json` off switches.
+- No automation on James's own computer; no secrets in git (keys = Notte run variables / box env, names only).
+
+## Layout
+| path | what |
+|---|---|
+| `football/` | live model: `run.sh` pipeline (gate -> gen -> volume -> user_stats -> thresholds -> slate -> published_sync -> verify), injury/inactives/weather/order fetchers, Elo pick, TD model; `config/` (model_flags.json, output_flags.json, venue/order overrides, week.json, lg.json, mods73.json), `rules/rulebook.md`, `audit/`, `notes/` (QB notes), `survivor/used.csv` |
+| `football-db/` | DuckDB cycle: `update.py`, `fetch_nflverse.py`, `predict.py`, `grade.py`, `game_script.py`, `review.py`, `pred_lib.py`, `no_market_guard.py`, `book_features.py`, `floor_hitrate.py`, `gen_docs.py`, `inventory.py`, `fdb` query CLI, docs (README, SCHEMA, FIELDS-FOR-CTO, QUALITY, INVENTORY, LINEMATE-NOTE), `backtest/` (baseline) |
+| `backtest/` | backtest scripts and reports: IMPROVE_ROUND*, HYPOTHESES (redacted, see docs/EXCLUSIONS.md), LOG, REVIEW_*, CATEGORY_HIT_RATES, FOOTBALL_MECHANISM_AUDIT, FLAG_LIVE, TRIPLET_*, VARIANCE_ANALYSIS, week reviews, round folders |
+| `code/notte/` | 4 Notte functions (`main.py` + `VERSION.txt` + `schedule.json`, all disabled), `_src/` + `_shared/` + build script |
+| `ncb/` | NCB table definitions (`tables.json`), box client (env-only keys) |
+| `box/` | box runners: `nightly_fallback.sh`, `refreeze_post_inactives.sh`, `sync_duckdb_to_ncb.py`, `pull_reports.py` |
+| `ops/box-scheduler/` | reference copies of the CTO's current box jobs (`football_cycle.py`, `football_update_gate.sh`) |
+| `tools/` | `repo_market_scan.py` (run before every push; exit 0 = clean) |
+| `docs/` | ARCHITECTURE, NCB-SCHEMA, ROUTINES (saved Grok routine prompts), EXCLUSIONS, SCHEMA, FIELDS-FOR-CTO, QUALITY, INVENTORY |
+| `knowledge/` | RULES.md, rulebooks (football-iq-bot*.md), team docs (SOP, KPIs, routine review, library list, model notes, handoff README) |
+
+## Running the cycle (box; /usr/bin/python3 has duckdb)
+The scripts were copied as-is and keep their box paths: model files in `/workspace/football`, DB at
+`/workspace/football-db/football.duckdb`. Override the DB with `FDB=/path/football.duckdb` (football-db scripts). The DB
+file is runtime data and is **not** in git; rebuild it with `update.py --full`.
+```
+cd /workspace/football && /usr/bin/python3 data_refresh.py                 # refresh football/ inputs (market columns stripped)
+cd /workspace/football-db
+/usr/bin/python3 update.py --full                  # full rebuild 2005-2026
+/usr/bin/python3 update.py --week 8                # weekly upsert (re-download 2026 files) + guard + backtest_lines
+/usr/bin/python3 update.py --week 8 --light        # injuries / inactives / weather / ESPN snapshots only (~5 s)
+cd /workspace/football && ./run.sh --pub week8     # build + publish the slate (PUBLISHED.json)
+./run.sh --window snf --pub week8                  # per-window official-inactives rebuild (~90 min before kickoff)
+cd /workspace/football-db
+/usr/bin/python3 predict.py --week 8               # freeze not-yet-kicked-off games (already frozen = SKIP)
+/usr/bin/python3 predict.py --game 2026_08_CHI_SEA --model-version live-<sha12>_post_inactives --source /workspace/football/week8/PUBLISHED.json
+/usr/bin/python3 grade.py --week 8 [--tuesday-report]
+/usr/bin/python3 game_script.py --week 8
+/usr/bin/python3 review.py                         # -> /workspace/football/backtest/REVIEW_<date>.md
+/usr/bin/python3 no_market_guard.py football.duckdb   # exit 0 = clean
+fdb "select * from team_log('GB',2026)"            # read-only query CLI
+```
+Wrappers: `box/nightly_fallback.sh [WEEK]` (update -> guard -> grade -> game_script -> review on Tue -> NCB sync),
+`box/refreeze_post_inactives.sh WINDOW [WEEK] [GAME_ID...]` (never `--force-late`). Both take `FOOTBALL_ROOT`,
+`FOOTBALL_DB_DIR`, `FDB`, `PY`, and `DRY=1`.
+
+## What lives where
+- **Git:** code, config, docs, knowledge, backtest methods and reports.
+- **DuckDB (box):** the warehouse (PBP, logs, snaps, NGS, PFR, FTN, injuries, referees, weather) and the prediction tables.
+- **NCB (football instance):** 8 slim operational tables — games, game_script, inactives, injuries, load_log,
+  prediction_grades, predictions_frozen, predictions_frozen_lines (docs/NCB-SCHEMA.md). Synced by `box/sync_duckdb_to_ncb.py`.
+- **Notte:** nightly game grades, inactives + re-freeze requests, weekly review, daily done (code/notte/README.md).
+- **Grok routines (paused):** LLM self-improvement rounds and judgment steps (docs/ROUTINES.md).
+
+## Setup
+`pip install -r requirements.txt` (box already has these). Never commit `.env`, keys, `*.duckdb`, `*.pkl`, `*.parquet`
+(see .gitignore). Rebuild Notte files after edits: `python3 code/notte/_shared/build.py`.

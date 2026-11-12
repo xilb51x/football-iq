@@ -1,0 +1,16 @@
+{
+  "function": "football-daily-done",
+  "state": "disabled",
+  "schedules": [
+    {
+      "cron": "0 0 ? * * *",
+      "variable_names": [
+        "mode",
+        "ncb_api_key",
+        "ncb_instance",
+        "season"
+      ]
+    }
+  ],
+  "note": "variable NAMES only; values live in Notte. Cron is UTC (Notte/AWS 6-field). DISABLED until James approves activation. 7:00 PM ET (EST) = 00:00 UTC next day. File only, no messages."
+}

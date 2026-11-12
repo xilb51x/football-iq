@@ -1,0 +1,316 @@
+
+@@LIST
+
+**Game**
+- Winner (straight up): Chicago by 0.7, actual Chicago Bears by 6, hit
+- Winning margin: Chicago by 0.7 (margin ±7), actual Chicago Bears by 6, hit
+- 1st-half leader: even (projected margin 0.3), actual Chicago Bears by 6 (14-20), miss
+- 2nd-half leader: even (projected margin 0.3), actual tied 10-10, hit
+- 1st-quarter leader: even (projected margin 0.2), actual Chicago Bears by 10 (0-10), miss
+- 2nd-quarter leader: even (projected margin 0.2), actual New England Patriots by 4 (14-10), miss
+- 3rd-quarter leader: even (projected margin 0.2), actual tied 7-7, hit
+- 4th-quarter leader: even (projected margin 0.1), actual tied 3-3, hit
+- Total points: 42, actual 54, miss
+- Half-time/full-time leader: Chicago / Chicago, actual Chicago Bears / Chicago Bears, hit
+- Both teams score points: yes (98%), actual yes, hit
+- Both teams score in every quarter: no (2% yes), actual no (0-14-7-3 / 10-10-7-3), hit
+- Overtime: no (5% yes), actual no, hit
+- Defensive or special-teams TD: no (14% yes), actual no, hit
+- First team to score a TD: New England (50%), actual Chicago Bears, miss
+- First TD scorer: D'Andre Swift (22%), actual D'Andre Swift (rushing touchdown, Chicago Bears), hit
+- Most rushing yards: D'Andre Swift (63%), actual D'Andre Swift 78, hit
+- Most receiving yards: DeMario Douglas (50%), actual Luther Burden III 130, miss
+
+**New England Patriots**
+- New England 20 team points, actual 24, hit
+- New England 1 team FG, actual 1, hit [provisional tolerance]
+- New England 3 team sacks, actual 3, hit
+- New England 305 team total yards, actual 380, miss
+- Drake Maye 30 pass att, actual 31, hit
+- Drake Maye 19 completions, actual 24, miss
+- Drake Maye 190 pass yds, actual 321, miss
+- Drake Maye 1 pass TD, actual 2, hit [provisional tolerance]
+- Drake Maye 2 INTs, actual 1, hit [provisional tolerance]
+- Drake Maye 6 rush att, actual 4, hit
+- Drake Maye 35 rush yds, actual 26, hit
+- Drake Maye 45 longest completion, actual 48, hit [provisional tolerance]
+- Drake Maye 15 longest rush, actual 15, hit [provisional tolerance]
+- Drake Maye 14.1 fantasy points (PPR), actual 27.4, miss [provisional tolerance]
+- Rhamondre Stevenson 10 rush att, actual 6, miss
+- Rhamondre Stevenson 35 rush yds, actual 22, hit
+- Rhamondre Stevenson 2 receptions, actual 5, miss
+- Rhamondre Stevenson 15 rec yds, actual 93, miss
+- Rhamondre Stevenson 50 rush+rec yds, actual 115, miss [provisional tolerance]
+- Rhamondre Stevenson longest reception: blank, too few catches projected for a stable longest — actual longest reception 48 (would-be 15, would miss); justified (volatile result)
+- Rhamondre Stevenson 15 longest rush, actual 13, hit [provisional tolerance]
+- Rhamondre Stevenson 10.5 fantasy points (PPR), actual 22.5, miss [provisional tolerance]
+- TreVeyon Henderson 7 rush att, actual 3, miss
+- TreVeyon Henderson 25 rush yds, actual 9, miss
+- TreVeyon Henderson 1 reception, actual 2, hit
+- TreVeyon Henderson 5 rec yds, actual 14, hit
+- TreVeyon Henderson 30 rush+rec yds, actual 23, hit [provisional tolerance]
+- TreVeyon Henderson longest rush: blank, too few carries projected for a stable longest — actual longest rush 5 (would-be 10, would hit); missed opportunity
+- TreVeyon Henderson 5.1 fantasy points (PPR), actual 4.3, hit [provisional tolerance]
+- Corey Kiner rush att / rush yds: blank, NE projected to trail and lean on the pass, carries too volatile — actual rush att 4 (would-be 6, would hit); rush yds 13 (would-be 25, would hit); missed opportunity
+- Corey Kiner 0 receptions, actual 0, hit
+- Corey Kiner 0 rec yds, actual 0, hit
+- Corey Kiner rush+rec yds: blank, components too volatile — actual rush+rec yds 13 (would-be 25, would hit); missed opportunity
+- Corey Kiner fantasy points: blank, his main role stats can't be projected reliably — actual fantasy points 1.3 (would-be 3.6, would hit); missed opportunity
+- DeMario Douglas 5 receptions, actual 3, miss
+- DeMario Douglas 55 rec yds, actual 23, miss
+- DeMario Douglas 55 rush+rec yds, actual 23, miss [provisional tolerance]
+- DeMario Douglas 25 longest reception, actual 16, hit [provisional tolerance]
+- DeMario Douglas 12.4 fantasy points (PPR), actual 5.3, miss [provisional tolerance]
+- A.J. Brown: blank, only 2 games in his current NE role, no reliable sample — actual receptions 3 (would-be 4, would hit); rec yds 48 (would-be 45, would hit); missed opportunity
+- Hunter Henry 3 receptions, actual 7, miss
+- Hunter Henry 30 rec yds, actual 71, miss
+- Hunter Henry 30 rush+rec yds, actual 71, miss [provisional tolerance]
+- Hunter Henry 20 longest reception, actual 16, hit [provisional tolerance]
+- Hunter Henry 8.3 fantasy points (PPR), actual 14.1, miss [provisional tolerance]
+- Efton Chism III 2 receptions, actual 1, hit
+- Efton Chism III rec yds: blank, receiving yards swing too much week to week — actual rec yds 16 (would-be 20, would hit); missed opportunity
+- Efton Chism III rush+rec yds: blank, receiving yards not called — actual rush+rec yds 16 (no model number); no model number (blank by necessity)
+- Efton Chism III longest reception: blank, too few catches projected for a stable longest — actual longest reception 16 (would-be 10, would hit); missed opportunity
+- Efton Chism III 4.8 fantasy points (PPR), actual 2.6, hit [provisional tolerance]
+- Eli Raridon 2 receptions, actual 3, hit
+- Eli Raridon rec yds: blank, receiving yards swing too much week to week — actual rec yds 56 (would-be 15, would miss); justified (volatile result)
+- Eli Raridon rush+rec yds: blank, receiving yards not called — actual rush+rec yds 56 (no model number); no model number (blank by necessity)
+- Eli Raridon longest reception: blank, too few catches projected for a stable longest — actual longest reception 30 (would-be 10, would miss); justified (volatile result)
+- Eli Raridon 4.4 fantasy points (PPR), actual 14.6, miss [provisional tolerance]
+
+**Chicago Bears**
+- Chicago 21 team points, actual 30, miss
+- Chicago 1 team FG, actual 3, miss [provisional tolerance]
+- Chicago 2 team sacks, actual 2, hit
+- Chicago 315 team total yards, actual 405, miss
+- Caleb Williams 29 pass att, actual 33, hit
+- Caleb Williams 19 completions, actual 22, hit
+- Caleb Williams 170 pass yds, actual 308, miss
+- Caleb Williams 1 pass TD, actual 2, hit [provisional tolerance]
+- Caleb Williams 1 INT, actual 0, hit [provisional tolerance]
+- Caleb Williams 6 rush att, actual 5, hit
+- Caleb Williams 35 rush yds, actual 18, miss
+- Caleb Williams 30 longest completion, actual 58, miss [provisional tolerance]
+- Caleb Williams 20 longest rush, actual 9, miss [provisional tolerance]
+- Caleb Williams 12.3 fantasy points (PPR), actual 22.1, miss [provisional tolerance]
+- D'Andre Swift 17 rush att, actual 22, miss
+- D'Andre Swift 75 rush yds, actual 78, hit
+- D'Andre Swift 2 receptions, actual 4, miss
+- D'Andre Swift 15 rec yds, actual 12, hit
+- D'Andre Swift 85 rush+rec yds, actual 90, hit [provisional tolerance]
+- D'Andre Swift longest reception: blank, too few catches projected for a stable longest — actual longest reception 11 (would-be 10, would hit); missed opportunity
+- D'Andre Swift 15 longest rush, actual 10, hit [provisional tolerance]
+- D'Andre Swift 17.5 fantasy points (PPR), actual 19.0, hit [provisional tolerance]
+- Roschon Johnson 9 rush att, actual 2, miss
+- Roschon Johnson 35 rush yds, actual 13, miss
+- Roschon Johnson 2 receptions, actual 0, miss
+- Roschon Johnson 10 rec yds, actual 0, hit
+- Roschon Johnson 45 rush+rec yds, actual 13, miss [provisional tolerance]
+- Roschon Johnson longest reception: blank, too few catches projected for a stable longest — actual longest reception 0 (would-be 10, would hit); missed opportunity
+- Roschon Johnson 10 longest rush, actual 9, hit [provisional tolerance]
+- Roschon Johnson 8.6 fantasy points (PPR), actual 1.3, miss [provisional tolerance]
+- Luther Burden III 4 receptions, actual 4, hit
+- Luther Burden III 35 rec yds, actual 130, miss
+- Luther Burden III rush+rec yds: blank, occasional carries make it less stable than rec yds — actual rush+rec yds 137 (no model number); no model number (blank by necessity)
+- Luther Burden III 20 longest reception, actual 58, miss [provisional tolerance]
+- Luther Burden III 9.2 fantasy points (PPR), actual 23.7, miss [provisional tolerance]
+- Rome Odunze 3 receptions, actual 4, hit
+- Rome Odunze 30 rec yds, actual 69, miss
+- Rome Odunze 30 rush+rec yds, actual 69, miss [provisional tolerance]
+- Rome Odunze 20 longest reception, actual 21, hit [provisional tolerance]
+- Rome Odunze 6.8 fantasy points (PPR), actual 10.9, hit [provisional tolerance]
+- Colston Loveland 3 receptions, actual 7, miss
+- Colston Loveland 30 rec yds, actual 69, miss
+- Colston Loveland 30 rush+rec yds, actual 69, miss [provisional tolerance]
+- Colston Loveland 10 longest reception, actual 22, miss [provisional tolerance]
+- Colston Loveland 7.4 fantasy points (PPR), actual 19.9, miss [provisional tolerance]
+- Kalif Raymond 2 receptions, actual 0, miss
+- Kalif Raymond 20 rec yds, actual 0, miss
+- Kalif Raymond 20 rush+rec yds, actual 0, miss [provisional tolerance]
+- Kalif Raymond longest reception: blank, too few catches projected for a stable longest — actual longest reception 0 (would-be 15, would miss); justified (volatile result)
+- Kalif Raymond 5.0 fantasy points (PPR), actual 0.0, hit [provisional tolerance]
+- Cole Kmet: blank, minor role (about 1.2 catches, 10 yds projected), too thin to call — actual receptions 3 (would-be 1, would miss); rec yds 28 (would-be 10, would miss); justified (volatile result)
+- Zavion Thomas: blank, minor role (about 0.7 catches, 8 yds projected), too thin to call — actual receptions 0 (would-be 1, would hit); rec yds 0 (would-be 10, would hit); missed opportunity
+- Sam Roush: blank, minor role (about 0.6 catches, 6 yds projected), too thin to call — actual no stat in ESPN box (participation not confirmed); justified (no stat / did not play)
+
+**Anytime TD**
+- D'Andre Swift anytime TD (66%), actual 1 TD, hit
+@@TABLE
+| side | line | projected | actual | error (proj−act) | result | tolerance |
+|---|---|---|---|---|---|---|
+| game | winner | CHI | Chicago Bears by 6 |  | HIT | pick |
+| game | margin (CHI +) | 0.7 | 6 | -5.3 | HIT | ±7 |
+| game | 1st-half leader | even (projected margin 0.3) | Chicago Bears by 6 (14-20) |  | miss | pick |
+| game | 2nd-half leader | even (projected margin 0.3) | tied 10-10 |  | HIT | pick |
+| game | 1st-quarter leader | even (projected margin 0.2) | Chicago Bears by 10 (0-10) |  | miss | pick |
+| game | 2nd-quarter leader | even (projected margin 0.2) | New England Patriots by 4 (14-10) |  | miss | pick |
+| game | 3rd-quarter leader | even (projected margin 0.2) | tied 7-7 |  | HIT | pick |
+| game | 4th-quarter leader | even (projected margin 0.1) | tied 3-3 |  | HIT | pick |
+| game | Total points | 42 | 54 | -12 | miss | ±7 |
+| game | Half-time/full-time leader | Chicago / Chicago | Chicago Bears / Chicago Bears |  | HIT | pick |
+| game | Both teams score points | yes (98%) | yes |  | HIT | pick |
+| game | Both teams score in every quarter | no (2% yes) | no (0-14-7-3 / 10-10-7-3) |  | HIT | pick |
+| game | Overtime | no (5% yes) | no |  | HIT | pick |
+| game | Defensive or special-teams TD | no (14% yes) | no |  | HIT | pick |
+| game | First team to score a TD | New England (50%) | Chicago Bears |  | miss | pick |
+| game | First TD scorer | D'Andre Swift (22%) | D'Andre Swift (rushing touchdown, Chicago Bears) |  | HIT | pick |
+| game | Most rushing yards | D'Andre Swift (63%) | D'Andre Swift 78 |  | HIT | pick |
+| game | Most receiving yards | DeMario Douglas (50%) | Luther Burden III 130 |  | miss | pick |
+| NE | team points | 20 | 24 | -4 | HIT | ±4 |
+| NE | team FGs | 1 | 1 | 0 | HIT | ±1 (prov.) |
+| NE | team sacks | 3 | 3 | 0 | HIT | ±1 |
+| NE | team total yards | 305 | 380 | -75 | miss | ±40 |
+| NE | Drake Maye pass att | 30 | 31 | -1 | HIT | ±4 |
+| NE | Drake Maye completions | 19 | 24 | -5 | miss | ±3 |
+| NE | Drake Maye pass yds | 190 | 321 | -131 | miss | ±30 |
+| NE | Drake Maye pass TD | 1 | 2 | -1 | HIT | ±1 (prov.) |
+| NE | Drake Maye INT | 2 | 1 | 1 | HIT | ±1 (prov.) |
+| NE | Drake Maye rush att | 6 | 4 | 2 | HIT | ±3 |
+| NE | Drake Maye rush yds | 35 | 26 | 9 | HIT | ±15 |
+| NE | Drake Maye longest completion | 45 | 48 | -3 | HIT | ±10 (prov.) |
+| NE | Drake Maye longest rush | 15 | 15 | 0 | HIT | ±10 (prov.) |
+| NE | Drake Maye fantasy points | 14.1 | 27.4 | -13.3 | miss | ±5 (prov.) |
+| NE | Rhamondre Stevenson rush att | 10 | 6 | 4 | miss | ±3 |
+| NE | Rhamondre Stevenson rush yds | 35 | 22 | 13 | HIT | ±15 |
+| NE | Rhamondre Stevenson receptions | 2 | 5 | -3 | miss | ±1 |
+| NE | Rhamondre Stevenson rec yds | 15 | 93 | -78 | miss | ±15 |
+| NE | Rhamondre Stevenson rush+rec yds | 50 | 115 | -65 | miss | ±15 (prov.) |
+| NE | Rhamondre Stevenson longest reception | blank | longest reception 48 (would-be 15, would miss) | | justified (volatile result) | not counted |
+| NE | Rhamondre Stevenson longest rush | 15 | 13 | 2 | HIT | ±10 (prov.) |
+| NE | Rhamondre Stevenson fantasy points | 10.5 | 22.5 | -12 | miss | ±5 (prov.) |
+| NE | TreVeyon Henderson rush att | 7 | 3 | 4 | miss | ±3 |
+| NE | TreVeyon Henderson rush yds | 25 | 9 | 16 | miss | ±15 |
+| NE | TreVeyon Henderson receptions | 1 | 2 | -1 | HIT | ±1 |
+| NE | TreVeyon Henderson rec yds | 5 | 14 | -9 | HIT | ±15 |
+| NE | TreVeyon Henderson rush+rec yds | 30 | 23 | 7 | HIT | ±15 (prov.) |
+| NE | TreVeyon Henderson longest rush | blank | longest rush 5 (would-be 10, would hit) | | missed opportunity | not counted |
+| NE | TreVeyon Henderson fantasy points | 5.1 | 4.3 | 0.8 | HIT | ±5 (prov.) |
+| NE | Corey Kiner rush att / rush yds | blank | rush att 4 (would-be 6, would hit); rush yds 13 (would-be 25, would hit) | | missed opportunity | not counted |
+| NE | Corey Kiner receptions | 0 | 0 | 0 | HIT | ±1 |
+| NE | Corey Kiner rec yds | 0 | 0 | 0 | HIT | ±15 |
+| NE | Corey Kiner rush+rec yds | blank | rush+rec yds 13 (would-be 25, would hit) | | missed opportunity | not counted |
+| NE | Corey Kiner fantasy points | blank | fantasy points 1.3 (would-be 3.6, would hit) | | missed opportunity | not counted |
+| NE | DeMario Douglas receptions | 5 | 3 | 2 | miss | ±1 |
+| NE | DeMario Douglas rec yds | 55 | 23 | 32 | miss | ±15 |
+| NE | DeMario Douglas rush+rec yds | 55 | 23 | 32 | miss | ±15 (prov.) |
+| NE | DeMario Douglas longest reception | 25 | 16 | 9 | HIT | ±10 (prov.) |
+| NE | DeMario Douglas fantasy points | 12.4 | 5.3 | 7.1 | miss | ±5 (prov.) |
+| NE | A.J. Brown | blank | receptions 3 (would-be 4, would hit); rec yds 48 (would-be 45, would hit) | | missed opportunity | not counted |
+| NE | Hunter Henry receptions | 3 | 7 | -4 | miss | ±1 |
+| NE | Hunter Henry rec yds | 30 | 71 | -41 | miss | ±15 |
+| NE | Hunter Henry rush+rec yds | 30 | 71 | -41 | miss | ±15 (prov.) |
+| NE | Hunter Henry longest reception | 20 | 16 | 4 | HIT | ±10 (prov.) |
+| NE | Hunter Henry fantasy points | 8.3 | 14.1 | -5.8 | miss | ±5 (prov.) |
+| NE | Efton Chism III receptions | 2 | 1 | 1 | HIT | ±1 |
+| NE | Efton Chism III rec yds | blank | rec yds 16 (would-be 20, would hit) | | missed opportunity | not counted |
+| NE | Efton Chism III rush+rec yds | blank | rush+rec yds 16 (no model number) | | no model number (blank by necessity) | not counted |
+| NE | Efton Chism III longest reception | blank | longest reception 16 (would-be 10, would hit) | | missed opportunity | not counted |
+| NE | Efton Chism III fantasy points | 4.8 | 2.6 | 2.2 | HIT | ±5 (prov.) |
+| NE | Eli Raridon receptions | 2 | 3 | -1 | HIT | ±1 |
+| NE | Eli Raridon rec yds | blank | rec yds 56 (would-be 15, would miss) | | justified (volatile result) | not counted |
+| NE | Eli Raridon rush+rec yds | blank | rush+rec yds 56 (no model number) | | no model number (blank by necessity) | not counted |
+| NE | Eli Raridon longest reception | blank | longest reception 30 (would-be 10, would miss) | | justified (volatile result) | not counted |
+| NE | Eli Raridon fantasy points | 4.4 | 14.6 | -10.2 | miss | ±5 (prov.) |
+| CHI | team points | 21 | 30 | -9 | miss | ±4 |
+| CHI | team FGs | 1 | 3 | -2 | miss | ±1 (prov.) |
+| CHI | team sacks | 2 | 2 | 0 | HIT | ±1 |
+| CHI | team total yards | 315 | 405 | -90 | miss | ±40 |
+| CHI | Caleb Williams pass att | 29 | 33 | -4 | HIT | ±4 |
+| CHI | Caleb Williams completions | 19 | 22 | -3 | HIT | ±3 |
+| CHI | Caleb Williams pass yds | 170 | 308 | -138 | miss | ±30 |
+| CHI | Caleb Williams pass TD | 1 | 2 | -1 | HIT | ±1 (prov.) |
+| CHI | Caleb Williams INT | 1 | 0 | 1 | HIT | ±1 (prov.) |
+| CHI | Caleb Williams rush att | 6 | 5 | 1 | HIT | ±3 |
+| CHI | Caleb Williams rush yds | 35 | 18 | 17 | miss | ±15 |
+| CHI | Caleb Williams longest completion | 30 | 58 | -28 | miss | ±10 (prov.) |
+| CHI | Caleb Williams longest rush | 20 | 9 | 11 | miss | ±10 (prov.) |
+| CHI | Caleb Williams fantasy points | 12.3 | 22.1 | -9.8 | miss | ±5 (prov.) |
+| CHI | D'Andre Swift rush att | 17 | 22 | -5 | miss | ±3 |
+| CHI | D'Andre Swift rush yds | 75 | 78 | -3 | HIT | ±15 |
+| CHI | D'Andre Swift receptions | 2 | 4 | -2 | miss | ±1 |
+| CHI | D'Andre Swift rec yds | 15 | 12 | 3 | HIT | ±15 |
+| CHI | D'Andre Swift rush+rec yds | 85 | 90 | -5 | HIT | ±15 (prov.) |
+| CHI | D'Andre Swift longest reception | blank | longest reception 11 (would-be 10, would hit) | | missed opportunity | not counted |
+| CHI | D'Andre Swift longest rush | 15 | 10 | 5 | HIT | ±10 (prov.) |
+| CHI | D'Andre Swift fantasy points | 17.5 | 19 | -1.5 | HIT | ±5 (prov.) |
+| CHI | Roschon Johnson rush att | 9 | 2 | 7 | miss | ±3 |
+| CHI | Roschon Johnson rush yds | 35 | 13 | 22 | miss | ±15 |
+| CHI | Roschon Johnson receptions | 2 | 0 | 2 | miss | ±1 |
+| CHI | Roschon Johnson rec yds | 10 | 0 | 10 | HIT | ±15 |
+| CHI | Roschon Johnson rush+rec yds | 45 | 13 | 32 | miss | ±15 (prov.) |
+| CHI | Roschon Johnson longest reception | blank | longest reception 0 (would-be 10, would hit) | | missed opportunity | not counted |
+| CHI | Roschon Johnson longest rush | 10 | 9 | 1 | HIT | ±10 (prov.) |
+| CHI | Roschon Johnson fantasy points | 8.6 | 1.3 | 7.3 | miss | ±5 (prov.) |
+| CHI | Luther Burden III receptions | 4 | 4 | 0 | HIT | ±1 |
+| CHI | Luther Burden III rec yds | 35 | 130 | -95 | miss | ±15 |
+| CHI | Luther Burden III rush+rec yds | blank | rush+rec yds 137 (no model number) | | no model number (blank by necessity) | not counted |
+| CHI | Luther Burden III longest reception | 20 | 58 | -38 | miss | ±10 (prov.) |
+| CHI | Luther Burden III fantasy points | 9.2 | 23.7 | -14.5 | miss | ±5 (prov.) |
+| CHI | Rome Odunze receptions | 3 | 4 | -1 | HIT | ±1 |
+| CHI | Rome Odunze rec yds | 30 | 69 | -39 | miss | ±15 |
+| CHI | Rome Odunze rush+rec yds | 30 | 69 | -39 | miss | ±15 (prov.) |
+| CHI | Rome Odunze longest reception | 20 | 21 | -1 | HIT | ±10 (prov.) |
+| CHI | Rome Odunze fantasy points | 6.8 | 10.9 | -4.1 | HIT | ±5 (prov.) |
+| CHI | Colston Loveland receptions | 3 | 7 | -4 | miss | ±1 |
+| CHI | Colston Loveland rec yds | 30 | 69 | -39 | miss | ±15 |
+| CHI | Colston Loveland rush+rec yds | 30 | 69 | -39 | miss | ±15 (prov.) |
+| CHI | Colston Loveland longest reception | 10 | 22 | -12 | miss | ±10 (prov.) |
+| CHI | Colston Loveland fantasy points | 7.4 | 19.9 | -12.5 | miss | ±5 (prov.) |
+| CHI | Kalif Raymond receptions | 2 | 0 | 2 | miss | ±1 |
+| CHI | Kalif Raymond rec yds | 20 | 0 | 20 | miss | ±15 |
+| CHI | Kalif Raymond rush+rec yds | 20 | 0 | 20 | miss | ±15 (prov.) |
+| CHI | Kalif Raymond longest reception | blank | longest reception 0 (would-be 15, would miss) | | justified (volatile result) | not counted |
+| CHI | Kalif Raymond fantasy points | 5 | 0 | 5 | HIT | ±5 (prov.) |
+| CHI | Cole Kmet | blank | receptions 3 (would-be 1, would miss); rec yds 28 (would-be 10, would miss) | | justified (volatile result) | not counted |
+| CHI | Zavion Thomas | blank | receptions 0 (would-be 1, would hit); rec yds 0 (would-be 10, would hit) | | missed opportunity | not counted |
+| CHI | Sam Roush | blank | no stat in ESPN box (participation not confirmed) | | justified (no stat / did not play) | not counted |
+| CHI | anytime TD | D'Andre Swift anytime TD (66%) | 1 TD |  | HIT | pick |
+@@CAT
+| group | stat | hits | tolerance |
+|---|---|---|---|
+| game | winner | 1/1 (100%) | LOG.md |
+| game | margin | 1/1 (100%) | LOG.md |
+| game | 1st-half leader | 0/1 (0%) | pick right/wrong |
+| game | 2nd-half leader | 1/1 (100%) | pick right/wrong |
+| game | 1st-quarter leader | 0/1 (0%) | pick right/wrong |
+| game | 2nd-quarter leader | 0/1 (0%) | pick right/wrong |
+| game | 3rd-quarter leader | 1/1 (100%) | pick right/wrong |
+| game | 4th-quarter leader | 1/1 (100%) | pick right/wrong |
+| game | total | 0/1 (0%) | LOG.md |
+| game | HT/FT leader | 1/1 (100%) | pick right/wrong |
+| game | both teams score | 1/1 (100%) | pick right/wrong |
+| game | both score every quarter | 1/1 (100%) | pick right/wrong |
+| game | overtime | 1/1 (100%) | pick right/wrong |
+| game | def/ST TD | 1/1 (100%) | pick right/wrong |
+| game | first TD team | 0/1 (0%) | pick right/wrong |
+| game | first TD scorer | 1/1 (100%) | pick right/wrong |
+| game | most rushing yds | 1/1 (100%) | pick right/wrong |
+| game | most receiving yds | 0/1 (0%) | pick right/wrong |
+| team | team points | 1/2 (50%) | LOG.md |
+| team | team FGs | 1/2 (50%) | provisional |
+| team | team sacks | 2/2 (100%) | LOG.md |
+| team | team total yards | 0/2 (0%) | LOG.md |
+| player | pass att | 2/2 (100%) | LOG.md |
+| player | completions | 1/2 (50%) | LOG.md |
+| player | pass yds | 0/2 (0%) | LOG.md |
+| player | pass TD | 2/2 (100%) | provisional |
+| player | INT | 2/2 (100%) | provisional |
+| player | rush att | 2/6 (33%) | LOG.md |
+| player | rush yds | 3/6 (50%) | LOG.md |
+| player | longest completion | 1/2 (50%) | provisional |
+| player | longest rush | 4/5 (80%) | provisional |
+| player | fantasy points | 5/14 (36%) | provisional |
+| player | receptions | 6/13 (46%) | LOG.md |
+| player | rec yds | 4/11 (36%) | LOG.md |
+| player | rush+rec yds | 2/9 (22%) | provisional |
+| player | longest reception | 3/5 (60%) | provisional |
+| player | anytime TD | 1/1 (100%) | pick right/wrong |
+| | Game-level lines (incl. winner/margin/total) | 12/18 (67%) | |
+| | Team lines | 5/9 (56%) | |
+| | Player lines (incl. anytime TD) | 38/82 (46%) | |
+| | LOG-tolerance numeric lines | 22/50 (44%) | |
+| | Provisional-tolerance lines | 20/41 (49%) | |
+| | Pick lines (incl. winner) | 12/17 (71%) | |
+| | **All scored lines** | 54/108 (50%) | |
+@@TOT
+54/108 (50%) hits — LOG-tolerance 22/50 (44%), provisional 20/41 (49%), picks 12/17 (71%). 19 blanks: 6 justified, 10 missed opportunity, 3 no model number.

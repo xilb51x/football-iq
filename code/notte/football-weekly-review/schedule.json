@@ -1,0 +1,16 @@
+{
+  "function": "football-weekly-review",
+  "state": "disabled",
+  "schedules": [
+    {
+      "cron": "0 17 ? * MON *",
+      "variable_names": [
+        "mode",
+        "ncb_api_key",
+        "ncb_instance",
+        "season"
+      ]
+    }
+  ],
+  "note": "variable NAMES only; values live in Notte. Cron is UTC (Notte/AWS 6-field). DISABLED until James approves activation. Mondays 12:00 PM ET (EST; 1 PM ET during EDT). File out via box/pull_reports.py."
+}

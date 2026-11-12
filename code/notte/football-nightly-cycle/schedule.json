@@ -1,0 +1,17 @@
+{
+  "function": "football-nightly-cycle",
+  "state": "disabled",
+  "schedules": [
+    {
+      "cron": "0 10 ? * * *",
+      "variable_names": [
+        "mode",
+        "ncb_api_key",
+        "ncb_instance",
+        "season",
+        "week"
+      ]
+    }
+  ],
+  "note": "variable NAMES only; values live in Notte. Cron is UTC (Notte/AWS 6-field). DISABLED until James approves activation. ~5:00 AM ET in EST (10:00 UTC); 6:00 AM ET during EDT. Runs after the box warehouse update."
+}

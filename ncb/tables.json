@@ -1,0 +1,1001 @@
+{
+ "_doc": "NoCodeBackend table definitions for the Football IQ operational layer. Generated from football.duckdb on 2026-11-12 (box). Names match DuckDB. Types: NCB Quick Create types: short text = VARCHAR(255) (keep values <= ~250 chars), long text = TEXT (~64 KB; the sync cuts at 60000), INT/BIGINT, DOUBLE; booleans stored as INT 0/1 and timestamps as ISO-8601 VARCHAR per CTO (NCB also offers BOOLEAN/DATETIME/TIMESTAMP/JSON; not used, to keep one convention). row_key = added single-column upsert key where the DuckDB table has a composite key. NCB adds its own id column. No views (the DuckDB `predictions` view is not mirrored). Create these in the NCB dashboard of the DEDICATED football instance (CTO), not the trading-system instance.",
+ "tables": {
+  "games": {
+   "upsert_key": "game_id",
+   "sync_filter": "season >= 2025",
+   "rows_in_scope_now": 557,
+   "columns": [
+    {
+     "name": "game_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 15,
+     "key": true
+    },
+    {
+     "name": "season",
+     "type": "INT"
+    },
+    {
+     "name": "game_type",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "week",
+     "type": "INT"
+    },
+    {
+     "name": "gameday",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 10
+    },
+    {
+     "name": "weekday",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 9
+    },
+    {
+     "name": "gametime",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 5
+    },
+    {
+     "name": "away_team",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "away_score",
+     "type": "INT"
+    },
+    {
+     "name": "home_team",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "home_score",
+     "type": "INT"
+    },
+    {
+     "name": "location",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 7
+    },
+    {
+     "name": "result",
+     "type": "INT"
+    },
+    {
+     "name": "game_total_points",
+     "type": "INT"
+    },
+    {
+     "name": "overtime",
+     "type": "INT"
+    },
+    {
+     "name": "old_game_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 10
+    },
+    {
+     "name": "gsis",
+     "type": "INT"
+    },
+    {
+     "name": "nfl_detail_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 36
+    },
+    {
+     "name": "pfr",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 12
+    },
+    {
+     "name": "pff",
+     "type": "INT"
+    },
+    {
+     "name": "espn",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 9
+    },
+    {
+     "name": "ftn",
+     "type": "INT"
+    },
+    {
+     "name": "away_rest",
+     "type": "INT"
+    },
+    {
+     "name": "home_rest",
+     "type": "INT"
+    },
+    {
+     "name": "div_game",
+     "type": "INT"
+    },
+    {
+     "name": "roof",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 8
+    },
+    {
+     "name": "surface",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 10
+    },
+    {
+     "name": "temp",
+     "type": "INT"
+    },
+    {
+     "name": "wind",
+     "type": "INT"
+    },
+    {
+     "name": "away_qb_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 10
+    },
+    {
+     "name": "home_qb_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 10
+    },
+    {
+     "name": "away_qb_name",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 24
+    },
+    {
+     "name": "home_qb_name",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 24
+    },
+    {
+     "name": "away_coach",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 20
+    },
+    {
+     "name": "home_coach",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 20
+    },
+    {
+     "name": "referee",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 16
+    },
+    {
+     "name": "stadium_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 5
+    },
+    {
+     "name": "stadium",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 35
+    }
+   ]
+  },
+  "game_script": {
+   "upsert_key": "row_key",
+   "sync_filter": "season >= 2026",
+   "rows_in_scope_now": 214,
+   "columns": [
+    {
+     "name": "row_key",
+     "type": "VARCHAR(255)",
+     "note": "upsert key = game_id||'|'||team"
+    },
+    {
+     "name": "season",
+     "type": "INT"
+    },
+    {
+     "name": "week",
+     "type": "INT"
+    },
+    {
+     "name": "game_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 15
+    },
+    {
+     "name": "team",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "opp",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "home_away",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 4
+    },
+    {
+     "name": "points_for",
+     "type": "INT"
+    },
+    {
+     "name": "points_against",
+     "type": "INT"
+    },
+    {
+     "name": "plays",
+     "type": "INT"
+    },
+    {
+     "name": "neutral_plays",
+     "type": "INT"
+    },
+    {
+     "name": "neutral_sec_per_play",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "pass_rate",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "xpass_rate",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "proe",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "neutral_pass_rate",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "neutral_proe",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "pass_rate_leading8",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "pass_rate_trailing8",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "epa_per_play",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "success_rate",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "dropbacks",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "sacks_taken",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "qb_hits_taken",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "pbp_pressure_rate_faced",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "pfr_pressured",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "pfr_pressure_rate_faced",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "pfr_blitz_rate_faced",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "pfr_hurried",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "pfr_hit",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "ftn_dropbacks",
+     "type": "INT"
+    },
+    {
+     "name": "ftn_blitz_rate_faced",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "ftn_avg_rushers_faced",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "def_sacks",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "def_pbp_pressure_rate",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "def_pfr_pressure_rate",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "def_pfr_blitz_rate",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "def_ftn_blitz_rate",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "def_ftn_avg_rushers",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "explosive_pass",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "explosive_rush",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "explosive_plays",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "explosive_allowed",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "ints",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "fumbles_lost",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "turnovers",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "takeaways",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "penalties",
+     "type": "INT"
+    },
+    {
+     "name": "penalty_yards",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "rz_trips",
+     "type": "INT"
+    },
+    {
+     "name": "rz_tds",
+     "type": "INT"
+    },
+    {
+     "name": "rz_td_rate",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "built_at_et",
+     "type": "VARCHAR(255)",
+     "note": "ISO-8601 timestamp text"
+    }
+   ]
+  },
+  "inactives": {
+   "upsert_key": "row_key",
+   "sync_filter": "season >= 2026",
+   "rows_in_scope_now": 475,
+   "columns": [
+    {
+     "name": "row_key",
+     "type": "VARCHAR(255)",
+     "note": "upsert key = cast(season as varchar)||'|'||cast(week as varchar)||'|'||team||'|'||name||'|'||coalesce(\"window\",'')||'|'||coalesce(src,'')"
+    },
+    {
+     "name": "team",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "name",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 24
+    },
+    {
+     "name": "pos",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 4
+    },
+    {
+     "name": "sources",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 123
+    },
+    {
+     "name": "season",
+     "type": "INT"
+    },
+    {
+     "name": "week",
+     "type": "INT"
+    },
+    {
+     "name": "window",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 12
+    },
+    {
+     "name": "src",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 55
+    }
+   ]
+  },
+  "injuries": {
+   "upsert_key": "row_key",
+   "sync_filter": "season >= 2026",
+   "rows_in_scope_now": 2459,
+   "columns": [
+    {
+     "name": "row_key",
+     "type": "VARCHAR(255)",
+     "note": "upsert key = cast(cast(season as int) as varchar)||'|'||cast(cast(week as int) as varchar)||'|'||team||'|'||coalesce(gsis_id,full_name)"
+    },
+    {
+     "name": "season",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "game_type",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "team",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "week",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "gsis_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 10
+    },
+    {
+     "name": "position",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 5
+    },
+    {
+     "name": "full_name",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 27
+    },
+    {
+     "name": "first_name",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 18
+    },
+    {
+     "name": "last_name",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 17
+    },
+    {
+     "name": "report_primary_injury",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 154
+    },
+    {
+     "name": "report_secondary_injury",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 98
+    },
+    {
+     "name": "report_status",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 12
+    },
+    {
+     "name": "practice_primary_injury",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 80
+    },
+    {
+     "name": "practice_secondary_injury",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 36
+    },
+    {
+     "name": "practice_status",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 33
+    },
+    {
+     "name": "date_modified",
+     "type": "VARCHAR(255)",
+     "note": "ISO-8601 timestamp text"
+    },
+    {
+     "name": "season_type",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 4
+    }
+   ]
+  },
+  "load_log": {
+   "upsert_key": "row_key",
+   "sync_filter": "ts_et >= strftime(current_date - 30, '%Y-%m-%d')",
+   "rows_in_scope_now": 675,
+   "columns": [
+    {
+     "name": "row_key",
+     "type": "VARCHAR(255)",
+     "note": "upsert key = 'box|'||md5(concat_ws('|',ts_et,tbl,mode,cast(n as varchar),note))"
+    },
+    {
+     "name": "ts_et",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 16
+    },
+    {
+     "name": "tbl",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 19
+    },
+    {
+     "name": "mode",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 13
+    },
+    {
+     "name": "n",
+     "type": "BIGINT"
+    },
+    {
+     "name": "note",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 75
+    }
+   ]
+  },
+  "prediction_grades": {
+   "upsert_key": "grade_id",
+   "sync_filter": "season >= 2026",
+   "rows_in_scope_now": 1515,
+   "columns": [
+    {
+     "name": "grade_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 52,
+     "key": true
+    },
+    {
+     "name": "pred_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 47
+    },
+    {
+     "name": "line_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 51
+    },
+    {
+     "name": "kind",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 4
+    },
+    {
+     "name": "game_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 15
+    },
+    {
+     "name": "season",
+     "type": "INT"
+    },
+    {
+     "name": "week",
+     "type": "INT"
+    },
+    {
+     "name": "model_version",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 32
+    },
+    {
+     "name": "is_test",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "late",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "team",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "player",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 19
+    },
+    {
+     "name": "stat",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 16
+    },
+    {
+     "name": "floor",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "prediction",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "ceiling",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "td_prob",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "actual",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "status",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 16
+    },
+    {
+     "name": "floor_hit",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "pred_hit",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "within_range",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "above_ceiling",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "td_hit",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "pred_winner",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "actual_winner",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "winner_right",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "pred_home_margin",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "actual_home_margin",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "margin_abs_err",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "pred_total",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "actual_total",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "total_abs_err",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "cause_role",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "cause_injury",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "cause_script",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "cause_weather",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "cause_turnovers",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "cause_summary",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 129
+    },
+    {
+     "name": "graded_at_et",
+     "type": "VARCHAR(255)",
+     "note": "ISO-8601 timestamp text"
+    }
+   ]
+  },
+  "predictions_frozen": {
+   "upsert_key": "pred_id",
+   "sync_filter": "season >= 2026",
+   "rows_in_scope_now": 29,
+   "columns": [
+    {
+     "name": "pred_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 47,
+     "key": true
+    },
+    {
+     "name": "game_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 15
+    },
+    {
+     "name": "season",
+     "type": "INT"
+    },
+    {
+     "name": "week",
+     "type": "INT"
+    },
+    {
+     "name": "model_version",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 32
+    },
+    {
+     "name": "created_at_et",
+     "type": "VARCHAR(255)",
+     "note": "ISO-8601 timestamp text"
+    },
+    {
+     "name": "kickoff_et",
+     "type": "VARCHAR(255)",
+     "note": "ISO-8601 timestamp text"
+    },
+    {
+     "name": "source_file",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 72
+    },
+    {
+     "name": "source_sha",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 12
+    },
+    {
+     "name": "source_asof_et",
+     "type": "VARCHAR(255)",
+     "note": "ISO-8601 timestamp text"
+    },
+    {
+     "name": "away_team",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "home_team",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "pred_winner",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "pred_margin",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "pred_home_margin",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "pred_total",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "p_win",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "winner_lower_prob_flag",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "line_form",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 7
+    },
+    {
+     "name": "n_lines",
+     "type": "INT"
+    },
+    {
+     "name": "game_props_json",
+     "type": "TEXT",
+     "max_len_seen": 719
+    },
+    {
+     "name": "late",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "is_test",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "note",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 51
+    }
+   ]
+  },
+  "predictions_frozen_lines": {
+   "upsert_key": "line_id",
+   "sync_filter": "season >= 2026",
+   "rows_in_scope_now": 1486,
+   "columns": [
+    {
+     "name": "line_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 51,
+     "key": true
+    },
+    {
+     "name": "pred_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 47
+    },
+    {
+     "name": "game_id",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 15
+    },
+    {
+     "name": "season",
+     "type": "INT"
+    },
+    {
+     "name": "week",
+     "type": "INT"
+    },
+    {
+     "name": "model_version",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 32
+    },
+    {
+     "name": "team",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "player",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 19
+    },
+    {
+     "name": "stat",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 16
+    },
+    {
+     "name": "floor",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "prediction",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "ceiling",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "td_prob",
+     "type": "DOUBLE"
+    },
+    {
+     "name": "lower_prob_flag",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "line_text",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 149
+    },
+    {
+     "name": "late",
+     "type": "INT",
+     "note": "boolean 0/1"
+    },
+    {
+     "name": "is_test",
+     "type": "INT",
+     "note": "boolean 0/1"
+    }
+   ]
+  }
+ },
+ "_open_items": [
+  "`window` (inactives) and `tbl` (load_log) look like SQL reserved words; NCB reserved status is untested. CTO rule is names = DuckDB; if NCB rejects them, rename in NCB only (e.g. window -> kick_window) and map in box/sync_duckdb_to_ncb.py + Notte sunday-inactives.",
+  "Confirm the read pagination parameter name (`page`) on the football instance."
+ ]
+}
