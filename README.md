@@ -4,7 +4,7 @@ Private repo for James's (Agent J) NFL projection work by Football IQ Bot: the l
 cycle (update / predict / grade / review), every backtest method and report, the docs and the football knowledge base,
 plus Notte functions and a NoCodeBackend (NCB) layer for the operational tables.
 
-GitHub: `<GITHUB_URL — to be filled after the repo is created>`  ·  Notte functions: `<NOTTE_IDS — after CTO deploys>`  ·
+GitHub: https://github.com/xilb51x/football-iq  ·  Notte functions: `<NOTTE_IDS — after CTO deploys>`  ·
 NCB instance: `<dedicated football instance — CTO>`
 
 ## Hard rules (read first — full text: knowledge/RULES.md)
