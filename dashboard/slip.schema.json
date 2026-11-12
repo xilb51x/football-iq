@@ -1,0 +1,58 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "football-iq/dashboard/slip.schema.json",
+ "title": "Football IQ slip",
+ "description": "A slip built on the Football IQ dashboard and handed to the trade bot. It carries OUR model numbers only. The trade bot does all market matching, price checks, sizing limits and order placement on its own side.",
+ "type": "object",
+ "required": ["schema_version", "slip_id", "created_at", "season", "week", "mode", "paper", "stake_usd", "legs"],
+ "additionalProperties": false,
+ "properties": {
+  "schema_version": {"const": 1},
+  "slip_id": {"type": "string", "description": "UUID made in the browser; the trade bot must treat a repeated slip_id as the same slip (idempotent)."},
+  "created_at": {"type": "string", "format": "date-time"},
+  "season": {"type": "integer"},
+  "week": {"type": "integer"},
+  "slate_generated_at": {"type": "string", "description": "generated_at of the slate.json the picks were made from"},
+  "mode": {"enum": ["combo", "singles"], "description": "combo = all legs in one multi-leg position; singles = one position per leg"},
+  "paper": {"type": "boolean", "description": "true = simulate only. The trade bot must also have its own live switch on before anything real is placed."},
+  "stake_usd": {"type": "number", "exclusiveMinimum": 0, "description": "Requested total stake. The trade bot caps it with its own per-slip and per-day limits."},
+  "model_p_combined": {"type": "number", "description": "Product of leg probabilities (independence estimate; same-game legs are correlated, see same_game_legs)."},
+  "same_game_legs": {"type": "boolean"},
+  "note": {"type": "string", "maxLength": 500},
+  "legs": {
+   "type": "array", "minItems": 1, "maxItems": 12,
+   "items": {
+    "type": "object",
+    "required": ["line_id", "game_id", "kickoff_et", "team", "player", "stat", "side", "threshold", "model_p", "model"],
+    "additionalProperties": false,
+    "properties": {
+     "line_id": {"type": "string", "description": "predictions_frozen_lines.line_id"},
+     "game_id": {"type": "string", "description": "SEASON_WK_AWAY_HOME"},
+     "kickoff_et": {"type": "string"},
+     "team": {"type": "string"},
+     "player": {"type": "string"},
+     "stat": {"enum": ["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds", "anytime TD"]},
+     "side": {"enum": ["over", "under"], "description": "over = actual >= threshold; under = actual < threshold"},
+     "threshold": {"type": "integer", "minimum": 1, "description": "Whole number. 'over 65' means 65 or more; 'under 65' means 64 or fewer. anytime TD uses threshold 1."},
+     "model_p": {"type": "number", "minimum": 0, "maximum": 1, "description": "Model probability this leg wins, from our graded history"},
+     "model": {
+      "type": "object",
+      "description": "Inputs behind model_p, so the trade bot can recompute it at a nearby threshold with the same curve (README: probability curve).",
+      "additionalProperties": false,
+      "properties": {
+       "model_version": {"type": "string"},
+       "floor": {"type": ["number", "null"]},
+       "prediction": {"type": ["number", "null"]},
+       "ceiling": {"type": ["number", "null"]},
+       "td_prob": {"type": ["number", "null"]},
+       "p_floor": {"type": "number"},
+       "p_pred": {"type": "number"},
+       "p_ceil": {"type": "number"},
+       "calibration_n": {"type": "integer"}
+      }
+     }
+    }
+   }
+  }
+ }
+}
