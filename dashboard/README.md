@@ -28,15 +28,24 @@ football.duckdb (box)                     this folder                           
 python3 -m http.server -d dashboard 8080                    # local look (no intake: Send saves a file)
 python3 dashboard/tests/make_sample.py                      # exporter test, exit 0 = pass
 ```
-`data/slate.json` is runtime output and is git-ignored. The exporter takes the **latest freeze per game** (a
-post-inactives re-freeze replaces the first one), player lines only, and refuses to write if any key trips
-`no_market_guard.banned()`.
+`data/slate.json` is runtime output and is git-ignored. The exporter refuses to write if any key trips
+`no_market_guard.banned()`. Player lines only. Default week = the week of the next game that hasn't kicked off.
+- **Frozen games:** latest freeze per game (a post-inactives re-freeze replaces the first one).
+- **Not frozen yet:** games freeze only 60-90 min before kickoff, so every other upcoming game comes from the newest
+  `football/week{N}/PUBLISHED.json` made before kickoff, parsed with `pred_lib.parse_game` (same as `predict.py`).
+  Their `model_version` is `published-<sha12>`, the game has `"frozen": false`, and the page shows a
+  "not frozen yet" badge: the numbers can change at the freeze (inactives). `--published GLOB` points at another file;
+  `--no-published` gives frozen games only.
+- When a game freezes its line_ids change. A leg already in the slip moves to the new line for the same game + player +
+  stat (threshold and side kept); the model chance updates to the frozen numbers.
 
 ## How the page works
 - Each player line shows floor / projection / ceiling and a whole number you can step (default = projection rounded;
   yards step by 5, counts by 1, or type any number).
 - **Over N** = N or more. **Under N** = fewer than N. Anytime TD is Yes / No.
 - Games lock at kickoff (can't add legs; a slip with a locked leg won't send).
+- Games not frozen yet are pickable, with a "not frozen yet" badge. The trade bot can tell from
+  `model.model_version` starting with `published-`.
 - The slip shows each leg's model chance and, in Combo mode, the product. Legs from the same game get a warning:
   they are correlated (rulebook R-26), so the product is only an estimate.
 - **Paper trade** is on by default. Turning it off asks for confirmation. The trade bot needs its own live switch on too.

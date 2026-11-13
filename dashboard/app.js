@@ -1,4 +1,5 @@
-// Football IQ dashboard. Static page: loads data/slate.json (our frozen projections + graded calibration),
+// Football IQ dashboard. Static page: loads data/slate.json (our frozen projections, plus published numbers for games
+// not frozen yet, + graded calibration),
 // lets you pick Over / Under on player lines, and sends the slip to the trade bot's intake (config.json intake_url).
 // Football metrics only: nothing here reads or shows prices. The trade bot does market matching on its side.
 "use strict";
@@ -122,6 +123,9 @@ function renderBoard() {
     card.querySelector("h3").textContent = `${g.away} @ ${g.home}`;
     const winTxt = g.winner ? ` · model: ${g.winner} by ${fmtNum(g.margin)}, total ${fmtNum(g.total_pts)}` : "";
     card.querySelector(".game-head span").textContent = (locked ? "Locked (kicked off)" : fmtKick(g)) + winTxt;
+    if (g.frozen === false && !locked) card.querySelector(".game-head h3").append(el("span", { class: "badge",
+      title: "Published numbers. The game is frozen 60-90 min before kickoff and the numbers can change then (inactives).",
+      text: "not frozen yet" }));
     const box = card.querySelector(".players");
     for (const [k, ls] of byPlayer) {
       const [team, player] = k.split("|");
@@ -184,7 +188,7 @@ function toggleLeg(l, side) {
   if (cur && cur.side === side) S.slip.delete(l.line_id);
   else {
     if (!cur && S.slip.size >= S.config.max_legs) { flash(`Max ${S.config.max_legs} legs per slip.`, true); return; }
-    S.slip.set(l.line_id, { side, threshold: S.thr.get(l.line_id) });
+    S.slip.set(l.line_id, { side, threshold: S.thr.get(l.line_id), key: `${l.game_id}|${l.player}|${l.stat}` });
   }
   afterSlipChange(l);
 }
@@ -215,7 +219,7 @@ function renderSlip() {
     ol.append(el("li", { class: "leg" },
       el("div", {}, el("div", { class: "who", text: `${l.player} (${l.team})` }),
         el("div", { class: `what ${leg.side}`, text: what }),
-        el("div", { class: "muted small", text: g ? `${g.away} @ ${g.home}${isLocked(g) ? " · LOCKED" : ""}` : "" })),
+        el("div", { class: "muted small", text: g ? `${g.away} @ ${g.home}${isLocked(g) ? " · LOCKED" : g.frozen === false ? " · not frozen yet" : ""}` : "" })),
       el("span", { class: "num", text: pct(legP(l, leg.side, leg.threshold)) }),
       el("button", { class: "x", type: "button", "aria-label": `Remove ${l.player}`, text: "×", onclick: () => { S.slip.delete(id); afterSlipChange(l); } })));
   }
@@ -330,7 +334,12 @@ async function boot() {
   $("meta").textContent = `${S.lines.size} player lines · ${S.games.size} games · updated ${isNaN(gen) ? S.slate.generated_at : gen.toLocaleString()}`;
   $("paper").checked = S.config.default_paper !== false;
 
-  for (const [id, leg] of load(LS_SLIP, [])) if (S.lines.has(id)) { S.slip.set(id, leg); S.thr.set(id, leg.threshold); }
+  // saved legs: same line_id, or (after the game froze / re-froze) the same game + player + stat on its new line
+  const byKey = new Map([...S.lines.values()].map(l => [`${l.game_id}|${l.player}|${l.stat}`, l.line_id]));
+  for (const [id, leg] of load(LS_SLIP, [])) {
+    const nid = S.lines.has(id) ? id : leg.key && byKey.get(leg.key);
+    if (nid) { S.slip.set(nid, leg); S.thr.set(nid, leg.threshold); }
+  }
   S.history = load(LS_HIST, []);
 
   renderFilters(); renderBoard(); renderSlip(); renderHistory();

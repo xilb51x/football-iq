@@ -45,11 +45,11 @@ def build(db):
     for s in DDL.split(";"):
         if s.strip() and "predictions" in s:
             con.execute(s)
-    con.execute("create table games(game_id varchar, season int, week int, away_team varchar, home_team varchar)")
+    con.execute("create table games(game_id varchar, season int, week int, away_team varchar, home_team varchar, gameday varchar, gametime varchar)")
     con.execute("""create table prediction_grades(grade_id varchar, kind varchar, season int, week int, is_test boolean,
                    player varchar, stat varchar, floor_hit int, pred_hit int, above_ceiling int)""")
     for gid, a, h, ko in GAMES:
-        con.execute("insert into games values (?,?,?,?,?)", [gid, 2099, 11, a, h])
+        con.execute("insert into games values (?,?,?,?,?,?,?)", [gid, 2099, 11, a, h, ko[:10], ko[11:16]])
         for mv, at in (("live-test", "2099-11-14T09:00:00"), ("live-test_post_inactives", "2099-11-15T11:30:00")):
             pid = f"{gid}|{mv}"
             con.execute("insert into predictions_frozen(pred_id,game_id,season,week,model_version,created_at_et,kickoff_et,away_team,home_team,pred_winner,pred_margin,pred_total,p_win,is_test,late) values (?,?,?,?,?,?,?,?,?,?,?,?,?,false,false)",
@@ -66,6 +66,8 @@ def build(db):
                             row = (*triple(st, sc), None)
                         con.execute("insert into predictions_frozen_lines(line_id,pred_id,game_id,season,week,model_version,team,player,stat,floor,prediction,ceiling,td_prob,lower_prob_flag,is_test,late) values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,false,false)",
                                     [lid, pid, gid, 2099, 11, mv, team, who, st, *row, random.random() < 0.1])
+    # a game that is published but not frozen yet (Monday night)
+    con.execute("insert into games values (?,?,?,?,?,?,?)", [PUB_GID, 2099, 11, "GGG", "HHH", "2099-11-17", "20:15"])
     # graded history: weeks 1-10 (used) and week 11 (must be ignored: look-ahead)
     for wk in range(1, 12):
         for i in range(40):
@@ -77,12 +79,36 @@ def build(db):
     con.close()
 
 
+PUB_GID = "2099_11_GGG_HHH"
+
+
+def write_published(path):
+    """Minimal PUBLISHED.json in the real triplet format (football/thresholds.py + triplet_lib.py) for GGG @ HHH."""
+    items = [{"a": "GGG", "h": "HHH", "team": None, "name": None, "full": None,
+              "lines": ["- Winning margin: Hhh Team by 2.5", "- Total points: 41.5"]},
+             {"a": "GGG", "h": "HHH", "team": "HHH", "name": None, "full": "Hhh Team", "lines": ["- Hhh Team 20 team points"]}]
+    for team in ("GGG", "HHH"):
+        for role, stats in (("QB", ["pass yds", "completions"]), ("WR1", ["receptions", "rec yds"])):
+            who = f"Sample {team} {role}"
+            it = {"a": "GGG", "h": "HHH", "team": team, "name": who.split()[-1], "full": who, "lines": [], "display": []}
+            for st in stats:
+                fl, pr, ce = triple(st, 1.0)
+                it["lines"].append(f"- {who} {int(fl)} {st}")
+                it["display"].append(f"- {who}: {st} floor {int(fl)} / prediction {pr} / ceiling {int(ce)}")
+            if role == "WR1":
+                it["td"] = [f"- {who} anytime TD (41%)"]
+            items.append(it)
+    json.dump({"triplet": True, "items": items}, open(path, "w"))
+
+
 def main():
     tmp = tempfile.mkdtemp()
     db = os.path.join(tmp, "fixture.duckdb")
     out = os.path.join(DASH, "sample", "slate.sample.json")
     build(db)
-    r = subprocess.run([sys.executable, os.path.join(DASH, "export_slate.py"), "--db", db, "--out", out],
+    pub = os.path.join(tmp, "PUBLISHED.json")
+    write_published(pub)
+    r = subprocess.run([sys.executable, os.path.join(DASH, "export_slate.py"), "--db", db, "--out", out, "--published", pub],
                        capture_output=True, text=True)
     print(r.stdout.strip(), r.stderr.strip())
     if r.returncode:
@@ -90,9 +116,18 @@ def main():
     J = json.load(open(out))
     errs = []
     if J["week"] != 11 or J["season"] != 2099: errs.append("wrong week")
-    if len(J["games"]) != 3: errs.append("games")
-    if any(not g["model_version"].endswith("post_inactives") for g in J["games"]): errs.append("latest freeze not chosen")
-    if any(l["line_id"].split("|")[1] != "live-test_post_inactives" for l in J["lines"]): errs.append("old freeze lines leaked")
+    if len(J["games"]) != 4: errs.append(f"games {len(J['games'])}")
+    fz = [g for g in J["games"] if g["frozen"]]
+    pg = [g for g in J["games"] if not g["frozen"]]
+    if any(not g["model_version"].endswith("post_inactives") for g in fz): errs.append("latest freeze not chosen")
+    if any(l["line_id"].split("|")[1] not in ("live-test_post_inactives",) for l in J["lines"] if l["game_id"] != PUB_GID):
+        errs.append("old freeze lines leaked")
+    pl = [l for l in J["lines"] if l["game_id"] == PUB_GID]
+    if len(pg) != 1 or pg[0]["game_id"] != PUB_GID or not pg[0]["model_version"].startswith("published-"): errs.append("published game")
+    if len(pl) != 10: errs.append(f"published lines {len(pl)} (want 8 stat + 2 TD)")
+    if any(l["player"] is None or l["prediction"] is None for l in pl if l["stat"] != "anytime TD"): errs.append("published triplet not parsed")
+    if pg and (pg[0]["winner"] != "HHH" or pg[0]["total_pts"] != 41.5): errs.append(f"published game line {pg[0]}")
+    if [g["game_id"] for g in J["games"]][-1] != PUB_GID: errs.append("games not in kickoff order")
     cal = J["calibration"]
     if cal["rec yds"]["source"] != "graded" or cal["rec yds"]["n"] != 400: errs.append(f"calibration n {cal['rec yds']}")
     if cal["rush att"]["source"] != "default": errs.append("ungraded stat should be default")
