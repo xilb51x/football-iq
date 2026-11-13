@@ -24,6 +24,7 @@ NCB instance: `<dedicated football instance — CTO>`
 | `ncb/` | NCB table definitions (`tables.json`), box client (env-only keys) |
 | `box/` | box runners: `nightly_fallback.sh`, `refreeze_post_inactives.sh`, `sync_duckdb_to_ncb.py`, `pull_reports.py` |
 | `ops/box-scheduler/` | reference copies of the CTO's current box jobs (`football_cycle.py`, `football_update_gate.sh`) |
+| `dashboard/` | Over/Under pick board on our frozen projections -> slip -> trade bot intake (`dashboard/README.md`, `slip.schema.json`); `export_slate.py` builds `data/slate.json` |
 | `tools/` | `repo_market_scan.py` (run before every push; exit 0 = clean) |
 | `docs/` | ARCHITECTURE, NCB-SCHEMA, ROUTINES (saved Grok routine prompts), EXCLUSIONS, SCHEMA, FIELDS-FOR-CTO, QUALITY, INVENTORY |
 | `knowledge/` | RULES.md, rulebooks (football-iq-bot*.md), team docs (SOP, KPIs, routine review, library list, model notes, handoff README) |

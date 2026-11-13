@@ -1,0 +1,7 @@
+{
+ "_note": "intake_url: the trade bot's slip intake. Same-origin path when the CTO hosts this page behind the gated Worker (e.g. /api/slips). Empty = slips download as files. max_* are page-side limits; the trade bot enforces its own.",
+ "intake_url": "",
+ "default_paper": true,
+ "max_legs": 10,
+ "max_stake_usd": 250
+}
