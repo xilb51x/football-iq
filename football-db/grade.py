@@ -82,7 +82,7 @@ def causes(con,cx,l,f,actual_status):
         ij=[r for r in ij if P.norm_name(r[3])==nm]
         if ij and (ij[0][0] or 'Limited' in (ij[0][1] or '') or 'Not Participate' in (ij[0][1] or '')):
             inj=True;why.append(f'injury: {ij[0][0] or "practice "+(ij[0][1] or "")} ({ij[0][2] or "?"})')
-        ia=con.execute("select name from inactives where season=? and week=? and team=?",[season,week,team]).fetchall()
+        ia=con.execute("select name from inactives where season=? and week=? and team=? and coalesce(\"window\",'')<>'postgame_dnp'",[season,week,team]).fetchall()  # post-game DNP backfill is not an injury signal
         if any(P.norm_name(x[0])==nm for x in ia): inj=True;why.append('injury: on inactives list')
         if actual_status!='ok' and not inj: why.append('did not play / no stat row')
     tm=cx.team_margin(team);pm=f.get('pred_home_margin')

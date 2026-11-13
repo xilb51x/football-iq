@@ -3,7 +3,7 @@
 # (tbl notte:refreeze-request from football-sunday-inactives, or notte:postinactives-request from football-post-inactives-gate),
 # or by hand ~75-90 min before a kickoff window.
 # Usage: box/refreeze_post_inactives.sh WINDOW [WEEK]
-#   WINDOW = early|1pm|late|snf|mnf|tnf|thu_early|thu_late|fri|sat   WEEK (optional) must equal week.json (safety check only)
+#   WINDOW = early|1pm|late|snf|mnf|tnf|thu_early|thu_late|fri|fri_early|fri_late|sat|sat_early|sat_late|wed   WEEK (optional) must equal week.json (safety check only)
 # ROUND 19 (Nov 13 2026, CTO review item 3): delegates to football/postinactives.py --window WINDOW (was run.sh --window + predict.py here):
 #   refresh + order, window-only scratch rebuild (count guard relaxed only there), official inactives (inactives_fetch.py),
 #   gate/gen/.../verify/window_merge, fatal copy-back to weekN/post_inactives/WINDOW/, then per game (own kickoff re-checked)

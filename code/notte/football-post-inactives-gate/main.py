@@ -3,9 +3,9 @@ Football post-inactives gate (ROUND 19, Nov 13 2026) — Notte function. PREPARE
 
 Complements football-sunday-inactives (which writes the inactives rows; the CTO owns that function and its cron fix).
 For one kickoff window this function decides whether the box may run the post-inactives rebuild and freeze:
-  1. Window = run input `window` (tnf, sat, early, 1pm, late, snf, mnf) or `auto` (games kicking off in 60-100 minutes).
+  1. Window = run input `window` (early, 1pm, late, snf, mnf, thu_early, thu_late, tnf, fri_early, fri_late, fri, sat_early, sat_late, sat, wed) or `auto` (games kicking off in 60-100 minutes).
      Same ET window rules as football/inactives_fetch.py and football/postinactives.py (Thu: thu_early < 4 PM, thu_late 4-6:59 PM,
-     tnf 7 PM+; fri = Black Friday / Christmas).
+     tnf 7 PM+; Fri and Sat split the same way: fri_early/fri_late/fri, sat_early/sat_late/sat; wed = W12 Wed Nov 25 GB@LA 8:00 PM).
   2. Per game: a game that has kicked off is dropped (no late freeze); the request covers the window's remaining games only.
   3. Release check: ESPN core game roster didNotPlay >= min_inactives per team. ESPN answers 404 until the list is posted; that
      counts as 'not posted' at once (no retry, no sleep), so a full 1pm window stays far inside the time budget.
@@ -19,7 +19,7 @@ Modes: auto (writes the request row), dry (reads; no writes), smoke (ESPN only; 
 No betting data: strip_market() drops ESPN odds/pickcenter/predictor/winprobability keys on receipt.
 """
 
-VERSION = "football-post-inactives-gate v0.2 2026-11-13 (R19 review fixes, prepared, not deployed)"
+VERSION = "football-post-inactives-gate v0.3 2026-11-13 (r19-followups: wed + Fri/Sat splits, prepared, not deployed)"
 
 # ---------------- shared helpers (pasted into every main.py by code/notte/_shared/build.py; edit HERE, then rebuild) ----------------
 # Notte sandbox rules: no `os`, no `threading`, no lambdas, no private attributes. Keys arrive as run inputs and are never printed.
@@ -283,9 +283,19 @@ def window_of(k: datetime) -> str:
             return "thu_late"
         return "tnf"
     if d == "Fri":
+        if h < 16:
+            return "fri_early"
+        if h < 19:
+            return "fri_late"
         return "fri"
     if d == "Sat":
+        if h < 16:
+            return "sat_early"
+        if h < 19:
+            return "sat_late"
         return "sat"
+    if d == "Wed":
+        return "wed"
     if d == "Mon":
         return "mnf"
     if d == "Sun":

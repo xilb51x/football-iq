@@ -224,7 +224,8 @@ create or replace view v_redzone_share as select season, week, game_id, team, pl
 create or replace view v_injuries_by_week as
  select season, week, team, full_name as name, position, report_status as status, report_primary_injury as injury, practice_status, 'nflverse injuries' src from injuries
  union all by name select season, week, team, name, pos as position, game_status as status, inj as injury, practice as practice_status, 'NFL.com report '||pulled_et src from injuries_nflcom
- union all by name select season, week, team, name, pos as position, 'Inactive' as status, null injury, null practice_status, src from inactives;
+ union all by name select season, week, team, name, pos as position, 'Inactive' as status, null injury, null practice_status, src from inactives
+  where coalesce("window",'') <> 'postgame_dnp';  -- r19-followups: post-game DNP backfill (healthy scratches too) is not a pre-game inactive
 create or replace view v_referee_crews as
  select o.season, o.week, o.game_id, o.official_name, o.position, o.src, g.home_team, g.away_team, tg.penalties_both, tg.plays_both
  from (select game_id, season, week, official_name, position, 'officials' src from officials

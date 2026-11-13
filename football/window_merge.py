@@ -8,6 +8,13 @@ NEW=os.environ['NEW'];PUB=os.environ.get('PUB','week7');M=os.environ['MERGED'];W
 WG={tuple(g) for g in W['games']}
 os.makedirs(M,exist_ok=True)
 JN=json.load(open(f'{NEW}/PUBLISHED.json'));JO=json.load(open(f'{PUB}/PUBLISHED.json'))
+# r19-followups (CTO nit 9): the merged file takes the NEW build's top-level keys (triplet config) for items copied from the published
+# file too, so both must be the same line format. A triplet build merged with a median-form slate (or the reverse) would freeze the
+# copied games in the wrong form; stop instead. Same form but different triplet settings (e.g. k changed mid-week) only warns.
+def line_form(J): return 'triplet' if J.get('triplet') else 'median'
+if line_form(JN)!=line_form(JO):
+    sys.exit(f"MERGE FAIL: line format differs - new build {line_form(JN)}, published {line_form(JO)} ({PUB}/PUBLISHED.json); rebuild the full slate first")
+if JN.get('triplet')!=JO.get('triplet'): print('MERGE WARN: triplet settings differ between the new build and the published slate (kept the new build settings)')
 NH={o['header']:(o['a'],o['h']) for o in JN['order']};OH={o['header']:(o['a'],o['h']) for o in JO['order']};NK={v:k for k,v in NH.items()};OK={v:k for k,v in OH.items()}
 order=[(o['a'],o['h']) for o in JN['order']]
 lost=[g for g in order if g not in WG and g not in OK]

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Pipeline: gate -> gen -> volume -> slate -> verify -> publish. Any failure stops before the published folder is touched.
 #   ./run.sh                                   full slate build (all not-final games), publish to week7/
-#   ./run.sh --window 1pm|late|snf|mnf|early|tnf|sat [--file inactives/manual_<w>.csv]
+#   ./run.sh --window 1pm|late|snf|mnf|early|tnf|thu_early|thu_late|fri|fri_early|fri_late|sat|sat_early|sat_late|wed [--file inactives/manual_<w>.csv]
+#                                              (window names/rules: inactives_fetch.py, which validates them; Thu/Fri/Sat split by kickoff)
 #                                              PROCESS Oct 20: run ~90 min before that window's kickoff. Refreshes the official inactives for that
 #                                              window's games only, re-projects those games from scratch (whole game script), splices them into
 #                                              the published slate, and leaves every other game's published block/file untouched.

@@ -10,16 +10,19 @@ Dedicated **football NCB instance** (CTO provisions it; NOT the trading-system i
 - Open: `window` (inactives) and `tbl` (load_log) may be reserved words in NCB (untested). If rejected, rename in NCB only and map in the sync + Notte inactives function.
 - Booleans as int 0/1; timestamps as ISO-8601 text.
 - PBP, player_week, snaps, NGS, PFR, FTN, depth charts, referees and the rest of the warehouse (37 tables + 9 views in football.duckdb today) stay in DuckDB on the box and may be cold-archived. NCB is the operational / publish layer only.
-- Composite DuckDB keys get one extra column `row_key` (single-field upsert key). NCB adds its own `id`.
+- `row_key` does NOT exist on NCB (it was not in the create spec; Notte v1.1 stopped sending it). Composite DuckDB keys upsert on their
+  natural NCB columns (below); `row_key` is only a local sync-state key on the box. NCB adds its own `id`.
+- Column mapping: DuckDB `inactives.window` is `inactive_window` on NCB. NCB readers of `inactives` must filter `inactive_window`
+  (`postgame_dnp` rows are post-game DNP backfill for grading, incl. healthy scratches - not pre-game inactives).
 
 ## Who writes what
 | table | box sync (DuckDB -> NCB) | Notte writes | scope synced |
 |---|---|---|---|
 | games | yes, key `game_id` | final scores on existing rows (nightly) | `season >= 2025` (557 rows now) |
-| game_script | yes, key `row_key` | - | `season >= 2026` (214 rows now) |
-| inactives | yes, key `row_key` | ESPN didNotPlay rows, src=notte-espn (sunday-inactives) | `season >= 2026` (475 rows now) |
-| injuries | yes, key `row_key` | - | `season >= 2026` (2459 rows now) |
-| load_log | yes, key `row_key` | one row per run; report:* rows (weekly-review, daily-done); notte:refreeze-request | `ts_et >= strftime(current_date - 30, '%Y-%m-%d')` (675 rows now) |
+| game_script | yes, natural key (`game_id`, `team`) | - | `season >= 2026` (214 rows now) |
+| inactives | yes, natural key (season, week, team, name, inactive_window, src) | ESPN didNotPlay rows, src=notte-espn (sunday-inactives) | `season >= 2026` (475 rows now) |
+| injuries | yes, natural key (season, week, team, gsis_id, full_name) | - | `season >= 2026` (2459 rows now) |
+| load_log | yes, natural key (ts_et, tbl, mode, n, note) | one row per run; report:* rows (weekly-review, daily-done); notte:refreeze-request | `ts_et >= strftime(current_date - 30, '%Y-%m-%d')` (675 rows now) |
 | prediction_grades | yes, key `grade_id` | game-level rows, same grade_id as grade.py (nightly); box rows overwrite them | `season >= 2026` (1515 rows now) |
 | predictions_frozen | yes, key `pred_id` | - (freeze needs the model; box predict.py) | `season >= 2026` (29 rows now) |
 | predictions_frozen_lines | yes, key `line_id` | - (box predict.py) | `season >= 2026` (1486 rows now) |
@@ -68,10 +71,10 @@ Dedicated **football NCB instance** (CTO provisions it; NOT the trading-system i
 | stadium_id | VARCHAR(255) | max seen 5 |
 | stadium | VARCHAR(255) | max seen 35 |
 
-### game_script  — upsert key `row_key`
+### game_script  — natural key (`game_id`, `team`)  (row_key is local only)
 | column | NCB type | note |
 |---|---|---|
-| row_key | VARCHAR(255) | upsert key = game_id||'|'||team |
+| row_key | local only | Not on NCB, never sent. Box sync-state key = game_id||'|'||team |
 | season | INT |  |
 | week | INT |  |
 | game_id | VARCHAR(255) | max seen 15 |
@@ -125,23 +128,23 @@ Dedicated **football NCB instance** (CTO provisions it; NOT the trading-system i
 | rz_td_rate | DOUBLE |  |
 | built_at_et | VARCHAR(255) | ISO-8601 timestamp text |
 
-### inactives  — upsert key `row_key`
+### inactives  — natural key (`season`, `week`, `team`, `name`, `inactive_window`, `src`)  (row_key is local only)
 | column | NCB type | note |
 |---|---|---|
-| row_key | VARCHAR(255) | upsert key = cast(season as varchar)||'|'||cast(week as varchar)||'|'||team||'|'||name||'|'||coalesce("window",'')||'|'||coalesce(src,'') |
+| row_key | local only | Not on NCB, never sent. Box sync-state key = cast(season as varchar)||'|'||cast(week as varchar)||'|'||team||'|'||name||'|'||coalesce("window",'')||'|'||coalesce(src,'') |
 | team | VARCHAR(255) | max seen 3 |
 | name | VARCHAR(255) | max seen 24 |
 | pos | VARCHAR(255) | max seen 4 |
 | sources | VARCHAR(255) | max seen 123 |
 | season | INT |  |
 | week | INT |  |
-| window | VARCHAR(255) | max seen 12 |
+| inactive_window | VARCHAR(255) | DuckDB `window` (max seen 12); `postgame_dnp` = post-game DNP backfill, filter it out for pre-game inactives |
 | src | VARCHAR(255) | max seen 55 |
 
-### injuries  — upsert key `row_key`
+### injuries  — natural key (`season`, `week`, `team`, `gsis_id`, `full_name`)  (row_key is local only)
 | column | NCB type | note |
 |---|---|---|
-| row_key | VARCHAR(255) | upsert key = cast(cast(season as int) as varchar)||'|'||cast(cast(week as int) as varchar)||'|'||team||'|'||coalesce(gsis_id,full_name) |
+| row_key | local only | Not on NCB, never sent. Box sync-state key = cast(cast(season as int) as varchar)||'|'||cast(cast(week as int) as varchar)||'|'||team||'|'||coalesce(gsis_id,full_name) |
 | season | DOUBLE |  |
 | game_type | VARCHAR(255) | max seen 3 |
 | team | VARCHAR(255) | max seen 3 |
@@ -160,10 +163,10 @@ Dedicated **football NCB instance** (CTO provisions it; NOT the trading-system i
 | date_modified | VARCHAR(255) | ISO-8601 timestamp text |
 | season_type | VARCHAR(255) | max seen 4 |
 
-### load_log  — upsert key `row_key`
+### load_log  — natural key (`ts_et`, `tbl`, `mode`, `n`, `note`)  (row_key is local only)
 | column | NCB type | note |
 |---|---|---|
-| row_key | VARCHAR(255) | upsert key = 'box|'||md5(concat_ws('|',ts_et,tbl,mode,cast(n as varchar),note)) |
+| row_key | local only | Not on NCB, never sent. Box sync-state key = 'box|'||md5(concat_ws('|',ts_et,tbl,mode,cast(n as varchar),note)) |
 | ts_et | VARCHAR(255) | max seen 16 |
 | tbl | VARCHAR(255) | max seen 19 |
 | mode | VARCHAR(255) | max seen 13 |

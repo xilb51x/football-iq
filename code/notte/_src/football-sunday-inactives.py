@@ -3,8 +3,9 @@ Football Sunday inactives — Notte function (every 15 min on game days; DISABLE
 
 The official inactives post about 90 minutes before each kickoff window. This function:
   1. Picks the kickoff window (run input `window`, or `auto` = games kicking off in 60-100 minutes).
-     Window rules match football/inactives_fetch.py: tnf = Thu, sat = Sat, mnf = Mon, Sun early < 12:00,
-     1pm 12:00-15:59, late 16:00-18:59, snf 19:00+ (ET).
+     Window rules match football/inactives_fetch.py (v1.2): Thu thu_early < 16:00, thu_late 16:00-18:59, tnf 19:00+;
+     Fri fri_early / fri_late / fri and Sat sat_early / sat_late / sat split the same way; wed = Wed; mnf = Mon;
+     Sun early < 12:00, 1pm 12:00-15:59, late 16:00-18:59, snf 19:00+ (ET).
   2. Reads each team's ESPN game roster (core API); players with didNotPlay = true are the inactives
      (same source 1 as inactives_fetch.py). A team counts as RELEASED only with >= min_inactives names.
   3. Upserts NCB `inactives` rows (natural key season+week+team+name+inactive_window+src, src = notte-espn) — idempotent.
@@ -17,7 +18,7 @@ Beat-writer / team-post manual lists (inactives/manual_<window>.csv) stay a box 
 Modes: auto, dry (no writes), smoke (ESPN only).  Keys are run inputs; never printed.
 """
 
-VERSION = "football-sunday-inactives v1.1 2026-11-12"
+VERSION = "football-sunday-inactives v1.2 2026-11-13 (STAGED, not redeployed: window split; redeploy needs James OK)"
 
 #@@HELPERS@@
 
@@ -25,9 +26,25 @@ VERSION = "football-sunday-inactives v1.1 2026-11-12"
 def window_of(k: datetime) -> str:
     d, h = k.strftime("%a"), k.hour
     if d == "Thu":
+        if h < 16:
+            return "thu_early"
+        if h < 19:
+            return "thu_late"
         return "tnf"
+    if d == "Fri":
+        if h < 16:
+            return "fri_early"
+        if h < 19:
+            return "fri_late"
+        return "fri"
     if d == "Sat":
+        if h < 16:
+            return "sat_early"
+        if h < 19:
+            return "sat_late"
         return "sat"
+    if d == "Wed":
+        return "wed"
     if d == "Mon":
         return "mnf"
     if d == "Sun":

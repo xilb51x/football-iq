@@ -94,12 +94,12 @@ def test_ko_and_window(iso, local, window):
 def test_window_gaps_documented():
     # review item 4: was 'fri' not a --window choice and all three Thanksgiving games in 'tnf'; now fixed
     g = _pi()
-    assert g['win'](g['ko']({'date': '2026-11-27T20:00Z'})) == 'fri'    # Black Friday
+    assert g['win'](g['ko']({'date': '2026-11-27T20:00Z'})) == 'fri_early'    # Black Friday 3:00 PM (r19-followups: Fri split by kickoff)
     tg = [g['win'](g['ko']({'date': d})) for d in ('2026-11-26T17:30Z', '2026-11-26T21:30Z', '2026-11-27T01:20Z')]
     assert tg == ['thu_early', 'thu_late', 'tnf']                        # each Thanksgiving game has its own window
     for f in ('football/postinactives.py', 'football/inactives_fetch.py'):
         code = src(f)
-        for w in ('fri', 'thu_early', 'thu_late', 'tnf', 'sat'):
+        for w in ('fri', 'fri_early', 'fri_late', 'thu_early', 'thu_late', 'tnf', 'sat', 'sat_early', 'sat_late', 'wed'):
             assert f"'{w}'" in code, (f, w)                              # valid --window choice in both scripts
 
 def test_inactives_fetch_window_matches_postinactives():
@@ -128,7 +128,10 @@ def test_notte_post_inactives_gate_windows_and_404():
     sch = json.loads(src('code/notte/football-post-inactives-gate/schedule.json'))
     assert sch['state'] == 'disabled' and sch['schedules'] == []
     crons = [x['cron'] for x in sch['proposed_schedules']]
-    assert '0/15 0 ? * FRI,SUN,MON,TUE *' in crons and '0 1 ? * FRI,SUN,MON,TUE *' in crons
+    # fdc2651 hours/days are kept (r19-followups adds THU/SAT at hours 0-1 and a WED slot on top)
+    def days(c): return set(c.split()[4].split(','))
+    assert any(c.startswith('0/15 0 ') and {'FRI', 'SUN', 'MON', 'TUE'} <= days(c) for c in crons)
+    assert any(c.startswith('0 1 ') and {'FRI', 'SUN', 'MON', 'TUE'} <= days(c) for c in crons)
 
 # ---------- stale_out truth table (gate.py) ----------
 def _so(enabled=True):

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ROUND 19 (Nov 13 2026) POST-INACTIVES REBUILD GATE (process fix, not a model change; football metrics only, NO betting/line data).
 Run ~75-90 min before each kickoff window, after the official inactives post:
-  /usr/bin/python3 postinactives.py --window early|1pm|late|snf|mnf|tnf|sat [--file inactives/manual_<w>.csv] [--dry-run] [--no-freeze] [--no-fetch]
+  /usr/bin/python3 postinactives.py --window early|1pm|late|snf|mnf|tnf|thu_early|thu_late|fri|fri_early|fri_late|sat|sat_early|sat_late|wed [--file inactives/manual_<w>.csv] [--dry-run] [--no-freeze] [--no-fetch]
 Steps (real run):
   1. refresh.py + order.py in /workspace/football (fresh injury report + ESPN order), injury_fresh.py.
   2. Window games = not-final order.json games whose ET kickoff falls in the window (same windows as inactives_fetch.py).
@@ -23,8 +23,10 @@ from zoneinfo import ZoneInfo
 H='/workspace/football';DB='/workspace/football-db';PY='/usr/bin/python3'
 os.chdir(H);os.environ.update(TZ='America/New_York',PYTHONHASHSEED='0')
 # Windows (ET). Thu: thu_early < 4 PM, thu_late 4-6:59 PM, tnf 7 PM+ (W12 Thanksgiving has 12:30 / 4:30 / 8:20 games);
-# Fri (Black Friday, Christmas): fri. Sat: sat. Sun: early < noon, 1pm, late 4-6:59, snf 7 PM+. Mon: mnf.
-WINDOWS=['early','1pm','late','snf','mnf','tnf','thu_early','thu_late','fri','sat']
+# Fri and Sat split the same way (r19-followups, before W15/W16): fri_early < 4 PM (Black Friday 3:00, Christmas 1:00), fri_late 4-6:59 PM
+# (Christmas 4:30), fri 7 PM+ (Christmas 8:15); sat_early < 4 PM, sat_late 4-6:59 PM (Dec 19 5:00), sat 7 PM+ (Dec 19 8:20).
+# Wed: wed (W12 Wed Nov 25 GB@LA 8:00 PM). Sun: early < noon, 1pm, late 4-6:59, snf 7 PM+. Mon: mnf.
+WINDOWS=['early','1pm','late','snf','mnf','tnf','thu_early','thu_late','fri','fri_early','fri_late','sat','sat_early','sat_late','wed']
 ap=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument('--window',required=True,choices=WINDOWS);ap.add_argument('--file')
 ap.add_argument('--dry-run',action='store_true');ap.add_argument('--no-freeze',action='store_true');ap.add_argument('--no-fetch',action='store_true')
@@ -37,8 +39,9 @@ WK=json.load(open('week.json'));WEEK=WK['week'];SEASON=WK['season']
 def win(k):
     d=k.strftime('%a');h=k.hour
     if d=='Thu': return 'thu_early' if h<16 else 'thu_late' if h<19 else 'tnf'
-    if d=='Fri': return 'fri'
-    if d=='Sat': return 'sat'
+    if d=='Fri': return 'fri_early' if h<16 else 'fri_late' if h<19 else 'fri'
+    if d=='Sat': return 'sat_early' if h<16 else 'sat_late' if h<19 else 'sat'
+    if d=='Wed': return 'wed'
     if d=='Mon': return 'mnf'
     if d=='Sun': return 'early' if h<12 else '1pm' if h<16 else 'late' if h<19 else 'snf'
     return d.lower()
