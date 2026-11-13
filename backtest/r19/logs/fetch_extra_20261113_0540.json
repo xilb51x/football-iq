@@ -1,0 +1,28 @@
+{
+ "run_et": "2026-11-13 05:40",
+ "ftn": {
+  "rows_before": 16070,
+  "max_week_before": 7,
+  "rows": 23126,
+  "max_week": 9,
+  "stripped": []
+ },
+ "postgame_dnp": {
+  "file": "/workspace/football/inactives/postgame_dnp.csv",
+  "rows_written": 405,
+  "teams": 60,
+  "by_week": {
+   "8": 196,
+   "9": 192,
+   "10": 17
+  },
+  "teams_zero": []
+ },
+ "participation": "HTTP 404 (not published by nflverse; known gap)",
+ "max_week_snaps": 9,
+ "max_week_pfr_pass": 9,
+ "max_week_pfr_def": 9,
+ "max_week_injuries": 10,
+ "max_week_depth_charts": "n/a (Binder Error: Referenced column \"week\" not found in FROM cla)",
+ "max_week_stats_player": 10
+}

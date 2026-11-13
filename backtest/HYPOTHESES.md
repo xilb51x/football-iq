@@ -1063,3 +1063,14 @@ Metrics below 90% OOS at start of round 7: winners (.629), receptions (.85), rec
 | R17-01 | 17 | receptions/rec yds/rush+rec | Week 8 TNF shadow of R16-01/05a/05d (1 game, CAR@GB) | R16-01 and 05a no change; 05d proxy flips 2 near-misses | HELD for full Week 8 slate |
 
 - R18-01 (Oct 31): usage-volatility floors (snap% CV, walk-forward) - FAIL keep rule (signal only on W7 vs random control); shadow-check on Week 8. See IMPROVE_ROUND18_20261031.md
+
+## Round 19 (Nov 13 2026)
+| ID | round | category | hypothesis | result | status |
+|---|---|---|---|---|---|
+| R19-01 | 19 | process (all windows) | post-inactives rebuild gate `postinactives.py`: window-only scratch build (count guard relaxed only there), inactives fetch, rebuild, freeze `<live>_post_inactives` pre-kickoff only | process fix; dry runs + scratch test builds OK for W10 early/1pm/late/snf/mnf; also fixed window_merge dropping triplet keys (froze median form) | LIVE |
+| R19-02 | 19 | gate (all player lines) | stale ESPN Out (NFL.com not Out/Doubtful) -> unconfirmed, hold position group until inactives; active after release if not listed | ESPN Out W8-10: 4/11 played, 4/4 caught (precision 4/9); nflverse final Out W6-10 0/97 played; floors W10 TNF .812 -> .912, W8 TNF .905 -> .933, W8 Sun .808 -> .805 | LIVE (owner-directed gate rule; `stale_out_hold`) |
+| R19-03 | 19 | pass yds/completions/rec yds/receptions/rush+rec | opponent pass-defense scaling (per dropback / per target by position), walk-forward, K/g tuned on W2-4 | W8 pass yds MAE 67.31 -> 68.57; completions W8 6.15 -> 6.25; rec yds/receptions flat; NYG factor would have lowered Daniels | HOLD (shadow `r19_shadow`) |
+| R19-04 | 19 | RB/WR/TE volume+yards | next-man-up bump when a >= .45-share starter is out (depth chart rank) | 54 events/101 lines; fit MAE 8.56 -> 8.86 (A), W8 9.31 -> 9.54; no stable residual sign | HOLD (shadow `r19_shadow`) |
+| R19-05 | 19 | data | fetch_extra.py: FTN W8-9, post-game DNP W8-10, participation probe; called by update.py | FTN max W7 -> W9; inactives 475 -> 880 rows; participation 404 | LIVE (data) |
+
+- R19 (Nov 13): five fixes from the Week 10 TNF grade. See IMPROVE_ROUND19_20261113.md

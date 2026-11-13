@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""ROUND 19 (Nov 13 2026) POST-INACTIVES REBUILD GATE (process fix, not a model change; football metrics only, NO betting/line data).
+Run ~75-90 min before each kickoff window, after the official inactives post:
+  /usr/bin/python3 postinactives.py --window early|1pm|late|snf|mnf|tnf|sat [--file inactives/manual_<w>.csv] [--dry-run] [--no-freeze] [--no-fetch]
+Steps (real run):
+  1. refresh.py + order.py in /workspace/football (fresh injury report + ESPN order), injury_fresh.py.
+  2. Window games = not-final order.json games whose ET kickoff falls in the window (same windows as inactives_fetch.py).
+     REFUSES if any window game has kicked off (never freezes late; never --force-late).
+  3. Scratch copy /workspace/football_postinact/<week>_<window>/ (code + inputs, no history dirs) with order.json cut to the window games
+     and GAME_COUNT_RELAX=1 -> a CLE/MIN-style full-slate roster or game-count gate elsewhere cannot block the window (TNF-only style).
+  4. In the scratch copy: inactives_fetch.py --window (ESPN game roster didNotPlay [+ --file]; fails if a team's list is not out yet),
+     gate, gen, volume, user_stats, TD labels, thresholds, slate, published_sync, verify, window_merge (window pulled time stamped in PUBLISHED.json).
+  5. Output -> /workspace/football/week<N>/post_inactives/<window>/ (main slate files are not touched); the official inactives rows
+     (official_inactives.csv, released.json, last_window.json) are copied back to /workspace/football/inactives/.
+  6. Freeze each window game: football-db/predict.py --game <id> --model-version <live-sha>_post_inactives --source <that PUBLISHED.json>
+     (predict.py itself refuses after kickoff). Then both no-market guards.
+--test-build: real scratch build of the window from current pre-inactives inputs (no inactives fetch, no copy-back, no freeze).
+--dry-run: no writes anywhere. Lists the window games, minutes to kickoff, whether each team's ESPN inactive list is out yet
+  (read-only ESPN probe), the model_version that would be frozen, whether it is already frozen, and the exact commands.
+Off switch: this is a separate script; run.sh --window still works as before."""
+import os,sys,json,argparse,subprocess,shutil,datetime as dt,urllib.request,urllib.error,time
+from zoneinfo import ZoneInfo
+H='/workspace/football';DB='/workspace/football-db';PY='/usr/bin/python3'
+os.chdir(H);os.environ.update(TZ='America/New_York',PYTHONHASHSEED='0')
+ap=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument('--window',required=True,choices=['early','1pm','late','snf','mnf','tnf','sat']);ap.add_argument('--file')
+ap.add_argument('--dry-run',action='store_true');ap.add_argument('--no-freeze',action='store_true');ap.add_argument('--no-fetch',action='store_true')
+ap.add_argument('--min',type=int,default=3)
+ap.add_argument('--test-build',action='store_true',help='build the window in the scratch copy with the CURRENT (pre-inactives) inputs: no inactives fetch, nothing copied back, nothing frozen')
+A=ap.parse_args()
+if A.test_build: A.no_freeze=True
+ET=ZoneInfo('America/New_York');now=dt.datetime.now(ET).replace(tzinfo=None)
+WK=json.load(open('week.json'));WEEK=WK['week'];SEASON=WK['season']
+def win(k):
+    d=k.strftime('%a');h=k.hour
+    if d=='Thu': return 'tnf'
+    if d=='Sat': return 'sat'
+    if d=='Mon': return 'mnf'
+    if d=='Sun': return 'early' if h<12 else '1pm' if h<16 else 'late' if h<19 else 'snf'
+    return d.lower()
+def ko(e): return dt.datetime.fromisoformat(e['date'].replace('Z','+00:00')).astimezone(ET).replace(tzinfo=None)
+def sh(cmd,cwd=H,env=None,check=True):
+    print('$',cmd,flush=True)
+    if A.dry_run: return 0
+    r=subprocess.run(cmd,shell=True,cwd=cwd,env={**os.environ,**(env or {})})
+    if check and r.returncode: sys.exit(f'POST-INACTIVES FAIL at: {cmd} (exit {r.returncode}); nothing frozen')
+    return r.returncode
+def jget(u):
+    for i in range(3):
+        try: return json.load(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=30))
+        except urllib.error.HTTPError as e:
+            if e.code==404: return {'_404':True}   # ESPN posts the game roster only once the inactives are out
+            err=e;time.sleep(2)
+        except Exception as e: err=e;time.sleep(2)
+    return {'_error':str(err)}
+def gid(a,h): return f'{SEASON}_{WEEK:02d}_{a}_{h}'
+sys.path.insert(0,DB);import pred_lib as P
+MV=P.flags_version()+'_post_inactives'
+if not A.no_fetch: sh(f'{H}/.venv/bin/python refresh.py && {H}/.venv/bin/python order.py')
+O=json.load(open('order.json'));G=[e for e in O['events'] if win(ko(e))==A.window and not e['final']]
+if not G: sys.exit(f'POST-INACTIVES: no not-final games in window {A.window} (order.json pulled {O.get("pulled")})')
+print(f'POST-INACTIVES {"DRY RUN " if A.dry_run else ""}week {WEEK} window {A.window} at {now:%a %b %d %I:%M %p} ET; model_version {MV}')
+late=[]
+import duckdb
+try: con=duckdb.connect(f'{DB}/football.duckdb',read_only=True);frozen={r[0] for r in con.execute("select pred_id from predictions_frozen").fetchall()};con.close()
+except Exception as e: frozen=set();print('  (frozen check skipped:',str(e)[:80],')')
+tl=jget('https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams')
+tid={ {'LAR':'LA','WSH':'WAS'}.get(t['team']['abbreviation'],t['team']['abbreviation']):t['team']['id'] for t in tl['sports'][0]['leagues'][0]['teams']} if 'sports' in tl else {}
+for e in G:
+    k=ko(e);m=(k-now).total_seconds()/60;g=gid(e['a'],e['h'])
+    st=[]
+    for t in (e['a'],e['h']):
+        r=jget(f"https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/{e['eid']}/competitions/{e['eid']}/competitors/{tid.get(t,'?')}/roster?limit=200") if tid else {'_error':'no team ids'}
+        n=sum(1 for x in r.get('entries',[]) if x.get('didNotPlay'))
+        st.append(f"{t} {'not released (ESPN game roster 404)' if '_404' in r else 'ESPN error' if '_error' in r else ('list OUT ('+str(n)+')' if n>=A.min else 'not released ('+str(n)+' dnp)')}")
+    print(f"  {g}: kickoff {k:%a %I:%M %p} ET ({m:+.0f} min); {'; '.join(st)}; {'ALREADY FROZEN '+MV if g+'|'+MV in frozen else 'not frozen yet'}")
+    if m<=0: late.append(g)
+if late: sys.exit(f'POST-INACTIVES REFUSED: {late} already kicked off - no late freeze (rule: never --force-late, never retro-freeze)')
+S=f'/workspace/football_postinact/{SEASON}w{WEEK:02d}_{A.window}';OUTP=f'{H}/week{WEEK}/post_inactives/{A.window}'
+EXC=['./backtest','./src_hist','./audit_bak','./week7*','./w6*','./w7*','./scratch*','./week*_build*','./week*_window*','*.log','./round8_prepared']
+sh(f"rm -rf {S} && mkdir -p {S} && tar -C {H} {' '.join('--exclude='+repr(x) for x in EXC)} -cf - . | tar -C {S} -xf - && mkdir -p {S}/audit_bak && cp -rp {H}/audit_bak/old {S}/audit_bak/ && mkdir -p {S}/backtest && cp -p {H}/backtest/*.py {S}/backtest/")
+keep=[[e['a'],e['h']] for e in G]
+code=f"import json;o=json.load(open('order.json'));w={keep!r};o['events']=[e for e in o['events'] if [e['a'],e['h']] in w];o['postinactives_window']='{A.window}';json.dump(o,open('order.json','w'),indent=1);print('order.json cut to',len(o['events']),'window games')"
+sh(f'{PY} -c "{code}"',cwd=S)
+env=dict(OUT='build',PUB=f'week{WEEK}',GAME_COUNT_RELAX='1',NO_WEEK_CHECK='1')
+fa=f" --file {os.path.abspath(A.file)}" if A.file else ''
+steps=[f'.venv/bin/python practice_log.py',f'.venv/bin/python injury_fresh.py',f'.venv/bin/python stale_qb_check.py --strict',
+       (f'.venv/bin/python inactives_fetch.py --window {A.window}{fa} --min {A.min}' if not A.test_build else
+        f"{PY} -c \"import json,datetime as d;json.dump(dict(window='{A.window}',pulled=d.datetime.now().strftime('%Y-%m-%d %H:%M'),games={keep!r},teams=[],sources={{}},test_build=True),open('inactives/last_window.json','w'),indent=1)\""),
+       'rm -rf build && mkdir -p build','.venv/bin/python gate.py','.venv/bin/python gen.py','.venv/bin/python volume.py > /dev/null','.venv/bin/python user_stats.py',
+       f"{PY} td_live.py {SEASON} {WEEK} td_model_probs.csv > /dev/null 2>&1 || {{ echo 'TD MODEL SKIPPED'; rm -f td_model_probs.csv; }}",
+       '.venv/bin/python thresholds.py','.venv/bin/python slate.py','.venv/bin/python published_sync.py','.venv/bin/python verify.py',
+       f'mkdir -p week{WEEK} && [ -f week{WEEK}/PUBLISHED.json ] || cp build/PUBLISHED.json week{WEEK}/PUBLISHED.json',
+       f'rm -rf merged && NEW=build PUB=week{WEEK} MERGED=merged .venv/bin/python window_merge.py','OUT=merged .venv/bin/python published_sync.py',
+       f"OUT=merged VERIFY_TEAMS=$(.venv/bin/python -c \"import json;print(','.join(json.load(open('inactives/last_window.json'))['teams']))\") .venv/bin/python verify.py"]
+for s_ in steps: sh(s_,cwd=S,env=env)
+sh(f"grep -rilE 'vegas|overUnder|moneyline|spread_line|total_line' {S}/merged && exit 4 || echo 'NO-MARKET WORD CHECK OK'",cwd=S)
+if not A.test_build: sh(f'mkdir -p {OUTP} && cp -p {S}/merged/* {OUTP}/ && cp -p {S}/inactives/official_inactives.csv {S}/inactives/released.json {S}/inactives/last_window.json {H}/inactives/ && cp -p {S}/inactives/espn_window_{A.window}_*.json {H}/inactives/ 2>/dev/null; true')
+if not A.no_freeze:
+    for e in G: sh(f"{PY} predict.py --game {gid(e['a'],e['h'])} --model-version {MV} --source {OUTP}/PUBLISHED.json",cwd=DB)
+sh(f'{PY} {DB}/no_market_guard.py {DB}/football.duckdb')
+sh(f'{H}/.venv/bin/python -c "import market_guard as M;M.check()"')
+print(f"POST-INACTIVES {'DRY RUN OK (nothing written)' if A.dry_run else 'TEST BUILD OK (scratch only: '+S+'/merged; nothing copied back or frozen)' if A.test_build else 'OK'}: window {A.window}, {len(G)} games -> {OUTP}{'' if A.no_freeze else ', frozen as '+MV}")

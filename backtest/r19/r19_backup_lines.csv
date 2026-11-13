@@ -1,0 +1,102 @@
+Index,w,game,opp,team,who,cat,floor,pred,act,set,pos,k,grp,nextman,starter,hs
+1441,6,ARI@LA,LA,ARI,Tyler Allgeier,rec yds,5.0,10.0,10.0,W5-6,RB,tylerallgeier,RB,True,Jeremiyah Love,FIT
+1451,6,ARI@LA,LA,ARI,Tyler Allgeier,receptions,1.0,2.0,1.0,W5-6,RB,tylerallgeier,RB,True,Jeremiyah Love,FIT
+554,4,JAX@CIN,JAX,CIN,Mike Gesicki,receptions,1.0,2.0,3.0,TUNE,TE,mikegesicki,TE,True,Erick All,FIT
+3055,8,TEN@CIN,TEN,CIN,Mike Gesicki,receptions,1.0,2.0,4.0,W8,TE,mikegesicki,TE,True,Erick All,W8
+2212,7,CLE@TEN,TEN,CLE,Quinshon Judkins,rec yds,5.0,15.0,8.0,W7,RB,quinshonjudkins,RB,True,Audric Estimé,W7
+2214,7,CLE@TEN,TEN,CLE,Jaleel McLaughlin,rec yds,5.0,10.0,0.0,W7,RB,jaleelmclaughlin,RB,False,Audric Estimé,W7
+2222,7,CLE@TEN,TEN,CLE,Quinshon Judkins,receptions,2.0,3.0,1.0,W7,RB,quinshonjudkins,RB,True,Audric Estimé,W7
+2225,7,CLE@TEN,TEN,CLE,Jaleel McLaughlin,receptions,1.0,2.0,0.0,W7,RB,jaleelmclaughlin,RB,False,Audric Estimé,W7
+2233,7,CLE@TEN,TEN,CLE,Quinshon Judkins,rush att,5.0,10.0,17.0,W7,RB,quinshonjudkins,RB,True,Audric Estimé,W7
+2236,7,CLE@TEN,TEN,CLE,Quinshon Judkins,rush yds,20.0,35.0,96.0,W7,RB,quinshonjudkins,RB,True,Audric Estimé,W7
+2238,7,CLE@TEN,TEN,CLE,Quinshon Judkins,rush+rec yds,35.0,50.0,104.0,W7,RB,quinshonjudkins,RB,True,Audric Estimé,W7
+2852,8,CLE@PIT,PIT,CLE,Quinshon Judkins,rush att,3.0,7.0,11.0,W8,RB,quinshonjudkins,RB,True,Audric Estimé,W8
+2853,8,CLE@PIT,PIT,CLE,Quinshon Judkins,rush yds,10.0,25.0,25.0,W8,RB,quinshonjudkins,RB,True,Audric Estimé,W8
+2854,8,CLE@PIT,PIT,CLE,Quinshon Judkins,receptions,1.0,3.0,2.0,W8,RB,quinshonjudkins,RB,True,Audric Estimé,W8
+2855,8,CLE@PIT,PIT,CLE,Quinshon Judkins,rec yds,5.0,15.0,24.0,W8,RB,quinshonjudkins,RB,True,Audric Estimé,W8
+2856,8,CLE@PIT,PIT,CLE,Quinshon Judkins,rush+rec yds,25.0,35.0,49.0,W8,RB,quinshonjudkins,RB,True,Audric Estimé,W8
+379,4,DEN@SF,SF,DEN,J.K. Dobbins,rec yds,0.0,5.0,12.0,TUNE,RB,jkdobbins,RB,True,Jonah Coleman,FIT
+389,4,DEN@SF,SF,DEN,J.K. Dobbins,receptions,0.0,1.0,2.0,TUNE,RB,jkdobbins,RB,True,Jonah Coleman,FIT
+395,4,DEN@SF,SF,DEN,J.K. Dobbins,rush att,4.0,11.0,11.0,TUNE,RB,jkdobbins,RB,True,Jonah Coleman,FIT
+398,4,DEN@SF,SF,DEN,J.K. Dobbins,rush yds,20.0,40.0,40.0,TUNE,RB,jkdobbins,RB,True,Jonah Coleman,FIT
+403,4,DEN@SF,SF,DEN,J.K. Dobbins,rush+rec yds,45.0,45.0,52.0,TUNE,RB,jkdobbins,RB,True,Jonah Coleman,FIT
+385,4,DEN@SF,SF,DEN,Evan Engram,receptions,1.0,2.0,1.0,TUNE,TE,evanengram,TE,True,Nate Adkins,FIT
+1034,5,DEN@LAC,LAC,DEN,Evan Engram,rec yds,10.0,25.0,55.0,W5-6,TE,evanengram,TE,True,Nate Adkins,FIT
+1042,5,DEN@LAC,LAC,DEN,Evan Engram,receptions,1.0,2.0,4.0,W5-6,TE,evanengram,TE,True,Nate Adkins,FIT
+1700,6,HOU@JAX,JAX,HOU,Woody Marks,receptions,1.0,2.0,2.0,W5-6,RB,woodymarks,RB,True,David Montgomery,FIT
+1709,6,HOU@JAX,JAX,HOU,Woody Marks,rush att,5.0,13.0,15.0,W5-6,RB,woodymarks,RB,True,David Montgomery,FIT
+1711,6,HOU@JAX,JAX,HOU,Woody Marks,rush yds,25.0,50.0,56.0,W5-6,RB,woodymarks,RB,True,David Montgomery,FIT
+2351,7,NYG@HOU,NYG,HOU,Woody Marks,rec yds,5.0,10.0,15.0,W7,RB,woodymarks,RB,True,David Montgomery,W7
+2363,7,NYG@HOU,NYG,HOU,Woody Marks,receptions,1.0,2.0,1.0,W7,RB,woodymarks,RB,True,David Montgomery,W7
+2368,7,NYG@HOU,NYG,HOU,Woody Marks,rush att,5.0,11.0,19.0,W7,RB,woodymarks,RB,True,David Montgomery,W7
+2371,7,NYG@HOU,NYG,HOU,Woody Marks,rush yds,20.0,40.0,66.0,W7,RB,woodymarks,RB,True,David Montgomery,W7
+2372,7,NYG@HOU,NYG,HOU,Woody Marks,rush+rec yds,35.0,50.0,81.0,W7,RB,woodymarks,RB,True,David Montgomery,W7
+658,4,LAC@SEA,SEA,LAC,Oronde Gadsden II,receptions,1.0,2.0,5.0,TUNE,TE,orondegadsden,TE,True,David Njoku,FIT
+3072,8,LAC@LA,LA,LAC,Tre Harris,receptions,1.0,2.0,3.0,W8,WR,treharris,WR,False,KeAndre Lambert-Smith,W8
+3073,8,LAC@LA,LA,LAC,Tre Harris,rec yds,10.0,25.0,31.0,W8,WR,treharris,WR,False,KeAndre Lambert-Smith,W8
+3074,8,LAC@LA,LA,LAC,Tre Harris,rush+rec yds,15.0,25.0,31.0,W8,WR,treharris,WR,False,KeAndre Lambert-Smith,W8
+3075,8,LAC@LA,LA,LAC,Quentin Johnston,receptions,1.0,1.0,4.0,W8,WR,quentinjohnston,WR,True,KeAndre Lambert-Smith,W8
+3076,8,LAC@LA,LA,LAC,Quentin Johnston,rec yds,5.0,15.0,37.0,W8,WR,quentinjohnston,WR,True,KeAndre Lambert-Smith,W8
+967,5,CIN@MIA,CIN,MIA,Ollie Gordon II,rec yds,5.0,10.0,0.0,W5-6,RB,olliegordon,RB,True,De'Von Achane,FIT
+978,5,CIN@MIA,CIN,MIA,Ollie Gordon II,receptions,1.0,2.0,0.0,W5-6,RB,olliegordon,RB,True,De'Von Achane,FIT
+2308,7,MIA@NYJ,NYJ,MIA,Greg Dulcich,rec yds,5.0,15.0,86.0,W7,TE,gregdulcich,TE,True,Will Kacmarek,W7
+2317,7,MIA@NYJ,NYJ,MIA,Greg Dulcich,receptions,1.0,2.0,5.0,W7,TE,gregdulcich,TE,True,Will Kacmarek,W7
+691,4,MIA@MIN,MIA,MIN,Jordan Addison,receptions,2.0,4.0,4.0,TUNE,WR,jordanaddison,WR,True,Justin Jefferson,FIT
+1251,5,MIN@NO,MIN,NO,Alvin Kamara,rec yds,5.0,15.0,-6.0,W5-6,RB,alvinkamara,RB,True,Travis Etienne,FIT
+1252,5,MIN@NO,MIN,NO,Kendre Miller,rec yds,0.0,5.0,0.0,W5-6,RB,kendremiller,RB,False,Travis Etienne,FIT
+1260,5,MIN@NO,MIN,NO,Alvin Kamara,receptions,2.0,3.0,2.0,W5-6,RB,alvinkamara,RB,True,Travis Etienne,FIT
+1261,5,MIN@NO,MIN,NO,Kendre Miller,receptions,1.0,1.0,0.0,W5-6,RB,kendremiller,RB,False,Travis Etienne,FIT
+1263,5,MIN@NO,MIN,NO,Alvin Kamara,rush att,5.0,10.0,3.0,W5-6,RB,alvinkamara,RB,True,Travis Etienne,FIT
+1264,5,MIN@NO,MIN,NO,Kendre Miller,rush att,4.0,8.0,10.0,W5-6,RB,kendremiller,RB,False,Travis Etienne,FIT
+1266,5,MIN@NO,MIN,NO,Alvin Kamara,rush yds,15.0,35.0,12.0,W5-6,RB,alvinkamara,RB,True,Travis Etienne,FIT
+1267,5,MIN@NO,MIN,NO,Kendre Miller,rush yds,10.0,25.0,30.0,W5-6,RB,kendremiller,RB,False,Travis Etienne,FIT
+1269,5,MIN@NO,MIN,NO,Alvin Kamara,rush+rec yds,35.0,50.0,6.0,W5-6,RB,alvinkamara,RB,True,Travis Etienne,FIT
+1270,5,MIN@NO,MIN,NO,Kendre Miller,rush+rec yds,20.0,30.0,30.0,W5-6,RB,kendremiller,RB,False,Travis Etienne,FIT
+1786,6,NO@NYG,NO,NYG,Najee Harris,rec yds,0.0,0.0,0.0,W5-6,RB,najeeharris,RB,True,Cam Skattebo,FIT
+1799,6,NO@NYG,NO,NYG,Najee Harris,receptions,0.0,0.0,0.0,W5-6,RB,najeeharris,RB,True,Cam Skattebo,FIT
+1805,6,NO@NYG,NO,NYG,Najee Harris,rush att,2.0,6.0,4.0,W5-6,RB,najeeharris,RB,True,Cam Skattebo,FIT
+1808,6,NO@NYG,NO,NYG,Najee Harris,rush yds,10.0,25.0,2.0,W5-6,RB,najeeharris,RB,True,Cam Skattebo,FIT
+1811,6,NO@NYG,NO,NYG,Najee Harris,rush+rec yds,15.0,25.0,2.0,W5-6,RB,najeeharris,RB,True,Cam Skattebo,FIT
+747,4,NYJ@CHI,CHI,NYJ,Braelon Allen,rec yds,5.0,10.0,8.0,TUNE,RB,braelonallen,RB,True,Breece Hall,FIT
+756,4,NYJ@CHI,CHI,NYJ,Braelon Allen,receptions,1.0,1.0,2.0,TUNE,RB,braelonallen,RB,True,Breece Hall,FIT
+1004,5,CLE@NYJ,CLE,NYJ,Braelon Allen,rec yds,5.0,10.0,0.0,W5-6,RB,braelonallen,RB,True,Breece Hall,FIT
+1014,5,CLE@NYJ,CLE,NYJ,Braelon Allen,receptions,1.0,2.0,1.0,W5-6,RB,braelonallen,RB,True,Breece Hall,FIT
+620,4,LA@PHI,LA,PHI,Dontayvion Wicks,rec yds,20.0,50.0,18.0,TUNE,WR,dontayvionwicks,WR,True,DeVonta Smith,FIT
+623,4,LA@PHI,LA,PHI,Makai Lemon,rec yds,10.0,25.0,27.0,TUNE,WR,makailemon,WR,False,DeVonta Smith,FIT
+629,4,LA@PHI,LA,PHI,Dontayvion Wicks,receptions,2.0,4.0,3.0,TUNE,WR,dontayvionwicks,WR,True,DeVonta Smith,FIT
+632,4,LA@PHI,LA,PHI,Makai Lemon,receptions,2.0,3.0,3.0,TUNE,WR,makailemon,WR,False,DeVonta Smith,FIT
+1324,5,PHI@JAX,JAX,PHI,Dontayvion Wicks,rec yds,20.0,45.0,63.0,W5-6,WR,dontayvionwicks,WR,True,DeVonta Smith,FIT
+1326,5,PHI@JAX,JAX,PHI,Darius Cooper,rec yds,5.0,10.0,71.0,W5-6,WR,dariuscooper,WR,False,DeVonta Smith,FIT
+1327,5,PHI@JAX,JAX,PHI,Makai Lemon,rec yds,10.0,20.0,43.0,W5-6,WR,makailemon,WR,False,DeVonta Smith,FIT
+1332,5,PHI@JAX,JAX,PHI,Dontayvion Wicks,receptions,2.0,4.0,5.0,W5-6,WR,dontayvionwicks,WR,True,DeVonta Smith,FIT
+1334,5,PHI@JAX,JAX,PHI,Darius Cooper,receptions,1.0,1.0,2.0,W5-6,WR,dariuscooper,WR,False,DeVonta Smith,FIT
+1335,5,PHI@JAX,JAX,PHI,Makai Lemon,receptions,2.0,3.0,5.0,W5-6,WR,makailemon,WR,False,DeVonta Smith,FIT
+1569,6,CAR@PHI,CAR,PHI,Dallas Goedert,rec yds,15.0,35.0,61.0,W5-6,TE,dallasgoedert,TE,True,Zach Ertz,FIT
+1579,6,CAR@PHI,CAR,PHI,Dallas Goedert,receptions,2.0,3.0,6.0,W5-6,TE,dallasgoedert,TE,True,Zach Ertz,FIT
+3192,8,PHI@WAS,WAS,PHI,Makai Lemon,receptions,1.0,3.0,6.0,W8,WR,makailemon,WR,True,DeVonta Smith,W8
+3193,8,PHI@WAS,WAS,PHI,Makai Lemon,rec yds,10.0,20.0,57.0,W8,WR,makailemon,WR,True,DeVonta Smith,W8
+3194,8,PHI@WAS,WAS,PHI,Makai Lemon,rush+rec yds,15.0,20.0,57.0,W8,WR,makailemon,WR,True,DeVonta Smith,W8
+3195,8,PHI@WAS,WAS,PHI,Darius Cooper,receptions,1.0,1.0,2.0,W8,WR,dariuscooper,WR,False,DeVonta Smith,W8
+3196,8,PHI@WAS,WAS,PHI,Darius Cooper,rec yds,5.0,10.0,19.0,W8,WR,dariuscooper,WR,False,DeVonta Smith,W8
+3246,8,CHI@SEA,CHI,SEA,George Holani,rush att,2.0,4.0,1.0,W8,RB,georgeholani,RB,True,Emanuel Wilson,W8
+3247,8,CHI@SEA,CHI,SEA,George Holani,rush yds,10.0,15.0,9.0,W8,RB,georgeholani,RB,True,Emanuel Wilson,W8
+3248,8,CHI@SEA,CHI,SEA,George Holani,receptions,1.0,2.0,0.0,W8,RB,georgeholani,RB,True,Emanuel Wilson,W8
+2431,7,TB@CAR,CAR,TB,Tez Johnson,rec yds,10.0,20.0,33.0,W7,WR,tezjohnson,WR,False,Emeka Egbuka,W7
+2434,7,TB@CAR,CAR,TB,Ted Hurst III,rec yds,10.0,25.0,0.0,W7,WR,tedhurst,WR,False,Emeka Egbuka,W7
+2435,7,TB@CAR,CAR,TB,Chris Godwin Jr.,rec yds,20.0,40.0,27.0,W7,WR,chrisgodwin,WR,True,Emeka Egbuka,W7
+2442,7,TB@CAR,CAR,TB,Tez Johnson,receptions,1.0,1.0,2.0,W7,WR,tezjohnson,WR,False,Emeka Egbuka,W7
+2445,7,TB@CAR,CAR,TB,Ted Hurst III,receptions,1.0,2.0,0.0,W7,WR,tedhurst,WR,False,Emeka Egbuka,W7
+2446,7,TB@CAR,CAR,TB,Chris Godwin Jr.,receptions,2.0,4.0,4.0,W7,WR,chrisgodwin,WR,True,Emeka Egbuka,W7
+2801,8,ATL@TB,ATL,TB,Chris Godwin Jr.,receptions,1.0,3.0,0.0,W8,WR,chrisgodwin,WR,True,Emeka Egbuka,W8
+2802,8,ATL@TB,ATL,TB,Chris Godwin Jr.,rec yds,15.0,30.0,0.0,W8,WR,chrisgodwin,WR,True,Emeka Egbuka,W8
+2803,8,ATL@TB,ATL,TB,Chris Godwin Jr.,rush+rec yds,20.0,30.0,0.0,W8,WR,chrisgodwin,WR,True,Emeka Egbuka,W8
+2804,8,ATL@TB,ATL,TB,Ted Hurst III,receptions,1.0,1.0,0.0,W8,WR,tedhurst,WR,False,Emeka Egbuka,W8
+2805,8,ATL@TB,ATL,TB,Ted Hurst III,rec yds,10.0,20.0,0.0,W8,WR,tedhurst,WR,False,Emeka Egbuka,W8
+2806,8,ATL@TB,ATL,TB,Tez Johnson,receptions,1.0,1.0,0.0,W8,WR,tezjohnson,WR,False,Emeka Egbuka,W8
+2807,8,ATL@TB,ATL,TB,Tez Johnson,rec yds,5.0,15.0,0.0,W8,WR,tezjohnson,WR,False,Emeka Egbuka,W8
+2024,6,WAS@SF,SF,WAS,Rachaad White,receptions,1.0,2.0,4.0,W5-6,RB,rachaadwhite,RB,True,Jacory Croskey-Merritt,FIT
+2030,6,WAS@SF,SF,WAS,Rachaad White,rush att,5.0,13.0,7.0,W5-6,RB,rachaadwhite,RB,True,Jacory Croskey-Merritt,FIT
+2034,6,WAS@SF,SF,WAS,Rachaad White,rush yds,25.0,50.0,27.0,W5-6,RB,rachaadwhite,RB,True,Jacory Croskey-Merritt,FIT
+3204,8,PHI@WAS,PHI,WAS,Rachaad White,rush att,7.0,14.0,11.0,W8,RB,rachaadwhite,RB,True,Jacory Croskey-Merritt,W8
+3205,8,PHI@WAS,PHI,WAS,Rachaad White,rush yds,30.0,55.0,55.0,W8,RB,rachaadwhite,RB,True,Jacory Croskey-Merritt,W8
+3206,8,PHI@WAS,PHI,WAS,Rachaad White,receptions,1.0,3.0,2.0,W8,RB,rachaadwhite,RB,True,Jacory Croskey-Merritt,W8

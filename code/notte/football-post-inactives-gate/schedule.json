@@ -1,0 +1,8 @@
+{
+  "function": "football-post-inactives-gate",
+  "state": "disabled",
+  "schedules": [],
+  "proposed_cron": "5/15 12-23 ? * THU,SAT,SUN,MON *",
+  "variable_names": ["mode", "ncb_api_key", "ncb_instance", "window", "season", "week"],
+  "note": "PREPARED ONLY (Round 19, Nov 13 2026). Not deployed, no schedule, no paid runs. Variable NAMES only; values live in Notte. proposed_cron is UTC (Notte/AWS 6-field), offset 5 min after football-sunday-inactives; the CTO decides activation after James approves."
+}

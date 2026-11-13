@@ -53,7 +53,9 @@ for g in order:
             it=dict(it)
             if g not in WG: it['game']=NK[g][3:]
             items.append(it)
-json.dump(dict(order=JN['order'],items=items,window=W),open(f'{M}/PUBLISHED.json','w'),indent=1)
+# ROUND 19 (Nov 13 2026) FIX: keep the build's other top-level keys (triplet, lower_probability, display_r13). Without 'triplet' predict.py
+# parsed a merged window file as median-form and froze lines with no floor/ceiling.
+json.dump(dict(order=JN['order'],items=items,window=W,**{k:v for k,v in JN.items() if k not in ('order','items','window')}),open(f'{M}/PUBLISHED.json','w'),indent=1)
 for a,h in WG:
     for f in (f'{a}_at_{h}.md',f'VOLUME_{a}_at_{h}.md'):
         if os.path.exists(f'{NEW}/{f}'): shutil.copy(f'{NEW}/{f}',f'{M}/{f}')
