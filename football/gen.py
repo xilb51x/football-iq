@@ -159,18 +159,26 @@ def _games():
         r=r.iloc[0];V=venue_of(r);roof=V['roof'] or 'roof NOT FOUND in schedule'  # VENUE OVERRIDE Oct 20: venue_overrides.json (venue_lib.py) over the nflverse schedule
         venue=f"{V['stadium']}{(' ['+V['city']+']') if V['override'] and V['city'] else ''}{' (neutral site)' if V['neutral'] else ''}, {V['surface'] or 'surface NOT FOUND'}, {roof}"
         out.append((e['a'],e['h'],e['day'],e['ko'],venue,e['eid'],f"{e['a']}_{e['h']}"))
-    if len(out)!=len(S_): raise SystemExit(f'GAME LIST FAIL: order.json has {len(out)} games, schedule week {WEEK} has {len(S_)}')
+    if len(out)!=len(S_):
+        # ROUND 19 (Nov 13 2026): postinactives.py builds one kickoff window in a scratch copy whose order.json holds only that window's games
+        # (TNF-only style, so another team's roster/QB gate cannot block the window). Only then is the full-slate count guard relaxed.
+        if os.environ.get('GAME_COUNT_RELAX')=='1' and len(out)>0: print(f'WINDOW-ONLY BUILD: order.json has {len(out)} of {len(S_)} schedule week {WEEK} games (count guard relaxed by postinactives.py)')
+        else: raise SystemExit(f'GAME LIST FAIL: order.json has {len(out)} games, schedule week {WEEK} has {len(S_)}')
     return out
 GAMES=_games()
 DOME={'CHI':1,'TEN':1,'BUF':1,'ARI':0}
 def espn_wx(eid):
     fn=f'espn/{eid}.json'
-    if not os.path.exists(fn):  # WEEK SETUP: fetch the ESPN game summary on demand
+    if not os.path.exists(fn) or os.path.getsize(fn)==0:  # WEEK SETUP: fetch the ESPN game summary on demand
         try:
             import urllib.request as _u;os.makedirs('espn',exist_ok=True)
-            import market_guard as _MG2;open(fn,'wb').write(_MG2.strip_espn_bytes(_u.urlopen(f'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event={eid}',timeout=30).read()))  # odds/pickcenter stripped (betting data barred by James)
+            import market_guard as _MG2;_b=_MG2.strip_espn_bytes(_u.urlopen(f'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event={eid}',timeout=30).read())  # odds/pickcenter stripped (betting data barred by James)
+            open(fn,'wb').write(_b)  # ROUND 19 FIX: fetch first, then write (a timeout used to leave a 0-byte file that crashed the Surface line)
         except Exception: return None
     j=json.load(open(fn));w=j.get('gameInfo',{}).get('weather');return w
+def _grass(eid):  # ROUND 19 FIX: an unavailable ESPN summary no longer crashes the build
+    try: return 'grass' if json.load(open(f'espn/{eid}.json'))['gameInfo']['venue'].get('grass') else 'turf'
+    except Exception: return 'surface NOT FOUND'
 CIRC_TXT='CIRCADIAN: East Coast team, 3-time-zone westward trip, kickoff 8 PM ET or later (body clock ~11 PM-midnight by 2nd half)'
 CIRC_PTS=-1.5  # research-sized (Smith et al. SLEEP 2013: WC beat spread by 5.26+/-1.33 pts in 8 PM+ ET WC-vs-EC games 1970-2011; Roy & Forest JSR 2018: NFL westward-evening trend p=0.058) shrunk ~70% for era/market drift; UNTESTED in 2026 backtest
 CIRC_EFF=0.93  # player efficiency lean (YPA/YPC/yds per target), ~half a notch, sized to the -1.5 pts (~-7% of a ~22-pt team); 8.2 cap one notch
@@ -564,7 +572,7 @@ def rep(a,h,date,ko,venue,eid,wxk):
     L(f"- F14.64 rest differential: {h} {S.home_rest} days vs {a} {S.away_rest} days -> {h if rd>0 else a} {'+' if rd else ''}{abs(rd)} days" + (f"; RESTED OPPONENT tag ({h if rd>0 else a} off bye/extra rest)" if max(S.home_rest,S.away_rest)>=10 else "") + " [nflverse schedule]; applied in score as 0.25 pts/day, cap ±1.5 (8.2 bye flag removed from score, no double count)")
     for t in (a,h): L(f"- Travel 8.2 {t}: {T[t]['tf'] or 'no flags'} (rest {S.away_rest if t==a else S.home_rest} days; source nflverse schedule)"+(f"; applied: team {CIRC_PTS} pts (weighted to 2nd half in the quarter sim) + player efficiency x{CIRC_EFF} on YPA/YPC/yds per target (volume unchanged) [sources: Smith, Efron, Mah & Malhotra, SLEEP 2013;36(12):1999 (PMC3825451); Smith, Guilleminault & Efron, SLEEP 1997;20(5):362; Roy & Forest, J Sleep Res 2018;27(1):86] [UNTESTED: no 2026 backtest sample]" if CIRC_TXT in T[t]['tf'] else ''))
     L(f"- Crowd: {('loud venue list' if h in HOME_LOUD else 'not on loud list') if not neutral else 'home-crowd list n/a'}{'; primetime' if 'NF' in ko else ''}{'; neutral site ('+str(S.stadium)+')' if neutral else ''}")
-    L(f"- Surface: {V['surface'] or 'NOT FOUND'} ({'venue override' if V['override'] and V['surface']!=_s0(S.surface) else 'nflverse'}) / {'grass' if json.load(open(f'espn/{eid}.json'))['gameInfo']['venue'].get('grass') else 'turf'} (ESPN); condition report NOT FOUND; turf/grass player splits NOT FOUND")
+    L(f"- Surface: {V['surface'] or 'NOT FOUND'} ({'venue override' if V['override'] and V['surface']!=_s0(S.surface) else 'nflverse'}) / {_grass(eid)} (ESPN); condition report NOT FOUND; turf/grass player splits NOT FOUND")
     L(f"- Referee crew: NOT FOUND (assignment not pulled; nflpenalties.com not queried) -> no adjustment")
     L(f"- Situational 8.6: division game = {'YES (familiarity)' if S.div_game==1 else 'no'} [nflverse schedule]; let-down/look-ahead/revenge/hot-seat: NOT FOUND (not sourced)")
     L("\n## 9. Script and score")

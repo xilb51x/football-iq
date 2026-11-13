@@ -1,0 +1,2 @@
+football-post-inactives-gate v0.2 2026-11-13 (Round 19, CTO review fixes)
+not deployed; no function id; schedule empty/disabled until the CTO reviews and James approves

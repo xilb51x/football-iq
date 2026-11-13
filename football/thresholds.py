@@ -17,7 +17,8 @@ for l in open(f'{OUT}/VOLUME_ALL.md'):
 # Questionable names per team (gate flags)
 Q={t:{n for g,(n,f) in v['flags'].items() if any(str(x).startswith('QUESTIONABLE') for x in f)} for t,v in G['teams'].items()}
 PD={t:{n:str(x).split('pending official inactives')[0] for g,(n,f) in v['flags'].items() for x in f if str(x).startswith('PENDING')} for t,v in G['teams'].items()}  # PROCESS Oct 20: DNP-all-week rule
-QX={t:Q[t]|set(PD[t]) for t in Q}  # pending (Questionable or DNP-all-week) players get no pick  # FIX Oct 19: was `'QUESTIONABLE' in f` (exact list membership) -> broke when the Oct 18 AM gate changed the flag text; 'was QUESTIONABLE -> ACTIVE' is not pending
+SH={t:v.get('stale_hold',{}) for t,v in G['teams'].items()}  # R19-02 stale-Out position-group hold (gate.py)
+QX={t:Q[t]|set(PD[t])|set(SH.get(t,{})) for t in Q}  # pending (Questionable or DNP-all-week) players get no pick  # FIX Oct 19: was `'QUESTIONABLE' in f` (exact list membership) -> broke when the Oct 18 AM gate changed the flag text; 'was QUESTIONABLE -> ACTIVE' is not pending
 def full(t,nm):
     if '.' in nm and ' ' not in nm:
         ini,last=nm.split('.',1)
@@ -169,9 +170,11 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
     for t,pt in ((a,pA),(h,1-pA)):
         e={nm:v for (tt,nm),v in US['etd'].items() if tt==t and nm not in QX[t] and full(t,nm) not in QX[t] and max([N.get((t,nm,s_),0) for s_ in ('rush att','receptions','pass att')])>=3}
         tot=T[t]['tds'];[fts.append((pt*v/tot,t,nm)) for nm,v in e.items()]
-    p_,t_,n_=max(fts);L.append(f"- First TD scorer: {full(t_,n_)} ({p_:.0%})")
+    if fts: p_,t_,n_=max(fts);L.append(f"- First TD scorer: {full(t_,n_)} ({p_:.0%})")
+    else: L.append("- First TD scorer: blank, no confirmed candidate yet (players pending official inactives)")  # R19-02
     for st,lab in (('rush yds','Most rushing yards'),('rec yds','Most receiving yards')):
         c=[(t,nm,v[st]) for (t,nm),v in pl.items() if st in v and nm not in QX[t] and full(t,nm) not in QX[t] and N.get((t,nm,st),0)>=3]
+        if not c: L.append(f"- {lab}: blank, no confirmed candidate yet (players pending official inactives)"); continue  # R19-02: a stale-Out hold can empty the pool
         X=np.column_stack([np.maximum(0,rng.normal(md,max(1,(md-fl)/0.84),S)) for t,nm,(fl,md) in c]);w=np.bincount(X.argmax(1),minlength=len(c))/S;i=w.argmax()
         tv=pl[(c[i][0],c[i][1])]
         if st=='rush yds' and rush_blank(c[i][0],tv): L.append(f"- {lab}: blank, the likeliest leader ({full(c[i][0],c[i][1])}, {w[i]:.0%}) has a script-dependent, volatile workload")
@@ -194,6 +197,7 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
             _p13=_TDP.get((t,_N2G[t].get(fn)));(_TDMP.__setitem__((G_['header'][3:],t,fn),_p13) if _p13 is not None else None);n=max([N.get((t,nm,s_),0) for s_ in v]+[0]);isqb='pass att' in v;rb='rush att' in v and not isqb
             if fn in Q[t] or nm in Q[t]: L.append(f"- {fn}: blank, Questionable — wait for inactives"); continue
             if fn in PD[t] or nm in PD[t]: L.append(f"- {fn}: blank, did not practice all week with no game designation, pending official inactives"); continue  # PROCESS Oct 20
+            if fn in SH.get(t,{}) or nm in SH.get(t,{}): L.append(f"- {fn}: blank, unconfirmed role: {SH[t].get(fn) or SH[t].get(nm)}; held until official inactives"); continue  # R19-02
             if n==0: L.append(f"- {fn}: blank, no games with {t} yet, so no usage to project from"); continue
             if n<3: L.append(f"- {fn}: blank, only {n} game{'s' if n>1 else ''} in his current {t} role, no reliable sample"); continue
             core=0;rc0=v.get('receptions',(0,0))[1];ca0=v.get('rush att',(0,0))[1]

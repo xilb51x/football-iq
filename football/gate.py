@@ -82,6 +82,17 @@ pl=pd.read_csv('players.csv',low_memory=False)[['gsis_id','espn_id','display_nam
 g2e={r.gsis_id:str(int(r.espn_id)) for r in pl.itertuples() if pd.notna(r.espn_id)}
 P=pd.read_pickle('all.pkl')
 ESPNEWS=pd.read_csv('espn_inj_all.csv');ESPNEWS['team']=ESPNEWS.team.replace({'LAR':'LA','WSH':'WAS'})
+# ROUND 19 (Nov 13 2026, R19-02, backtest/IMPROVE_ROUND19_20261113.md): stale Out tag. ESPN live list says Out but the NFL.com report for the week
+# does not (no Out/Doubtful game status) -> UNCONFIRMED: before inactives the player is held out AND his position group's lines on that team are held
+# blank (we do not know whose backfield/targets it is); after his team's official inactives are released and he is NOT on them, he passes as active
+# (his share comes back in the rebuild). W8-W10 backtest: 4 of 11 ESPN-Out skill players played; all 4 had this contradiction. Off switch:
+# model_flags.json stale_out_hold.enabled=false (old behaviour: any ESPN Out removes him, also after inactives).
+_SOHD=json.load(open('model_flags.json')).get('stale_out_hold') or {};_SOH=_SOHD.get('enabled',False);_SOHG=_SOHD.get('hold_group',True)
+STALE={}
+def stale_out(t,a,nst,ei):
+    if not _SOH or 'Out' not in ei or 'Injured Reserve' in ei or nst in ('Out','Doubtful'): return None
+    pr=nfl[(nfl.team==t)&(nfl.name==a['name'])].practice.dropna() if 'practice' in nfl.columns else []
+    return f"ESPN Out but NFL.com game status {nst or 'none'}"+(f", practice '{pr.iat[0]}'" if len(pr) else ', not on NFL.com report')
 def check(t,gid,name):
     """returns (ok, reason, flags)"""
     b=B.get(gid);e=(b or {}).get('espn') or g2e.get(gid);a=A.get(e) if e else None
@@ -96,6 +107,9 @@ def check(t,gid,name):
     nst=st.iat[0] if len(st) else None
     ei=[i for i in a['inj'] if i]
     if (t,a['name']) in INACT: return False,f'OFFICIAL INACTIVE (90-min list; sources: {INACT[(t,a["name"])]})',[]
+    _so=stale_out(t,a,nst,ei)
+    if _so and t not in INACT_RELEASED:
+        STALE.setdefault(t,[]).append((a['name'],a.get('pos'),_so));return False,f'UNCONFIRMED STALE-OUT ({_so}); held with his position group until official inactives',[]
     if t not in INACT_RELEASED and nst in ('Out','Doubtful') or t not in INACT_RELEASED and any(i in ('Out','Doubtful','Injured Reserve') for i in ei): return False,f'Injury: NFL.com {nst or "not listed"}, ESPN {ei or "none"}',[]
     tr=txcheck(t,a['name'])
     if tr and tr[0]=='NEG':
@@ -105,6 +119,8 @@ def check(t,gid,name):
         nw=nw[nw.comment.astype(str).str.contains(r'elevat|activat|signed .{0,40}(to the active roster|off (their|the) practice squad)',case=False,regex=True)]
         if len(nw): tr=('POS',str(nw.date.iat[-1])[:10],'ESPN news: '+str(nw.comment.iat[-1])[:120]+' (resolves earlier: '+tr[2][:60]+')')
     if tr and tr[0]=='NEG': return False,f'Transaction {tr[1]}: "{tr[2][:140]}" (both rosters active but transaction unresolved -> cannot confirm)',[]
+    if _so and t in INACT_RELEASED:  # R19-02 (CTO review fix): only after the transaction check
+        return True,'A active + B ACT'+(f'; last transaction {tr[1]} {tr[0]}' if tr else ''),[f'was STALE-OUT -> ACTIVE (not on official inactive list; {_so})']
     fl=[]
     if t in INACT_RELEASED and (nst in ('Out','Doubtful') or any(i in ('Out','Doubtful','Injured Reserve') for i in ei)):
         return False,f'Injury: NFL.com {nst or "not listed"}, ESPN {ei or "none"} (not on official inactive list, but injury report says out -> cannot confirm active)',[]
@@ -137,6 +153,15 @@ for t in TEAMS:
         else: removed[gid]=(a['name'],why+' [no current-team stats]')
         if fl: flags[gid]=(a['name'],fl)
     G['teams'][t]=dict(passed=passed,removed=removed,flags=flags,arrivals_passed=arrp,n_checked=len(ids)+len(arr))
+    if STALE.get(t) and _SOHG:  # R19-02: hold the stale-Out player's position group (RB/FB together, WR/TE together, QB -> his passing game: QB, WR, TE)
+        _grp=lambda p:{'RB':'RB','FB':'RB','WR':'REC','TE':'REC','QB':'QB'}.get(p)
+        _pos={nm:(A.get(g2e.get(g,''),{}) or {}).get('pos') for g,nm in list(passed.items())+list(arrp.items())}
+        sh={}
+        for snm,spos,why in STALE[t]:
+            gg=_grp(spos);want={'RB':('RB','FB'),'REC':('WR','TE'),'QB':('QB','WR','TE')}.get(gg,())
+            for nm,p in _pos.items():
+                if p in want: sh[nm]=f'{snm} ({spos}) {why}'
+        G['teams'][t]['stale_hold']=sh
 json.dump(G,open('gate.json','w'),indent=1)
 tot=sum(v['n_checked'] for v in G['teams'].values());rem=sum(len(v['removed']) for v in G['teams'].values())
 print(f'GATE built: {tot} players checked, {rem} removed, {sum(len(v["passed"])+len(v["arrivals_passed"]) for v in G["teams"].values())} passed')
