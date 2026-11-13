@@ -110,8 +110,6 @@ def check(t,gid,name):
     _so=stale_out(t,a,nst,ei)
     if _so and t not in INACT_RELEASED:
         STALE.setdefault(t,[]).append((a['name'],a.get('pos'),_so));return False,f'UNCONFIRMED STALE-OUT ({_so}); held with his position group until official inactives',[]
-    if _so and t in INACT_RELEASED:
-        return True,'A active + B ACT',[f'was STALE-OUT -> ACTIVE (not on official inactive list; {_so})']
     if t not in INACT_RELEASED and nst in ('Out','Doubtful') or t not in INACT_RELEASED and any(i in ('Out','Doubtful','Injured Reserve') for i in ei): return False,f'Injury: NFL.com {nst or "not listed"}, ESPN {ei or "none"}',[]
     tr=txcheck(t,a['name'])
     if tr and tr[0]=='NEG':
@@ -121,6 +119,8 @@ def check(t,gid,name):
         nw=nw[nw.comment.astype(str).str.contains(r'elevat|activat|signed .{0,40}(to the active roster|off (their|the) practice squad)',case=False,regex=True)]
         if len(nw): tr=('POS',str(nw.date.iat[-1])[:10],'ESPN news: '+str(nw.comment.iat[-1])[:120]+' (resolves earlier: '+tr[2][:60]+')')
     if tr and tr[0]=='NEG': return False,f'Transaction {tr[1]}: "{tr[2][:140]}" (both rosters active but transaction unresolved -> cannot confirm)',[]
+    if _so and t in INACT_RELEASED:  # R19-02 (CTO review fix): only after the transaction check
+        return True,'A active + B ACT'+(f'; last transaction {tr[1]} {tr[0]}' if tr else ''),[f'was STALE-OUT -> ACTIVE (not on official inactive list; {_so})']
     fl=[]
     if t in INACT_RELEASED and (nst in ('Out','Doubtful') or any(i in ('Out','Doubtful','Injured Reserve') for i in ei)):
         return False,f'Injury: NFL.com {nst or "not listed"}, ESPN {ei or "none"} (not on official inactive list, but injury report says out -> cannot confirm active)',[]

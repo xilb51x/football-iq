@@ -51,7 +51,7 @@ cd /workspace/football-db
 fdb "select * from team_log('GB',2026)"            # read-only query CLI
 ```
 Wrappers: `box/nightly_fallback.sh [WEEK]` (update -> guard -> grade -> game_script -> review on Tue -> NCB sync),
-`box/refreeze_post_inactives.sh WINDOW [WEEK] [GAME_ID...]` (never `--force-late`). Both take `FOOTBALL_ROOT`,
+`box/refreeze_post_inactives.sh WINDOW [WEEK]` (R19: runs `postinactives.py --window`; `MANUAL=<csv>`; never `--force-late`). Both take `FOOTBALL_ROOT`,
 `FOOTBALL_DB_DIR`, `FDB`, `PY`, and `DRY=1`.
 
 ## What lives where

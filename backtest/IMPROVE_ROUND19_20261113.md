@@ -8,26 +8,32 @@ Scope: football metrics only. No betting or line data was read anywhere. Guards 
 Scripts and outputs: `backtest/r19/` (r19_lib.py, r19_data.py, r19_stale.py, r19_passdef.py, r19_backup.py, *.json, *.csv).
 
 KEEP rule (walk-forward, unchanged): a MODEL change goes live only if it beats control on held-out games not used for tuning
-(sets here: TUNE = W2-4, held-out W5-6, W7, W8 [pre-inactives Sunday freeze + TNF], W10 TNF). Otherwise it stays behind a
+(sets here: TUNE = W2-4, held-out W5-6, W7, W8 [pre-inactives Sunday freeze + TNF], W10 TNF; W10 TNF is IN-SAMPLE for R19-02,
+which was designed from that grade). Otherwise it stays behind a
 `model_flags.json` off switch as a shadow check. Process/gate fixes (#1, #2) are not projection changes.
 
 | ID | Change | Type | Result | Decision |
 |---|---|---|---|---|
-| R19-01 | Post-inactives rebuild gate (`postinactives.py`) | process | dry-run + scratch test builds pass for all Sunday/Monday windows | **LIVE for Sunday** |
-| R19-02 | Stale Out tag -> unconfirmed + hold group until inactives; active after release if not listed | gate rule | caught 4/4 ESPN-Out players who played (W9-W10); W10 TNF floors .812 -> .912 | **LIVE** (switch `stale_out_hold`) |
+| R19-01 | Post-inactives rebuild gate (`postinactives.py`) | process | dry-run + scratch test builds pass for all Sunday/Monday windows; per-game kickoff refusal; Thu/Fri windows | **LIVE for Sunday** |
+| R19-02 | Stale Out tag -> unconfirmed + hold group until inactives; active after release if not listed | gate rule | caught 4/4 ESPN-Out players who played (W9-W10). Not a model gain: only fair out-of-sample test is W8 TNF (n=12 held, p=0.56); W8 Sunday 0 held, .808 unchanged; W10 TNF is in-sample | **LIVE as a gate rule** (switch `stale_out_hold`) |
 | R19-03 | Opponent pass-defense scaling (QB pass yds/completions, WR/TE rec yds/receptions/rush+rec) | model | fails on held-out sets | **HOLD** (shadow, `r19_shadow.opp_pass_def.enabled=false`) |
 | R19-04 | Next-man-up bump when a starter is out | model | worse MAE on fit set and W8 | **HOLD** (shadow, `r19_shadow.next_man_up.enabled=false`) |
 | R19-05 | Data gaps: FTN W8-9, post-game inactives W8-10, fetch step in update.py | data | loaded; gaps listed below | **LIVE** (data only) |
 
 ## R19-01 post-inactives rebuild gate - LIVE (process)
-`/workspace/football/postinactives.py --window early|1pm|late|snf|mnf|tnf|sat [--file manual.csv] [--dry-run] [--test-build] [--no-freeze]`
-- Picks the window's not-final games from `order.json` (same ET windows as `inactives_fetch.py`). **Refuses if any window game has kicked off.**
+`/workspace/football/postinactives.py --window early|1pm|late|snf|mnf|tnf|thu_early|thu_late|fri|sat [--file manual.csv] [--dry-run] [--test-build] [--no-freeze]`
+- Picks the window's not-final games from `order.json` (same ET windows as `inactives_fetch.py`). **Refuses per game by its own kickoff**
+  (review fix): a game that has kicked off is skipped (never frozen late), the window's other games still rebuild; it stops only when every
+  window game has started, and re-checks each kickoff right before that game's freeze.
+- Thanksgiving / holiday windows (review fix): Thu `thu_early` (< 4 PM ET), `thu_late` (4-6:59 PM), `tnf` (7 PM+); Fri `fri` (Black Friday /
+  Christmas); Sat `sat`. `inactives_fetch.py` uses the same rules.
 - Builds in a scratch copy `/workspace/football_postinact/<season>w<week>_<window>/` with `order.json` cut to the window games and
   `GAME_COUNT_RELAX=1` (new env switch in `gen.py`, used only there) - TNF-only style, so another game's roster/QB/game-count gate
   (the Nov 12 `GAME LIST FAIL: order.json has 12 games, schedule week 10 has 14`) cannot block a window.
 - Steps: practice_log, injury_fresh, stale_qb_check --strict, inactives_fetch (ESPN game roster didNotPlay [+ --file]; fails if a team's
   list is not out), gate, gen, volume, user_stats, TD labels, thresholds, slate, published_sync, verify, window_merge, verify (window teams),
-  market-word check -> `week<N>/post_inactives/<window>/`; inactives files copied back; then
+  market-word check -> `week<N>/post_inactives/<window>/` (copy-back is fatal and verified with cmp; only the optional ESPN-window
+  snapshot copy may fail silently); inactives files copied back; then
   `predict.py --game <id> --model-version <live-sha>_post_inactives --source .../PUBLISHED.json` per game (predict.py also refuses after kickoff); both guards.
 - Main slate files (`week10/*.md`, `week10/PUBLISHED.json`) are not touched.
 - Fixes found while testing (all live): `window_merge.py` dropped the `triplet` / `lower_probability` / `display_r13` keys, so a merged
@@ -57,19 +63,24 @@ Backtest weeks 6-10 (`r19/r19_stale.py`; played = offense snaps > 0, W10 = any v
   report (20 cases) never played either, so that variant is not used.
 - ESPN live-list Out (snapshots exist for W8-W10 only): **4 of 11 played** (W8 0/4, W9 2/4 Kaleb Johnson, Jonnu Smith; W10 2/3 Cam Skattebo,
   Treylon Burks). All 4 had the contradiction (NFL.com not Out/Doubtful); 9 flagged in total (precision 4/9, recall 4/4).
-- Floor hit on the graded frozen lines (held lines leave the published set until inactives):
+- Floor hit on the graded frozen lines, replayed in the REAL gate order (CTO review: Source B non-ACT players - Tip Reiman ARI RES,
+  Tyrell Shavers BUF RES - are dropped before stale_out() runs, so they are never held live):
 
-| set | control | candidate (held lines removed) | held lines (their floor hits) |
-|---|---|---|---|
-| W8 TNF live (CAR@GB) | 38/42 .905 | 28/30 .933 | 12 (10) |
-| W8 TNF post-inactives | 41/45 .911 | 28/30 .933 | 15 (13) |
-| W8 Sunday pre-inactives | 416/515 .808 | 408/507 .805 | 8 (8) |
-| W10 TNF live (WAS@NYG) | 39/48 .812 | 31/34 .912 | 14 (8) |
-| W7 retro test | 399/490 .814 | 399/490 .814 | 0 (no ESPN snapshot that week) |
+| set | sample | control | candidate (held lines removed) | held lines (their floor hits) |
+|---|---|---|---|---|
+| W8 TNF live (CAR@GB) | **out-of-sample** (only fair test) | 38/42 .905 | 28/30 .933 | 12 (10); held 10/12 vs kept 28/30, Fisher p=0.56 |
+| W8 Sunday pre-inactives | out-of-sample | 416/515 .808 | 416/515 .808 | 0 |
+| W10 TNF live (WAS@NYG) | **in-sample** (rule designed from this grade) | 39/48 .812 | 31/34 .912 | 14 (8); held 8/14 vs kept 31/34, Fisher p=0.012 |
+| W7 retro test | - | 399/490 .814 | 399/490 .814 | 0 (no ESPN snapshot that week) |
 
-W8 Sunday is 0.3 pt lower (8 held lines all hit), so this is not a strict KEEP pass as a model rule; it ships as the owner-directed
-gate rule paired with R19-01, which restores every held line at the post-inactives rebuild. `hold_group=false` keeps only the
-post-release fix. Current Sunday check (scratch gate, Fri 5:58 AM ET): Josh Jacobs (GB) ESPN Out, NFL.com no designation yet (DNP) ->
+(The first version of this table also listed "W8 TNF post-inactives" - not representative, because the implemented rule never holds
+after release - and "W8 Sunday .808 -> .805, 8 held"; that came from a replay that ran stale_out() before the Source B drop. Both
+are withdrawn, and the -0.003 claim with them.)
+
+Verdict (CTO review): ship `stale_out_hold` as a **gate rule** - a "wait for inactives" hold whose cost is coverage timing, not
+accuracy - provided the R19-01 post-inactives rebuild runs for each window (otherwise held lines simply go unpublished). It is
+**not a model improvement** and is not cited as one; the evidence is thin (one out-of-sample game, n=12 held). Track W11-W12.
+`hold_group=false` keeps only the post-release fix. Current Sunday check (scratch gate, Fri 5:58 AM ET): Josh Jacobs (GB) ESPN Out, NFL.com no designation yet (DNP) ->
 GB RBs held (Kaleb Johnson, MarShawn Lloyd) until Friday's report or the inactives.
 
 ## R19-03 opponent pass-defense scaling - HOLD (fails KEEP)
@@ -109,10 +120,27 @@ alpha picked on W2-6 (few events), held-out W7, W8 (W10 TNF had no starter-out e
   inactives for W9 were never captured pre-game (post-game DNP backfill substitutes for grading); `practice_reports` has no W9 rows
   (practice_log missed that week); W10 Sunday official inactives post Sunday ~90 min before each window.
 
+## CTO review fixes (Nov 13 2026, ~6:20-7:00 AM ET; review of 0480b7c)
+- Blocker 1: `postinactives.py` copy-back no longer ends in `; true` - a failed copy of the merged files or the inactives files stops
+  the run before any freeze; `cmp` verifies PUBLISHED.json. Only the optional `espn_window_<w>_*.json` copy may fail silently.
+- Blocker 2: `gate.py` post-release stale-Out "active" return moved below `txcheck()`, so a released player with a negative
+  transaction (cut / IR / trade) is still removed. Fixed live first (before the 7:30 AM run).
+- Item 3: `box/refreeze_post_inactives.sh WINDOW [WEEK]` (env `MANUAL=<csv>`, `DRY=1`) now calls `postinactives.py --window <w>` (scratch rebuild,
+  per-game kickoff refusal, freeze `<live>_post_inactives`) instead of `run.sh --window`; optional NCB sync stays. No Grok routines created.
+- Item 4: valid `fri` window; Thanksgiving split into `thu_early` / `thu_late` / `tnf`; refusal per game by its own kickoff (see R19-01).
+- Item 5: Notte `football-post-inactives-gate` v0.2: same windows; ESPN roster 404 (not posted) returns at once with no retry or sleep
+  (1pm smoke: 29 ESPN calls in ~2 s, was ~170 s); per-game kickoff drop; proposed crons match the CTO's fdc2651
+  (`0/15 12-23 ? * THU,FRI,SAT,SUN,MON *`, `0/15 0 ? * FRI,SUN,MON,TUE *`, `0 1 ? * FRI,SUN,MON,TUE *`; FRI added to the day range for
+  Black Friday). Still disabled, `schedules: []`, not deployed.
+- Item 6: this write-up corrected (R19-02 table and verdict above).
+- Item 7: the CTO's 14 review tests are in `tests/test_r19_review.py` (`test_window_gaps_documented` now asserts the fixed windows),
+  plus tests for blockers 1-2, the windows matching across scripts, and the Notte gate.
+- Deferred: `practice_reports` to NCB (not an NCB table yet).
+
 ## Files changed
-football: postinactives.py (new), r19_shadow.py (new), gate.py, thresholds.py, gen.py, window_merge.py, config/model_flags.json
+football: postinactives.py (new), r19_shadow.py (new), gate.py, inactives_fetch.py, thresholds.py, gen.py, window_merge.py, config/model_flags.json
 (`stale_out_hold`, `r19_shadow`); football-db: fetch_extra.py (new), update.py; backtest/r19/*; code/notte/football-post-inactives-gate (prepared,
-not deployed); docs/BROWSERACT-INACTIVES.md (spec only).
+not deployed); docs/BROWSERACT-INACTIVES.md (spec only); box/refreeze_post_inactives.sh; tests/test_r19_review.py.
 
 ## Warehouse / NCB / guards
 - DuckDB: `update.py --week 7|8|9 --no-fetch` (5:41 AM ET) after `fetch_extra.py`; guards OK after every write.

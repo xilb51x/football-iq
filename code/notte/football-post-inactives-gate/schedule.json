@@ -2,7 +2,40 @@
   "function": "football-post-inactives-gate",
   "state": "disabled",
   "schedules": [],
-  "proposed_cron": "5/15 12-23 ? * THU,SAT,SUN,MON *",
-  "variable_names": ["mode", "ncb_api_key", "ncb_instance", "window", "season", "week"],
-  "note": "PREPARED ONLY (Round 19, Nov 13 2026). Not deployed, no schedule, no paid runs. Variable NAMES only; values live in Notte. proposed_cron is UTC (Notte/AWS 6-field), offset 5 min after football-sunday-inactives; the CTO decides activation after James approves."
+  "proposed_schedules": [
+    {
+      "cron": "0/15 12-23 ? * THU,FRI,SAT,SUN,MON *",
+      "variable_names": [
+        "mode",
+        "ncb_api_key",
+        "ncb_instance",
+        "window",
+        "season",
+        "week"
+      ]
+    },
+    {
+      "cron": "0/15 0 ? * FRI,SUN,MON,TUE *",
+      "variable_names": [
+        "mode",
+        "ncb_api_key",
+        "ncb_instance",
+        "window",
+        "season",
+        "week"
+      ]
+    },
+    {
+      "cron": "0 1 ? * FRI,SUN,MON,TUE *",
+      "variable_names": [
+        "mode",
+        "ncb_api_key",
+        "ncb_instance",
+        "window",
+        "season",
+        "week"
+      ]
+    }
+  ],
+  "note": "PREPARED ONLY (Round 19, Nov 13 2026; v0.2 after CTO review). Not deployed, no schedule, no paid runs. Variable NAMES only; values live in Notte. Crons are UTC (Notte/AWS 6-field) and match the CTO's football-sunday-inactives fix fdc2651: every 15 min 12:00-23:45 UTC game days, plus 00:00-00:45 and 01:00 UTC on FRI/SUN/MON/TUE (7:00-8:00 PM ET the evening before in EST) for TNF/SNF/MNF inactives. FRI added to the day range for Black Friday / Christmas afternoon games (window 'fri'). The CTO decides activation after James approves."
 }

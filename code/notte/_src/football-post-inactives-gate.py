@@ -4,9 +4,11 @@ Football post-inactives gate (ROUND 19, Nov 13 2026) — Notte function. PREPARE
 Complements football-sunday-inactives (which writes the inactives rows; the CTO owns that function and its cron fix).
 For one kickoff window this function decides whether the box may run the post-inactives rebuild and freeze:
   1. Window = run input `window` (tnf, sat, early, 1pm, late, snf, mnf) or `auto` (games kicking off in 60-100 minutes).
-     Same ET window rules as football/inactives_fetch.py and football/postinactives.py.
-  2. REFUSES (no request) if any window game has kicked off: post-inactives freezes are pre-kickoff only (never --force-late).
-  3. Release check: ESPN core game roster didNotPlay >= min_inactives per team (ESPN returns 404 until the list is posted).
+     Same ET window rules as football/inactives_fetch.py and football/postinactives.py (Thu: thu_early < 4 PM, thu_late 4-6:59 PM,
+     tnf 7 PM+; fri = Black Friday / Christmas).
+  2. Per game: a game that has kicked off is dropped (no late freeze); the request covers the window's remaining games only.
+  3. Release check: ESPN core game roster didNotPlay >= min_inactives per team. ESPN answers 404 until the list is posted; that
+     counts as 'not posted' at once (no retry, no sleep), so a full 1pm window stays far inside the time budget.
   4. Stale-Out candidates (R19-02): offensive skill players whose ESPN roster injury status is Out. The box gate compares these
      with the NFL.com report (Out/Doubtful vs no designation) before deciding; this function only lists them.
   5. When every team is released: one load_log row tbl = notte:postinactives-request (request_key season|week|window|r19) with
@@ -17,7 +19,7 @@ Modes: auto (writes the request row), dry (reads; no writes), smoke (ESPN only; 
 No betting data: strip_market() drops ESPN odds/pickcenter/predictor/winprobability keys on receipt.
 """
 
-VERSION = "football-post-inactives-gate v0.1 2026-11-13 (R19, prepared, not deployed)"
+VERSION = "football-post-inactives-gate v0.2 2026-11-13 (R19 review fixes, prepared, not deployed)"
 
 #@@HELPERS@@
 
@@ -28,7 +30,13 @@ def window_of(k: datetime) -> str:
     d = k.strftime("%a")
     h = k.hour
     if d == "Thu":
+        if h < 16:
+            return "thu_early"
+        if h < 19:
+            return "thu_late"
         return "tnf"
+    if d == "Fri":
+        return "fri"
     if d == "Sat":
         return "sat"
     if d == "Mon":
@@ -45,12 +53,22 @@ def window_of(k: datetime) -> str:
 
 
 def dnp_count(eid: str, tid: str) -> int:
-    try:
-        r = espn(f"{ESPN_CORE}/events/{eid}/competitions/{eid}/competitors/{tid}/roster", {"limit": 200})
-    except Exception as exc:
-        _err(f"roster {eid}/{tid}", exc)
-        return -1
-    return len([x for x in r.get("entries", []) if x.get("didNotPlay")])
+    """didNotPlay count; 0 at once when ESPN answers 404 (list not posted yet: no retries, no sleep); -1 on other errors (one retry)."""
+    url = f"{ESPN_CORE}/events/{eid}/competitions/{eid}/competitors/{tid}/roster"
+    for attempt in range(2):
+        STATS["espn_calls"] = STATS["espn_calls"] + 1
+        try:
+            r = requests.get(url, params={"limit": 200}, timeout=20, headers={"User-Agent": "Mozilla/5.0"})
+            if r.status_code == 404:
+                return 0
+            if r.status_code < 400:
+                d = strip_market(r.json())
+                return len([x for x in d.get("entries", []) if x.get("didNotPlay")])
+        except Exception as exc:
+            _err(f"roster {eid}/{tid}", exc)
+        if attempt == 0:
+            time.sleep(1)
+    return -1
 
 
 def espn_out(tid: str) -> list:
@@ -91,9 +109,13 @@ def run(ncb_api_key: str = "", ncb_instance: str = "", mode: str = "dry", window
         if not sel:
             out["skip"] = "no not-final games in this window"
             return out
+        # per game, by its own kickoff: a started game is dropped (no late freeze); the window's later games still go ahead
         started_games = [game_id(int(season), wk, e["away"], e["home"]) for e in sel if e["kickoff_et"] <= n]
-        if started_games:
-            out["refused"] = f"kicked off already: {started_games}; no late freeze"
+        sel = [e for e in sel if e["kickoff_et"] > n]
+        out["skipped_kicked_off"] = started_games
+        out["games"] = [game_id(int(season), wk, e["away"], e["home"]) for e in sel]
+        if not sel:
+            out["refused"] = f"every game in the window kicked off already: {started_games}; no late freeze"
             return out
         released, missing, stale = {}, [], []
         for e in sel:
@@ -105,7 +127,7 @@ def run(ncb_api_key: str = "", ncb_instance: str = "", mode: str = "dry", window
                 if c >= int(min_inactives):
                     released[team] = c
                 else:
-                    missing.append(f"{team} ({'404/not posted' if c <= 0 else c})")
+                    missing.append(f"{team} ({'not posted' if c == 0 else 'ESPN error' if c < 0 else c})")
                 for p in espn_out(tid):
                     p["team"] = team
                     stale.append(p)
