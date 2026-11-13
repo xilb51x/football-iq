@@ -104,7 +104,7 @@ def write_published(path):
 def main():
     tmp = tempfile.mkdtemp()
     db = os.path.join(tmp, "fixture.duckdb")
-    out = os.path.join(DASH, "sample", "slate.sample.json")
+    out = os.path.join(DASH, "web", "sample", "slate.sample.json")
     build(db)
     pub = os.path.join(tmp, "PUBLISHED.json")
     write_published(pub)

@@ -50,3 +50,6 @@ ncb/*.png
 # dashboard runtime export (rebuilt by dashboard/export_slate.py)
 dashboard/data/slate.json
 dashboard/data/*.tmp
+dashboard/node_modules/
+.netlify/
+dashboard/.netlify/

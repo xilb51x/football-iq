@@ -1,0 +1,10 @@
+{
+  "name": "football-iq-dashboard",
+  "private": true,
+  "type": "module",
+  "description": "Football IQ dashboard on Netlify: static page in web/, functions in netlify/functions, storage in Netlify Blobs.",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.9",
+    "@netlify/functions": "^6.1.1"
+  }
+}

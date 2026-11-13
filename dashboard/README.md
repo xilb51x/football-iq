@@ -5,28 +5,49 @@ Bot's order side, owned by the CTO (RULES.md #7). This folder only produces foot
 sizing limits and order placement all happen on the trade bot's side, so nothing here reads market data (RULES.md #1).
 
 ```
-football.duckdb (box)                     this folder                                trade bot (CTO / Parlay Bot)
- predictions view  ──► export_slate.py ──► data/slate.json ──► index.html ── POST slip ──► intake (/api/slips)
- prediction_grades ─┘  (calibration)                           (Over/Under picks)          match markets, price check,
-                                                                                            caps, paper/live, place
-                                                               ◄── GET /api/slips/<id> ──── status
+football.duckdb (box)                       Netlify (project football-iq-dash, Private)                 trade bot (box)
+ predictions view  ─► export_slate.py ─► Blobs "football"/slate.json ─► GET /data/slate.json ─► page
+ prediction_grades ─┘  (box job uploads)                                  page ─► POST /api/slips
+                                             Blobs "trade-slips"/<slip_id>  ◄────────────────┘
+                                               status received ──────────────────────────────► bot reads, matches,
+                                               status + public result ◄──────────────────────── prices, places
+                                                                         page ◄─ GET /api/slips/<id>
 ```
+
+## Hosting (Netlify)
+- `netlify.toml` (repo root): base `dashboard`, page `dashboard/web`, functions `dashboard/netlify/functions`. No build step.
+- **Access:** set the project to **Private** (Project configuration > General > Visitor access > Project visibility).
+  Netlify then asks for your Netlify login before anything loads. No passcode. The functions also refuse any request
+  without a signed-in Netlify user (`netlify/lib/auth.mjs`), so nothing leaks even if the project is made public by
+  mistake. Optional env var `ALLOWED_USER_IDS` (comma list) narrows it to specific Netlify user ids.
+- **Storage:** Netlify Blobs, site-wide stores:
+  - `football` / key `slate.json`: written by the box job, read by `GET /data/slate.json`.
+  - `trade-slips` / key `<slip_id>`: row `{slip_id, created_at, paper, mode, stake_usd, status, slip_json, result_json,
+    submitted_by}` (same row shape as the old Worker). The intake writes it with `status: "received"`.
+- **The box reaches Blobs directly**, not through the website (a Private project blocks non-logged-in requests): Node
+  `@netlify/blobs` `getStore({ name, siteID, token })` with the site id and a Netlify personal access token kept on the
+  box. The bot reads `received` rows, sets `matching` / final status, and writes only page-safe fields into
+  `result_json` (`message`, `legs[].line_id/status/reason`, paper cost / payout / P&L). Prices and tickers stay in
+  Parlay Bot's betting.duckdb.
 
 ## Files
 | file | what |
 |---|---|
-| `index.html`, `style.css`, `app.js` | the page (static, no build step). Phone layout puts the slip in a bottom drawer. |
-| `config.json` | `intake_url` (empty = slips download as JSON files), `default_paper`, `max_legs`, `max_stake_usd` |
-| `export_slate.py` | builds `data/slate.json` from DuckDB. Run after every freeze / re-freeze. |
+| `web/index.html`, `web/style.css`, `web/app.js` | the page (static). Phone layout puts the slip in a bottom drawer. |
+| `web/config.json` | `intake_url` (`/api/slips`; empty = slips download as JSON files), `default_paper`, `max_legs`, `max_stake_usd` |
+| `netlify/functions/slate.mts`, `slips.mts` | the two endpoints; `netlify/lib/slips.mjs` = intake rules (same as the old Worker), `auth.mjs` = login gate |
+| `export_slate.py` | builds `data/slate.json` from DuckDB. Run after every freeze / re-freeze, then upload to Blobs. |
 | `slip.schema.json` | the slip contract the trade bot must accept |
-| `tests/make_sample.py` | builds a fixture DB with made-up players, runs the exporter, checks it, writes `sample/slate.sample.json` |
-| `sample/slate.sample.json` | layout preview only (page shows a SAMPLE banner and refuses to send) |
+| `tests/make_sample.py` | exporter test on a fixture DB with made-up players; writes `web/sample/slate.sample.json` |
+| `tests/netlify_functions_test.mts` | both functions against a local Blobs server: gate, slate, every intake rule |
+| `web/sample/slate.sample.json` | layout preview only (page shows a SAMPLE banner and refuses to send) |
 
 ## Run
 ```
 /usr/bin/python3 dashboard/export_slate.py                 # latest frozen week -> dashboard/data/slate.json
-python3 -m http.server -d dashboard 8080                    # local look (no intake: Send saves a file)
+python3 -m http.server -d dashboard/web 8080                # local look (sample data; Send is disabled)
 python3 dashboard/tests/make_sample.py                      # exporter test, exit 0 = pass
+cd dashboard && npm install && npx --yes tsx tests/netlify_functions_test.mts   # function tests, exit 0 = pass
 ```
 `data/slate.json` is runtime output and is git-ignored. The exporter refuses to write if any key trips
 `no_market_guard.banned()`. Player lines only. Default week = the week of the next game that hasn't kicked off.
@@ -64,8 +85,11 @@ non-increasing, then `p_ceil * exp(-(x - ceiling) / max(1, ceiling - prediction)
 recompute the chance at a nearby whole number with the same curve (`pAtLeast()` in app.js).
 
 ## Intake contract (trade bot side)
-- `POST /api/slips` body = slip JSON. Validate against `slip.schema.json`; same `slip_id` twice = same slip.
-  Reply `200 {"slip_id", "status": "received", "message"}` or `4xx {"error": "<reason>"}`.
-- `GET /api/slips/<slip_id>` -> `{"slip_id", "status", "legs": [{"line_id", "status", "reason"}], ...}`.
-  Suggested statuses: `received`, `matching`, `placed`, `partially_placed`, `rejected`, `paper_filled`, `settled`.
-- Fill details and prices stay in the trade bot's own database, not the football tables.
+- `POST /api/slips` body = slip JSON. Checked against `slip.schema.json` and the current slate; each leg's `model` and
+  `model_p` are replaced with the slate's numbers. Same `slip_id` twice = the stored row (`duplicate: true`).
+  Replies `200 {"slip_id", "status": "received", "message"}` or `4xx {"error": "<reason>"}` (400 shape, 401 not
+  signed in, 413 too big, 422 not on the slate / kicked off / wrong week, 503 no slate).
+- `GET /api/slips/<slip_id>` -> `{"slip_id", "status", "legs": [{"line_id", "status", "reason"}], "message", ...}`.
+  Statuses: `received`, `matching`, `paper_filled`, `paper_partial`, `placed`, `partially_placed`, `rejected`,
+  `needs_review`, `settled`.
+- Fill details and prices stay in the trade bot's own database, never in the Blobs row or the football tables.
