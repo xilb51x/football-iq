@@ -1,3 +1,4 @@
 football-sunday-inactives v1.1 2026-11-12
 notte_version deployed: v1 (v20261112_052019, 2026-11-12 12:20 AM ET); v1.1 prepared in git, NOT redeployed (awaiting CTO review)
-state disabled until James approves (schedule empty)
+state disabled until James approves (schedule expressions are in git only; not enabled)
+schedule 2026-11-13: cron extended on branch fix-inactives-cron to cover post-inactives after 23:45 UTC (Thu/Mon night and Sunday 8:20 PM ET / 01:00 UTC Monday). NOT deployed; schedules stay disabled.

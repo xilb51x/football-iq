@@ -12,7 +12,29 @@
         "season",
         "week"
       ]
+    },
+    {
+      "cron": "0/15 0 ? * FRI,SUN,MON,TUE *",
+      "variable_names": [
+        "mode",
+        "ncb_api_key",
+        "ncb_instance",
+        "window",
+        "season",
+        "week"
+      ]
+    },
+    {
+      "cron": "0 1 ? * FRI,SUN,MON,TUE *",
+      "variable_names": [
+        "mode",
+        "ncb_api_key",
+        "ncb_instance",
+        "window",
+        "season",
+        "week"
+      ]
     }
   ],
-  "note": "variable NAMES only; values live in Notte. Cron is UTC (Notte/AWS 6-field). DISABLED until James approves activation. every 15 min 7:00 AM-6:45 PM ET (EST) on game days; window=auto picks games 60-100 min out. Covers all windows (TNF/Sat/Sun/MNF), not only Sunday."
+  "note": "variable NAMES only; values live in Notte. Cron is UTC (Notte/AWS 6-field), written for November EST (UTC-5). DISABLED until James approves activation. Do not enable this schedule and do not deploy from this branch without James's OK. Window 1: every 15 min 12:00-23:45 UTC = 7:00 AM-6:45 PM ET on Thu/Sat/Sun/Mon. Window 2: every 15 min 00:00-00:45 UTC = 7:00-7:45 PM ET on the preceding game evening (Fri/Sun/Mon/Tue UTC). Window 3: 01:00 UTC = 8:00 PM ET that same evening. Together these cover every post-inactives slot, including TNF, Saturday, Sunday early/late, Sunday 8:20 PM ET (~01:00 UTC Monday), and MNF. Inactives typically post ~90 min before kickoff. window=auto picks games 60-100 min out."
 }

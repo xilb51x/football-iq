@@ -12,7 +12,7 @@ the Notte API key and the NCB key are never committed. Run inputs (set as Notte 
 | function | cron (UTC, Notte 6-field) | ET | does | writes (NCB) |
 |---|---|---|---|---|
 | football-nightly-cycle | `0 10 ? * * *` | ~5:00 AM (6:00 AM in EDT) | ESPN finals -> game-level grades for frozen predictions (same `grade_id` as grade.py), final scores on `games`, warehouse-freshness check, run summary | prediction_grades, games, load_log |
-| football-sunday-inactives | `0/15 12-23 ? * THU,SAT,SUN,MON *` | every 15 min 7 AM-6:45 PM game days | `window=auto`: games 60-100 min out; ESPN game-roster didNotPlay = inactives (>= 3 per team = released); then one re-freeze request per window | inactives, load_log (notte:refreeze-request) |
+| football-sunday-inactives | `0/15 12-23 ? * THU,SAT,SUN,MON *` plus `0/15 0 ? * FRI,SUN,MON,TUE *` plus `0 1 ? * FRI,SUN,MON,TUE *` | every 15 min 7:00 AM-6:45 PM ET on Thu/Sat/Sun/Mon, then 7:00-7:45 PM and 8:00 PM ET (01:00 UTC the next day) for TNF / Sat night / SNF / MNF. November EST (UTC-5). | `window=auto`: games 60-100 min out; ESPN game-roster didNotPlay = inactives (>= 3 per team = released); then one re-freeze request per window | inactives, load_log (notte:refreeze-request) |
 | football-weekly-review | `0 17 ? * MON *` | Mon 12:00 PM | deterministic season review from prediction_grades (by week / stat / model version, MAE vs 10.62 / 10.82, worst misses) | load_log (report:weekly-review) |
 | football-daily-done | `0 0 ? * * *` | 7:00 PM | no-model gate: "DONE: nothing today" or DONE / KPI / RISKS / NEEDS lines; file only, no messages | load_log (report:daily-done) |
 
