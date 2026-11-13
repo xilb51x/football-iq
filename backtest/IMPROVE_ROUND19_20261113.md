@@ -39,6 +39,10 @@ KEEP rule (walk-forward, unchanged): a MODEL change goes live only if it beats c
 - Scratch test builds with current pre-inactives inputs (`--test-build`: no inactives fetch, nothing copied back, nothing frozen):
   logs `week10_extras/postinactives_testbuild_<window>_20261113.log`. predict.py `--dry-run` on the merged files parses triplet form
   (PIT@CIN 54 lines, MIN@GB 41, HOU@CLE 45).
+- Test-build results: early (NE@DET), 1pm (7 games incl. HOU@CLE, MIN@GB), snf (PIT@CIN), mnf (LAC@BAL) **OK**. late (SEA@LV, LA@ARI, SF@DAL)
+  stops in gen.py: `GATE FAIL: SEA QB S.Darnold not confirmed by roster gate` - ESPN lists Darnold Out, the Thursday NFL.com report has
+  him DNP with no designation yet, so the stale-Out rule holds him until Friday's report or the inactives. The old rule also removed him
+  (ESPN Out), so this is the existing QB gate, not a new block; it clears with the Friday report, the inactives, or a dated QB note.
 - Sunday schedule (ET): early ~8:00 AM, 1pm ~11:30 AM, late ~2:35 PM, snf ~6:50 PM, mnf Mon ~6:45 PM. If ESPN lags, pass `--file inactives/manual_<w>.csv`.
 
 ## R19-02 stale injury tag - LIVE (gate rule, owner-directed)
@@ -109,3 +113,9 @@ alpha picked on W2-6 (few events), held-out W7, W8 (W10 TNF had no starter-out e
 football: postinactives.py (new), r19_shadow.py (new), gate.py, thresholds.py, gen.py, window_merge.py, config/model_flags.json
 (`stale_out_hold`, `r19_shadow`); football-db: fetch_extra.py (new), update.py; backtest/r19/*; code/notte/football-post-inactives-gate (prepared,
 not deployed); docs/BROWSERACT-INACTIVES.md (spec only).
+
+## Warehouse / NCB / guards
+- DuckDB: `update.py --week 7|8|9 --no-fetch` (5:41 AM ET) after `fetch_extra.py`; guards OK after every write.
+- NCB footballdb sync (`--tables inactives,load_log`): 405 inactives rows and 174 load_log rows sent over three applies (the first stopped
+  on an NCB read timeout, the second left 10 timeouts, the third sent them); 0 errors remaining (dry run afterwards: 0 to send).
+  Logs /tmp/football-ncb-sync-r19-20261113*.log. `practice_reports` is not an NCB table.
