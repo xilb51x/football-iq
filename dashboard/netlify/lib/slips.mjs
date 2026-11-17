@@ -96,7 +96,8 @@ const clampP = p => Math.min(0.99, Math.max(0.01, p));
 export function pAtLeast(m, stat, x) {
   if (stat === "anytime TD") return x <= 1 ? clampP(m.td_prob ?? 0) : null;
   const pts = [[0, 1]];
-  for (const [v, p] of [[m.floor, m.p_floor], [m.prediction, m.p_pred], [m.ceiling, m.p_ceil]]) {
+  // p_ceil = share with actual > ceiling = actual >= ceiling + 1 (whole numbers), so it anchors at ceiling + 1 (R20-01b).
+  for (const [v, p] of [[m.floor, m.p_floor], [m.prediction, m.p_pred], [m.ceiling == null ? null : m.ceiling + 1, m.p_ceil]]) {
     if (v == null || !Number.isFinite(v)) continue;
     const last = pts[pts.length - 1];
     if (v <= last[0]) { last[1] = Math.min(last[1], p); continue; }
@@ -108,7 +109,7 @@ export function pAtLeast(m, stat, x) {
     if (x <= x1) return clampP(p0 + (p1 - p0) * (x - x0) / (x1 - x0));
   }
   const [xl, pl] = pts[pts.length - 1];
-  const scale = Math.max(1, m.ceiling != null && m.prediction != null ? m.ceiling - m.prediction : xl * 0.25);
+  const scale = Math.max(1, m.ceiling != null && m.prediction != null ? m.ceiling + 1 - m.prediction : xl * 0.25);
   return clampP(pl * Math.exp(-(x - xl) / scale));
 }
 

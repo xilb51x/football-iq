@@ -38,7 +38,8 @@ function pAtLeast(line, x) {
   if (line.stat === "anytime TD") return x <= 1 ? clamp(line.td_prob ?? 0) : null;
   const c = calFor(line.stat);
   const pts = [[0, 1]];
-  for (const [v, p] of [[line.floor, c.p_floor], [line.prediction, c.p_pred], [line.ceiling, c.p_ceil]]) {
+  // p_ceil = share with actual > ceiling = actual >= ceiling + 1 (whole numbers), so it anchors at ceiling + 1 (R20-01b).
+  for (const [v, p] of [[line.floor, c.p_floor], [line.prediction, c.p_pred], [line.ceiling == null ? null : line.ceiling + 1, c.p_ceil]]) {
     if (v == null || !isFinite(v)) continue;
     const last = pts[pts.length - 1];
     if (v <= last[0]) { last[1] = Math.min(last[1], p); continue; } // equal / out-of-order anchors merge
@@ -50,7 +51,7 @@ function pAtLeast(line, x) {
     if (x <= x1) return clamp(p0 + (p1 - p0) * (x - x0) / (x1 - x0));
   }
   const [xl, pl] = pts[pts.length - 1];
-  const scale = Math.max(1, line.ceiling != null && line.prediction != null ? line.ceiling - line.prediction : xl * 0.25);
+  const scale = Math.max(1, line.ceiling != null && line.prediction != null ? line.ceiling + 1 - line.prediction : xl * 0.25);
   return clamp(pl * Math.exp(-(x - xl) / scale));
 }
 function clamp(p) { return Math.min(0.99, Math.max(0.01, p)); }

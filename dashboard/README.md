@@ -79,8 +79,8 @@ For each stat, `export_slate.py` measures on our graded history (weeks before th
 `p_floor` = share with actual >= floor, `p_pred` = share with actual >= prediction, `p_ceil` = share above ceiling.
 Fewer than 30 graded lines -> defaults 0.80 / 0.50 / 0.15.
 
-P(actual >= x) is linear through the points (0, 1), (floor, p_floor), (prediction, p_pred), (ceiling, p_ceil), kept
-non-increasing, then `p_ceil * exp(-(x - ceiling) / max(1, ceiling - prediction))` past the ceiling; clamped to
+P(actual >= x) is linear through the points (0, 1), (floor, p_floor), (prediction, p_pred), (ceiling + 1, p_ceil), kept
+non-increasing, then `p_ceil * exp(-(x - (ceiling + 1)) / max(1, ceiling + 1 - prediction))` past it (p_ceil is the share *above* the ceiling, i.e. >= ceiling + 1 for whole numbers; backtest R20-01b); clamped to
 0.01-0.99. Under = 1 - Over. Anytime TD = `td_prob`. Every leg carries these inputs in `model`, so the trade bot can
 recompute the chance at a nearby whole number with the same curve (`pAtLeast()` in app.js).
 
