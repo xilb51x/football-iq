@@ -46,7 +46,8 @@ def build(db):
         if s.strip() and "predictions" in s:
             con.execute(s)
     con.execute("create table games(game_id varchar, season int, week int, away_team varchar, home_team varchar, gameday varchar, gametime varchar)")
-    con.execute("""create table prediction_grades(grade_id varchar, kind varchar, season int, week int, is_test boolean,
+    con.execute("""create table prediction_grades(grade_id varchar, pred_id varchar, game_id varchar, model_version varchar,
+                   kind varchar, season int, week int, is_test boolean,
                    player varchar, stat varchar, floor_hit int, pred_hit int, above_ceiling int)""")
     for gid, a, h, ko in GAMES:
         con.execute("insert into games values (?,?,?,?,?,?,?)", [gid, 2099, 11, a, h, ko[:10], ko[11:16]])
@@ -69,13 +70,17 @@ def build(db):
     # a game that is published but not frozen yet (Monday night)
     con.execute("insert into games values (?,?,?,?,?,?,?)", [PUB_GID, 2099, 11, "GGG", "HHH", "2099-11-17", "20:15"])
     # graded history: weeks 1-10 (used) and week 11 (must be ignored: look-ahead)
+    # one game per week; week 5 is also graded on an older pre-inactives freeze (all misses) that must be ignored
     for wk in range(1, 12):
-        for i in range(40):
-            for st in ("rec yds", "receptions", "rush yds", "pass yds"):
-                fh = int(random.random() < (0.88 if st != "rush yds" else 0.7))
-                con.execute("insert into prediction_grades values (?,?,?,?,?,?,?,?,?,?)",
-                            [f"g{wk}{i}{st}", "line", 2099, wk, False, "x", st, 1 if wk == 11 else fh,
-                             int(random.random() < 0.5), int(random.random() < 0.14)])
+        gid = f"2099_{wk:02d}_HST_TST"
+        for mv in (("old-pre", "old-pre_post_inactives") if wk == 5 else ("old-pre_post_inactives",)):
+            for i in range(40):
+                for st in ("rec yds", "receptions", "rush yds", "pass yds"):
+                    fh = int(random.random() < (0.88 if st != "rush yds" else 0.7))
+                    if mv == "old-pre": fh = 0
+                    con.execute("insert into prediction_grades values (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                                [f"g{wk}{mv}{i}{st}", f"{gid}|{mv}", gid, mv, "line", 2099, wk, False, "x", st,
+                                 1 if wk == 11 else fh, int(random.random() < 0.5), int(random.random() < 0.14)])
     con.close()
 
 
@@ -133,6 +138,7 @@ def main():
     if cal["rush att"]["source"] != "default": errs.append("ungraded stat should be default")
     if not (cal["rec yds"]["p_floor"] > cal["rec yds"]["p_pred"] > cal["rec yds"]["p_ceil"]): errs.append("anchors not ordered")
     if cal["rush yds"]["p_floor"] > 0.8: errs.append("week-11 grades leaked into calibration")
+    if cal["rec yds"]["p_floor"] < 0.8: errs.append("duplicate pre-inactives grades counted (one version per game)")
     J["generated_at"] = "2099-11-14T12:00:00+00:00"
     J["source"] = "SAMPLE: made-up players from dashboard/tests/make_sample.py. Not model output."
     json.dump(J, open(out, "w"), indent=1)

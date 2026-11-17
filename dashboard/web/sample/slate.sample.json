@@ -21,8 +21,8 @@
   },
   "pass yds": {
    "p_floor": 0.8775,
-   "p_pred": 0.525,
-   "p_ceil": 0.15,
+   "p_pred": 0.5325,
+   "p_ceil": 0.1525,
    "n": 400,
    "source": "graded"
   },
@@ -48,23 +48,23 @@
    "source": "default"
   },
   "rush yds": {
-   "p_floor": 0.74,
-   "p_pred": 0.52,
-   "p_ceil": 0.115,
+   "p_floor": 0.735,
+   "p_pred": 0.51,
+   "p_ceil": 0.1175,
    "n": 400,
    "source": "graded"
   },
   "receptions": {
-   "p_floor": 0.8825,
-   "p_pred": 0.5125,
-   "p_ceil": 0.1375,
+   "p_floor": 0.895,
+   "p_pred": 0.5075,
+   "p_ceil": 0.1425,
    "n": 400,
    "source": "graded"
   },
   "rec yds": {
-   "p_floor": 0.8775,
-   "p_pred": 0.4875,
-   "p_ceil": 0.1275,
+   "p_floor": 0.8725,
+   "p_pred": 0.465,
+   "p_ceil": 0.1175,
    "n": 400,
    "source": "graded"
   },
@@ -131,7 +131,7 @@
    "model_version": "published-6d6a6c78d616",
    "frozen": false,
    "frozen_at_et": null,
-   "published_at_et": "2026-11-13T10:49:06",
+   "published_at_et": "2026-11-17T21:45:48",
    "winner": "HHH",
    "margin": 2.5,
    "total_pts": 41.5,

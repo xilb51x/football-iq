@@ -41,12 +41,23 @@ def keys(o):
 def calibration(con, season, week, min_graded):
     """Per-stat hit shares from graded live player lines in weeks before (season, week)."""
     try:
+        # One frozen version per game (prefer *_post_inactives, else the latest freeze), so a game graded both pre- and
+        # post-inactives counts once (bridge 096, same SQL as the box copy).
+        flt = """g.kind = 'line' and not coalesce(g.is_test, false) and g.player is not null
+                 and g.floor_hit is not null and (g.season < ? or (g.season = ? and g.week < ?))"""
         rows = con.execute(
-            """select stat, count(*) n, avg(floor_hit::double) pf, avg(pred_hit::double) pp, avg(above_ceiling::double) pc
-               from prediction_grades
-               where kind = 'line' and not coalesce(is_test, false) and player is not null
-                 and floor_hit is not null and (season < ? or (season = ? and week < ?))
-               group by stat""", [season, season, week]).fetchall()
+            f"""with versions as (
+                  select g.game_id, g.model_version, max(f.created_at_et) as created_at_et,
+                         cast(g.model_version like '%_post_inactives' as integer) as pri
+                  from prediction_grades g left join predictions_frozen f on f.pred_id = g.pred_id
+                  where {flt} group by g.game_id, g.model_version
+                ), keep as (
+                  select game_id, model_version from versions
+                  qualify row_number() over (partition by game_id order by pri desc, created_at_et desc nulls last) = 1
+                )
+                select g.stat, count(*) n, avg(g.floor_hit::double) pf, avg(g.pred_hit::double) pp, avg(g.above_ceiling::double) pc
+                from prediction_grades g join keep k on k.game_id = g.game_id and k.model_version = g.model_version
+                where {flt} group by g.stat""", [season, season, week] * 2).fetchall()
     except Exception as e:  # table missing on a fresh DB -> defaults everywhere
         print(f"WARN calibration: {e}", file=sys.stderr)
         rows = []
