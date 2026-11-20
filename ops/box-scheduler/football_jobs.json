@@ -1,0 +1,213 @@
+{
+ "_note": "Copy of the football box scheduler job definitions (snippets/jobs.json) on Nov 20 2026 6:40 PM ET, for handoff. No secrets. Trade-side jobs are backed up in xilb51x/trading-system.",
+ "jobs": [
+  {
+   "name": "football_update_weekly",
+   "days": [
+    "tue"
+   ],
+   "times": [
+    "06:30"
+   ],
+   "timeout": 1800,
+   "ok_codes": [
+    0
+   ],
+   "cmd": "bash /workspace/knowledge/technology/snippets/run_logged.sh /workspace/football-db/logs/scheduler -- nice -n 10 bash /workspace/knowledge/technology/snippets/football_update_gate.sh weekly",
+   "dry_run_cmd": "DRY=1 bash /workspace/knowledge/technology/snippets/football_update_gate.sh weekly",
+   "catchup": 12,
+   "fail_regex": "^FAIL|Traceback",
+   "_note": "Oct 29: Football IQ update.py --week N then no_market_guard.py (must exit 0). SKIPs until update.py exists (Data bot). Oct 29 cycle: gate holds state/football_update.lock; update.py timeout 1200 s; dry_run_cmd now DRY=1 (was a real run). Oct 30 CEO push: wrapped in run_logged.sh (one log per run in /workspace/football-db/logs/scheduler/<job>_<stamp>.log with START, END and rc).",
+   "quota": {
+    "service": "none",
+    "per_day": 0,
+    "note": "local only, no metered service"
+   },
+   "backfill_ok": true,
+   "time_sensitive": false
+  },
+  {
+   "name": "football_nightly_update",
+   "days": [
+    "fri",
+    "sun",
+    "mon",
+    "tue",
+    "wed"
+   ],
+   "times": [
+    "01:30"
+   ],
+   "timeout": 1500,
+   "ok_codes": [
+    0
+   ],
+   "cmd": "bash /workspace/knowledge/technology/snippets/run_logged.sh /workspace/football-db/logs/scheduler -- bash /workspace/knowledge/technology/snippets/football_update_gate.sh nightly",
+   "dry_run_cmd": "DRY=1 bash /workspace/knowledge/technology/snippets/football_update_gate.sh nightly",
+   "fail_regex": "^FAIL|Traceback",
+   "_note": "Oct 29 cycle: night after Thu/Sat/Sun/Mon/Tue games. update.py --week <week.json week> WITH fetch, not --light (pbp/box for last night's games), then no_market_guard.py. update timeout 1200 s; holds state/football_update.lock. Must finish before football_postgame 02:15. Oct 30 CEO push: wrapped in run_logged.sh (one log per run in /workspace/football-db/logs/scheduler/<job>_<stamp>.log with START, END and rc).",
+   "catchup": 6,
+   "quota": {
+    "service": "none",
+    "per_day": 0,
+    "note": "local only, no metered service"
+   },
+   "backfill_ok": false,
+   "time_sensitive": true
+  },
+  {
+   "name": "football_update_catchup",
+   "days": [
+    "fri",
+    "sun",
+    "mon",
+    "tue",
+    "wed"
+   ],
+   "times": [
+    "07:30"
+   ],
+   "timeout": 1500,
+   "ok_codes": [
+    0
+   ],
+   "cmd": "bash /workspace/knowledge/technology/snippets/run_logged.sh /workspace/football-db/logs/scheduler -- bash /workspace/knowledge/technology/snippets/football_update_gate.sh nightly",
+   "dry_run_cmd": "DRY=1 bash /workspace/knowledge/technology/snippets/football_update_gate.sh nightly",
+   "catchup": 4,
+   "fail_regex": "^FAIL|Traceback",
+   "_note": "Oct 29 cycle: replaces football_update_daily (07:30 --light). Same as football_nightly_update (idempotent re-run) in case 01:30 was missed/failed. Oct 30 CEO push: wrapped in run_logged.sh (one log per run in /workspace/football-db/logs/scheduler/<job>_<stamp>.log with START, END and rc).",
+   "quota": {
+    "service": "none",
+    "per_day": 0,
+    "note": "local only, no metered service"
+   },
+   "backfill_ok": true,
+   "time_sensitive": false
+  },
+  {
+   "name": "football_postgame",
+   "days": [
+    "fri",
+    "sun",
+    "mon",
+    "tue",
+    "wed"
+   ],
+   "times": [
+    "02:15",
+    "06:00"
+   ],
+   "timeout": 3600,
+   "ok_codes": [
+    0
+   ],
+   "cmd": "bash /workspace/knowledge/technology/snippets/run_logged.sh /workspace/football-db/logs/scheduler -- nice -n 10 /workspace/analysis_env/bin/python /workspace/knowledge/technology/snippets/football_cycle.py postgame",
+   "dry_run_cmd": "/workspace/analysis_env/bin/python /workspace/knowledge/technology/snippets/football_cycle.py postgame --dry-run",
+   "catchup": 3,
+   "fail_regex": "^FAIL|Traceback",
+   "_note": "Oct 29 cycle: current+previous week fully scored and not in state/football_graded.json -> grade.py --week N, game_script.py --week N. Waits up to 20 min for football_update.lock. 06:00 = retry, quiet no-op if done. SKIP until Football IQ ships grade.py. Oct 30 CEO push: wrapped in run_logged.sh (one log per run in /workspace/football-db/logs/scheduler/<job>_<stamp>.log with START, END and rc).",
+   "quota": {
+    "service": "none",
+    "per_day": 0,
+    "note": "local only, no metered service"
+   },
+   "backfill_ok": false,
+   "time_sensitive": true
+  },
+  {
+   "name": "football_pregame",
+   "days": [
+    "thu",
+    "fri",
+    "sat",
+    "sun",
+    "mon",
+    "wed"
+   ],
+   "every_min": 15,
+   "times": [],
+   "timeout": 900,
+   "ok_codes": [
+    0
+   ],
+   "cmd": "/workspace/analysis_env/bin/python /workspace/knowledge/technology/snippets/football_cycle.py pregame --window 07:30-23:30",
+   "dry_run_cmd": "/workspace/analysis_env/bin/python /workspace/knowledge/technology/snippets/football_cycle.py pregame --window 10:00-23:30 --dry-run",
+   "fail_regex": "^FAIL|Traceback",
+   "_note": "Oct 29 cycle: every 15 min, acts only 10:00-23:30 ET (silent no-op otherwise). Games kicking off in 60-90 min (after inactives) not in state/football_predicted.json -> predict.py --game ID (300 s), recorded once; failures retried until 20 min before kickoff then 'FAIL pregame <id>' (job FAIL doorbell). SKIP until predict.py exists.",
+   "quota": {
+    "service": "none",
+    "per_day": 0,
+    "note": "local cycle"
+   },
+   "backfill_ok": false,
+   "time_sensitive": true
+  },
+  {
+   "name": "football_review_weekly",
+   "days": [
+    "tue"
+   ],
+   "times": [
+    "04:30"
+   ],
+   "timeout": 1800,
+   "ok_codes": [
+    0
+   ],
+   "cmd": "bash /workspace/knowledge/technology/snippets/run_logged.sh /workspace/football-db/logs/scheduler -- nice -n 10 /workspace/analysis_env/bin/python /workspace/knowledge/technology/snippets/football_cycle.py weekly",
+   "dry_run_cmd": "/workspace/analysis_env/bin/python /workspace/knowledge/technology/snippets/football_cycle.py weekly --dry-run",
+   "catchup": 12,
+   "fail_regex": "^FAIL|Traceback",
+   "_note": "Oct 29 cycle: review.py weekly (Tue 04:30, after Mon-night nightly 01:30 + postgame 02:15). SKIP until review.py exists. Oct 30 CEO push: wrapped in run_logged.sh (one log per run in /workspace/football-db/logs/scheduler/<job>_<stamp>.log with START, END and rc).",
+   "quota": {
+    "service": "none",
+    "per_day": 0,
+    "note": "local only, no metered service"
+   },
+   "backfill_ok": true,
+   "time_sensitive": false
+  },
+  {
+   "name": "football_slate_push",
+   "days": "daily",
+   "every_min": 15,
+   "timeout": 300,
+   "ok_codes": [
+    0
+   ],
+   "cmd": "python3 /workspace/dashboard/football-deploy/push_slate_netlify.py",
+   "dry_run_cmd": "python3 /workspace/dashboard/football-deploy/push_slate_netlify.py --dry-run",
+   "fail_regex": "^FAIL|Traceback",
+   "_note": "Nov 13 bridge task 072 step 5: exports dashboard slate.json and uploads to Netlify Blobs (football/slate.json) on football-iq-dash-james only when the slate changed. Failure keeps the previous slate. LIVE jobs no longer write Worker KV. Paper only.",
+   "quota": {
+    "service": "none",
+    "per_day": 0,
+    "note": "local export; Netlify Blobs write only on change"
+   },
+   "backfill_ok": false,
+   "time_sensitive": false
+  },
+  {
+   "name": "football_slate_daily",
+   "days": "daily",
+   "times": [
+    "06:00"
+   ],
+   "timeout": 300,
+   "ok_codes": [
+    0
+   ],
+   "cmd": "python3 /workspace/dashboard/football-deploy/push_slate_netlify.py --force",
+   "dry_run_cmd": "python3 /workspace/dashboard/football-deploy/push_slate_netlify.py --dry-run",
+   "fail_regex": "^FAIL|Traceback",
+   "_note": "Nov 13 bridge task 072 step 5: forced daily slate refresh 06:00 ET to Netlify Blobs on football-iq-dash-james.",
+   "quota": {
+    "service": "none",
+    "per_day": 1,
+    "note": "one Netlify Blobs write"
+   },
+   "backfill_ok": false,
+   "time_sensitive": false
+  }
+ ]
+}
