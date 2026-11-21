@@ -50,3 +50,4 @@ ncb/*.png
 # dashboard runtime export (rebuilt by dashboard/export_slate.py)
 dashboard/data/slate.json
 dashboard/data/*.tmp
+box/state/
