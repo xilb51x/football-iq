@@ -229,6 +229,22 @@
    "backfill_ok": false,
    "time_sensitive": true,
    "_note": "TEMPORARY box fallback (Nov 21 2026, James t768s3191 'refresh after inactives'). Every 5 min on game days; acts 100-25 min before each kickoff window's first game: box/refreeze_post_inactives.sh WINDOW (postinactives.py: official inactives, rebuild, freeze *_post_inactives) then push_slate_netlify.py --force. Once per window (box/state/postinact_done.json). Inactives not out -> WAIT + retry; FAIL only on the last try. Remove when Notte football-publish-dispatch -> GitHub Actions is proven end to end."
+  },
+  {
+   "name": "football_inputs_bundle",
+   "days": "daily",
+   "times": [
+    "06:30"
+   ],
+   "timeout": 1200,
+   "ok_codes": [
+    0
+   ],
+   "cmd": "bash /workspace/fiq-dashboard-repo/box/build_inputs_bundle.sh --upload",
+   "fail_regex": "^FAIL|Traceback|SECRET SCAN FAIL",
+   "backfill_ok": true,
+   "time_sensitive": false,
+   "_note": "TEMPORARY (Nov 21 2026, t768s3191): refreshes the GitHub release asset football-inputs-latest (football metrics only; secret + no-market scans) after the nightly update so the Actions shadow build uses current data. Remove when the DuckDB source of truth moves off the box."
   }
  ]
 }
