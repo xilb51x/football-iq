@@ -34,6 +34,7 @@ jobs:
         run: |
           mkdir -p /tmp/fiq && gh release download football-inputs-latest -p 'football-inputs.tar.gz' -D /tmp/fiq -R "$GITHUB_REPOSITORY"
           sudo mkdir -p /workspace && sudo chown "$USER" /workspace && tar -xzf /tmp/fiq/football-inputs.tar.gz -C /workspace
+          mkdir -p /workspace/football/src_hist /workspace/football/audit_bak /workspace/football/backtest   # excluded from the bundle (history/archives)
           echo "bundle built $(cat /workspace/BUNDLE_BUILT_AT)"
       - name: Python runtime (same pins as the box)
         run: |

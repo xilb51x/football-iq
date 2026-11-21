@@ -35,7 +35,7 @@
   },
   "v20261120": {
     "deployed_at_et": "2026-11-20 6:31-6:36 PM ET",
-    "schedules": "none (saved only, $0); disabled until James approves",
+    "schedules": "ON since Sat Nov 21 2026 1:12 PM ET (James t768s3191): 0/15 15-23 ? * THU,SUN,MON * (schedule cbc81180-...), 0/15 0-1 ? * FRI,MON,TUE * (946fb6b6-3ced-44cc-ac8c-3c257b13d115), 0 2 ? * THU * (d02b291d-60f5-4d05-bc24-44265591fc5d); variables gh_token, ncb_api_key, ncb_instance, mode=auto, action=auto",
     "functions": [
       {
         "name": "football-publish-dispatch",

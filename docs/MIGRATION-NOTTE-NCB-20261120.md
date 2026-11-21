@@ -19,3 +19,17 @@ Status Nov 20 2026 ~6:45 PM ET: built and staged, nothing activated. Box jobs ke
   = ~145 runs/week at ~$0.0015/run measured = ~$0.22/week.
 - Interim box fixes Nov 20: run.sh retire loop skips sub-folders; `football-db/kickoff_overrides.json` (PIT@PHI 1:00 PM,
   JAX@NYG 4:25 PM; nflverse lags the Nov 9 flex) re-applied after every update.py; `football/notes/week11.json` QB notes.
+
+## Status Sat Nov 21 2026 (James t768s3191 "Approve all")
+- Notte `football-publish-dispatch` schedules ON (UTC crons; ET): every 15 min Thu/Sun/Mon 10:00 AM-6:45 PM, every 15 min
+  Thu/Sun/Mon 7:00-8:45 PM, Wed 9:00 PM (full). Dispatches `football-publish.yml` (deduped by NCB load_log).
+- GitHub Actions `football-publish.yml` ENABLED (repo var FOOTBALL_PUBLISH_ENABLED=true) in SHADOW mode (FOOTBALL_PUBLISH_LIVE unset):
+  builds in the runner from release asset `football-inputs-latest` (box/build_inputs_bundle.sh --upload), no Netlify push, no NCB
+  prediction sync, outputs as artifacts. Secrets: NETLIFY_TOKEN, NCB_FOOTBALL_KEY, NCB_FOOTBALL_INSTANCE, NOTTE_API_KEY.
+- PRODUCTION publisher this week = box (TEMPORARY): scheduler job `football_postinact_refresh` -> box/postinact_auto.py
+  (100-25 min before each window: refreeze_post_inactives.sh + push_slate --force).
+- Going live on Actions needs: (1) DuckDB source of truth off the box (freezes written in the runner must persist: NCB sync of
+  predictions_frozen* + nightly bundle refresh, or the DB as a release asset written back), (2) a clean shadow week compared
+  with the box (same frozen numbers per game), (3) then set FOOTBALL_PUBLISH_LIVE=true and remove the box job.
+- CFO usage check: `.github/workflows/notte-usage-check.yml` daily 8:30 AM ET, estimates in ops/notte_usage_estimates.json;
+  >2x estimate -> GitHub issue "CFO ALERT: Notte usage" + failed run (email).
