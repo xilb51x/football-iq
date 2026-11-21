@@ -1,0 +1,27 @@
+# CFO condition (Nov 21 2026, t768s3191): alert if Notte usage runs > 2x the estimate in any week. Daily 8:30 AM ET (13:30 UTC).
+# Breach -> opens (or comments on) the GitHub issue "CFO ALERT: Notte usage" (GitHub emails the repo owner) and the run fails.
+name: notte-usage-check
+on:
+  schedule: [{cron: "30 13 * * *"}]
+  workflow_dispatch: {}
+permissions: {contents: read, issues: write}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check
+        id: c
+        env: {NOTTE_API_KEY: "${{ secrets.NOTTE_API_KEY }}"}
+        run: |
+          set +e; python3 tools/notte_usage_check.py --json /tmp/usage.json | tee /tmp/usage.txt; rc=${PIPESTATUS[0]}; set -e
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"; [ "$rc" = 1 ] && exit 1 || true
+      - name: Alert issue
+        if: ${{ steps.c.outputs.rc == '2' }}
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          N=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "CFO ALERT: Notte usage in:title" --json number -q '.[0].number')
+          if [ -n "$N" ]; then gh issue comment "$N" -R "$GITHUB_REPOSITORY" -F /tmp/usage.txt
+          else gh issue create -R "$GITHUB_REPOSITORY" --title "CFO ALERT: Notte usage" -F /tmp/usage.txt; fi
+          exit 1

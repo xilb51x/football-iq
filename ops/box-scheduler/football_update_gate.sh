@@ -23,6 +23,8 @@ exec 9>"$LOCKF"
 flock -w 600 9 || { echo "FAIL football update lock busy 600s (postgame grading or another update)"; exit 1; }
 timeout $TO $PY $D/update.py $args; rc=$?
 [ $rc -eq 0 ] || { echo "FAIL update.py $args rc=$rc"; exit 1; }
+# Nov 20 2026 (t768u migration): re-apply NFL flex kickoff corrections that nflverse lags on (football-db/kickoff_overrides.json)
+[ -f $D/apply_kickoff_overrides.py ] && { /usr/bin/python3 $D/apply_kickoff_overrides.py || echo "WARN kickoff overrides not applied"; }
 db=$(ls -t $D/*.duckdb 2>/dev/null | head -1)
 [ -n "$db" ] || { echo "FAIL no duckdb found after load"; exit 1; }
 $PY $D/no_market_guard.py "$db" || { echo "FAIL no_market_guard exit nonzero on $db"; exit 1; }

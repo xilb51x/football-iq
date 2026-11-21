@@ -1,0 +1,15 @@
+# GitHub Actions runtime for .github/workflows/football-publish.yml: the box's tested pins (Nov 21 2026).
+duckdb==2.0.0
+pandas==3.0.6
+numpy==2.5.5
+scipy==1.18.1
+scikit-learn==1.9.1
+pyarrow==26.0.0
+polars==1.44.2
+nflreadpy==0.1.5
+requests==2.34.2
+joblib
+lxml==6.1.3
+openpyxl==3.1.5
+python-dateutil==2.9.0.post0
+pydantic==2.13.5

@@ -32,5 +32,19 @@
     "status": "prepared in git, not redeployed; awaiting CTO review of the diff vs 60496d0",
     "changes": "no row_key in any payload; inactives field window -> inactive_window; load_log/inactives upsert on natural columns",
     "function_ids": "unchanged (redeploy updates the same ids)"
+  },
+  "v20261120": {
+    "deployed_at_et": "2026-11-20 6:31-6:36 PM ET",
+    "schedules": "none (saved only, $0); disabled until James approves",
+    "functions": [
+      {
+        "name": "football-publish-dispatch",
+        "function_id": "cbc81180-0fa8-4ea8-a06d-8ab88e5f626e",
+        "deployed_notte_version": "v20261120_233144",
+        "code": "v1.0",
+        "sha256_match": true
+      }
+    ],
+    "note": "The Kalshi trade-bot Notte port (94209011-...) lives in xilb51x/trading-system code/notte/football-trade-bot (no market code in this repo)."
   }
 }

@@ -71,7 +71,3 @@ cd /workspace/football-db
 - Readers (e.g. Parlay Bot) should use the `predictions` view: live rows only, read-only.
 - Test rows: `--test --model-version <something-test>` marks `is_test=true`; they are excluded from the `predictions` view, live grade summaries and review.py (`review.py --test-only` reviews them separately). Remove with `predict.py --purge-test <model_version>`.
 - Week 7 retro test (Oct 29): `predict.py --week 7 --test --model-version retro-w7-test --source '/workspace/football/week7_window_*/PUBLISHED.json'` (floors filled from backtest_lines because the week-7 files are median-form).
-
----
-**Repo note (Nov 12 2026):** `football.duckdb`, `raw/` and `logs/*` are runtime data on the box and are not in git. The DB path
-is `$FDB` (default `<this folder>/football.duckdb`); scripts read model files from `/workspace/football`. See the top-level README.

@@ -1,0 +1,61 @@
+{
+ "_note": "WEEK 11 QB/starter notes (INJURY-FIRST rule). Entry = [short, full, dated sources, is_new_starter, role]. Written Fri Nov 20 2026 ~6:16 PM ET for the pre-inactives full-week publish of the Sunday/SNF/MNF games (TNF IND@HOU already Final). Window re-runs (postinactives.py) re-confirm against official inactives.",
+ "checked_iso": "2026-11-21T12:57:48-05:00",
+ "checked_by": "Grok re-check Sat Nov 21 2026 12:57 PM ET: refresh.py pull 12:57 PM ET (NFL.com Week 11 final report + ESPN injuries notes). No QB change: ARI Beck DNP Fri, Questionable (Josh Johnson expected starter per Theo Mackie, Arizona Republic, ESPN note 2026-11-20); MIN Murray Out; SF Mac Jones (backup) Questionable illness; others unchanged. Prior: Fri Nov 20 6:16 PM ET.",
+ "ROOF": {},
+ "QB": {
+  "ARI": [
+   "J.Johnson",
+   "Josh Johnson",
+   "Josh Johnson expected to start Sun Nov 22 2026 at KC: HC Mike LaFleur, ESPN video 2026-11-20T19:59Z (2:59 PM ET) 'Cardinals proceeding as if Josh Johnson will start' (https://www.espn.com/video/clip/_/id/50542830/cardinals-proceeding-josh-johnson-start); Theo Mackie, Arizona Republic via ESPN injuries note 2026-11-20. Carson Beck (back) Questionable, Limited on NFL.com Week 11 report Nov 20. Gardner Minshew IR (UCL surgery, ESPN 2026-11-18). Re-check at the 1pm window run.",
+   true
+  ],
+  "BAL": [
+   "J.Brissett",
+   "Jacoby Brissett",
+   "Jacoby Brissett starts Sun Nov 22 2026 at CAR: Ravens Week 11 depth chart QB1 (Baltimore Sports Feed 2026-11-18, https://baltimoresportsfeed.com/articles/2026-11-18-ravens-depth-chart-week-11-panthers); baltimoreravens.com Week 11 preview ('second start at quarterback'). Threw 33/49 for 340 in relief/debut Mon Nov 16 vs LAC (ESPN note 2026-11-17). Fagnano QB2, Slovis QB3; Lamar Jackson and Tyler Huntley IR.",
+   false,
+   "returning"
+  ],
+  "LV": [
+   "F.Mendoza",
+   "Fernando Mendoza",
+   "Fernando Mendoza starts Sun Nov 22 2026 at DEN: started Week 10 vs SEA Nov 15 (ESPN note 2026-11-16, 17/29 143 yds); named starter after Kirk Cousins traded to MIN Tue Nov 10 2026 (Adam Schefter, ESPN). Not on NFL.com Week 11 injury report (Nov 20).",
+   false,
+   "returning"
+  ],
+  "MIA": [
+   "K.McCord",
+   "Kyle McCord",
+   "Kyle McCord makes 2nd start Sun Nov 22 2026 at BUF: buffalobills.com Thu Nov 19 2026 ('starting under center on Sunday for the second time'); Dolphins depth chart QB1 since Nov 11 (lineupfield.com, as of Nov 20 2026). Malik Willis IR groin (Dolphins, ESPN 2026-11-11; eligible Week 14). Not on Dolphins Week 11 injury report Fri Nov 20 2026 (miamidolphins.com).",
+   true
+  ],
+  "MIN": [
+   "K.Cousins",
+   "Kirk Cousins",
+   "Kirk Cousins starts SNF Sun Nov 22 2026 at SF: Kyler Murray (hamstring) ruled Out for Sunday night (ESPN injuries note 2026-11-20T19:49Z; DNP on NFL.com Week 11 report Nov 20). Cousins started Week 10 vs GB Nov 15 after re-acquisition (ESPN 2026-11-14 'Vikings to start reacquired QB Kirk Cousins'; 21/31 207 2 TD, ESPN note 2026-11-16). ESPN 2026-11-19 Seifert on Jefferson/Cousins.",
+   false,
+   "returning"
+  ],
+  "NYG": [
+   "J.McCarthy",
+   "J.J. McCarthy",
+   "J.J. McCarthy starts Sun Nov 22 2026 vs JAX: Jordan Raanan ESPN preview 2026-11-20T03:05Z 'Will J.J. McCarthy be able to stand against the Jaguars'; started TNF Nov 12 vs WAS (23/36 293, ESPN note 2026-11-13). Not on NFL.com Week 11 injury report (Nov 20). Winston backup.",
+   false,
+   "returning"
+  ],
+  "PHI": [
+   "J.Milton",
+   "Joe Milton",
+   "Joe Milton starts Sun Nov 22 2026 vs PIT: HC Nick Sirianni Wed Nov 18 (ESPN 2026-11-19 'Eagles sticking with Milton as QB1', https://www.espn.com/nfl/story/_/id/50522640/eagles-stick-milton-qb1-mannion-offensive-playcaller; Andrew Siciliano and Jeff McLane, Inquirer, via ESPN notes 2026-11-18). Second straight start; Tanner McKee backup (Full participation, NFL.com Week 11 report Nov 20).",
+   false,
+   "returning"
+  ],
+  "IND": [
+   "A.Richardson",
+   "Anthony Richardson Sr.",
+   "TNF IND@HOU Thu Nov 19 2026 already FINAL (frozen and published Nov 19; not republished by this run). Note only so the full-slate roster gate passes: Daniel Jones waived; HC Shane Steichen announced Fri Nov 20 2026 Richardson is the starter moving forward (ESPN injuries note 2026-11-20T18:16Z); Riley Leonard QB2 (Stephen Holder, ESPN, 2026-11-20).",
+   true
+  ]
+ }
+}
