@@ -10,6 +10,8 @@ X="--exclude=football/.venv --exclude=football/scratch* --exclude=football/audit
    --exclude=football-db/football.duckdb --exclude=football-db/football.duckdb.* --exclude=football-db/*.db --exclude=football-db/logs
    --exclude=football-db/backtest"
 set -f; rm -rf "$ST"; mkdir -p "$ST"; tar -C /workspace $X -cf - football football-db | tar -C "$ST" -xf -; set +f
+# Nov 21: run.sh/slate.py read audit_bak/old (SLATE_SUMMARY template); td_live.py reads /workspace/r11data/pbp_2013-2020.parquet
+tar -C /workspace -cf - football/audit_bak/old $(cd /workspace && ls r11data/pbp_201[3-9].parquet r11data/pbp_2020.parquet) | tar -C "$ST" -xf -
 /usr/bin/python3 - "$ST/football-db/football.duckdb" <<'PY'
 import duckdb, sys, time
 con = duckdb.connect()   # in-memory; source attached READ_ONLY (retries while a writer holds the lock)
@@ -23,7 +25,7 @@ PY
 /usr/bin/python3 /workspace/football-db/no_market_guard.py "$ST/football-db/football.duckdb" | tail -1
 /usr/bin/python3 "$REPO/tools/secret_scan.py" "$ST" --values-only
 date -Iseconds > "$ST/BUNDLE_BUILT_AT"
-tar -C "$ST" -czf "$B/football-inputs.tar.gz" football football-db BUNDLE_BUILT_AT; ls -la "$B/football-inputs.tar.gz"
+tar -C "$ST" -czf "$B/football-inputs.tar.gz" football football-db r11data BUNDLE_BUILT_AT; ls -la "$B/football-inputs.tar.gz"
 if [ "${1:-}" = "--upload" ]; then
   gh release view football-inputs-latest -R xilb51x/football-iq >/dev/null 2>&1 || gh release create football-inputs-latest -R xilb51x/football-iq \
     --title "football-inputs-latest (Actions model inputs, football metrics only)" --notes "Model inputs for .github/workflows/football-publish.yml. Rebuilt by box/build_inputs_bundle.sh --upload." --latest=false
