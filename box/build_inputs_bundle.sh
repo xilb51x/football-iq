@@ -11,7 +11,7 @@ X="--exclude=football/.venv --exclude=football/scratch* --exclude=football/audit
    --exclude=football-db/backtest"
 set -f; rm -rf "$ST"; mkdir -p "$ST"; tar -C /workspace $X -cf - football football-db | tar -C "$ST" -xf -; set +f
 # Nov 21: run.sh/slate.py read audit_bak/old (SLATE_SUMMARY template); td_live.py reads /workspace/r11data/pbp_2013-2020.parquet
-tar -C /workspace -cf - football/audit_bak/old $(cd /workspace && ls r11data/pbp_201[3-9].parquet r11data/pbp_2020.parquet) | tar -C "$ST" -xf -
+tar -C /workspace -cf - football/audit_bak/old football/backtest/r19 $(cd /workspace && ls football/backtest/*.py football/backtest/*.json r11data/pbp_201[3-9].parquet r11data/pbp_2020.parquet) | tar -C "$ST" -xf -   # + backtest/*.py (verify.py imports grading)
 /usr/bin/python3 - "$ST/football-db/football.duckdb" <<'PY'
 import duckdb, sys, time
 con = duckdb.connect()   # in-memory; source attached READ_ONLY (retries while a writer holds the lock)
