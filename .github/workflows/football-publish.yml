@@ -20,7 +20,7 @@ jobs:
   publish:
     if: ${{ vars.FOOTBALL_PUBLISH_ENABLED == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions: {contents: read}
     env:
       TZ: America/New_York
@@ -58,11 +58,17 @@ jobs:
           NETLIFY_TOKEN: ${{ secrets.NETLIFY_TOKEN }}
         run: |
           if [ -n "$SHADOW" ]; then export NO_PUSH=1; echo "SHADOW run: no Netlify push, no NCB prediction sync"; fi
-          bash box/publish_runner.sh "${{ inputs.action }}" ${{ inputs.publish_window }} "${{ inputs.week }}"
+          # window: official inactives can post after the dispatch (T-90); retry every 4 min, up to 6 tries (~T-65)
+          n=1; [ "${{ inputs.action }}" = window ] && n=6
+          for i in $(seq 1 $n); do
+            bash box/publish_runner.sh "${{ inputs.action }}" ${{ inputs.publish_window }} "${{ inputs.week }}" && exit 0
+            [ $i -lt $n ] && { echo "try $i failed; retry in 4 min"; sleep 240; }
+          done; exit 1
       - name: Collect outputs
         if: ${{ always() }}
         run: |
           mkdir -p /tmp/out && cp -r /workspace/football/week${{ inputs.week }}/post_inactives /tmp/out/ 2>/dev/null || true
+          cp -p /workspace/football/week${{ inputs.week }}/PUBLISHED.json /tmp/out/ 2>/dev/null || true
           /usr/bin/python3 -c "import duckdb;c=duckdb.connect('/workspace/football-db/football.duckdb',read_only=True);c.execute(\"copy (select * from predictions_frozen where game_id like '${{ inputs.season }}_$(printf %02d ${{ inputs.week }})_%') to '/tmp/out/predictions_frozen_week.csv' (header)\")" || true
       - uses: actions/upload-artifact@v4
         if: ${{ always() }}
