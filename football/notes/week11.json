@@ -1,7 +1,7 @@
 {
  "_note": "WEEK 11 QB/starter notes (INJURY-FIRST rule). Entry = [short, full, dated sources, is_new_starter, role]. Written Fri Nov 20 2026 ~6:16 PM ET for the pre-inactives full-week publish of the Sunday/SNF/MNF games (TNF IND@HOU already Final). Window re-runs (postinactives.py) re-confirm against official inactives.",
- "checked_iso": "2026-11-20T18:16:16-05:00",
- "checked_by": "Grok, Fri Nov 20 2026 6:16 PM ET: ESPN news API + ESPN injuries notes (refresh.py pull 6:14 PM ET), NFL.com Week 11 report (report day Nov 20), team sites.",
+ "checked_iso": "2026-11-21T12:57:48-05:00",
+ "checked_by": "Grok re-check Sat Nov 21 2026 12:57 PM ET: refresh.py pull 12:57 PM ET (NFL.com Week 11 final report + ESPN injuries notes). No QB change: ARI Beck DNP Fri, Questionable (Josh Johnson expected starter per Theo Mackie, Arizona Republic, ESPN note 2026-11-20); MIN Murray Out; SF Mac Jones (backup) Questionable illness; others unchanged. Prior: Fri Nov 20 6:16 PM ET.",
  "ROOF": {},
  "QB": {
   "ARI": [

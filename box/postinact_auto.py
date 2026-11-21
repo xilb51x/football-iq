@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""TEMPORARY box fallback (Nov 21 2026, t768s3191): automatic post-inactives refresh per kickoff window.
+Scheduler job football_postinact_refresh runs this every 5 min on game days. For each window of today's not-final games
+(postinactives.py window rules) it acts from 100 to 25 min before the window's FIRST kickoff:
+  bash box/refreeze_post_inactives.sh <window>  (official inactives -> rebuild -> merge -> freeze *_post_inactives)
+  then push_slate_netlify.py --force (dashboard + slate.json the auto-bettor reads).
+Inactives not out yet -> 'WAIT' and the next 5-min slot retries; only the last try before the deadline prints FAIL (alert).
+Done windows are recorded in box/state/postinact_done.json, so each window runs once. --dry-run: decide only. --now 'YYYY-MM-DDTHH:MM' for tests.
+Replaced by the Notte football-publish-dispatch -> GitHub Actions route once that route is proven end to end."""
+import datetime as dt, json, os, subprocess, sys, time
+from zoneinfo import ZoneInfo
+ET = ZoneInfo("America/New_York"); REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+F = "/workspace/football"; STATE = os.path.join(REPO, "box/state/postinact_done.json"); LOGD = "/workspace/football/postinact_auto_logs"
+LO, HI = 25, 100
+def window_of(k):
+    d, h = k.strftime("%a"), k.hour
+    if d == "Thu": return "thu_early" if h < 16 else "thu_late" if h < 19 else "tnf"
+    if d == "Fri": return "fri"
+    if d == "Sat": return "sat"
+    if d == "Mon": return "mnf"
+    if d == "Sun": return "early" if h < 12 else "1pm" if h < 16 else "late" if h < 19 else "snf"
+    return "other"
+def windows(now, events):
+    """{window: first kickoff} for today's not-final games."""
+    out = {}
+    for e in events:
+        if e["final"]: continue
+        k = dt.datetime.fromisoformat(e["date"].replace("Z", "+00:00")).astimezone(ET)
+        if k.date() != now.date(): continue
+        w = window_of(k); out[w] = min(out.get(w, k), k)
+    return out
+def due(now, wins, done, tag):
+    r = []
+    for w, k in sorted(wins.items(), key=lambda kv: kv[1]):
+        m = (k - now).total_seconds() / 60
+        if LO <= m <= HI and f"{tag}:{w}" not in done: r.append((w, k, m))
+    return r
+def main():
+    a = sys.argv[1:]; dry = "--dry-run" in a
+    now = dt.datetime.fromisoformat(a[a.index("--now") + 1]).replace(tzinfo=ET) if "--now" in a else dt.datetime.now(ET)
+    o = json.load(open(f"{F}/order.json")); wk = json.load(open(f"{F}/week.json")); tag = f"{wk['season']}w{wk['week']}"
+    done = json.load(open(STATE)) if os.path.exists(STATE) else {}
+    todo = due(now, windows(now, o["events"]), done, tag)
+    if not todo: print(f"{now:%a %H:%M} ET: no window due"); return 0
+    rc = 0
+    for w, k, m in todo:
+        print(f"{now:%a %H:%M} ET: window {w} first kickoff {k:%H:%M} ET in {m:.0f} min")
+        if dry: print(f"DRY would run refreeze_post_inactives.sh {w} then push_slate_netlify.py --force"); continue
+        os.makedirs(LOGD, exist_ok=True); log = f"{LOGD}/{tag}_{w}_{now:%Y%m%d_%H%M}.log"
+        with open(log, "w") as fh:
+            r = subprocess.run(["bash", f"{REPO}/box/refreeze_post_inactives.sh", w], stdout=fh, stderr=subprocess.STDOUT, timeout=1500)
+        tail = open(log).read()[-600:]
+        if r.returncode != 0:
+            last = m - 5 < LO
+            not_out = "not released" in tail or "roster 404" in tail or "INACTIVES FAIL" in tail
+            print(("FAIL" if last else "WAIT") + f" window {w}: refreeze exit {r.returncode} ({'inactives not out yet' if not_out else 'see log'}) log={log}")
+            if last: rc = 1
+            continue
+        p = subprocess.run(["python3", "/workspace/dashboard/football-deploy/push_slate_netlify.py", "--force"], capture_output=True, text=True, timeout=300)
+        print((p.stdout + p.stderr).strip()[-300:])
+        if p.returncode != 0: print(f"FAIL window {w}: slate push failed after refreeze (will retry)"); rc = 1; continue
+        done[f"{tag}:{w}"] = now.isoformat(timespec="seconds"); json.dump(done, open(STATE, "w"), indent=1)
+        print(f"REFRESH OK window {w} ({tag}) log={log}")
+    return rc
+if __name__ == "__main__": sys.exit(main())

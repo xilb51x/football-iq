@@ -208,6 +208,27 @@
    },
    "backfill_ok": false,
    "time_sensitive": false
+  },
+  {
+   "name": "football_postinact_refresh",
+   "days": [
+    "thu",
+    "sat",
+    "sun",
+    "mon"
+   ],
+   "every_min": 5,
+   "times": [],
+   "timeout": 1800,
+   "ok_codes": [
+    0
+   ],
+   "cmd": "/usr/bin/python3 /workspace/fiq-dashboard-repo/box/postinact_auto.py",
+   "dry_run_cmd": "/usr/bin/python3 /workspace/fiq-dashboard-repo/box/postinact_auto.py --dry-run",
+   "fail_regex": "^FAIL|Traceback",
+   "backfill_ok": false,
+   "time_sensitive": true,
+   "_note": "TEMPORARY box fallback (Nov 21 2026, James t768s3191 'refresh after inactives'). Every 5 min on game days; acts 100-25 min before each kickoff window's first game: box/refreeze_post_inactives.sh WINDOW (postinactives.py: official inactives, rebuild, freeze *_post_inactives) then push_slate_netlify.py --force. Once per window (box/state/postinact_done.json). Inactives not out -> WAIT + retry; FAIL only on the last try. Remove when Notte football-publish-dispatch -> GitHub Actions is proven end to end."
   }
  ]
 }
