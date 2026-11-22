@@ -62,14 +62,25 @@ def main():
     for w, k, m in todo:
         print(f"{now:%a %H:%M} ET: window {w} first kickoff {k:%H:%M} ET in {m:.0f} min")
         if dry: print(f"DRY would run refreeze_post_inactives.sh {w} then push_slate_netlify.py --force"); continue
+        # 103b: cross-publisher dedup with the GitHub Actions publisher (first post-inactives freeze on the live slate wins)
+        dd = subprocess.run(["/usr/bin/python3", f"{REPO}/box/window_frozen_live.py", w], capture_output=True, text=True, timeout=180)
+        print(dd.stdout.strip()[-400:])
+        if dd.returncode == 0:
+            done[f"{tag}:{w}"] = now.isoformat(timespec="seconds"); json.dump(done, open(STATE, "w"), indent=1)
+            print(f"REFRESH OK window {w} ({tag}): already post-inactives frozen on the live slate by the other publisher; nothing rebuilt"); continue
         os.makedirs(LOGD, exist_ok=True); log = f"{LOGD}/{tag}_{w}_{now:%Y%m%d_%H%M}.log"
         with open(log, "w") as fh:
             r = subprocess.run(["bash", f"{REPO}/box/refreeze_post_inactives.sh", w], stdout=fh, stderr=subprocess.STDOUT, timeout=1500)
         tail = open(log).read()[-600:]
         if r.returncode != 0:
             last = m - 5 < LO
-            not_out = "not released" in tail or "roster 404" in tail or "INACTIVES FAIL" in tail
-            print(("FAIL" if last else "WAIT") + f" window {w}: refreeze exit {r.returncode} ({'inactives not out yet' if not_out else 'see log'}) log={log}")
+            gate = [x for x in tail.splitlines() if x.startswith("GATE FAIL")]
+            not_out = not gate and ("INACTIVES FAIL" in tail or "roster 404" in tail)
+            why = gate[-1] if gate else ("inactives not out yet" if not_out else "see log")
+            print(("FAIL" if last else "WAIT") + f" window {w}: refreeze exit {r.returncode} ({why}) log={log}")
+            if gate and not last and f"{tag}:{w}:gate_alert" not in done:   # 103b: a gate stop is not 'inactives late'; say so once, now
+                print(f"ALERT post-inactives {tag} {w}: {gate[-1]} - retrying every 5 min until {LO} min before kickoff; check the QB note / official inactives. log={log}")
+                done[f"{tag}:{w}:gate_alert"] = now.isoformat(timespec="seconds"); json.dump(done, open(STATE, "w"), indent=1)
             if last: rc = 1
             continue
         p = subprocess.run(["python3", "/workspace/dashboard/football-deploy/push_slate_netlify.py", "--force"], capture_output=True, text=True, timeout=300)

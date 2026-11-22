@@ -1,6 +1,8 @@
 # Football IQ publish runner on GitHub Actions (Nov 21 2026, James t768s3191 "finish the migration").
 # Dispatched by the Notte function football-publish-dispatch (no cron here). Runs only when repo variable
-# FOOTBALL_PUBLISH_ENABLED == 'true'. PARITY WEEK: SHADOW unless repo variable FOOTBALL_PUBLISH_LIVE == 'true':
+# FOOTBALL_PUBLISH_ENABLED == 'true'. LIVE when repo variable FOOTBALL_PUBLISH_LIVE == 'true' (set Nov 22 2026, James "Just push it live"):
+# live = build + freeze in the runner, push slate.json to Netlify Blobs (repo copy dashboard/football-deploy-box/), NCB freeze sync;
+# a window already post-inactives frozen on the live slate (by the box fallback job) is skipped. Otherwise SHADOW:
 # shadow = same build in the runner (official inactives, rebuild, freeze into the runner's DuckDB copy) but NO Netlify slate
 # push and NO NCB prediction sync; outputs uploaded as a workflow artifact for parity vs the box. The box stays the publisher
 # (job football_postinact_refresh) until parity is proven and the DuckDB source of truth moves off the box.
@@ -10,7 +12,7 @@ name: football-publish
 on:
   workflow_dispatch:
     inputs:
-      action: {description: "full | window | verify", required: true, default: "verify"}
+      action: {description: "full | window | push | verify", required: true, default: "verify"}
       publish_window: {description: "1pm | late | snf | mnf | tnf | ...", required: false, default: ""}
       season: {required: true, default: "2026"}
       week: {required: true}
@@ -52,12 +54,31 @@ jobs:
           cd "$GITHUB_WORKSPACE" && /usr/bin/python3 dashboard/export_slate.py --week ${{ inputs.week }} --season ${{ inputs.season }} --out /tmp/out/slate_verify.json 2>&1 | tail -3
           /usr/bin/python3 /workspace/football-db/no_market_guard.py /workspace/football-db/football.duckdb | tail -1
           echo "VERIFY OK"
+      - uses: actions/setup-node@v4
+        if: ${{ inputs.action != 'verify' && vars.FOOTBALL_PUBLISH_LIVE == 'true' }}
+        with: {node-version: "22"}
+      - name: Netlify Blobs client (live only)
+        if: ${{ inputs.action != 'verify' && vars.FOOTBALL_PUBLISH_LIVE == 'true' }}
+        run: cd dashboard/football-deploy-box && npm install --no-audit --no-fund && node --input-type=module -e "await import('@netlify/blobs'); console.log('netlify blobs client ok')"
       - name: Publish (shadow unless FOOTBALL_PUBLISH_LIVE)
         if: ${{ inputs.action != 'verify' }}
         env:
           NETLIFY_TOKEN: ${{ secrets.NETLIFY_TOKEN }}
+          NCB_KEY_LIVE: ${{ secrets.NCB_FOOTBALL_KEY }}
+          NCB_INSTANCE_LIVE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
         run: |
-          if [ -n "$SHADOW" ]; then export NO_PUSH=1; echo "SHADOW run: no Netlify push, no NCB prediction sync"; fi
+          if [ -n "$SHADOW" ]; then export NO_PUSH=1; echo "SHADOW run: no Netlify push, no NCB prediction sync"
+          else
+            # 103b LIVE (James Nov 22 2:56 PM ET "Just push it live"): push with the repo copy of push_slate_netlify.py + blobs.mjs.
+            # Token goes to a 0600 temp file read by blobs.mjs; it is never echoed. Frozen-game protection + live dedup in the scripts.
+            [ -n "$NETLIFY_TOKEN" ] || { echo "FAIL live publish: NETLIFY_TOKEN secret missing"; exit 1; }
+            umask 077; printf '%s' "$NETLIFY_TOKEN" > "$RUNNER_TEMP/netlify_token"; unset NETLIFY_TOKEN
+            export NETLIFY_TOKEN_FILE="$RUNNER_TEMP/netlify_token" FIQ_REPO="$GITHUB_WORKSPACE" FIQ_NO_GIT=1 PUSH_STATE_DIR="$RUNNER_TEMP/push-state"
+            export SLATE_PUSH="$GITHUB_WORKSPACE/dashboard/football-deploy-box/push_slate_netlify.py" BLOBS="$GITHUB_WORKSPACE/dashboard/football-deploy-box/blobs.mjs"
+            export NOCODEBACKEND_API_KEY="$NCB_KEY_LIVE" NCB_INSTANCE="$NCB_INSTANCE_LIVE"   # refreeze_post_inactives.sh syncs new freezes to NCB (football instance)
+            echo "LIVE run: Netlify push on (frozen-game protection), NCB freeze sync on"
+          fi
+          unset NCB_KEY_LIVE NCB_INSTANCE_LIVE
           # window: official inactives can post after the dispatch (T-90); retry every 4 min, up to 6 tries (~T-65)
           n=1; [ "${{ inputs.action }}" = window ] && n=6
           for i in $(seq 1 $n); do

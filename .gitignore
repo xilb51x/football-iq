@@ -51,3 +51,6 @@ ncb/*.png
 dashboard/data/slate.json
 dashboard/data/*.tmp
 box/state/
+
+# 103b: Actions npm install for the Netlify push
+dashboard/football-deploy-box/node_modules/

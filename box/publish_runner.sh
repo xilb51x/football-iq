@@ -3,6 +3,7 @@
 # football-publish-dispatch function. Same steps whether it runs in the staged GitHub Actions workflow
 # (.github/workflows/football-publish.yml) or on the box as the interim fallback.
 # Usage: box/publish_runner.sh full [WEEK]          full-week pre-inactives publish  (./run.sh --pub weekN)
+#        box/publish_runner.sh push                 export + push only (no rebuild, no freeze)
 #        box/publish_runner.sh window WINDOW [WEEK] post-inactives rebuild + freeze (box/refreeze_post_inactives.sh -> postinactives.py)
 # Then: push_slate_netlify.py --force (dashboard slate) unless NO_PUSH=1. DRY=1: print only.
 # Football metrics only. No betting data is read or written here; both no-market guards run.
@@ -19,7 +20,10 @@ case "$ACT" in
     (cd "$ROOT" && run ./run.sh --pub "week$CUR") || { echo "FAIL full publish week $CUR (see gate/QB lines above; nothing half-published: run.sh archives first)"; exit 1; } ;;
   window)
     W=${1:?window name}; shift
+    # 103b cross-publisher dedup: the box job and this runner both serve each window; whoever froze + pushed first wins.
+    if [ -z "${DRY:-}" ] && [ -z "${NO_PUSH:-}" ] && $PY "$REPO/box/window_frozen_live.py" "$W"; then echo "PUBLISH OK window $W week $CUR (already post-inactives frozen on the live slate; nothing rebuilt)"; exit 0; fi
     run bash "$REPO/box/refreeze_post_inactives.sh" "$W" "$@" || exit 1 ;;
+  push) echo "push only: export the current slate and push it (frozen-game protection keeps every live-frozen game)" ;;   # 103b live-path check
   *) echo "unknown action $ACT"; exit 2 ;;
 esac
 run /usr/bin/python3 /workspace/football-db/no_market_guard.py /workspace/football-db/football.duckdb || exit 1
