@@ -26,13 +26,16 @@ const check = (ok: boolean, msg: string) => { console.log((ok ? "ok   " : "FAIL 
 const post = (body: any, c = ctx()) => slipsFn(new Request("http://x/api/slips", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }), c as any);
 
 // gate
-check((await slateFn(new Request("http://x/data/slate.json"), ctx({ user: undefined }) as any)).status === 401, "slate: no Netlify user -> 401");
+check((await slateFn(new Request("http://x/data/slate.json"), ctx({ user: undefined }) as any)).status === 404, "slate: not gated (no user -> served; none loaded -> 404)");
 check((await post({}, ctx({ user: undefined }))).status === 401, "slips POST: no Netlify user -> 401");
 env.set("ALLOW_ANONYMOUS", "1");
 check((await post({}, ctx({ user: undefined }))).status === 401, "ALLOW_ANONYMOUS ignored outside netlify dev");
 env.delete("ALLOW_ANONYMOUS");
+env.set("SITE_PROTECTION", "private");
+check((await post({}, ctx({ user: undefined }))).status === 400, "SITE_PROTECTION=private: slips pass the gate without an Identity user");
+env.delete("SITE_PROTECTION");
 env.set("ALLOWED_USER_IDS", "someone-else");
-check((await slateFn(new Request("http://x/data/slate.json"), ctx() as any)).status === 401, "ALLOWED_USER_IDS excludes other users");
+check((await post({})).status === 401, "ALLOWED_USER_IDS excludes other users");
 env.delete("ALLOWED_USER_IDS");
 
 // slate

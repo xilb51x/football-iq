@@ -2,12 +2,12 @@
 // (export_slate.py -> Netlify Blobs store "football", key "slate.json"); see dashboard/README.md.
 import type { Config, Context } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
-import { gate, json, HEADERS } from "../lib/auth.mjs";
+import { json, HEADERS } from "../lib/auth.mjs";
 import { SLATE_KEY } from "../lib/slips.mjs";
 
-export default async (req: Request, context: Context) => {
-  const denied = gate(context);
-  if (denied) return denied;
+export default async (req: Request, _context: Context) => {
+  // Not gated: the slate is our football projections only (no betting data), and the page needs it to show real
+  // games. Netlify's Private setting still blocks anonymous visitors at the edge once it is on.
   const raw = await getStore({ name: "football", consistency: "strong" }).get(SLATE_KEY);
   if (raw === null) return json({ error: "no slate loaded yet" }, 404);
   return new Response(raw, { headers: HEADERS });

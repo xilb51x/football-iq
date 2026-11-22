@@ -17,9 +17,10 @@ football.duckdb (box)                       Netlify (project football-iq-dash, P
 ## Hosting (Netlify)
 - `netlify.toml` (repo root): base `dashboard`, page `dashboard/web`, functions `dashboard/netlify/functions`. No build step.
 - **Access:** set the project to **Private** (Project configuration > General > Visitor access > Project visibility).
-  Netlify then asks for your Netlify login before anything loads. No passcode. The functions also refuse any request
-  without a signed-in Netlify user (`netlify/lib/auth.mjs`), so nothing leaks even if the project is made public by
-  mistake. Optional env var `ALLOWED_USER_IDS` (comma list) narrows it to specific Netlify user ids.
+  Netlify then asks for your Netlify login before anything loads. No passcode. Netlify's Private protection does not
+  pass a user to functions (`context.user` is Netlify Identity only), so: `GET /data/slate.json` is not gated (football
+  numbers only); the slip endpoints need site env var `SITE_PROTECTION=private` (set it once Private is on) or an
+  Identity user, else 401 (`netlify/lib/auth.mjs`). Optional `ALLOWED_USER_IDS` narrows Identity users.
 - **Storage:** Netlify Blobs, site-wide stores:
   - `football` / key `slate.json`: written by the box job, read by `GET /data/slate.json`.
   - `trade-slips` / key `<slip_id>`: row `{slip_id, created_at, paper, mode, stake_usd, status, slip_json, result_json,
