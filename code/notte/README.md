@@ -56,13 +56,17 @@ ESPN payloads include betting keys; `strip_market()` drops `odds`, `pickcenter`,
   not on the NCB table: 0 `row_key` / `window` keys sent; re-runs update in place (8 inactives, 1 refreeze request,
   1 report row per date, 1 nightly grade then 0 on re-run).
 
-## football-gameday-report v1.0 (Nov 22 2026, James "Yes, but run it on Notte") — DEPLOYED + SCHEDULED, CTO review pending
-Function 4f910a90-18d0-442a-9fea-942a7b62b102. Every 15 min Thu/Sun/Mon 9:00 AM-8:45 PM ET (`0/15 14-23 ? * THU,SUN,MON *`,
-`0/15 0-1 ? * FRI,MON,TUE *`). Read-only on the pipeline: reads the published slate (Netlify Blobs football/slate.json), the
-football-publish GitHub Actions runs, and NCB load_log (dedupe). Sends GitHub issues (labels football-report / football-alert):
-- slate report 3 h before the day's first kickoff (Thu 5:15 PM, Sun 10:00 AM, Mon 5:15 PM; Thanksgiving 9:30 AM), every game:
-  score, winner + margin, total, confidence (gen.py cut points), floor / prediction / ceiling for every non-blank line;
-- post-inactives report per window once every game in it carries a same-day `*_post_inactives` freeze;
+## football-gameday-report v1.1 (Nov 22 2026) — DEPLOYED + SCHEDULED, CTO review pending
+Function 4f910a90-18d0-442a-9fea-942a7b62b102 (v20261122_194926). Every 15 min Thu/Sun/Mon 9:00 AM-8:45 PM ET
+(`0/15 14-23 ? * THU,SUN,MON *`, `0/15 0-1 ? * FRI,MON,TUE *`). Read-only on the pipeline: reads the published slate (Netlify
+Blobs football/slate.json), the football-publish GitHub Actions runs, and NCB load_log (dedupe). Sends:
+- POST-INACTIVES REPORT per window, the only report (James Nov 22 2:48 PM: no 3-hours-before report), as soon as every game in
+  the window carries a same-day `*_post_inactives` freeze (~60-75 min before kickoff): score, winner + margin, total, confidence
+  (gen.py cut points), floor / prediction / ceiling for every non-blank line;
 - FOOTBALL ALERT when a window has no post-inactives freeze 40 min before kickoff, or a football-publish run failed in the last
   4 h (failing step, FAIL lines, fix needed), or the slate cannot be read.
-Optional Pushover (pushover_user / pushover_token) is unset. Tests: tests/test_gameday_report.py (offline, fixture slate).
+Delivery (James Nov 22 2:47 PM "Send game-day reports and failure alerts by Pushover"): Pushover, compact (reports: one line
+per game + 5 strongest floors by graded floor-hit rate; alerts priority 1: step / FAIL lines / fix) with a link to the full
+GitHub issue (labels football-report / football-alert), which stays as the backup log. Schedule variables (names only):
+gh_token, ncb_api_key, ncb_instance, netlify_token, pushover_user, pushover_token, mode=auto, kind=auto. kind=test sends one
+[TEST] report for the next window today. Tests: tests/test_gameday_report.py (offline, fixture slate).

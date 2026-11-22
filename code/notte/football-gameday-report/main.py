@@ -4,21 +4,21 @@ Football IQ game-day reports + failure alerts — Notte function (James Nov 22 2
 Runs every 15 min on game days. Reads only; never builds or freezes anything (the model + DuckDB cannot run in Notte; the
 window rebuild is requested by football-publish-dispatch -> GitHub Actions, and published by the box job this parity week).
 Each run decides, from the published slate (Netlify Blobs football/slate.json on football-iq-dash-james) + ESPN kickoffs:
-  1. SLATE REPORT  3 h before the day's first not-final kickoff (Thu 5:15 PM, Sun 10:00 AM, Mon 5:15 PM ET; Thanksgiving
-     9:30 AM): every game that day, kickoff order, away first: projected score, winner + margin, total, confidence, then
-     floor / prediction / ceiling for every non-blank player line.
-  2. POST-INACTIVES REPORT  as soon as every game of a window shows a *_post_inactives freeze: the updated report for it.
-  3. ALERTS  (a) a window is not post-inactives frozen 40 min before its first kickoff; (b) any football-publish GitHub
+  1. POST-INACTIVES REPORT (the only report; James Nov 22 2:48 PM: no 3-hours-before report) as soon as every game of a
+     window shows a same-day *_post_inactives freeze (~60-75 min before kickoff): kickoff order, away first: projected
+     score, winner + margin, total, confidence, then floor / prediction / ceiling for every non-blank player line.
+  2. ALERTS  (a) a window is not post-inactives frozen 40 min before its first kickoff; (b) any football-publish GitHub
      Actions run that failed in the last 4 h: failing step, the FAIL lines, and the fix needed; (c) slate unreadable / wrong
      week / games missing at report time.
-Delivery: one GitHub issue per report/alert in the private repo (title prefix "Football IQ report" / "FOOTBALL ALERT"),
-plus optional Pushover if pushover_user + pushover_token are set (empty by default). Every send is deduped by an NCB
+Delivery: Pushover (James Nov 22 2:47 PM: "Send game-day reports and failure alerts by Pushover"): a compact summary
+(game lines + strongest floors, or the alert's step / FAIL line / fix) linking to the full GitHub issue, which is kept as the
+backup log (title prefix "Football IQ report" / "FOOTBALL ALERT"). Every send is deduped by an NCB
 load_log row (tbl report:gameday, note.request_key) so a retry never doubles. Modes: auto (send + log), dry (decide +
-render only), smoke (no NCB). kind=auto|slate|test (slate/test force a slate report for today's remaining games).
+render only), smoke (no NCB). kind=auto|test (test = one [TEST] report for the next window today, delivery check).
 Football metrics only: this function never reads or writes betting/market data (James's Oct 27 2026 rule).
 """
 
-VERSION = "football-gameday-report v1.0 2026-11-22"
+VERSION = "football-gameday-report v1.1 2026-11-22"
 
 # ---------------- shared helpers (pasted into every main.py by code/notte/_shared/build.py; edit HERE, then rebuild) ----------------
 # Notte sandbox rules: no `os`, no `threading`, no lambdas, no private attributes. Keys arrive as run inputs and are never printed.
@@ -273,8 +273,6 @@ GH_API = "https://api.github.com"
 NETLIFY_API = "https://api.netlify.com/api/v1"
 SITE_ID = "fd0a87e5-6bc5-4a22-8b14-43ff11b347e7"     # football-iq-dash-james (not a secret)
 JOB = "report:gameday"
-LEAD_REPORT_MIN = 180          # slate report 3 h before the day's first kickoff
-REPORT_GRACE_MIN = 120         # a missed slot still sends up to 2 h late (never after kickoff)
 DEADLINE_MIN = 40              # post-inactives freeze must exist 40 min before the window's first kickoff
 FAIL_LOOKBACK_H = 4
 
@@ -442,18 +440,8 @@ def plan(now: datetime, slate: dict, kind: str) -> list:
     """Pure decision (unit-tested). Returns tasks: {type, key, title, games|win}. Dedupe happens outside."""
     tasks = []
     today = todays_games(slate, now)
-    upcoming = [g for g in today if parse_et(g["kickoff_et"]) > now]
     day = now.strftime("%Y%m%d")
     wk = slate.get("week")
-    if today:
-        first = min([parse_et(g["kickoff_et"]) for g in today])
-        due = first - timedelta(minutes=LEAD_REPORT_MIN)
-        if kind in ("slate", "test") or (kind == "auto" and due <= now < min(first, due + timedelta(minutes=REPORT_GRACE_MIN))):
-            if upcoming:
-                tasks.append({"type": "slate", "key": f"slate:{day}" + (":test" if kind == "test" else ""),
-                              "title": f"Football IQ report: Week {wk} {now.strftime('%a %b %-d')} slate (before inactives)"
-                                       + (" [TEST]" if kind == "test" else ""),
-                              "games": upcoming})
     wins = []
     for g in today:
         w = window_of(parse_et(g["kickoff_et"]))
@@ -464,8 +452,14 @@ def plan(now: datetime, slate: dict, kind: str) -> list:
         ko = min([parse_et(g["kickoff_et"]) for g in wg])
         if now >= ko:
             continue
+        if kind == "test" and not tasks:
+            tasks.append({"type": "post", "key": f"test:{day}:{now.strftime('%H%M')}", "win": w, "games": wg,
+                          "title": f"[TEST] Football IQ report: Week {wk} {w} window ({ko.strftime('%a %-I:%M %p ET')} kickoff), delivery test"})
+            continue
+        if kind == "test":
+            continue
         done = all(str(g.get("model_version") or "").endswith("_post_inactives") and g.get("frozen_at_et")
-                   and parse_et(g["frozen_at_et"]).date() == now.date() for g in wg)
+                   and parse_et(g["frozen_at_et"]).date() == now.date() and parse_et(g["frozen_at_et"]) <= now for g in wg)
         if done:
             tasks.append({"type": "post", "key": f"post:{day}:{w}", "win": w, "games": wg,
                           "title": f"Football IQ report: Week {wk} {w} window, after inactives ({ko.strftime('%a %-I:%M %p ET')} kickoff)"})
@@ -537,16 +531,63 @@ def failed_runs(token: str, repo: str, now: datetime) -> list:
     return out
 
 
-def send(task_title: str, body: str, gh_token: str, repo: str, labels: list, push: dict) -> dict:
+def strongest_floors(slate: dict, games: list, n: int = 5) -> list:
+    """Lines whose stat type has the best graded floor-hit rate (slate calibration p_floor), floor > 0, top n."""
+    cal = slate.get("calibration") or {}
+    ids = [g["game_id"] for g in games]
+    pool = []
+    for x in slate.get("lines") or []:
+        if x.get("game_id") in ids and x.get("prediction") is not None and x.get("stat") != "anytime TD" and float(x.get("floor") or 0) > 0:
+            pf = float((cal.get(x.get("stat")) or {}).get("p_floor") or 0)
+            pool.append((pf, float(x.get("floor") or 0), x))
+    pick, per = [], {}
+    for item in sorted(pool, key=floor_key, reverse=True):
+        st = item[2].get("stat")
+        if per.get(st, 0) < 2 and len(pick) < n:     # at most 2 per stat type so the list is not all one stat
+            pick.append(item)
+            per[st] = per.get(st, 0) + 1
+    pool = pick
+    return [f"{x['player']} {x['stat']} {fmt_num(x['floor'])}+ ({round(100 * pf)}% hist)" for pf, fl, x in pool]
+
+
+def floor_key(t):
+    return (t[0], t[1])
+
+
+def push_text(t: dict, slate: dict, body: str) -> str:
+    if t["type"] in ("slate", "post"):
+        out = []
+        for g in sorted(t["games"], key=game_sort):
+            ap, hp = team_points(g)
+            frz = "post-inact" if str(g.get("model_version") or "").endswith("_post_inactives") else "pre-inact"
+            out.append(f"{g['away']} {ap:.0f} @ {g['home']} {hp:.0f}: {g['winner']} by {fmt_num(g.get('margin'))}, "
+                       f"total {fmt_num(g.get('total_pts'))}, {conf_label(g.get('margin'))} ({frz})")
+        fl = strongest_floors(slate, t["games"])
+        if fl:
+            out.append("Strongest floors:")
+            out.extend(["- " + f for f in fl])
+        out.append("Full floor / prediction / ceiling list: tap the link.")
+        txt = "\n".join(out)
+    else:
+        keep = [ln for ln in body.splitlines() if ln.strip() and not ln.startswith("```") and not ln.startswith("_football-gameday")]
+        txt = "\n".join(keep[1:])
+    return txt[:1000]
+
+
+def send(task_title: str, body: str, gh_token: str, repo: str, labels: list, push: dict, ptxt: str = "") -> dict:
     res = {}
     r = gh("POST", f"/repos/{repo}/issues", gh_token, body={"title": task_title[:250], "body": body[:65000], "labels": labels})
     res["issue"] = r.json().get("html_url")
     if push.get("user") and push.get("token"):
         try:
+            alert = task_title.startswith("FOOTBALL ALERT")
             pr = requests.post("https://api.pushover.net/1/messages.json", timeout=30,
                                data={"token": push["token"], "user": push["user"], "title": task_title[:250],
-                                     "message": body[:900], "url": res["issue"], "url_title": "Full report"})
+                                     "message": (ptxt or body)[:1024], "url": res["issue"], "url_title": "Full report on GitHub",
+                                     "priority": 1 if alert else 0})
             res["pushover"] = pr.status_code
+            if pr.status_code >= 400:
+                _err("pushover", RuntimeError(f"status {pr.status_code}: {pr.text[:120]}"))
         except Exception as exc:
             _err("pushover", exc)
     return res
@@ -588,11 +629,12 @@ def run(gh_token: str = "", ncb_api_key: str = "", ncb_instance: str = "", netli
             body = body_for(t, slate)
             if mode != "auto":
                 out.setdefault("preview", {})[t["key"]] = body[:1500]
+                out.setdefault("push_preview", {})[t["key"]] = push_text(t, slate, body)
                 continue
             if not gh_token.strip():
                 raise RuntimeError("gh_token run input is empty")
             labels = ["football-alert"] if t["title"].startswith("FOOTBALL ALERT") else ["football-report"]
-            res = send(t["title"], body, gh_token.strip(), repo, labels, push)
+            res = send(t["title"], body, gh_token.strip(), repo, labels, push, push_text(t, slate, body))
             out["sent"].append({"key": t["key"], "title": t["title"], "issue": res.get("issue"), "pushover": res.get("pushover")})
             if use_ncb:
                 log_row(JOB, mode, len(t.get("games") or []), {"request_key": t["key"], "title": t["title"], "issue": res.get("issue")},
@@ -617,7 +659,7 @@ def body_for(t: dict, slate: dict) -> str:
                           f"Games: {names}.", "",
                           "Fix needed: check the latest football-publish run and the box job football_postinact_refresh for the FAIL line; "
                           "a separate alert lists it if a GitHub run failed. Fix it from official sources and re-run the window before "
-                          "kickoff. Never --force-late, never a retro-freeze. Until then the report above (pre-inactives numbers) stands.",
+                          "kickoff. Never --force-late, never a retro-freeze. Until then the dashboard keeps the last published (pre-inactives) numbers.",
                           "", f"_{VERSION}_"])
     if t["type"] == "run_failed":
         f = t["run"]
