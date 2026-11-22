@@ -46,5 +46,20 @@
       }
     ],
     "note": "The Kalshi trade-bot Notte port (94209011-...) lives in xilb51x/trading-system code/notte/football-trade-bot (no market code in this repo)."
+  },
+  "v20261122_gameday_report": {
+    "deployed_at_et": "2026-11-22 2:33 PM ET",
+    "functions": [
+      {
+        "name": "football-gameday-report",
+        "function_id": "4f910a90-18d0-442a-9fea-942a7b62b102",
+        "deployed_notte_version": "v20261122_194926",
+        "code": "v1.1 (branch gameday-reports-20261122, not merged; CTO review pending)"
+      }
+    ],
+    "schedules": "ON since Sun Nov 22 2026 2:33 PM ET (James 'Yes, but run it on Notte'): 0/15 14-23 ? * THU,SUN,MON * (schedule 4f910a90-...), 0/15 0-1 ? * FRI,MON,TUE * (52bf8119-daf5-44a7-a804-ccd943838c78); variables gh_token, ncb_api_key, ncb_instance, netlify_token, mode=auto, kind=auto",
+    "test_run": "da845414-5a4c-4e32-9196-990b0b5f2d40 kind=test -> issue #4, NCB load_log report:gameday slate:20261122:test",
+    "pushover": "pushover_user/pushover_token added to both schedules 2:49 PM ET (James 2:47 PM)",
+    "test_run_v1_1": "kind=test 2:49 PM ET -> Pushover HTTP 200, issue #8"
   }
 }

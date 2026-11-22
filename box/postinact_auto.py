@@ -29,6 +29,12 @@ def windows(now, events):
         if k.date() != now.date(): continue
         w = window_of(k); out[w] = min(out.get(w, k), k)
     return out
+LOCK = "/workspace/football/.postinact.lock"
+def lock_free():
+    import fcntl
+    with open(LOCK, "a") as f:
+        try: fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); return True
+        except OSError: return False
 def due(now, wins, done, tag):
     r = []
     for w, k in sorted(wins.items(), key=lambda kv: kv[1]):
@@ -42,6 +48,16 @@ def main():
     done = json.load(open(STATE)) if os.path.exists(STATE) else {}
     todo = due(now, windows(now, o["events"]), done, tag)
     if not todo: print(f"{now:%a %H:%M} ET: no window due"); return 0
+    lk = None
+    if not dry:   # CTO Nov 22 2026: never two post-inactives rebuilds at once (same lock as football/postinactives.py)
+        import fcntl
+        lk = open(LOCK, "a")
+        try: fcntl.flock(lk, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            print(f"{now:%a %H:%M} ET: WAIT another post-inactives rebuild holds {LOCK}; next slot retries"); return 0
+        os.environ["POSTINACT_LOCK_HELD"] = "1"   # our child postinactives.py runs under this lock
+    else:
+        print(f"DRY lock {LOCK}: " + ("free" if lock_free() else "HELD by another rebuild (a real run would WAIT)"))
     rc = 0
     for w, k, m in todo:
         print(f"{now:%a %H:%M} ET: window {w} first kickoff {k:%H:%M} ET in {m:.0f} min")

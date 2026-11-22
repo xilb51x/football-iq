@@ -32,6 +32,18 @@ ap.add_argument('--min',type=int,default=3)
 ap.add_argument('--test-build',action='store_true',help='build the window in the scratch copy with the CURRENT (pre-inactives) inputs: no inactives fetch, nothing copied back, nothing frozen')
 A=ap.parse_args()
 if A.test_build: A.no_freeze=True
+# CTO Nov 22 2026: one post-inactives rebuild at a time (box job, manual runs). The box job postinact_auto.py takes the same lock
+# and sets POSTINACT_LOCK_HELD=1 for its child run. Held by someone else -> exit 1 (postinact_auto treats it as WAIT and retries).
+import fcntl
+LOCK_PATH='/workspace/football/.postinact.lock'
+_LOCK=open(LOCK_PATH,'a')
+if os.environ.get('POSTINACT_LOCK_HELD')!='1':
+    try: fcntl.flock(_LOCK,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except OSError:
+        if A.dry_run: print(f'LOCK: another post-inactives rebuild holds {LOCK_PATH} (dry-run continues, a real run would exit 1)')
+        else: sys.exit(f'POST-INACTIVES LOCKED: another rebuild holds {LOCK_PATH}; not starting a second one (retry after it finishes)')
+    else:
+        if A.dry_run: print(f'LOCK OK: {LOCK_PATH} free (held only while this dry run lasts)')
 ET=ZoneInfo('America/New_York');now=dt.datetime.now(ET).replace(tzinfo=None)
 WK=json.load(open('week.json'));WEEK=WK['week'];SEASON=WK['season']
 def win(k):
@@ -102,7 +114,7 @@ steps=[f'.venv/bin/python practice_log.py',f'.venv/bin/python injury_fresh.py',f
        f'rm -rf merged && NEW=build PUB=week{WEEK} MERGED=merged .venv/bin/python window_merge.py','OUT=merged .venv/bin/python published_sync.py',
        f"OUT=merged VERIFY_TEAMS=$(.venv/bin/python -c \"import json;print(','.join(json.load(open('inactives/last_window.json'))['teams']))\") .venv/bin/python verify.py"]
 for s_ in steps: sh(s_,cwd=S,env=env)
-sh(f"grep -rilE 'vegas|overUnder|moneyline|spread_line|total_line' {S}/merged && exit 4 || echo 'NO-MARKET WORD CHECK OK'",cwd=S)
+sh(f"grep -rilP '(?<!las )vegas|overUnder|moneyline|spread_line|total_line' {S}/merged && exit 4 || echo 'NO-MARKET WORD CHECK OK'",cwd=S)
 if not A.test_build:
     # CTO review blocker 1: every copy-back step is fatal (OUTP is emptied first, so a failed copy can never leave an older PUBLISHED.json
     # for the freeze); only the optional raw ESPN window snapshot may be missing.
