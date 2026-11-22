@@ -1,0 +1,11 @@
+{
+ "function": "football-gameday-report",
+ "approved": "James Nov 22 2026 2:25 PM ET: 'Yes, but run it on Notte' (automatic game-day reports with failure alerts)",
+ "schedules": [
+  {"cron": "0/15 14-23 ? * THU,SUN,MON *", "et": "every 15 min Thu/Sun/Mon 9:00 AM-6:45 PM ET (EST)"},
+  {"cron": "0/15 0-1 ? * FRI,MON,TUE *", "et": "every 15 min Thu/Sun/Mon 7:00-8:45 PM ET (EST)"}
+ ],
+ "variables (names only)": ["gh_token", "ncb_api_key", "ncb_instance", "netlify_token", "mode=auto", "kind=auto"],
+ "optional (unset)": ["pushover_user", "pushover_token"],
+ "note": "UTC crons; during EDT (Mar-Nov) every ET time shifts 1 h later. Saturday windows (Weeks 15+) need a SAT entry added."
+}
