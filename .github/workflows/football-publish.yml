@@ -26,7 +26,7 @@ jobs:
     permissions: {contents: read}
     env:
       TZ: America/New_York
-      SHADOW: ${{ vars.FOOTBALL_PUBLISH_LIVE == 'true' && '' || '1' }}
+      SHADOW: ${{ vars.FOOTBALL_PUBLISH_LIVE != 'true' && '1' || '' }}   # 103b fix: the old form ('' || '1') was always '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
