@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0e13">
 <title>Football IQ Dashboard</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -11,7 +12,7 @@
 <header class="top">
   <div class="brand">
     <h1>Football IQ</h1>
-    <span id="weekLabel" class="muted">Loading slate…</span>
+    <span id="weekLabel" class="week">Loading slate…</span>
   </div>
   <div id="meta" class="muted small"></div>
 </header>
@@ -19,16 +20,13 @@
 <div id="banner" class="banner" hidden></div>
 
 <section class="filters" aria-label="Filters">
-  <label>Game
-    <select id="fGame"><option value="">All games</option></select>
-  </label>
-  <label>Stat
-    <select id="fStat"><option value="">All stats</option></select>
-  </label>
-  <label class="grow">Player
-    <input id="fSearch" type="search" placeholder="Search player or team" autocomplete="off">
-  </label>
-  <label class="check"><input id="fOpen" type="checkbox" checked> Hide locked games</label>
+  <div id="gameChips" class="chips" role="tablist" aria-label="Games"></div>
+  <div id="statChips" class="chips" role="tablist" aria-label="Stats"></div>
+  <div class="filter-row">
+    <input id="fSearch" type="search" placeholder="Search player or team" autocomplete="off" aria-label="Search player or team">
+    <label class="check"><input id="fOpen" type="checkbox" checked> Hide kicked-off games</label>
+  </div>
+  <p class="legend small"><span class="lg over">Over</span> = at least that many · <span class="lg under">Under</span> = fewer than that · % = our model's chance (football stats only)</p>
 </section>
 
 <main class="layout">
@@ -36,28 +34,38 @@
 
   <aside id="slip" class="slip" aria-label="Slip">
     <button id="slipToggle" class="slip-handle" type="button" aria-expanded="false">
-      <span>Slip</span> <span id="slipCount" class="pill">0</span> <span id="slipPHandle" class="muted"></span>
+      <span class="h-left"><b>Slip</b> <span id="slipCount" class="pill">0</span> <span id="slipModeHandle" class="muted"></span></span>
+      <span class="h-right"><b id="slipPHandle"></b> <span class="chev" aria-hidden="true">▲</span></span>
     </button>
     <div class="slip-body">
+      <div class="seg mode" role="radiogroup" aria-label="Mode">
+        <label><input type="radio" name="mode" value="combo" checked><span>Combo</span></label>
+        <label><input type="radio" name="mode" value="singles"><span>Singles</span></label>
+      </div>
+      <p id="modeRules" class="rules small"></p>
       <div class="slip-head">
-        <h2>Slip</h2>
-        <button id="clearSlip" class="link" type="button">Clear</button>
+        <h2>Legs</h2>
+        <button id="clearSlip" class="link" type="button">Clear all</button>
       </div>
       <ol id="legs" class="legs"></ol>
-      <p id="emptySlip" class="muted small">Tap <b>Over</b> or <b>Under</b> on any player line to add it.</p>
+      <p id="emptySlip" class="muted">Tap any <b>Floor / Proj / Under / Ceiling</b> button to add a leg.</p>
 
       <div id="slipSummary" class="summary" hidden>
-        <div class="row"><span>Model chance (all legs hit)</span><b id="slipP">–</b></div>
-        <p id="corrWarn" class="warn small" hidden>Two or more legs come from the same game. Those legs move together, so the real combined chance can differ from this estimate.</p>
-        <div class="seg" role="radiogroup" aria-label="Mode">
-          <label><input type="radio" name="mode" value="combo" checked> Combo</label>
-          <label><input type="radio" name="mode" value="singles"> Singles</label>
+        <div class="row big"><span id="slipPLabel">Model chance (all legs hit)</span><b id="slipP">–</b></div>
+        <div class="seg money" role="radiogroup" aria-label="Paper or live">
+          <label><input type="radio" name="money" value="paper" checked><span>Paper</span></label>
+          <label class="live"><input type="radio" name="money" value="live"><span>Live</span></label>
         </div>
         <label class="stake">Stake (USD)
-          <input id="stake" type="number" min="1" step="1" value="10" inputmode="decimal">
+          <span class="stake-row">
+            <button type="button" class="chip" data-stake="5">$5</button>
+            <button type="button" class="chip" data-stake="10">$10</button>
+            <button type="button" class="chip" data-stake="25">$25</button>
+            <input id="stake" type="number" min="1" step="1" value="10" inputmode="decimal">
+          </span>
         </label>
-        <label class="check"><input id="paper" type="checkbox" checked> Paper trade (simulate only)</label>
         <label class="note">Note <input id="note" type="text" maxlength="200" placeholder="optional"></label>
+        <p id="sendBlock" class="warn small" hidden></p>
         <button id="submit" class="primary" type="button">Send to trade bot</button>
         <p id="submitMsg" class="small" role="status"></p>
       </div>
@@ -70,12 +78,7 @@
   </aside>
 </main>
 
-<template id="tplGame">
-  <article class="game">
-    <header class="game-head"><h3></h3><span class="muted small"></span></header>
-    <div class="players"></div>
-  </article>
-</template>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="app.js"></script>
 </body>

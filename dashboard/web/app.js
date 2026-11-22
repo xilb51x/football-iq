@@ -12,14 +12,13 @@ const STAT_LABEL = {
 const STAT_ORDER = Object.keys(STAT_LABEL);
 const YARD_STATS = new Set(["pass yds", "rush yds", "rec yds", "rush+rec yds"]);
 const DEFAULT_CAL = { p_floor: 0.80, p_pred: 0.50, p_ceil: 0.15, n: 0, source: "default" };
-const LS_SLIP = "fiq.slip.v1", LS_HIST = "fiq.history.v1";
+const LS_SLIP = "fiq.slip.v2", LS_HIST = "fiq.history.v1";
 
 const S = {
   config: { intake_url: "", default_paper: true, max_legs: 10, max_stake_usd: 250 },
   slate: null, sample: false,
   games: new Map(), lines: new Map(),
-  thr: new Map(),        // line_id -> threshold currently shown
-  slip: new Map(),       // line_id -> { side, threshold }
+  slip: new Map(),       // line_id -> { side, threshold, tier, key }
   history: [],
 };
 
@@ -91,49 +90,85 @@ function el(tag, attrs = {}, ...kids) {
 }
 const fmtNum = v => v == null ? "–" : (Math.round(v * 10) / 10).toString();
 
-// ---------- board ----------
-function defaultThreshold(l) {
-  if (l.stat === "anytime TD") return 1;
-  const base = l.prediction ?? l.floor ?? 1;
-  return Math.max(1, Math.round(base));
+// ---------- picks: one tap = one leg ----------
+// Each line offers up to four buttons built from our own floor / prediction / ceiling (football numbers only):
+//   Floor  = Over the floor   (at least round(floor))
+//   Proj   = Over the projection
+//   Under  = Under the projection (fewer than round(prediction))
+//   Ceil   = Under the ceiling (at most the ceiling, i.e. fewer than round(ceiling)+1). Singles only: combos have no ceilings.
+// Anytime TD: Yes / No.
+const TIER_LABEL = { floor: "Floor", pred: "Proj", under: "Under", ceil: "Ceiling", td_yes: "TD yes", td_no: "No TD" };
+function picksFor(l) {
+  if (l.stat === "anytime TD") {
+    if (l.td_prob == null) return [];
+    return [{ tier: "td_yes", side: "over", t: 1 }, { tier: "td_no", side: "under", t: 1 }];
+  }
+  const out = [], seen = new Set();
+  const add = (tier, side, t) => { if (!(t >= 1)) return; const k = side + t; if (seen.has(k)) return; seen.add(k); out.push({ tier, side, t }); };
+  const f = l.floor == null ? null : Math.round(l.floor), p = l.prediction == null ? null : Math.round(l.prediction);
+  const c = l.ceiling == null ? null : Math.round(l.ceiling) + 1;
+  if (f != null) add("floor", "over", f);
+  if (p != null) add("pred", "over", p);
+  if (p != null) add("under", "under", p);
+  if (c != null) add("ceil", "under", c);
+  return out;
+}
+function pickText(l, pk) {
+  if (pk.tier === "td_yes") return "Scores TD";
+  if (pk.tier === "td_no") return "No TD";
+  return pk.side === "over" ? `${pk.t}+` : pk.tier === "ceil" ? `≤ ${pk.t - 1}` : `< ${pk.t}`;
+}
+function legWhat(l, leg) {
+  if (l.stat === "anytime TD") return leg.side === "over" ? "Scores a TD" : "No TD";
+  const n = leg.side === "over" ? `Over ${leg.threshold}+` : leg.tier === "ceil" ? `Under: ${leg.threshold - 1} or fewer` : `Under ${leg.threshold}`;
+  return `${n} ${STAT_LABEL[l.stat] || l.stat}`;
 }
 
+// ---------- filters ----------
+const F = { game: "", stat: "" };
+function chip(text, active, onclick, extra = "") { return el("button", { type: "button", class: `chip${active ? " on" : ""} ${extra}`, "aria-pressed": String(active), onclick, text }); }
 function renderFilters() {
-  const gSel = $("fGame"), sSel = $("fStat");
-  for (const g of S.games.values()) gSel.append(el("option", { value: g.game_id, text: `${g.away} @ ${g.home}` }));
-  const stats = [...new Set([...S.lines.values()].map(l => l.stat))].sort((a, b) => Object.keys(STAT_LABEL).indexOf(a) - Object.keys(STAT_LABEL).indexOf(b));
-  for (const s of stats) sSel.append(el("option", { value: s, text: STAT_LABEL[s] || s }));
-  for (const id of ["fGame", "fStat", "fSearch", "fOpen"]) $(id).addEventListener("input", renderBoard);
+  const gc = $("gameChips"); gc.replaceChildren();
+  gc.append(chip("All games", !F.game, () => { F.game = ""; renderFilters(); renderBoard(); }));
+  for (const g of S.games.values()) {
+    if ($("fOpen").checked && isLocked(g)) continue;
+    gc.append(chip(`${g.away} @ ${g.home}`, F.game === g.game_id, () => { F.game = F.game === g.game_id ? "" : g.game_id; renderFilters(); renderBoard(); }, isLocked(g) ? "dim" : ""));
+  }
+  const sc = $("statChips"); sc.replaceChildren();
+  const stats = [...new Set([...S.lines.values()].map(l => l.stat))].sort((a, b) => STAT_ORDER.indexOf(a) - STAT_ORDER.indexOf(b));
+  sc.append(chip("All stats", !F.stat, () => { F.stat = ""; renderFilters(); renderBoard(); }));
+  for (const s of stats) sc.append(chip(STAT_LABEL[s] || s, F.stat === s, () => { F.stat = F.stat === s ? "" : s; renderFilters(); renderBoard(); }));
 }
 
+// ---------- board ----------
 function renderBoard() {
   const board = $("board"); board.replaceChildren();
-  const fg = $("fGame").value, fs = $("fStat").value, q = $("fSearch").value.trim().toLowerCase(), hideLocked = $("fOpen").checked;
+  const q = $("fSearch").value.trim().toLowerCase(), hideLocked = $("fOpen").checked;
   let shown = 0;
   for (const g of S.games.values()) {
-    if (fg && g.game_id !== fg) continue;
+    if (F.game && g.game_id !== F.game) continue;
     const locked = isLocked(g);
     if (locked && hideLocked) continue;
-    const lines = [...S.lines.values()].filter(l => l.game_id === g.game_id && (!fs || l.stat === fs) &&
+    const lines = [...S.lines.values()].filter(l => l.game_id === g.game_id && (!F.stat || l.stat === F.stat) &&
       (!q || l.player.toLowerCase().includes(q) || l.team.toLowerCase() === q));
     if (!lines.length) continue;
     const byPlayer = new Map();
     for (const l of lines) { const k = `${l.team}|${l.player}`; if (!byPlayer.has(k)) byPlayer.set(k, []); byPlayer.get(k).push(l); }
-    const card = $("tplGame").content.firstElementChild.cloneNode(true);
-    if (locked) card.classList.add("locked");
-    card.querySelector("h3").textContent = `${g.away} @ ${g.home}`;
-    const winTxt = g.winner ? ` · model: ${g.winner} by ${fmtNum(g.margin)}, total ${fmtNum(g.total_pts)}` : "";
-    card.querySelector(".game-head span").textContent = (locked ? "Locked (kicked off)" : fmtKick(g)) + winTxt;
-    if (g.frozen === false && !locked) card.querySelector(".game-head h3").append(el("span", { class: "badge",
-      title: "Published numbers. The game is frozen 60-90 min before kickoff and the numbers can change then (inactives).",
-      text: "not frozen yet" }));
-    const box = card.querySelector(".players");
+    const inSlip = [...S.slip.keys()].some(id => S.lines.get(id)?.game_id === g.game_id);
+    const card = el("article", { class: `game${locked ? " locked" : ""}${inSlip ? " has-leg" : ""}`, "data-game": g.game_id });
+    const h = el("header", { class: "game-head" }, el("h3", { text: `${g.away} @ ${g.home}` }));
+    if (g.frozen === false && !locked) h.firstChild.append(el("span", { class: "badge",
+      title: "Published numbers. The game is frozen 60-90 min before kickoff and the numbers can change then (inactives).", text: "not frozen yet" }));
+    if (inSlip) h.firstChild.append(el("span", { class: "badge inslip", text: "leg in slip" }));
+    const winTxt = g.winner ? `Model: ${g.winner} by ${fmtNum(g.margin)} · total ${fmtNum(g.total_pts)}` : "";
+    h.append(el("div", { class: "game-sub" }, el("span", { text: locked ? "Kicked off: locked" : fmtKick(g) }), el("span", { text: winTxt })));
+    card.append(h);
     for (const [k, ls] of byPlayer) {
       const [team, player] = k.split("|");
-      const p = el("div", { class: "player" }, el("div", { class: "player-name" }, player, el("span", { class: "team", text: team })));
+      const p = el("div", { class: "player" }, el("div", { class: "player-name" }, el("b", { text: player }), el("span", { class: "team", text: team })));
       ls.sort((a, b) => STAT_ORDER.indexOf(a.stat) - STAT_ORDER.indexOf(b.stat));
       for (const l of ls) p.append(renderLine(l, locked));
-      box.append(p);
+      card.append(p);
     }
     board.append(card); shown++;
   }
@@ -141,63 +176,77 @@ function renderBoard() {
 }
 
 function renderLine(l, locked) {
-  const t = S.thr.get(l.line_id) ?? defaultThreshold(l);
-  S.thr.set(l.line_id, t);
   const row = el("div", { class: "line", "data-line": l.line_id });
-  row.append(el("div", { class: "stat", text: STAT_LABEL[l.stat] || l.stat }));
-  const range = el("div", { class: "range num" });
-  if (l.stat === "anytime TD") range.append("TD chance ", el("b", { text: pct(l.td_prob) }));
-  else range.append(`floor ${fmtNum(l.floor)} · `, el("b", { text: `proj ${fmtNum(l.prediction)}` }), ` · ceil ${fmtNum(l.ceiling)}`);
-  if (l.lower_prob) range.append(el("span", { class: "flag", title: "Model marked this line lower probability", text: "▽" }));
-  row.append(range);
-
-  if (l.stat === "anytime TD") row.append(el("span", { class: "stepper" }, el("span", { class: "fixed", text: "1+ TD" })));
-  else {
-    const step = YARD_STATS.has(l.stat) ? 5 : 1;
-    const inp = el("input", { type: "number", min: "1", step: "1", value: String(t), inputmode: "numeric", "aria-label": `${l.player} ${STAT_LABEL[l.stat]} number` });
-    const set = v => { v = Math.max(1, Math.round(+v || 1)); inp.value = v; S.thr.set(l.line_id, v); updatePicks(row, l); syncLegThreshold(l, v); };
-    inp.addEventListener("change", () => set(inp.value));
-    row.append(el("span", { class: "stepper" },
-      el("button", { type: "button", "aria-label": "lower", onclick: () => set((+inp.value || 1) - step), text: "−" }),
-      inp,
-      el("button", { type: "button", "aria-label": "higher", onclick: () => set((+inp.value || 0) + step), text: "+" })));
+  const nums = l.stat === "anytime TD" ? el("span", { class: "nums" }, "TD chance ", el("b", { text: pct(l.td_prob) }))
+    : el("span", { class: "nums num" }, `F ${fmtNum(l.floor)} · `, el("b", { text: `P ${fmtNum(l.prediction)}` }), ` · C ${fmtNum(l.ceiling)}`);
+  row.append(el("div", { class: "line-head" }, el("span", { class: "stat", text: STAT_LABEL[l.stat] || l.stat }), nums,
+    l.lower_prob ? el("span", { class: "flag", title: "Model marked this line lower probability", text: "▽ lower prob" }) : null));
+  const box = el("div", { class: "picks" });
+  const leg = S.slip.get(l.line_id), combo = isCombo();
+  for (const pk of picksFor(l)) {
+    const on = !!leg && leg.side === pk.side && leg.threshold === pk.t;
+    const blocked = combo && pk.tier === "ceil";
+    box.append(el("button", { type: "button", class: `pick ${pk.side} t-${pk.tier}${on ? " on" : ""}${blocked ? " blocked" : ""}`,
+      disabled: locked, "aria-pressed": String(on), title: blocked ? "Combos have no ceilings: switch to Singles" : `${l.player} ${STAT_LABEL[l.stat]}: ${pickText(l, pk)}`,
+      onclick: () => toggleLeg(l, pk) },
+      el("span", { class: "tier", text: TIER_LABEL[pk.tier] }),
+      el("span", { class: "val", text: pickText(l, pk) }),
+      el("span", { class: "p", text: pct(legP(l, pk.side, pk.t)) })));
   }
-  const picks = el("span", { class: "picks" });
-  for (const side of ["over", "under"]) {
-    picks.append(el("button", { type: "button", class: `pick ${side}`, "data-side": side, disabled: locked, "aria-pressed": "false",
-      onclick: () => toggleLeg(l, side) }));
-  }
-  row.append(picks);
-  updatePicks(row, l);
+  row.append(box);
   return row;
 }
 
-function updatePicks(row, l) {
-  const t = S.thr.get(l.line_id), leg = S.slip.get(l.line_id);
-  for (const b of row.querySelectorAll(".pick")) {
-    const side = b.dataset.side;
-    const label = l.stat === "anytime TD" ? (side === "over" ? "Yes" : "No") : side === "over" ? `Over ${t}+` : `Under ${t}`;
-    b.replaceChildren(el("small", { text: label }), el("span", { class: "p", text: pct(legP(l, side, t)) }));
-    b.setAttribute("aria-pressed", String(!!leg && leg.side === side));
-    b.title = side === "over" ? `${l.player}: ${t} or more` : `${l.player}: fewer than ${t}`;
+// ---------- playbook rules (client side; the trade bot and combo_check.py still run their own price-side checks) ----------
+// Parlay Bot playbook (knowledge/sops/parlay-bot.md): pregame only; Rule 2.83 combos = one leg per game, 2 to 4 legs;
+// zero shared players; combos have no ceilings. Rule 2.82 and the edge tests need prices, so they stay on the bot side.
+const COMBO_MAX = 4, COMBO_MIN = 2;
+const isCombo = () => document.querySelector("input[name=mode]:checked").value === "combo";
+const isLive = () => document.querySelector("input[name=money]:checked").value === "live";
+
+// Removes every leg that breaks a rule. Returns the list of reasons. `keep` = line_id that just got tapped (it wins ties).
+function enforceRules(keep) {
+  const reasons = [], combo = isCombo();
+  const drop = (id, why) => { const l = S.lines.get(id); S.slip.delete(id); reasons.push(`${l ? l.player : "Leg"} removed: ${why}`); };
+  for (const [id] of [...S.slip]) {
+    const l = S.lines.get(id), g = l && S.games.get(l.game_id);
+    if (!l || !g) { S.slip.delete(id); continue; }
+    if (isLocked(g)) drop(id, `${g.away} @ ${g.home} has kicked off (pregame only)`);
   }
+  if (combo) {
+    for (const [id, leg] of [...S.slip]) if (leg.tier === "ceil") drop(id, "combos have no ceilings");
+    const order = [...S.slip.keys()].sort((a, b) => (a === keep) - (b === keep)); // tapped leg last = it wins
+    const byGame = new Map(), byPlayer = new Map();
+    for (const id of order.reverse()) {
+      const l = S.lines.get(id), gk = l.game_id, pk = `${l.team}|${l.player}`;
+      if (byGame.has(gk)) { drop(id, "Rule 2.83, one leg per game in a combo"); continue; }
+      if (byPlayer.has(pk)) { drop(id, "no shared players in a combo"); continue; }
+      byGame.set(gk, id); byPlayer.set(pk, id);
+    }
+  }
+  return reasons;
 }
 
 // ---------- slip ----------
-function toggleLeg(l, side) {
+function toggleLeg(l, pk) {
   const cur = S.slip.get(l.line_id);
-  if (cur && cur.side === side) S.slip.delete(l.line_id);
-  else {
-    if (!cur && S.slip.size >= S.config.max_legs) { flash(`Max ${S.config.max_legs} legs per slip.`, true); return; }
-    S.slip.set(l.line_id, { side, threshold: S.thr.get(l.line_id), key: `${l.game_id}|${l.player}|${l.stat}` });
-  }
-  afterSlipChange(l);
+  if (cur && cur.side === pk.side && cur.threshold === pk.t) { S.slip.delete(l.line_id); afterSlipChange(); toast(`Removed ${l.player}`); return; }
+  if (isCombo() && pk.tier === "ceil") { toast("Combos have no ceilings. Switch to Singles to bet a ceiling.", true); return; }
+  const max = isCombo() ? COMBO_MAX : S.config.max_legs;
+  if (!cur && isCombo()) {
+    // a same-game leg will be swapped out by enforceRules, so it does not count toward the cap
+    const swaps = [...S.slip.keys()].some(id => { const o = S.lines.get(id); return o && (o.game_id === l.game_id || o.player === l.player); });
+    if (!swaps && S.slip.size >= max) { toast(`Rule 2.83: combos are 2 to 4 legs. Remove one first.`, true); return; }
+  } else if (!cur && S.slip.size >= max) { toast(`Max ${max} legs per slip.`, true); return; }
+  S.slip.set(l.line_id, { side: pk.side, threshold: pk.t, tier: pk.tier, key: `${l.game_id}|${l.player}|${l.stat}` });
+  const reasons = enforceRules(l.line_id);
+  afterSlipChange();
+  const added = `Added ${l.player}: ${legWhat(l, S.slip.get(l.line_id))}`;
+  toast(reasons.length ? `${added}. ${reasons.join(" · ")}` : added, reasons.length > 0);
 }
-function syncLegThreshold(l, v) { const leg = S.slip.get(l.line_id); if (leg) { leg.threshold = v; afterSlipChange(l); } }
-function afterSlipChange(l) {
+function afterSlipChange() {
   save(LS_SLIP, [...S.slip]);
-  if (l) { const row = document.querySelector(`.line[data-line="${CSS.escape(l.line_id)}"]`); if (row) updatePicks(row, l); }
-  renderSlip();
+  renderBoard(); renderSlip();
 }
 
 function slipStats() {
@@ -210,28 +259,49 @@ function slipStats() {
   return { p, sameGame: [...games.values()].some(n => n > 1) };
 }
 
+// Why Send would be refused, in plain words (null = OK to send). Bot-side caps are copied into config.json for display only.
+function sendBlocker() {
+  const n = S.slip.size, combo = isCombo();
+  if (!n) return "Add a leg first.";
+  if (combo && n < COMBO_MIN) return "Rule 2.83: a combo needs 2 to 4 legs. Add another leg or switch to Singles.";
+  if (combo && isLive()) return "The trade bot cannot place LIVE combos yet (Kalshi combo quotes are not built). Send it as Paper, or switch to Singles for live.";
+  return null;
+}
+
 function renderSlip() {
   const ol = $("legs"); ol.replaceChildren();
   for (const [id, leg] of S.slip) {
     const l = S.lines.get(id); if (!l) continue;
     const g = S.games.get(l.game_id);
-    const what = l.stat === "anytime TD" ? (leg.side === "over" ? "Scores a TD" : "No TD")
-      : `${leg.side === "over" ? "Over" : "Under"} ${leg.threshold}${leg.side === "over" ? "+" : ""} ${STAT_LABEL[l.stat]}`;
-    ol.append(el("li", { class: "leg" },
-      el("div", {}, el("div", { class: "who", text: `${l.player} (${l.team})` }),
-        el("div", { class: `what ${leg.side}`, text: what }),
-        el("div", { class: "muted small", text: g ? `${g.away} @ ${g.home}${isLocked(g) ? " · LOCKED" : g.frozen === false ? " · not frozen yet" : ""}` : "" })),
-      el("span", { class: "num", text: pct(legP(l, leg.side, leg.threshold)) }),
-      el("button", { class: "x", type: "button", "aria-label": `Remove ${l.player}`, text: "×", onclick: () => { S.slip.delete(id); afterSlipChange(l); } })));
+    ol.append(el("li", { class: `leg ${leg.side}` },
+      el("div", { class: "leg-main" }, el("div", { class: "who", text: `${l.player} (${l.team})` }),
+        el("div", { class: "what", text: `${TIER_LABEL[leg.tier] || ""} · ${legWhat(l, leg)}` }),
+        el("div", { class: "muted small", text: g ? `${g.away} @ ${g.home} · ${fmtKick(g)}${g.frozen === false ? " · not frozen yet" : ""}` : "" })),
+      el("span", { class: "num legp", text: pct(legP(l, leg.side, leg.threshold)) }),
+      el("button", { class: "x", type: "button", "aria-label": `Remove ${l.player}`, text: "✕", onclick: () => { S.slip.delete(id); afterSlipChange(); } })));
   }
-  const n = S.slip.size, st = slipStats();
+  const n = S.slip.size, st = slipStats(), combo = isCombo();
   $("slipCount").textContent = n;
   $("emptySlip").hidden = n > 0;
   $("slipSummary").hidden = n === 0;
-  const combo = document.querySelector("input[name=mode]:checked").value === "combo";
+  $("modeRules").textContent = combo ? "Combo: 2 to 4 legs, one leg per game, no shared players, no ceilings, pregame only."
+    : "Singles: each leg is its own bet. Ceilings allowed. Pregame only.";
+  $("slipPLabel").textContent = combo ? "Model chance (all legs hit)" : "Singles: chance shown per leg";
   $("slipP").textContent = n ? (combo ? pct(st.p) : "per leg") : "–";
   $("slipPHandle").textContent = n && combo ? pct(st.p) : "";
-  $("corrWarn").hidden = !(combo && st.sameGame);
+  $("slipModeHandle").textContent = combo ? "Combo" : "Singles";
+  const live = isLive();
+  $("slip").classList.toggle("is-live", live);
+  $("submit").textContent = live ? `Send LIVE ${combo ? "combo" : "singles"}` : `Send paper ${combo ? "combo" : "singles"}`;
+  const why = sendBlocker();
+  $("sendBlock").hidden = !why || n === 0; $("sendBlock").textContent = why || "";
+  $("submit").disabled = !!why;
+}
+
+let toastTimer = 0;
+function toast(msg, warn) {
+  const t = $("toast"); t.textContent = msg; t.className = `toast${warn ? " warn" : ""}`; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, warn ? 4200 : 1800);
 }
 
 function uuid() {
@@ -242,6 +312,7 @@ function uuid() {
 }
 
 function buildSlip() {
+  const why = sendBlocker(); if (why) throw new Error(why);
   const legs = [];
   for (const [id, leg] of S.slip) {
     const l = S.lines.get(id), g = S.games.get(l.game_id), c = calFor(l.stat);
@@ -255,11 +326,11 @@ function buildSlip() {
   }
   const stake = +$("stake").value;
   if (!(stake > 0)) throw new Error("Enter a stake above 0.");
-  if (stake > S.config.max_stake_usd) throw new Error(`Stake is above this page's limit ($${S.config.max_stake_usd}).`);
-  const st = slipStats(), mode = document.querySelector("input[name=mode]:checked").value;
+  if (stake > S.config.max_stake_usd) throw new Error(`Stake is above the trade bot's limit per slip ($${S.config.max_stake_usd}).`);
+  const st = slipStats(), mode = isCombo() ? "combo" : "singles";
   const slip = {
     schema_version: 1, slip_id: uuid(), created_at: new Date().toISOString(), season: S.slate.season, week: S.slate.week,
-    slate_generated_at: S.slate.generated_at, mode, paper: $("paper").checked, stake_usd: stake,
+    slate_generated_at: S.slate.generated_at, mode, paper: !isLive(), stake_usd: stake,
     model_p_combined: +st.p.toFixed(4), same_game_legs: st.sameGame, legs,
   };
   const note = $("note").value.trim(); if (note) slip.note = note;
@@ -267,6 +338,12 @@ function buildSlip() {
 }
 
 function flash(msg, err) { const m = $("submitMsg"); m.textContent = msg; m.className = "small " + (err ? "err" : "ok"); }
+
+// Plain-words reasons for the intake's refusals.
+function explainRefusal(status, msg) {
+  if (status === 401) return "Sending is switched off on this site: the slip intake only opens once the Netlify project is Private (or another sign-in gate is added). Nothing was placed.";
+  return `Trade bot refused the slip: ${msg}`;
+}
 
 async function submit() {
   let slip;
@@ -280,18 +357,18 @@ async function submit() {
     const r = await fetch(S.config.intake_url, { method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json" }, body: JSON.stringify(slip) });
     const body = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(body.error || `HTTP ${r.status}`), { rejected: true });
+    if (!r.ok) throw Object.assign(new Error(body.error || `HTTP ${r.status}`), { rejected: true, status: r.status });
     status = body.status || "received"; detail = body.message || "";
     flash(`Sent. Trade bot status: ${status}${detail ? " — " + detail : ""}`);
   } catch (e) {
-    if (e.rejected) { flash(`Trade bot refused the slip: ${e.message}`, true); btn.disabled = false; return; }
+    if (e.rejected) { flash(explainRefusal(e.status, e.message), true); btn.disabled = false; return; }
     download(slip);
     flash("Trade bot intake not reachable, so the slip was saved as a file instead. Nothing was placed.", true);
   }
   btn.disabled = false;
   S.history.unshift({ slip_id: slip.slip_id, at: slip.created_at, legs: slip.legs.length, paper: slip.paper, stake: slip.stake_usd, status });
   S.history = S.history.slice(0, 30); save(LS_HIST, S.history); renderHistory();
-  if (status !== "saved-file") { S.slip.clear(); afterSlipChange(); renderBoard(); }
+  if (status !== "saved-file") { S.slip.clear(); afterSlipChange(); }
 }
 
 function download(slip) {
@@ -312,7 +389,7 @@ function renderHistory() {
   $("historyBox").hidden = !S.history.length;
   for (const h of S.history) {
     ol.append(el("li", {},
-      el("span", { text: `${new Date(h.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${h.legs} leg${h.legs > 1 ? "s" : ""} · $${h.stake}${h.paper ? " · paper" : ""}` }),
+      el("span", { text: `${new Date(h.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${h.legs} leg${h.legs > 1 ? "s" : ""} · $${h.stake}${h.paper ? " · paper" : " · LIVE"}` }),
       el("button", { class: "link", type: "button", text: h.status, title: "Refresh status", onclick: () => refreshStatus(h) })));
   }
 }
@@ -344,25 +421,32 @@ async function boot() {
   $("weekLabel").textContent = `${S.slate.season} · Week ${S.slate.week}`;
   const gen = new Date(S.slate.generated_at);
   $("meta").textContent = `${S.lines.size} player lines · ${S.games.size} games · updated ${isNaN(gen) ? S.slate.generated_at : gen.toLocaleString()}`;
-  $("paper").checked = S.config.default_paper !== false;
+  document.querySelector(`input[name=money][value=${S.config.default_paper === false ? "live" : "paper"}]`).checked = true;
 
   // saved legs: same line_id, or (after the game froze / re-froze) the same game + player + stat on its new line
   const byKey = new Map([...S.lines.values()].map(l => [`${l.game_id}|${l.player}|${l.stat}`, l.line_id]));
   for (const [id, leg] of load(LS_SLIP, [])) {
     const nid = S.lines.has(id) ? id : leg.key && byKey.get(leg.key);
-    if (nid) { S.slip.set(nid, leg); S.thr.set(nid, leg.threshold); }
+    if (nid && leg.tier) S.slip.set(nid, leg);
   }
   S.history = load(LS_HIST, []);
 
+  const startReasons = enforceRules();
   renderFilters(); renderBoard(); renderSlip(); renderHistory();
-  for (const r of document.querySelectorAll("input[name=mode]")) r.addEventListener("change", renderSlip);
-  $("clearSlip").addEventListener("click", () => { S.slip.clear(); afterSlipChange(); renderBoard(); });
+  if (startReasons.length) toast(startReasons.join(" · "), true);
+  $("fSearch").addEventListener("input", renderBoard);
+  $("fOpen").addEventListener("change", () => { renderFilters(); renderBoard(); });
+  for (const r of document.querySelectorAll("input[name=mode]")) r.addEventListener("change", () => {
+    const why = enforceRules(); save(LS_SLIP, [...S.slip]); renderBoard(); renderSlip(); if (why.length) toast(why.join(" · "), true); });
+  for (const r of document.querySelectorAll("input[name=money]")) r.addEventListener("change", renderSlip);
+  for (const b of document.querySelectorAll("[data-stake]")) b.addEventListener("click", () => { $("stake").value = b.dataset.stake; });
+  $("clearSlip").addEventListener("click", () => { S.slip.clear(); afterSlipChange(); });
   $("submit").addEventListener("click", submit);
   $("slipToggle").addEventListener("click", () => { const s = $("slip"); const o = s.classList.toggle("open"); $("slipToggle").setAttribute("aria-expanded", String(o)); });
   let lockSig = lockSignature();
   setInterval(() => { // re-check kickoff locks each minute; redraw only when a game has kicked off
     const s = lockSignature();
-    if (s !== lockSig) { lockSig = s; renderBoard(); renderSlip(); }
+    if (s !== lockSig) { lockSig = s; const why = enforceRules(); save(LS_SLIP, [...S.slip]); renderFilters(); renderBoard(); renderSlip(); if (why.length) toast(why.join(" · "), true); }
   }, 60000);
 }
 function lockSignature() { return [...S.games.values()].map(g => isLocked(g) ? 1 : 0).join("");
