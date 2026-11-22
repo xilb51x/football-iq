@@ -9,7 +9,8 @@ NCB instance: `<dedicated football instance — CTO>`
 
 ## Hard rules (read first — full text: knowledge/RULES.md)
 - **No betting or line data, ever** (James, Oct 27 2026): never look at, test, cite or use spreads, totals, odds,
-  DraftKings, market lines, Kalshi prices or Linemate in projections, backtests, survivor picks or messages. Guards:
+  DraftKings, market lines, Kalshi prices or Linemate in projections, backtests, survivor picks or messages. Bet slips and
+  their results are betting data too: model reviews use only our graded projections vs box scores (Nov 17 2026). Guards:
   `football/market_guard.py`, `football-db/no_market_guard.py`; Notte strips ESPN odds keys; the NCB sync aborts on a banned column.
 - Model changes only through the walk-forward **keep rule** and `model_flags.json` off switches.
 - No automation on James's own computer; no secrets in git (keys = Notte run variables / box env, names only).

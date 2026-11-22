@@ -1,0 +1,7 @@
+{
+ "_note": "intake_url: same-origin slip intake (Netlify function /api/slips). Empty = slips download as files. max_* are page-side limits; the trade bot enforces its own.",
+ "intake_url": "/api/slips",
+ "default_paper": true,
+ "max_legs": 10,
+ "max_stake_usd": 250
+}

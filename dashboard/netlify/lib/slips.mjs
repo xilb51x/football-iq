@@ -1,0 +1,146 @@
+// Slip intake rules for the Football IQ dashboard (Netlify). Ported verbatim from the football-dash Worker
+// (claude-grok-bridge files/069b/out/index.js, Worker 2.1-069b) so both hosts enforce the same contract:
+// slip.schema.json shape, legs must match the current slate and not be kicked off, and the page's model numbers are
+// replaced with the slate's (069b item 2). Pure functions, no storage: unit-tested by tests/netlify_lib_test.mjs.
+// Football metrics only: nothing here reads prices.
+
+export const SLATE_KEY = "slate.json";
+const MAX_LEGS = 12;
+const STATS = ["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds", "anytime TD"];
+const SLIP_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
+const LEG_KEYS = ["line_id", "game_id", "kickoff_et", "team", "player", "stat", "side", "threshold", "model_p", "model"];
+const LEG_REQ = LEG_KEYS;
+const SLIP_KEYS = ["schema_version", "slip_id", "created_at", "season", "week", "slate_generated_at", "mode", "paper", "stake_usd",
+  "model_p_combined", "same_game_legs", "note", "legs"];
+const SLIP_REQ = ["schema_version", "slip_id", "created_at", "season", "week", "mode", "paper", "stake_usd", "legs"];
+const MODEL_KEYS = ["model_version", "floor", "prediction", "ceiling", "td_prob", "p_floor", "p_pred", "p_ceil", "calibration_n"];
+
+const isNum = v => typeof v === "number" && Number.isFinite(v);
+const isNumOrNull = v => v === null || isNum(v);
+
+// Kickoff times in the slate are Eastern wall-clock without an offset. Same rule as app.js kickoffMs().
+export function kickoffMs(k) {
+  if (!k) return Infinity;
+  let s = String(k).replace(" ", "T");
+  if (!/[zZ]|[+-]\d\d:?\d\d$/.test(s)) {
+    const m = +s.slice(5, 7);
+    s += (m >= 4 && m <= 10) ? "-04:00" : "-05:00";
+  }
+  const t = Date.parse(s);
+  return isNaN(t) ? Infinity : t;
+}
+
+// Schema check (slip.schema.json by hand). Returns an error string or null.
+export function validateShape(b) {
+  if (!b || typeof b !== "object" || Array.isArray(b)) return "body must be a JSON object";
+  for (const k of Object.keys(b)) if (!SLIP_KEYS.includes(k)) return `schema: unknown field ${k}`;
+  for (const k of SLIP_REQ) if (!(k in b)) return `schema: missing ${k}`;
+  if (b.schema_version !== 1) return "schema: schema_version must be 1";
+  if (typeof b.slip_id !== "string" || !SLIP_ID_RE.test(b.slip_id)) return "schema: slip_id must be a UUID-like string";
+  if (typeof b.created_at !== "string" || isNaN(Date.parse(b.created_at))) return "schema: created_at must be a date-time";
+  if (!Number.isInteger(b.season) || !Number.isInteger(b.week)) return "schema: season and week must be integers";
+  if (b.mode !== "combo" && b.mode !== "singles") return "schema: mode must be combo or singles";
+  if (typeof b.paper !== "boolean") return "schema: paper must be boolean";
+  if (!isNum(b.stake_usd) || !(b.stake_usd > 0)) return "schema: stake_usd must be a number above 0";
+  if ("model_p_combined" in b && !isNum(b.model_p_combined)) return "schema: model_p_combined must be a number";
+  if ("same_game_legs" in b && typeof b.same_game_legs !== "boolean") return "schema: same_game_legs must be boolean";
+  if ("note" in b && (typeof b.note !== "string" || b.note.length > 500)) return "schema: note must be a string up to 500 chars";
+  if ("slate_generated_at" in b && typeof b.slate_generated_at !== "string") return "schema: slate_generated_at must be a string";
+  if (!Array.isArray(b.legs) || b.legs.length < 1) return "schema: legs must be a non-empty array";
+  if (b.legs.length > MAX_LEGS) return `too many legs (max ${MAX_LEGS})`;
+  for (let i = 0; i < b.legs.length; i++) {
+    const l = b.legs[i], p = `schema: leg ${i + 1}`;
+    if (!l || typeof l !== "object" || Array.isArray(l)) return `${p} must be an object`;
+    for (const k of Object.keys(l)) if (!LEG_KEYS.includes(k)) return `${p} unknown field ${k}`;
+    for (const k of LEG_REQ) if (!(k in l)) return `${p} missing ${k}`;
+    for (const k of ["line_id", "game_id", "kickoff_et", "team", "player"]) if (typeof l[k] !== "string" || !l[k] || l[k].length > 200) return `${p} bad ${k}`;
+    if (!STATS.includes(l.stat)) return `${p} unknown stat`;
+    if (l.side !== "over" && l.side !== "under") return `${p} side must be over or under`;
+    if (!Number.isInteger(l.threshold) || l.threshold < 1) return `${p} threshold must be a whole number >= 1`;
+    if (!isNum(l.model_p) || l.model_p < 0 || l.model_p > 1) return `${p} model_p must be 0-1`;
+    const m = l.model;
+    if (!m || typeof m !== "object" || Array.isArray(m)) return `${p} model must be an object`;
+    for (const k of Object.keys(m)) if (!MODEL_KEYS.includes(k)) return `${p} model: unknown field ${k}`;
+    for (const k of ["floor", "prediction", "ceiling", "td_prob"]) if (k in m && !isNumOrNull(m[k])) return `${p} model.${k} must be number or null`;
+    for (const k of ["p_floor", "p_pred", "p_ceil"]) if (k in m && !isNum(m[k])) return `${p} model.${k} must be a number`;
+    if ("calibration_n" in m && !Number.isInteger(m.calibration_n)) return `${p} model.calibration_n must be an integer`;
+    if ("model_version" in m && typeof m.model_version !== "string") return `${p} model.model_version must be a string`;
+  }
+  return null;
+}
+
+// Checks against the live slate. Returns an error string or null.
+export function validateAgainstSlate(slip, slate, nowMs) {
+  const lines = new Map((slate.lines || []).map(l => [l.line_id, l]));
+  const games = new Map((slate.games || []).map(g => [g.game_id, g]));
+  const seen = new Set();
+  for (const l of slip.legs) {
+    const sl = lines.get(l.line_id);
+    if (!sl) return `unknown line_id ${l.line_id} (not on the current slate)`;
+    if (seen.has(l.line_id)) return `duplicate leg for line_id ${l.line_id}`;
+    seen.add(l.line_id);
+    if (sl.game_id !== l.game_id || sl.player !== l.player || sl.stat !== l.stat) return `leg ${l.line_id} does not match the slate line`;
+    const g = games.get(l.game_id);
+    if (!g) return `unknown game ${l.game_id}`;
+    if (nowMs >= kickoffMs(g.kickoff_et)) return `${l.player}: ${g.away} @ ${g.home} has kicked off`;
+  }
+  if (slip.season !== slate.season || slip.week !== slate.week) return "slip season/week does not match the current slate";
+  return null;
+}
+
+
+// ---- server-side model numbers (069b item 2): the page's model / model_p are never trusted ----
+const DEFAULT_CAL = { p_floor: 0.8, p_pred: 0.5, p_ceil: 0.15, n: 0 };
+const clampP = p => Math.min(0.99, Math.max(0.01, p));
+// Same curve as README "Probability curve" / app.js pAtLeast / the bot's p_at_least. Returns P(actual >= x) or null (TD with x > 1).
+export function pAtLeast(m, stat, x) {
+  if (stat === "anytime TD") return x <= 1 ? clampP(m.td_prob ?? 0) : null;
+  const pts = [[0, 1]];
+  // p_ceil = share with actual > ceiling = actual >= ceiling + 1 (whole numbers), so it anchors at ceiling + 1 (R20-01b).
+  for (const [v, p] of [[m.floor, m.p_floor], [m.prediction, m.p_pred], [m.ceiling == null ? null : m.ceiling + 1, m.p_ceil]]) {
+    if (v == null || !Number.isFinite(v)) continue;
+    const last = pts[pts.length - 1];
+    if (v <= last[0]) { last[1] = Math.min(last[1], p); continue; }
+    pts.push([v, Math.min(p, last[1])]);
+  }
+  if (x <= 0) return 0.99;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, p0] = pts[i - 1], [x1, p1] = pts[i];
+    if (x <= x1) return clampP(p0 + (p1 - p0) * (x - x0) / (x1 - x0));
+  }
+  const [xl, pl] = pts[pts.length - 1];
+  const scale = Math.max(1, m.ceiling != null && m.prediction != null ? m.ceiling + 1 - m.prediction : xl * 0.25);
+  return clampP(pl * Math.exp(-(x - xl) / scale));
+}
+
+// Overwrites each leg's model + model_p with the slate's numbers (call after validateAgainstSlate). Mutates and returns the slip.
+export function applySlateModel(slip, slate) {
+  const lines = new Map((slate.lines || []).map(l => [l.line_id, l]));
+  const games = new Map((slate.games || []).map(g => [g.game_id, g]));
+  for (const l of slip.legs) {
+    const sl = lines.get(l.line_id), g = games.get(l.game_id) || {};
+    const c = (slate.calibration && slate.calibration[sl.stat]) || DEFAULT_CAL;
+    l.model = { model_version: g.model_version ?? sl.model_version ?? null, floor: sl.floor ?? null, prediction: sl.prediction ?? null,
+      ceiling: sl.ceiling ?? null, td_prob: sl.td_prob ?? null, p_floor: c.p_floor, p_pred: c.p_pred, p_ceil: c.p_ceil, calibration_n: c.n ?? 0 };
+    if (g.kickoff_et) l.kickoff_et = g.kickoff_et;
+    const p = pAtLeast(l.model, l.stat, l.threshold);
+    if (p !== null) l.model_p = +(l.side === "over" ? p : 1 - p).toFixed(4);
+  }
+  return slip;
+}
+
+// Page-visible view of a stored row (no prices, no tickers: the trade bot writes only public fields here).
+export function publicSlip(row) {
+  const res = row.result_json || {};
+  const legsRes = new Map(((res.legs) || []).map(x => [x.line_id, x]));
+  const legs = ((row.slip_json && row.slip_json.legs) || []).map(l => {
+    const r = legsRes.get(l.line_id) || {};
+    return { line_id: l.line_id, player: l.player, stat: l.stat, side: l.side, threshold: l.threshold,
+      status: r.status || "received", reason: r.reason || null };
+  });
+  const out = { slip_id: row.slip_id, status: row.status, mode: row.mode, paper: row.paper, stake_usd: row.stake_usd,
+    created_at: row.created_at, legs };
+  if (res.message) out.message = res.message;
+  for (const k of ["paper_cost_usd", "paper_payout_usd", "pnl_usd", "settled_at"]) if (k in res) out[k] = res[k];
+  return out;
+}

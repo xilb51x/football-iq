@@ -122,3 +122,29 @@ select, input[type=search], input[type=text], input[type=number] {
   .pick { flex: 1; }
   .picks { display: flex; }
 }
+
+/* quick picks */
+.quick { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 4px; }
+.qp { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); border-radius: 999px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.qp .tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.qp b { font-size: 12px; }
+.qp.over[aria-pressed=true] { background: var(--over-bg); border-color: var(--over); color: var(--over); }
+.qp.under[aria-pressed=true] { background: var(--under-bg); border-color: var(--under); color: var(--under); }
+
+/* best legs */
+.best, .model-info { margin: 12px 16px 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
+.best-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.best-head h2 { margin: 0; font-size: 16px; }
+.best-ctl { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 14px; margin: 10px 0; }
+.best-ctl label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.best-ctl label:first-child { flex-direction: row; align-items: center; gap: 8px; }
+.best-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; }
+.best-list .qp { width: 100%; border-radius: 8px; justify-content: space-between; flex-wrap: wrap; text-align: left; padding: 6px 10px; }
+.best-list .qp .who { font-weight: 600; flex: 1 1 100%; }
+.best-list .qp .what { flex: 1 1 auto; }
+.model-info summary { cursor: pointer; font-weight: 600; }
+.cal { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+.cal th, .cal td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.cal th { color: var(--muted); font-weight: 600; font-size: 12px; }
+@media (max-width: 640px) { .best, .model-info { margin: 10px 10px 0; } .best-list { grid-template-columns: 1fr; } }

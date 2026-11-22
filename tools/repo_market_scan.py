@@ -27,7 +27,7 @@ TOK = re.compile(r"spread_line|total_line|moneyline|money_line|vegas_|over_odds|
                  r"\b(over|under|o|u) ?\d{2}\.5\b|\bO/U\b|\bDK [A-Z]{2,3} [-+]\d|\bML\b ?[-+]\d{3}|[-+]\d{3,4} odds|\bATS\b", re.I)
 bad = []
 for p in sorted(ROOT.rglob("*")):
-    if not p.is_file() or ".git" in p.parts or "__pycache__" in p.parts or p.suffix in (".pyc", ".png", ".jpg", ".pdf"): continue
+    if not p.is_file() or ".git" in p.parts or "__pycache__" in p.parts or "node_modules" in p.parts or ".netlify" in p.parts or p.suffix in (".pyc", ".png", ".jpg", ".pdf"): continue
     rel = p.relative_to(ROOT).as_posix()
     try: txt = p.read_text(errors="ignore")
     except Exception: continue
