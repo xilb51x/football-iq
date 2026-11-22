@@ -322,8 +322,19 @@ async function getJSON(url) { const r = await fetch(url, { cache: "no-store", cr
 
 async function boot() {
   try { Object.assign(S.config, await getJSON("config.json")); } catch { /* defaults */ }
+  // 103b (Nov 22 2026): sample data only for local layout work. On the live site a failed slate load is an error on screen,
+  // never a silent switch to made-up players (the page showed SAMPLE DATA all weekend while the real slate was in Blobs).
+  const local = ["localhost", "127.0.0.1", ""].includes(location.hostname) || location.protocol === "file:";
   try { S.slate = await getJSON("data/slate.json"); }
-  catch {
+  catch (err) {
+    if (!local) {
+      const signin = /HTTP 401/.test(String(err && err.message));
+      const b = $("banner"); b.hidden = false;
+      b.textContent = signin ? "Not signed in: open the site signed in to Netlify (the project is Private), then reload." : `Could not load the live slate (${err && err.message}). Nothing shown; reload in a minute.`;
+      $("weekLabel").textContent = "Live slate not loaded";
+      $("board").append(el("div", { class: "empty", text: signin ? "Sign in to Netlify, then reload to see this week's projections." : "The live slate did not load. No sample data is shown on the live site." }));
+      return;
+    }
     try { S.slate = await getJSON("sample/slate.sample.json"); S.sample = true; }
     catch (e) { $("weekLabel").textContent = "No slate found"; $("board").append(el("div", { class: "empty", text: "No data/slate.json yet. Run export_slate.py on the box." })); return; }
   }
