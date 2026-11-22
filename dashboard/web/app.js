@@ -98,12 +98,99 @@ function defaultThreshold(l) {
   return Math.max(1, Math.round(base));
 }
 
+// Quick picks: one tap sets the number and adds the leg. Chances come from the curve above (our graded history).
+//   Floor:   Over floor (built to hit most of the time)
+//   Proj:    Over the projection, rounded
+//   Ceiling: Under the ceiling, i.e. the ceiling or less = "Under ceiling + 1"
+function quickOptions(l) {
+  if (l.stat === "anytime TD") return l.td_prob == null ? [] : [{ key: "td", label: "TD yes", side: "over", t: 1 }];
+  const o = [];
+  if (l.floor != null) o.push({ key: "floor", label: "Floor", side: "over", t: Math.max(1, Math.ceil(l.floor)) });
+  if (l.prediction != null) o.push({ key: "proj", label: "Proj", side: "over", t: Math.max(1, Math.round(l.prediction)) });
+  if (l.ceiling != null) o.push({ key: "ceil", label: "Ceiling", side: "under", t: Math.max(1, Math.floor(l.ceiling) + 1) });
+  for (const q of o) q.p = legP(l, q.side, q.t);
+  return o;
+}
+function quickText(l, q) {
+  if (l.stat === "anytime TD") return "Scores a TD";
+  return q.side === "over" ? `Over ${q.t}+` : `Under ${q.t} (≤${q.t - 1})`;
+}
+function addQuick(l, q) {
+  const cur = S.slip.get(l.line_id);
+  if (cur && cur.side === q.side && cur.threshold === q.t) { S.slip.delete(l.line_id); afterSlipChange(l); return; }
+  if (!cur && S.slip.size >= S.config.max_legs) { flash(`Max ${S.config.max_legs} legs per slip.`, true); return; }
+  S.thr.set(l.line_id, q.t);
+  S.slip.set(l.line_id, { side: q.side, threshold: q.t, key: `${l.game_id}|${l.player}|${l.stat}` });
+  const row = document.querySelector(`.line[data-line="${CSS.escape(l.line_id)}"]`);
+  if (row) { const inp = row.querySelector(".stepper input"); if (inp) inp.value = q.t; }
+  afterSlipChange(l); renderBest();
+}
+
+// ---------- best legs (parlay builder) ----------
+function bestLegs() {
+  const min = +$("bMin").value / 100, kind = $("bKind").value, fg = $("fGame").value, fs = $("fStat").value;
+  const out = [];
+  for (const l of S.lines.values()) {
+    const g = S.games.get(l.game_id);
+    if (!g || isLocked(g) || (fg && l.game_id !== fg) || (fs && l.stat !== fs)) continue;
+    let best = null;
+    for (const q of quickOptions(l)) {
+      if (kind !== "any" && q.key !== kind && !(kind === "floor" && q.key === "td")) continue;
+      if (q.p != null && q.p >= min && (!best || q.p > best.p)) best = q;
+    }
+    if (best) out.push({ l, q: best });
+  }
+  return out.sort((a, b) => b.q.p - a.q.p).slice(0, +$("bCount").value);
+}
+function renderBest() {
+  const list = $("bestList"); if (!list) return;
+  list.replaceChildren();
+  const rows = bestLegs();
+  for (const { l, q } of rows) {
+    const leg = S.slip.get(l.line_id), on = !!leg && leg.side === q.side && leg.threshold === q.t;
+    list.append(el("li", {}, el("button", { type: "button", class: `qp ${q.side}`, "aria-pressed": String(on), onclick: () => addQuick(l, q) },
+      el("span", { class: "who", text: `${l.player} (${l.team})` }),
+      el("span", { class: "what", text: `${quickText(l, q)} ${STAT_LABEL[l.stat] || l.stat}` }),
+      el("span", { class: "tag", text: q.label }),
+      el("b", { class: "num", text: pct(q.p) }))));
+  }
+  if (!rows.length) list.append(el("li", { class: "muted small", text: "No open legs at this chance. Lower the minimum." }));
+  $("bAddAll").disabled = !rows.length;
+}
+function addAllBest() {
+  for (const { l, q } of bestLegs()) {
+    if (S.slip.size >= S.config.max_legs && !S.slip.has(l.line_id)) break;
+    S.thr.set(l.line_id, q.t);
+    S.slip.set(l.line_id, { side: q.side, threshold: q.t, key: `${l.game_id}|${l.player}|${l.stat}` });
+  }
+  save(LS_SLIP, [...S.slip]); renderBoard(); renderSlip(); renderBest();
+}
+
+// ---------- how the chances are made ----------
+function renderModelInfo() {
+  const cal = (S.slate && S.slate.calibration) || {};
+  const tb = $("calRows"); tb.replaceChildren();
+  for (const st of STAT_ORDER) {
+    if (st === "anytime TD" || !cal[st]) continue;
+    const c = cal[st];
+    tb.append(el("tr", {}, el("td", { text: STAT_LABEL[st] }),
+      el("td", { class: "num", text: c.source === "graded" ? String(c.n) : "–" }),
+      el("td", { class: "num", text: pct(c.p_floor) }), el("td", { class: "num", text: pct(c.p_pred) }),
+      el("td", { class: "num", text: pct(1 - c.p_ceil) }),
+      el("td", { class: "muted", text: c.source === "graded" ? "graded" : "default (too few graded)" })));
+  }
+}
+
 function renderFilters() {
   const gSel = $("fGame"), sSel = $("fStat");
   for (const g of S.games.values()) gSel.append(el("option", { value: g.game_id, text: `${g.away} @ ${g.home}` }));
   const stats = [...new Set([...S.lines.values()].map(l => l.stat))].sort((a, b) => Object.keys(STAT_LABEL).indexOf(a) - Object.keys(STAT_LABEL).indexOf(b));
   for (const s of stats) sSel.append(el("option", { value: s, text: STAT_LABEL[s] || s }));
-  for (const id of ["fGame", "fStat", "fSearch", "fOpen"]) $(id).addEventListener("input", renderBoard);
+  for (const id of ["fGame", "fStat", "fSearch", "fOpen"]) $(id).addEventListener("input", () => { renderBoard(); renderBest(); });
+  for (const id of ["bMin", "bKind", "bCount"]) $(id).addEventListener("input", renderBest);
+  $("bMinOut").textContent = $("bMin").value + "%";
+  $("bMin").addEventListener("input", () => { $("bMinOut").textContent = $("bMin").value + "%"; });
+  $("bAddAll").addEventListener("click", addAllBest);
 }
 
 function renderBoard() {
@@ -168,6 +255,14 @@ function renderLine(l, locked) {
       onclick: () => toggleLeg(l, side) }));
   }
   row.append(picks);
+  const qs = quickOptions(l);
+  if (qs.length && !locked) {
+    const quick = el("div", { class: "quick" });
+    for (const q of qs) quick.append(el("button", { type: "button", class: `qp ${q.side}`, "data-q": q.key,
+      title: `${l.player}: ${quickText(l, q)} ${STAT_LABEL[l.stat] || l.stat}`, onclick: () => addQuick(l, q) },
+      el("span", { class: "tag", text: q.label }), el("span", { text: quickText(l, q) }), el("b", { class: "num", text: pct(q.p) })));
+    row.append(quick);
+  }
   updatePicks(row, l);
   return row;
 }
@@ -180,6 +275,11 @@ function updatePicks(row, l) {
     b.replaceChildren(el("small", { text: label }), el("span", { class: "p", text: pct(legP(l, side, t)) }));
     b.setAttribute("aria-pressed", String(!!leg && leg.side === side));
     b.title = side === "over" ? `${l.player}: ${t} or more` : `${l.player}: fewer than ${t}`;
+  }
+  const qmap = new Map(quickOptions(l).map(q => [q.key, q]));
+  for (const b of row.querySelectorAll(".quick .qp")) {
+    const q = qmap.get(b.dataset.q);
+    b.setAttribute("aria-pressed", String(!!leg && !!q && leg.side === q.side && leg.threshold === q.t));
   }
 }
 
@@ -197,7 +297,7 @@ function syncLegThreshold(l, v) { const leg = S.slip.get(l.line_id); if (leg) { 
 function afterSlipChange(l) {
   save(LS_SLIP, [...S.slip]);
   if (l) { const row = document.querySelector(`.line[data-line="${CSS.escape(l.line_id)}"]`); if (row) updatePicks(row, l); }
-  renderSlip();
+  renderSlip(); renderBest();
 }
 
 function slipStats() {
@@ -343,7 +443,7 @@ async function boot() {
   }
   S.history = load(LS_HIST, []);
 
-  renderFilters(); renderBoard(); renderSlip(); renderHistory();
+  renderFilters(); renderBoard(); renderSlip(); renderHistory(); renderBest(); renderModelInfo();
   for (const r of document.querySelectorAll("input[name=mode]")) r.addEventListener("change", renderSlip);
   $("clearSlip").addEventListener("click", () => { S.slip.clear(); afterSlipChange(); renderBoard(); });
   $("submit").addEventListener("click", submit);
@@ -351,7 +451,7 @@ async function boot() {
   let lockSig = lockSignature();
   setInterval(() => { // re-check kickoff locks each minute; redraw only when a game has kicked off
     const s = lockSignature();
-    if (s !== lockSig) { lockSig = s; renderBoard(); renderSlip(); }
+    if (s !== lockSig) { lockSig = s; renderBoard(); renderSlip(); renderBest(); }
   }, 60000);
 }
 function lockSignature() { return [...S.games.values()].map(g => isLocked(g) ? 1 : 0).join("");

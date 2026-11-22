@@ -31,6 +31,40 @@
   <label class="check"><input id="fOpen" type="checkbox" checked> Hide locked games</label>
 </section>
 
+<section class="best" aria-label="Best legs">
+  <div class="best-head">
+    <h2>Best legs</h2>
+    <span class="muted small">Highest model chance among open games. Tap a leg to add it, or add them all.</span>
+  </div>
+  <div class="best-ctl">
+    <label>Min chance <input id="bMin" type="range" min="50" max="95" step="5" value="75"> <b id="bMinOut" class="num">75%</b></label>
+    <label>Type
+      <select id="bKind">
+        <option value="any">Floor or ceiling (best of each)</option>
+        <option value="floor">Floors only (Over floor)</option>
+        <option value="ceil">Ceilings only (Under ceiling)</option>
+        <option value="proj">Projections (Over proj)</option>
+      </select>
+    </label>
+    <label>Show
+      <select id="bCount"><option>6</option><option selected>10</option><option>15</option><option>25</option></select>
+    </label>
+    <button id="bAddAll" class="primary" type="button">Add all shown</button>
+  </div>
+  <ol id="bestList" class="best-list"></ol>
+</section>
+
+<details class="model-info">
+  <summary>How the chances are made (football data only)</summary>
+  <p class="small">Each chance comes from our own projections graded against real box scores. No betting lines or prices are used.
+  For every stat we measure how often players reached their <b>floor</b>, their <b>projection</b>, and stayed at or below their <b>ceiling</b>
+  in past graded games. The chance for any number is read off a curve through those points.</p>
+  <table class="cal">
+    <thead><tr><th>Stat</th><th>Graded lines</th><th>Hit floor</th><th>Hit proj</th><th>At/below ceiling</th><th>Source</th></tr></thead>
+    <tbody id="calRows"></tbody>
+  </table>
+</details>
+
 <main class="layout">
   <section id="board" class="board" aria-label="Player lines"></section>
 
@@ -44,7 +78,7 @@
         <button id="clearSlip" class="link" type="button">Clear</button>
       </div>
       <ol id="legs" class="legs"></ol>
-      <p id="emptySlip" class="muted small">Tap <b>Over</b> or <b>Under</b> on any player line to add it.</p>
+      <p id="emptySlip" class="muted small">Tap <b>Floor</b>, <b>Proj</b> or <b>Ceiling</b> on a line (or Over / Under), or use <b>Best legs</b> above.</p>
 
       <div id="slipSummary" class="summary" hidden>
         <div class="row"><span>Model chance (all legs hit)</span><b id="slipP">–</b></div>

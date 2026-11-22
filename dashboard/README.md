@@ -62,6 +62,11 @@ cd dashboard && npm install && npx --yes tsx tests/netlify_functions_test.mts   
   stat (threshold and side kept); the model chance updates to the frozen numbers.
 
 ## How the page works
+- **Quick picks** on every line: *Floor* (Over floor), *Proj* (Over projection), *Ceiling* (Under ceiling + 1 = ceiling or
+  less), each with its model chance. One tap sets the number and adds the leg.
+- **Best legs**: the highest-chance quick picks across open games (min chance slider, type, count), tap one or *Add all shown*.
+- **How the chances are made**: per-stat graded hit rates (floor / projection / at-or-below ceiling) from `calibration`.
+  Football data only.
 - Each player line shows floor / projection / ceiling and a whole number you can step (default = projection rounded;
   yards step by 5, counts by 1, or type any number).
 - **Over N** = N or more. **Under N** = fewer than N. Anytime TD is Yes / No.
