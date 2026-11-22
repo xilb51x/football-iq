@@ -1,0 +1,78 @@
+{
+ "rule": "implemented",
+ "tags": {
+  "ESPN live list Out": {
+   "out_tags": 11,
+   "played": 4,
+   "flagged": 10,
+   "flagged_played": 4,
+   "unflagged_played": 0,
+   "by_week": {
+    "8": "0/4 played, flag 4 (played 0)",
+    "9": "2/4 played, flag 4 (played 2)",
+    "10": "2/3 played, flag 2 (played 2)"
+   }
+  },
+  "nflverse final report Out": {
+   "out_tags": 97,
+   "played": 0,
+   "flagged": 20,
+   "flagged_played": 0,
+   "unflagged_played": 0,
+   "by_week": {
+    "6": "0/31 played, flag 8 (played 0)",
+    "7": "0/22 played, flag 7 (played 0)",
+    "8": "0/16 played, flag 3 (played 0)",
+    "9": "0/27 played, flag 2 (played 0)",
+    "10": "0/1 played, flag 0 (played 0)"
+   }
+  }
+ },
+ "lines": {
+  "W7 retro-w7-test": {
+   "lines": 490,
+   "held": 0,
+   "held_floor_hits": "0/0",
+   "control_hit": 0.814,
+   "candidate_hit": 0.814,
+   "control": "399/490",
+   "candidate": "399/490"
+  },
+  "W8 live-4f3e31725750": {
+   "lines": 42,
+   "held": 12,
+   "held_floor_hits": "10/12",
+   "control_hit": 0.905,
+   "candidate_hit": 0.933,
+   "control": "38/42",
+   "candidate": "28/30"
+  },
+  "W8 live-4f3e31725750_post_inactives": {
+   "lines": 45,
+   "held": 15,
+   "held_floor_hits": "13/15",
+   "control_hit": 0.911,
+   "candidate_hit": 0.933,
+   "control": "41/45",
+   "candidate": "28/30"
+  },
+  "W8 live-wk8-pre-inactives": {
+   "lines": 515,
+   "held": 8,
+   "held_floor_hits": "8/8",
+   "control_hit": 0.808,
+   "candidate_hit": 0.805,
+   "control": "416/515",
+   "candidate": "408/507"
+  },
+  "W10 live-4f3e31725750": {
+   "lines": 48,
+   "held": 14,
+   "held_floor_hits": "8/14",
+   "control_hit": 0.812,
+   "candidate_hit": 0.912,
+   "control": "39/48",
+   "candidate": "31/34"
+  }
+ }
+}

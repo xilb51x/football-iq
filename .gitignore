@@ -53,3 +53,4 @@ dashboard/data/*.tmp
 dashboard/node_modules/
 .netlify/
 dashboard/.netlify/
+box/state/

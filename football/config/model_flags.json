@@ -169,5 +169,44 @@
   "_note": "ROUND 13 R13-01, applied Oct 27 2026 by James's decision (5:40 AM ET 'Yes, apply R13-01') although it narrowly fails the strict keep rule (team-points floor ratio .459 vs .464 at hit tie .907; total MAE better on every set, ALL 11.35 vs 11.59). gen.py: game total = (1-weight) x model total + weight x walk-forward Elo total (elo_pick.elo_total, football results only, no betting lines); team points scaled by model share. Off switch: enabled=false. Revert: audit_bak/r13_01_20261027_054123/revert.sh.",
   "enabled": true,
   "weight": 0.25
+ },
+ "stale_out_hold": {
+  "_note": "ROUND 19 (Nov 13 2026, R19-02, backtest/IMPROVE_ROUND19_20261113.md). Gate rule, not a projection change: ESPN live Out + NFL.com game status not Out/Doubtful -> player UNCONFIRMED; his position group's lines on that team blank until official inactives; after release he is active if not on the list. Set enabled=false to turn off.",
+  "enabled": true,
+  "hold_group": true,
+  "_note_hold_group": "hold_group=false keeps the stale-Out rule (unconfirmed before inactives, active after release if not listed) but stops blanking his position group pre-inactives. W8 Sunday pre-inactives: 8 held lines all hit (published rate .808 -> .805)."
+ },
+ "r19_shadow": {
+  "_note": "ROUND 19 (Nov 13 2026, backtest/IMPROVE_ROUND19_20261113.md): HELD changes, shadow only (r19_shadow.py writes week<N>_extras/R19_SHADOW.md; gen.py/thresholds.py do not read these). R19-03 opponent pass-defense scaling FAILED the keep rule (pass yds, completions, rec yds, receptions; rush+rec had no TUNE rows). R19-04 next-man-up bump FAILED (worse MAE on the fit set and W8). enabled stays false.",
+  "enabled": false,
+  "opp_pass_def": {
+   "enabled": false,
+   "params": {
+    "pass yds": [
+     400,
+     0.5
+    ],
+    "completions": [
+     400,
+     1.5
+    ],
+    "rec yds": [
+     400,
+     0.5
+    ],
+    "receptions": [
+     400,
+     0.5
+    ],
+    "rush+rec yds": [
+     50,
+     0.5
+    ]
+   }
+  },
+  "next_man_up": {
+   "enabled": false,
+   "alpha": 0.1
+  }
  }
 }

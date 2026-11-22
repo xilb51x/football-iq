@@ -1,0 +1,12 @@
+{
+ "_doc": "CFO condition (Nov 21 2026, t768s3191): alert if Notte usage runs more than 2x the estimate in any week. Estimates = the schedules James/CFO approved. ~$0.0015 per function run. Checked daily by .github/workflows/notte-usage-check.yml (tools/notte_usage_check.py). No top-up or plan upgrade without CFO review.",
+ "usd_per_run": 0.0015,
+ "alert_multiple": 2.0,
+ "functions": {
+  "football-publish-dispatch": {"function_id": "cbc81180-0fa8-4ea8-a06d-8ab88e5f626e", "est_runs_per_week": 136,
+    "basis": "every 15 min Thu/Sun/Mon 10:00 AM-8:45 PM ET (44/day x 3) + Wed 9 PM full + spare"},
+  "football-trade-bot": {"function_id": "94209011-f9ea-4877-b2f1-7b94627efe79", "est_runs_per_week": 204,
+    "basis": "parity-week shadow mirror every 5 min Sun 12:00 PM-11:55 PM ET + Mon 7:00-11:55 PM ET; after cutover game-days-only"}
+ },
+ "account": {"est_function_usd_per_week": null, "note": "account-wide total is reported (month-to-date, 7-day delta from NCB snapshots) but only the approved migration functions have a CFO estimate."}
+}

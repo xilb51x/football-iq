@@ -39,25 +39,31 @@ def keys(o):
 
 
 def calibration(con, season, week, min_graded):
-    """Per-stat hit shares from graded live player lines in weeks before (season, week)."""
+    """Per-stat hit shares from graded live player lines in weeks before (season, week).
+    Counts one frozen version per game (prefer *_post_inactives, else the latest freeze) so a
+    pre- and post-inactives grade of the same game is not averaged twice (096 / 095 change 5)."""
     try:
-        # One frozen version per game (prefer *_post_inactives, else the latest freeze), so a game graded both pre- and
-        # post-inactives counts once (bridge 096, same SQL as the box copy).
-        flt = """g.kind = 'line' and not coalesce(g.is_test, false) and g.player is not null
-                 and g.floor_hit is not null and (g.season < ? or (g.season = ? and g.week < ?))"""
         rows = con.execute(
-            f"""with versions as (
-                  select g.game_id, g.model_version, max(f.created_at_et) as created_at_et,
-                         cast(g.model_version like '%_post_inactives' as integer) as pri
-                  from prediction_grades g left join predictions_frozen f on f.pred_id = g.pred_id
-                  where {flt} group by g.game_id, g.model_version
-                ), keep as (
-                  select game_id, model_version from versions
-                  qualify row_number() over (partition by game_id order by pri desc, created_at_et desc nulls last) = 1
-                )
-                select g.stat, count(*) n, avg(g.floor_hit::double) pf, avg(g.pred_hit::double) pp, avg(g.above_ceiling::double) pc
-                from prediction_grades g join keep k on k.game_id = g.game_id and k.model_version = g.model_version
-                where {flt} group by g.stat""", [season, season, week] * 2).fetchall()
+            """with versions as (
+                 select g.game_id, g.model_version,
+                        max(f.created_at_et) as created_at_et,
+                        cast(g.model_version like '%_post_inactives' as integer) as pri
+                 from prediction_grades g
+                 left join predictions_frozen f on f.pred_id = g.pred_id
+                 where g.kind = 'line' and not coalesce(g.is_test, false) and g.player is not null
+                   and g.floor_hit is not null and (g.season < ? or (g.season = ? and g.week < ?))
+                 group by g.game_id, g.model_version
+               ), keep as (
+                 select game_id, model_version
+                 from versions
+                 qualify row_number() over (partition by game_id order by pri desc, created_at_et desc nulls last) = 1
+               )
+               select g.stat, count(*) n, avg(g.floor_hit::double) pf, avg(g.pred_hit::double) pp, avg(g.above_ceiling::double) pc
+               from prediction_grades g
+               join keep k on k.game_id = g.game_id and k.model_version = g.model_version
+               where g.kind = 'line' and not coalesce(g.is_test, false) and g.player is not null
+                 and g.floor_hit is not null and (g.season < ? or (g.season = ? and g.week < ?))
+               group by g.stat""", [season, season, week, season, season, week]).fetchall()
     except Exception as e:  # table missing on a fresh DB -> defaults everywhere
         print(f"WARN calibration: {e}", file=sys.stderr)
         rows = []

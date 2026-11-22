@@ -1,6 +1,6 @@
 """PROCESS Oct 20: per-window official 90-minute inactives refresh.
-python inactives_fetch.py --window early|1pm|late|snf|mnf|tnf|sat [--file inactives/manual_<window>.csv] [--min 3] [--include-final]
-- Selects the not-yet-final games of that kickoff window from order.json (ET): tnf = Thu, sat = Sat, early = Sun before noon (London/intl),
+python inactives_fetch.py --window early|1pm|late|snf|mnf|tnf|thu_early|thu_late|fri|sat [--file inactives/manual_<window>.csv] [--min 3] [--include-final]
+- Selects the not-yet-final games of that kickoff window from order.json (ET): tnf = Thu 7 PM+ (thu_early < 4 PM, thu_late 4-6:59 PM), fri = Fri, sat = Sat, early = Sun before noon (London/intl),
   1pm = Sun 12:00-3:59 PM, late = Sun 4:00-6:59 PM, snf = Sun 7 PM+, mnf = Mon.
 - Source 1 (automatic): ESPN game roster (sports.core.api.espn.com .../events/{eid}/competitions/{eid}/competitors/{team}/roster): players with
   didNotPlay=true are the inactives. Names from the ESPN team roster API. A team's list counts as RELEASED only with >= --min (default 3) names.
@@ -9,7 +9,7 @@ python inactives_fetch.py --window early|1pm|late|snf|mnf|tnf|sat [--file inacti
   by the union), inactives/released.json, inactives/espn_window_<window>_<stamp>.json (raw) and inactives/last_window.json (games, teams, sources)."""
 from zoneinfo import ZoneInfo
 import json,sys,time,argparse,urllib.request,datetime as dt,pandas as pd,os
-ap=argparse.ArgumentParser();ap.add_argument('--window',required=True,choices=['early','1pm','late','snf','mnf','tnf','sat']);ap.add_argument('--file');ap.add_argument('--min',type=int,default=3)
+ap=argparse.ArgumentParser();ap.add_argument('--window',required=True,choices=['early','1pm','late','snf','mnf','tnf','thu_early','thu_late','fri','sat']);ap.add_argument('--file');ap.add_argument('--min',type=int,default=3)
 ap.add_argument('--include-final',action='store_true',help='test only: also select games already Final');A=ap.parse_args()
 E2N={'LAR':'LA','WSH':'WAS'};N2E={v:k for k,v in E2N.items()}
 WK=json.load(open('week.json'));now=dt.datetime.now(ZoneInfo('America/New_York')).replace(tzinfo=None)
@@ -22,7 +22,8 @@ def get(u):
 def ko(e): return dt.datetime.fromisoformat(e['date'].replace('Z','+00:00')).astimezone(ZoneInfo('America/New_York')).replace(tzinfo=None)  # ET, DST-aware (EDT until Nov 1, EST after)
 def win(k):
     d=k.strftime('%a');h=k.hour
-    if d=='Thu': return 'tnf'
+    if d=='Thu': return 'thu_early' if h<16 else 'thu_late' if h<19 else 'tnf'  # R19 review: Thanksgiving triple-header split by kickoff
+    if d=='Fri': return 'fri'  # Black Friday / Christmas
     if d=='Sat': return 'sat'
     if d=='Mon': return 'mnf'
     if d=='Sun': return 'early' if h<12 else '1pm' if h<16 else 'late' if h<19 else 'snf'

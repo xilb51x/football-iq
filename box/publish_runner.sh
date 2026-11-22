@@ -1,0 +1,27 @@
+#!/bin/bash
+# Football IQ publish runner (Nov 20 2026, migration t768u). Executes one publish request from the Notte
+# football-publish-dispatch function. Same steps whether it runs in the staged GitHub Actions workflow
+# (.github/workflows/football-publish.yml) or on the box as the interim fallback.
+# Usage: box/publish_runner.sh full [WEEK]          full-week pre-inactives publish  (./run.sh --pub weekN)
+#        box/publish_runner.sh window WINDOW [WEEK] post-inactives rebuild + freeze (box/refreeze_post_inactives.sh -> postinactives.py)
+# Then: push_slate_netlify.py --force (dashboard slate) unless NO_PUSH=1. DRY=1: print only.
+# Football metrics only. No betting data is read or written here; both no-market guards run.
+set -uo pipefail
+ROOT=${FOOTBALL_ROOT:-/workspace/football}; PY=${PY:-/usr/bin/python3}; REPO=$(cd "$(dirname "$0")/.." && pwd)
+PUSH=${SLATE_PUSH:-/workspace/dashboard/football-deploy/push_slate_netlify.py}
+ACT=${1:?usage: publish_runner.sh full|window [WINDOW] [WEEK]}; shift
+CUR=$($PY -c "import json;print(json.load(open('$ROOT/week.json'))['week'])")
+run() { echo "+ $*"; [ -n "${DRY:-}" ] || "$@"; }
+case "$ACT" in
+  full)
+    [ $# -gt 0 ] && [ "$1" != "$CUR" ] && { echo "FAIL week $1 requested, week.json is $CUR"; exit 1; }
+    [ -f "$ROOT/notes/week$CUR.json" ] || echo "WARN no notes/week$CUR.json: stale_qb_check --strict will stop the build if any QB drifted"
+    (cd "$ROOT" && run ./run.sh --pub "week$CUR") || { echo "FAIL full publish week $CUR (see gate/QB lines above; nothing half-published: run.sh archives first)"; exit 1; } ;;
+  window)
+    W=${1:?window name}; shift
+    run bash "$REPO/box/refreeze_post_inactives.sh" "$W" "$@" || exit 1 ;;
+  *) echo "unknown action $ACT"; exit 2 ;;
+esac
+run /usr/bin/python3 /workspace/football-db/no_market_guard.py /workspace/football-db/football.duckdb || exit 1
+[ -n "${NO_PUSH:-}" ] || run python3 "$PUSH" --force || { echo "FAIL slate push"; exit 1; }
+echo "PUBLISH OK $ACT week $CUR"

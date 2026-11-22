@@ -46,6 +46,7 @@ for f in glob.glob(os.environ['OUT']+'/*'):
 _P=os.environ.get('PUB','week7');_built={os.path.basename(f) for f in glob.glob(os.environ['OUT']+'/*')}
 for f in glob.glob(_P+'/*'):
     b=os.path.basename(f)
+    if os.path.isdir(f): continue  # Nov 20 2026: keep post_inactives/ and pre_inactives/ subfolders (os.remove crashed on them)
     if b in _built or any(b.startswith(g) or b=='VOLUME_'+g+'.md' for g in fin): continue
     os.remove(f);print('  retired (archived):',b)
 PY

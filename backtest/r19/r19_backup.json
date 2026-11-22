@@ -1,0 +1,28 @@
+{
+ "events": 54,
+ "affected": 101,
+ "res": {
+  "A": {
+   "alpha": 0.1,
+   "fit_dMAE": 0.3,
+   "FIT": "n52 (next-man 41) MAE 8.56->8.86 floor hit 0.788->0.788",
+   "W7": "n20 (next-man 14) MAE 17.10->16.30 floor hit 0.750->0.750",
+   "W8": "n29 (next-man 20) MAE 9.31->9.54 floor hit 0.655->0.655",
+   "W10TNF": "no events",
+   "heldout_MAE": "12.490->12.300",
+   "heldout_nextman_bias_control": 8.68,
+   "KEEP": false
+  },
+  "B": {
+   "alpha": 0.1,
+   "fit_dMAE": 0.414,
+   "FIT": "n52 (next-man 41) MAE 8.56->8.97 floor hit 0.788->0.808",
+   "W7": "n20 (next-man 14) MAE 17.10->16.26 floor hit 0.750->0.900",
+   "W8": "n29 (next-man 20) MAE 9.31->9.58 floor hit 0.655->0.759",
+   "W10TNF": "no events",
+   "heldout_MAE": "12.490->12.308",
+   "heldout_nextman_bias_control": 8.68,
+   "KEEP": false
+  }
+ }
+}

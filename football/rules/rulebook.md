@@ -7,6 +7,7 @@ Scope: pure football analysis of NFL and CFB games. It covers no wagering of any
 - **Predictions come only from football metrics** (play-by-play, usage, injuries, Elo/ratings built from game results, weather, venue, scheme). "Favorite", "underdog" and "script" always mean OUR projected margin, never a betting spread.
 - Enforcement: `market_guard.py` strips the market columns on download (data_refresh.py), on pickle build (stats.py) and on load (gen.py). gen.py stops with `NO-MARKET CHECK FAIL` if any market field reaches the build. Results from any test that used market inputs (Round 12 batches C-script/D/D2/E/F market rows) are INVALID.
 - If a source page shows lines or odds, ignore them. Never copy them into notes, files or messages.
+- **Bets and slips are betting data too (James, Nov 17 2026) [NB-1b].** Prediction work (reviews, grading, calibration, backtests, improvement rounds) never reviews bet slips, bet legs, which side was bet, slip wins/losses or P&L, not even as a "list of legs" or a case study. Stats are judged only on football data: our frozen projections graded against box scores, across all published lines (review.py, grade.py, prediction_grades). What the trade bot bets is Parlay Bot's business.
 
 ## 0. How to use this book
 - Read every game layer by layer, for BOTH teams, on offense, defense and special teams.

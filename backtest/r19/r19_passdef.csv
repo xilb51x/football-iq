@@ -1,0 +1,6 @@
+cat,K,gamma,tune_dMAE,TUNE,W5-6,W7,W8,W10TNF,heldout_MAE,heldout_ceilcov,KEEP
+pass yds,400,0.5,0.261,n25 MAE 71.36->71.62 ceilcov 0.880->0.880,n47 MAE 59.17->58.32 ceilcov 0.915->0.894,n24 MAE 72.17->72.24 ceilcov 0.917->0.917,n26 MAE 67.31->68.57 ceilcov 0.885->0.885,n1 MAE 49.00->53.12 ceilcov 1.000->1.000,64.408->64.395,0.908->0.898,False
+completions,400,1.5,-0.02,n25 MAE 5.20->5.18 ceilcov 0.800->0.800,n47 MAE 4.43->4.36 ceilcov 0.851->0.809,n24 MAE 4.71->4.57 ceilcov 0.875->0.917,n26 MAE 6.15->6.25 ceilcov 0.808->0.769,n1 MAE 2.00->2.34 ceilcov 1.000->1.000,4.929->4.891,0.847->0.827,False
+rec yds,400,0.5,0.023,n92 MAE 31.39->31.41 ceilcov 0.804->0.804,n178 MAE 24.00->24.03 ceilcov 0.893->0.893,n89 MAE 26.19->26.12 ceilcov 0.854->0.854,n86 MAE 23.42->23.45 ceilcov 0.907->0.907,n7 MAE 29.71->29.76 ceilcov 0.857->0.857,24.514->24.516,0.886->0.886,False
+receptions,400,0.5,0.003,n114 MAE 1.92->1.92 ceilcov 0.754->0.754,n217 MAE 1.74->1.74 ceilcov 0.834->0.834,n101 MAE 1.44->1.44 ceilcov 0.891->0.891,n95 MAE 1.69->1.70 ceilcov 0.800->0.800,n7 MAE 1.29->1.29 ceilcov 0.857->0.857,1.648->1.652,0.840->0.840,False
+rush+rec yds,50,0.5,,,,n21 MAE 30.00->29.92 ceilcov 0.667->0.667,n63 MAE 25.81->25.79 ceilcov 0.810->0.810,n6 MAE 32.67->32.65 ceilcov 0.500->0.500,27.244->27.210,0.756->0.756,True

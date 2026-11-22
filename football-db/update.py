@@ -111,6 +111,8 @@ def load_local(con,week):
     con.execute(f"create or replace table practice_reports as select * from {csv(F+'/inactives/practice_log.csv')}")
     log('practice_reports','create',con.execute('select count(*) from practice_reports').fetchone()[0],'inactives/practice_log.csv (all days)')
     parts=[f"select team,name,pos,sources,season,week,'official' as window,'inactives/official_inactives.csv' src from {csv(F+'/inactives/official_inactives.csv')}"]
+    if os.path.exists(f'{F}/inactives/postgame_dnp.csv'):   # ROUND 19 (Nov 13 2026): post-game ESPN didNotPlay backfill (fetch_extra.py); grading/backtest data only
+        parts.append(f"select team,name,pos,sources,season,week,'postgame_dnp' as window,'inactives/postgame_dnp.csv' src from {csv(F+'/inactives/postgame_dnp.csv')}")
     for f in sorted(glob.glob(f'{F}/inactives/manual_*.csv')):
         win=os.path.basename(f)[7:-4];w=week_of(con,mt(f))
         parts.append(f"select team,name,pos,sources,{CUR} as season,{w} as week,'{win}' as window,'inactives/{os.path.basename(f)} ({mt(f)} ET)' src from {csv(f)}")
@@ -250,6 +252,8 @@ def main():
     if a.light and not a.week: ap.error('--light needs --week N')
     if not a.no_fetch and not a.light:
         print('fetch:',flush=True);subprocess.run([sys.executable,f'{H}/fetch_nflverse.py']+([] if a.full else ['--current']),check=False)
+        # ROUND 19 (Nov 13 2026): data-gap step - FTN charting refresh, post-game inactives backfill for this week and the one before, participation probe
+        if a.week: subprocess.run([sys.executable,f'{H}/fetch_extra.py','--dnp-weeks',','.join(str(w) for w in sorted({max(1,a.week-1),a.week}))],check=False)
     import time
     for i in range(60):                      # another process (scheduled job / reader in write mode) may hold the lock: wait up to 10 min
         try: con=duckdb.connect(DB);break

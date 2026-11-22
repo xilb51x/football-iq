@@ -1,0 +1,7 @@
+{
+ "_doc": "Kickoff corrections applied after every update.py run (football_update_gate.sh) and on demand: python3 apply_kickoff_overrides.py. nflverse games.csv/schedules.parquet can lag NFL flex moves; the dashboard lock, pregame freeze (sched.csv) and predict.py kickoff all read these columns. Schedule data only, no market data. Remove an entry once nflverse carries the same time. Added Fri Nov 20 2026 6:35 PM ET (Grok, migration task t768u).",
+ "games": {
+  "2026_11_PIT_PHI": {"gameday": "2026-11-22", "gametime": "13:00", "was": "16:25", "source": "NFL flex announced Mon Nov 9 2026 (philadelphiaeagles.com 'Steelers vs. Eagles moves to a 1 PM kickoff'; steelers.com 'Steelers-Eagles game flexed'); NFL.com Week 11 schedule and ESPN scoreboard 1:00 PM ET CBS (checked Nov 20 6:30 PM ET)"},
+  "2026_11_JAX_NYG": {"gameday": "2026-11-22", "gametime": "16:25", "was": "13:00", "source": "ESPN scoreboard Week 11 JAX @ NYG Sun 4:25 PM ET CBS (checked Nov 20 6:30 PM ET); order.json from ESPN agrees"}
+ }
+}
