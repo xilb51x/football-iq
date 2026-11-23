@@ -16,6 +16,7 @@
   "mode": {"enum": ["combo", "singles"], "description": "combo = all legs in one multi-leg position; singles = one position per leg"},
   "paper": {"type": "boolean", "description": "true = simulate only. The trade bot must also have its own live switch on before anything real is placed."},
   "stake_usd": {"type": "number", "exclusiveMinimum": 0, "description": "Requested total stake. The trade bot caps it with its own per-slip and per-day limits."},
+  "max_combo_price": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1, "description": "Optional, combo slips only: the most the trade bot may pay per $1 combo contract. The bot uses the lower of this and its own cap (model P(all) - min_edge). Page-side it is never shown or derived from prices."},
   "model_p_combined": {"type": "number", "description": "Product of leg probabilities (independence estimate; same-game legs are correlated, see same_game_legs)."},
   "same_game_legs": {"type": "boolean"},
   "note": {"type": "string", "maxLength": 500},

@@ -11,7 +11,7 @@ const SLIP_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 const LEG_KEYS = ["line_id", "game_id", "kickoff_et", "team", "player", "stat", "side", "threshold", "model_p", "model"];
 const LEG_REQ = LEG_KEYS;
 const SLIP_KEYS = ["schema_version", "slip_id", "created_at", "season", "week", "slate_generated_at", "mode", "paper", "stake_usd",
-  "model_p_combined", "same_game_legs", "note", "legs"];
+  "model_p_combined", "same_game_legs", "note", "max_combo_price", "legs"];
 const SLIP_REQ = ["schema_version", "slip_id", "created_at", "season", "week", "mode", "paper", "stake_usd", "legs"];
 const MODEL_KEYS = ["model_version", "floor", "prediction", "ceiling", "td_prob", "p_floor", "p_pred", "p_ceil", "calibration_n"];
 
@@ -45,6 +45,8 @@ export function validateShape(b) {
   if ("model_p_combined" in b && !isNum(b.model_p_combined)) return "schema: model_p_combined must be a number";
   if ("same_game_legs" in b && typeof b.same_game_legs !== "boolean") return "schema: same_game_legs must be boolean";
   if ("note" in b && (typeof b.note !== "string" || b.note.length > 500)) return "schema: note must be a string up to 500 chars";
+  if ("max_combo_price" in b && (!isNum(b.max_combo_price) || !(b.max_combo_price > 0 && b.max_combo_price < 1))) return "schema: max_combo_price must be a number between 0 and 1 (dollars per combo contract)";
+  if ("max_combo_price" in b && b.mode !== "combo") return "schema: max_combo_price is only for combo slips";
   if ("slate_generated_at" in b && typeof b.slate_generated_at !== "string") return "schema: slate_generated_at must be a string";
   if (!Array.isArray(b.legs) || b.legs.length < 1) return "schema: legs must be a non-empty array";
   if (b.legs.length > MAX_LEGS) return `too many legs (max ${MAX_LEGS})`;

@@ -264,7 +264,6 @@ function sendBlocker() {
   const n = S.slip.size, combo = isCombo();
   if (!n) return "Add a leg first.";
   if (combo && n < COMBO_MIN) return "Rule 2.83: a combo needs 2 to 4 legs. Add another leg or switch to Singles.";
-  if (combo && isLive()) return "The trade bot cannot place LIVE combos yet (Kalshi combo quotes are not built). Send it as Paper, or switch to Singles for live.";
   return null;
 }
 
@@ -349,7 +348,9 @@ async function submit() {
   let slip;
   try { slip = buildSlip(); } catch (e) { flash(e.message, true); return; }
   if (S.sample) { flash("Sample data: nothing was sent.", true); return; }
-  if (!slip.paper && !confirm(`Send a LIVE slip: ${slip.legs.length} leg(s), $${slip.stake_usd}? The trade bot will place real orders if its own live switch is on.`)) return;
+  if (!slip.paper && !confirm(slip.mode === "combo"
+      ? `Send a LIVE combo: ${slip.legs.length} legs, $${slip.stake_usd}? The trade bot asks Kalshi for a combo quote and buys only if every playbook and price check passes; otherwise nothing is placed.`
+      : `Send LIVE singles: ${slip.legs.length} leg(s), $${slip.stake_usd} total? The trade bot will place real orders if its own live switch is on.`)) return;
   const btn = $("submit"); btn.disabled = true;
   let status = "saved-file", detail = "";
   try {
