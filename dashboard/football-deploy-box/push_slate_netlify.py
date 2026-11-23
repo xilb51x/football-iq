@@ -108,7 +108,7 @@ def main():
     except Exception: pass
     if old.get("sha256") == h and not a.force:
         print("slate unchanged, Blobs not written")
-        if not a.dry_run:
+        if not a.dry_run and os.environ.get("SLATE_BYTES_SHA256_FILE"):
             # The blob was not rewritten; record the exact live bytes this run left in place.
             left = live_slate_raw()
             if left is None: fail("live slate disappeared after an unchanged push; not recording a hash")
@@ -123,4 +123,5 @@ def main():
     record_pushed_bytes(raw)
     json.dump({"sha256": h, "uploaded_at": time.strftime("%Y-%m-%d %H:%M:%S"), "bytes": len(raw), "week": d.get("week")}, open(STATE, "w"))
     print("slate uploaded: week %s, %d games, %d lines, %d bytes" % (d.get("week"), len(d["games"]), len(d["lines"]), len(raw)))
-main()
+if __name__ == "__main__":
+    main()
