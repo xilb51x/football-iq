@@ -37,14 +37,18 @@ vm.runInContext(`
   S.games.set('mnf',mnf);
   const l3={...l,line_id:'c',game_id:'mnf',team:'CIN'};
   for (const line of [l,l2,l3]) S.lines.set(line.line_id,line);
-  for (const id of ['a','b','c']) S.slip.set(id,{tier:'floor',side:'over',threshold:10});
-  const why=enforceRules('b');
-  result.twoGamesRetained=S.slip.size===2 && S.slip.has('b') && S.slip.has('c');
-  result.replacementClear=why[0].includes('Replaced Player A') && why[0].includes('one leg per game');
+  for (const id of ['a','b','c']) S.slip.set(id,{tier:'ceil',side:'under',threshold:10});
   g.kickoff_et=new Date(now-3600e3).toISOString();
-  enforceRules();
-  result.startedRemoved=S.slip.size===1 && S.slip.has('c');
-  result.oneGameExplained=comboImpossible(openGames()).includes('only CIN @ WAS') && comboImpossible(openGames()).includes('Switch to Singles');
+  let why=enforceRules('b');
+  result.inGameSameGameCeilingsKept=S.slip.size===3 && why.length===0;            // t172/t173: in-game, same game, ceilings all OK
+  result.inGameButtonsOn=canAddLeg(g,true) && canAddLeg(g,false);
+  S.lines.set('d',{...l,line_id:'d',stat:'receptions'}); S.slip.set('d',{tier:'floor',side:'over',threshold:3});
+  why=enforceRules();
+  result.sharedPlayerKept=S.slip.has('a') && S.slip.has('d');
+  S.status.set('live',{state:'post',final:true});
+  why=enforceRules();
+  result.finalRemoved=!S.slip.has('a') && !S.slip.has('b') && S.slip.has('c') && why.some(w=>w.includes('is over'));
+  result.finalButtonsOff=!canAddLeg(g,true) && !canAddLeg(g,false);
 `, c);
 for (const [k,v] of Object.entries(c.result)) { assert.equal(v,true,k); console.log('ok', k); }
 console.log("GAME STATUS TESTS OK");

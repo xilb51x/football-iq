@@ -15,7 +15,7 @@ const DEFAULT_CAL = { p_floor: 0.80, p_pred: 0.50, p_ceil: 0.15, n: 0, source: "
 const LS_SLIP = "fiq.slip.v2", LS_HIST = "fiq.history.v1";
 
 const S = {
-  config: { intake_url: "", default_paper: true, max_legs: 10, max_stake_usd: 250 },
+  config: { intake_url: "", default_paper: true, max_legs: 10 },
   slate: null, sample: false,
   games: new Map(), lines: new Map(),
   status: new Map(),     // game_id -> { state: pre|in|post, final, detail } from data/game-status.json (display only)
@@ -69,7 +69,7 @@ function kickoffMs(g) {
   const t = Date.parse(s);
   return isNaN(t) ? Infinity : t;
 }
-// isLocked = kicked off: no new legs (playbook: pregame only). Display is separate: a game stays on the board, marked
+// isLocked = kicked off (display only since t173: LIVE badge). Display is separate: a game stays on the board, marked
 // LIVE, until it is over (t168, James: "Only if a game is over do you stop showing games").
 const isLocked = g => !S.sample && Date.now() >= kickoffMs(g);
 const OVER_FALLBACK_MS = 4.5 * 3600e3;   // no status for a game: treat it as over 4.5 h after kickoff
@@ -83,6 +83,9 @@ function isOver(g) {
   return isFinite(t) && Date.now() >= t + OVER_FALLBACK_MS;
 }
 const isInProgress = g => isLocked(g) && !isOver(g);
+// t172/t173 (James, Nov 22 2026 8:46 PM ET "Allow in-game legs and same-game combos", 8:49 PM ET "Lift all rules except the
+// cash/400"): any game that is not over takes legs, combos and singles alike. Finished games can't be filled on Kalshi.
+const canAddLeg = (g, _combo) => !isOver(g);
 function fmtKick(g) {
   const t = kickoffMs(g);
   if (!isFinite(t)) return "";
@@ -109,7 +112,7 @@ const fmtNum = v => v == null ? "–" : (Math.round(v * 10) / 10).toString();
 //   Floor  = Over the floor   (at least round(floor))
 //   Proj   = Over the projection
 //   Under  = Under the projection (fewer than round(prediction))
-//   Ceil   = Under the ceiling (at most the ceiling, i.e. fewer than round(ceiling)+1). Singles only: combos have no ceilings.
+//   Ceil   = Under the ceiling (at most the ceiling, i.e. fewer than round(ceiling)+1). Allowed in combos and singles (t173).
 // Anytime TD: Yes / No.
 const TIER_LABEL = { floor: "Floor", pred: "Proj", under: "Under", ceil: "Ceiling", td_yes: "TD yes", td_no: "No TD" };
 function picksFor(l) {
@@ -174,17 +177,17 @@ function renderBoard() {
     const h = el("header", { class: "game-head" }, el("h3", { text: `${g.away} @ ${g.home}` }));
     if (g.frozen === false && !locked) h.firstChild.append(el("span", { class: "badge",
       title: "Published numbers. The game is frozen 60-90 min before kickoff and the numbers can change then (inactives).", text: "not frozen yet" }));
-    if (live) h.firstChild.append(el("span", { class: "badge live", title: "In progress. Sending is pregame only, so these buttons are off.", text: "LIVE" }));
+    if (live) h.firstChild.append(el("span", { class: "badge live", title: "In progress. Legs can still be added until the game is final.", text: "LIVE" }));
     if (over) h.firstChild.append(el("span", { class: "badge final", text: "FINAL" }));
     if (inSlip) h.firstChild.append(el("span", { class: "badge inslip", text: "leg in slip" }));
     const winTxt = g.winner ? `Model: ${g.winner} by ${fmtNum(g.margin)} · total ${fmtNum(g.total_pts)}` : "";
-    h.append(el("div", { class: "game-sub" }, el("span", { text: over ? "Final" : live ? `Live${statusDetail(g)} · pregame only: no new legs` : fmtKick(g) }), el("span", { text: winTxt })));
+    h.append(el("div", { class: "game-sub" }, el("span", { text: over ? "Final" : live ? `Live${statusDetail(g)} · legs open until final` : fmtKick(g) }), el("span", { text: winTxt })));
     card.append(h);
     for (const [k, ls] of byPlayer) {
       const [team, player] = k.split("|");
       const p = el("div", { class: "player" }, el("div", { class: "player-name" }, el("b", { text: player }), el("span", { class: "team", text: team })));
       ls.sort((a, b) => STAT_ORDER.indexOf(a.stat) - STAT_ORDER.indexOf(b.stat));
-      for (const l of ls) p.append(renderLine(l, locked));
+      for (const l of ls) p.append(renderLine(l, !canAddLeg(g, isCombo())));
       card.append(p);
     }
     board.append(card); shown++;
@@ -202,9 +205,9 @@ function renderLine(l, locked) {
   const leg = S.slip.get(l.line_id), combo = isCombo();
   for (const pk of picksFor(l)) {
     const on = !!leg && leg.side === pk.side && leg.threshold === pk.t;
-    const blocked = combo && pk.tier === "ceil";
+    const blocked = false;                     // t173: ceilings allowed in combos
     box.append(el("button", { type: "button", class: `pick ${pk.side} t-${pk.tier}${on ? " on" : ""}${blocked ? " blocked" : ""}`,
-      disabled: locked, "aria-pressed": String(on), title: blocked ? "Combos have no ceilings: switch to Singles" : `${l.player} ${STAT_LABEL[l.stat]}: ${pickText(l, pk)}`,
+      disabled: locked, "aria-pressed": String(on), title: `${l.player} ${STAT_LABEL[l.stat]}: ${pickText(l, pk)}`,
       onclick: () => toggleLeg(l, pk) },
       el("span", { class: "tier", text: TIER_LABEL[pk.tier] }),
       el("span", { class: "val", text: pickText(l, pk) }),
@@ -215,47 +218,28 @@ function renderLine(l, locked) {
 }
 
 // ---------- playbook rules (client side; the trade bot and combo_check.py still run their own price-side checks) ----------
-// Parlay Bot playbook (knowledge/sops/parlay-bot.md): pregame only; Rule 2.83 combos = one leg per game, 2 to 4 legs;
-// zero shared players; combos have no ceilings. Rule 2.82 and the edge tests need prices, so they stay on the bot side.
-const COMBO_MAX = 4, COMBO_MIN = 2;
+// Betting rules: none on the page since t173 (James, Nov 22 2026 8:49 PM ET, "Lift all rules except the cash/400"; the cash/400
+// stake bound is the trade bot's, it needs the Kalshi balance). Mechanics kept: a combo is 2+ legs (Kalshi's minimum), one leg per
+// line, no legs on finished games, stake > 0.
+const COMBO_MIN = 2;                         // Kalshi combo minimum (KXMVECROSSCATEGORY size_min 2)
 const isCombo = () => document.querySelector("input[name=mode]:checked").value === "combo";
 const isLive = () => document.querySelector("input[name=money]:checked").value === "live";
 
-// Games that still take new legs (not kicked off) and have lines.
-function openGames() {
+// Games that still take new legs in the current mode and have lines.
+function openGames(combo = isCombo()) {
   const withLines = new Set([...S.lines.values()].map(l => l.game_id));
-  return [...S.games.values()].filter(g => withLines.has(g.game_id) && !isLocked(g));
-}
-function comboImpossible(open) {
-  const which = open.length ? `only ${open[0].away} @ ${open[0].home} hasn't kicked off` : "every game has kicked off";
-  return `No combo possible right now: ${which}, and a combo needs legs from 2 to 4 different games (Rule 2.83, pregame only). Switch to Singles to bet these legs.`;
+  return [...S.games.values()].filter(g => withLines.has(g.game_id) && canAddLeg(g, combo));
 }
 function statusDetail(g) { const st = S.status.get(g.game_id); return st && st.detail ? ` · ${st.detail}` : ""; }
 
 // Removes every leg that breaks a rule. Returns the list of reasons. `keep` = line_id that just got tapped (it wins ties).
-function enforceRules(keep) {
-  const reasons = [], combo = isCombo();
+function enforceRules(_keep) {
+  const reasons = [];
   const drop = (id, why) => { const l = S.lines.get(id); S.slip.delete(id); reasons.push(`${l ? l.player : "Leg"} removed: ${why}`); };
   for (const [id] of [...S.slip]) {
     const l = S.lines.get(id), g = l && S.games.get(l.game_id);
     if (!l || !g) { S.slip.delete(id); continue; }
-    if (isLocked(g)) drop(id, `${g.away} @ ${g.home} has kicked off (pregame only)`);
-  }
-  if (combo) {
-    for (const [id, leg] of [...S.slip]) if (leg.tier === "ceil") drop(id, "combos have no ceilings");
-    const order = [...S.slip.keys()].sort((a, b) => (a === keep) - (b === keep)); // tapped leg last = it wins
-    const byGame = new Map(), byPlayer = new Map();
-    for (const id of order.reverse()) {
-      const l = S.lines.get(id), gk = l.game_id, pk = `${l.team}|${l.player}`;
-      if (byGame.has(gk)) {
-        const leg = S.slip.get(id);
-        S.slip.delete(id);
-        reasons.push(`Replaced ${l.player} ${legWhat(l, leg)} (same game: a combo takes one leg per game, Rule 2.83)`);
-        continue;
-      }
-      if (byPlayer.has(pk)) { drop(id, "no shared players in a combo"); continue; }
-      byGame.set(gk, id); byPlayer.set(pk, id);
-    }
+    if (isOver(g)) drop(id, `${g.away} @ ${g.home} is over`);
   }
   return reasons;
 }
@@ -264,23 +248,13 @@ function enforceRules(keep) {
 function toggleLeg(l, pk) {
   const cur = S.slip.get(l.line_id);
   if (cur && cur.side === pk.side && cur.threshold === pk.t) { S.slip.delete(l.line_id); afterSlipChange(); toast(`Removed ${l.player}`); return; }
-  if (isCombo() && pk.tier === "ceil") { toast("Combos have no ceilings. Switch to Singles to bet a ceiling.", true); return; }
-  const max = isCombo() ? COMBO_MAX : S.config.max_legs;
-  if (!cur && isCombo()) {
-    // a same-game leg will be swapped out by enforceRules, so it does not count toward the cap
-    const swaps = [...S.slip.keys()].some(id => { const o = S.lines.get(id); return o && (o.game_id === l.game_id || o.player === l.player); });
-    if (!swaps && S.slip.size >= max) { toast(`Rule 2.83: combos are 2 to 4 legs. Remove one first.`, true); return; }
-  } else if (!cur && S.slip.size >= max) { toast(`Max ${max} legs per slip.`, true); return; }
+  const max = S.config.max_legs;
+  if (!cur && S.slip.size >= max) { toast(`Max ${max} legs per slip.`, true); return; }
   S.slip.set(l.line_id, { side: pk.side, threshold: pk.t, tier: pk.tier, key: `${l.game_id}|${l.player}|${l.stat}` });
   const reasons = enforceRules(l.line_id);
   afterSlipChange();
   const added = `Added ${l.player}: ${legWhat(l, S.slip.get(l.line_id))}`;
-  let msg = reasons.length ? `${added}. ${reasons.join(" · ")}` : added;
-  if (isCombo() && reasons.some(r => r.includes("Rule 2.83"))) {
-    const open = openGames();
-    if (open.length < COMBO_MIN) msg += `. ${comboImpossible(open)}`;
-  }
-  toast(msg, reasons.length > 0);
+  toast(reasons.length ? `${added}. ${reasons.join(" · ")}` : added, reasons.length > 0);
 }
 function afterSlipChange() {
   save(LS_SLIP, [...S.slip]);
@@ -302,9 +276,7 @@ function sendBlocker() {
   const n = S.slip.size, combo = isCombo();
   if (!n) return "Add a leg first.";
   if (combo && n < COMBO_MIN) {
-    const open = openGames();
-    if (open.length < COMBO_MIN) return comboImpossible(open);
-    return `Rule 2.83: a combo needs 2 to 4 legs, each from a different game. Add a leg from another game (${open.length} games haven't kicked off) or switch to Singles.`;
+    return "A combo needs at least 2 legs (Kalshi's minimum). Add another leg or switch to Singles.";
   }
   return null;
 }
@@ -325,18 +297,18 @@ function renderSlip() {
   $("slipCount").textContent = n;
   $("emptySlip").hidden = n > 0;
   $("slipSummary").hidden = n === 0;
-  $("modeRules").textContent = combo ? (openGames().length < COMBO_MIN ? comboImpossible(openGames()) : "Combo: 2 to 4 legs, one leg per game, no shared players, no ceilings, pregame only.")
-    : "Singles: each leg is its own bet. Ceilings allowed. Pregame only.";
+  $("modeRules").textContent = combo ? `Combo: all legs must hit. 2 to ${S.config.max_legs} legs; any game that isn't final, same game OK.`
+    : "Singles: each leg is its own bet. Any game that isn't final.";
   $("slipPLabel").textContent = combo ? "Model chance (all legs hit)" : "Singles: chance shown per leg";
   $("slipP").textContent = n ? (combo ? pct(st.p) : "per leg") : "–";
   $("slipPHandle").textContent = n && combo ? pct(st.p) : "";
   $("slipModeHandle").textContent = combo ? "Combo" : "Singles";
   const live = isLive();
   $("slip").classList.toggle("is-live", live);
-  $("submit").textContent = live ? `Send LIVE ${combo ? "combo" : "singles"}` : `Send paper ${combo ? "combo" : "singles"}`;
+  $("submit").textContent = S.sending ? "Sending…" : live ? `Send LIVE ${combo ? "combo" : "singles"}` : `Send paper ${combo ? "combo" : "singles"}`;
   const why = sendBlocker();
   $("sendBlock").hidden = !why || n === 0; $("sendBlock").textContent = why || "";
-  $("submit").disabled = !!why;
+  $("submit").disabled = !!why || !!S.sending;
 }
 
 let toastTimer = 0;
@@ -357,7 +329,7 @@ function buildSlip() {
   const legs = [];
   for (const [id, leg] of S.slip) {
     const l = S.lines.get(id), g = S.games.get(l.game_id), c = calFor(l.stat);
-    if (isLocked(g)) throw new Error(`${l.player}: ${g.away} @ ${g.home} has kicked off. Remove that leg.`);
+    if (isOver(g)) throw new Error(`${l.player}: ${g.away} @ ${g.home} is over. Remove that leg.`);
     legs.push({
       line_id: l.line_id, game_id: l.game_id, kickoff_et: g.kickoff_et, team: l.team, player: l.player, stat: l.stat,
       side: leg.side, threshold: leg.threshold, model_p: +legP(l, leg.side, leg.threshold).toFixed(4),
@@ -367,7 +339,6 @@ function buildSlip() {
   }
   const stake = +$("stake").value;
   if (!(stake > 0)) throw new Error("Enter a stake above 0.");
-  if (stake > S.config.max_stake_usd) throw new Error(`Stake is above the trade bot's limit per slip ($${S.config.max_stake_usd}).`);
   const st = slipStats(), mode = isCombo() ? "combo" : "singles";
   const slip = {
     schema_version: 1, slip_id: uuid(), created_at: new Date().toISOString(), season: S.slate.season, week: S.slate.week,
@@ -385,6 +356,7 @@ function explainRefusal(status, msg, code) {
   if (status === 401 && code === "passcode_unset") return "Sending is switched off: the site's slip passcode has not been set up yet. Nothing was placed.";
   if (status === 401 && code === "passcode") return "Wrong or missing slip passcode, so nothing was sent. Tap Send again to re-enter it.";
   if (status === 401) return `Not allowed to send slips: ${msg}. Nothing was placed.`;
+  if (status === 409 && code === "duplicate") return `Not sent again: ${msg} Nothing new was placed.`;
   return `Trade bot refused the slip: ${msg}`;
 }
 
@@ -398,34 +370,61 @@ function slipPasscode() {
   return c;
 }
 
+// CTO r2 (Nov 22 2026): one send at a time, and a retry after a timeout reuses the SAME slip_id (the intake is idempotent on it),
+// so a slow network can never create two slips. Content duplicates from other slip ids are refused server-side (409, 5 min).
+const LS_PENDING = "fiq.pendingSlip";
+const SEND_TIMEOUT_MS = (globalThis.__FIQ_SEND_TIMEOUT_MS || 15000);   // override is for the headless phone test only
+function slipSignature(slip) {           // same key as netlify/lib/slips.mjs slipSignature()
+  const legs = slip.legs.map(l => [String(l.line_id), String(l.side), String(l.threshold)]);
+  legs.sort((a, b) => (a.join("\u0000") < b.join("\u0000") ? -1 : a.join("\u0000") > b.join("\u0000") ? 1 : 0));
+  return JSON.stringify([slip.mode, legs]);
+}
 async function submit() {
+  if (S.sending) return;
   let slip;
   try { slip = buildSlip(); } catch (e) { flash(e.message, true); return; }
   if (S.sample) { flash("Sample data: nothing was sent.", true); return; }
-  if (!slip.paper && !confirm(slip.mode === "combo"
-      ? `Send a LIVE combo: ${slip.legs.length} legs, $${slip.stake_usd}? The trade bot asks Kalshi for a combo quote and buys only if every playbook and price check passes; otherwise nothing is placed.`
+  const sig = slipSignature(slip), pending = load(LS_PENDING, null);
+  const retry = !!(pending && pending.sig === sig && pending.paper === slip.paper && pending.stake_usd === slip.stake_usd);
+  if (retry) { slip.slip_id = pending.slip_id; slip.created_at = pending.created_at; }
+  if (!slip.paper && !retry && !confirm(slip.mode === "combo"
+      ? `Send a LIVE combo: ${slip.legs.length} legs, $${slip.stake_usd}? The trade bot asks Kalshi for a combo quote and buys if one comes back (live stakes are capped at cash/400).`
       : `Send LIVE singles: ${slip.legs.length} leg(s), $${slip.stake_usd} total? The trade bot will place real orders if its own live switch is on.`)) return;
-  const btn = $("submit"); btn.disabled = true;
-  let status = "saved-file", detail = "";
+  const btn = $("submit");
+  S.sending = true; btn.disabled = true; btn.textContent = retry ? "Retrying…" : "Sending…";
+  let status = "saved-file", detail = "", keep = false;
   try {
     if (!S.config.intake_url) throw new Error("no intake");
     const code = slipPasscode();
-    if (!code) { flash("No passcode entered, so nothing was sent.", true); btn.disabled = false; return; }
-    const r = await fetch(S.config.intake_url, { method: "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json", "X-Slip-Passcode": code }, body: JSON.stringify(slip) });
+    if (!code) { flash("No passcode entered, so nothing was sent.", true); return; }
+    save(LS_PENDING, { sig, slip_id: slip.slip_id, created_at: slip.created_at, paper: slip.paper, stake_usd: slip.stake_usd });
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), SEND_TIMEOUT_MS);
+    let r;
+    try {
+      r = await fetch(S.config.intake_url, { method: "POST", credentials: "same-origin", signal: ac.signal,
+        headers: { "Content-Type": "application/json", "X-Slip-Passcode": code }, body: JSON.stringify(slip) });
+    } catch (netErr) {
+      keep = true;                       // unknown outcome: keep the pending slip_id so the retry is the same slip
+      flash("No answer from the trade bot intake. The slip may or may not have arrived; tap Send again to retry safely (same slip, it can't be sent twice).", true);
+      return;
+    } finally { clearTimeout(timer); }
     const body = await r.json().catch(() => ({}));
+    localStorage.removeItem(LS_PENDING);  // got a real answer: this slip_id is settled one way or the other
     if (r.status === 401 && body.code === "passcode") localStorage.removeItem(LS_PASS);
-    if (!r.ok) throw Object.assign(new Error(body.error || `HTTP ${r.status}`), { rejected: true, status: r.status, code: body.code });
+    if (!r.ok) { flash(explainRefusal(r.status, body.error || `HTTP ${r.status}`, body.code), true); return; }
     status = body.status || "received"; detail = body.message || "";
-    flash(`Sent. Trade bot status: ${status}${detail ? " — " + detail : ""}`);
+    flash(`${body.duplicate ? "Already received earlier" : "Sent"}. Trade bot status: ${status}${detail ? " — " + detail : ""}`);
   } catch (e) {
-    if (e.rejected) { flash(explainRefusal(e.status, e.message, e.code), true); btn.disabled = false; return; }
     download(slip);
-    flash("Trade bot intake not reachable, so the slip was saved as a file instead. Nothing was placed.", true);
+    flash("Trade bot intake not set up, so the slip was saved as a file instead. Nothing was placed.", true);
+  } finally {
+    S.sending = false; renderSlip();
   }
-  btn.disabled = false;
-  S.history.unshift({ slip_id: slip.slip_id, at: slip.created_at, legs: slip.legs.length, paper: slip.paper, stake: slip.stake_usd, status });
-  S.history = S.history.slice(0, 30); save(LS_HIST, S.history); renderHistory();
+  if (keep) return;
+  if (status === "saved-file" || !S.history.some(h => h.slip_id === slip.slip_id)) {
+    S.history.unshift({ slip_id: slip.slip_id, at: slip.created_at, legs: slip.legs.length, paper: slip.paper, stake: slip.stake_usd, status });
+    S.history = S.history.slice(0, 30); save(LS_HIST, S.history); renderHistory();
+  }
   if (status !== "saved-file") { S.slip.clear(); afterSlipChange(); }
 }
 

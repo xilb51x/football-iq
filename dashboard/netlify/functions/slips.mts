@@ -6,7 +6,19 @@
 import type { Config, Context } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { gate, json } from "../lib/auth.mjs";
-import { SLATE_KEY, validateShape, validateAgainstSlate, applySlateModel, publicSlip } from "../lib/slips.mjs";
+import { SLATE_KEY, validateShape, validateAgainstSlate, applySlateModel, publicSlip, kickoffMs, slipSignature, DUP_WINDOW_MS } from "../lib/slips.mjs";
+import { createHash } from "node:crypto";
+import { ESPN_SCOREBOARD, statusFromScoreboard } from "../lib/game_status.mjs";
+
+// Scoreboard status, read only when a slip has a leg on a game that already kicked off. Any failure -> null, and
+// validateAgainstSlate falls back to kickoff + 4.5 h.
+async function scoreboardStatus(slate: any): Promise<any> {
+  try {
+    const r = await fetch(`${ESPN_SCOREBOARD}?seasontype=2&week=${slate.week}&dates=${slate.season}`,
+      { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(5000) });
+    return r.ok ? statusFromScoreboard(await r.json(), slate.season, slate.week) : null;
+  } catch { return null; }
+}
 
 const MAX_BODY = 64 * 1024;
 const SLIP_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
@@ -37,9 +49,32 @@ export default async (req: Request, context: Context) => {
   if (slateRaw === null) return json({ error: "no slate loaded yet" }, 503);
   let slate: any;
   try { slate = JSON.parse(slateRaw); } catch { return json({ error: "slate unreadable" }, 503); }
-  const bad2 = validateAgainstSlate(body, slate, Date.now());
+  const now = Date.now(), games = new Map((slate.games || []).map((g: any) => [g.game_id, g]));
+  const started = body.legs.some((l: any) => { const t = kickoffMs(games.get(l.game_id)?.kickoff_et); return Number.isFinite(t) && now >= t; });
+  const bad2 = validateAgainstSlate(body, slate, now, started ? await scoreboardStatus(slate) : null);
   if (bad2) return json({ error: bad2 }, 422);
   applySlateModel(body, slate);
+
+  // Duplicate content within 5 min (another slip_id, same legs + sides + mode) -> 409, unless that slip was rejected by the bot.
+  // One key per content in store "slip-dedupe" (not "trade-slips": the bot lists that store). Conditional writes make it atomic.
+  const dedupe = getStore({ name: "slip-dedupe", consistency: "strong" });
+  const dkey = createHash("sha256").update(slipSignature(body)).digest("hex");
+  const claim = { slip_id: body.slip_id, at: now };
+  const blocking = async (cur: any) => {
+    if (!cur || cur.slip_id === body.slip_id || !(now - cur.at < DUP_WINDOW_MS)) return null;
+    const prev: any = await slips.get(cur.slip_id, { type: "json" });
+    return prev && prev.status === "rejected" ? null : cur;
+  };
+  const held = await dedupe.getWithMetadata(dkey, { type: "json" });
+  let claimed = false;
+  if (held === null) claimed = (await dedupe.setJSON(dkey, claim, { onlyIfNew: true })).modified;
+  else if (!(await blocking(held.data))) claimed = (await dedupe.setJSON(dkey, claim, { onlyIfMatch: held.etag })).modified;
+  if (!claimed) {
+    const cur: any = (await dedupe.get(dkey, { type: "json" })) || (held && held.data);
+    const b = await blocking(cur);
+    if (b || !cur || cur.slip_id !== body.slip_id)
+      return json({ error: `duplicate: the same legs, sides and mode were sent ${Math.max(0, Math.round((now - (cur?.at ?? now)) / 1000))} s ago (slip ${String(cur?.slip_id).slice(0, 8)}). Wait 5 minutes or change a leg.`, code: "duplicate", duplicate_of: cur?.slip_id ?? null }, 409);
+  }
 
   const row = { slip_id: body.slip_id, created_at: new Date().toISOString(), paper: body.paper, mode: body.mode,
     stake_usd: body.stake_usd, status: "received", slip_json: body, result_json: null,

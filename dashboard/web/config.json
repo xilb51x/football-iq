@@ -1,7 +1,6 @@
 {
- "_note": "intake_url: same-origin slip intake (Netlify function /api/slips). Empty = slips download as files. max_stake_usd mirrors the trade bot's own max_usd_per_slip ($50, trade_bot.json) so the page refuses early; the bot enforces its own caps.",
+ "_note": "intake_url: same-origin slip intake (Netlify function /api/slips). Empty = slips download as files. No stake cap on the page (t173, James Nov 22 2026 8:49 PM ET \"Lift all rules except the cash/400\"): the trade bot's live stake <= cash/400 bound needs the Kalshi balance, so it runs there.",
  "intake_url": "/api/slips",
  "default_paper": true,
- "max_legs": 10,
- "max_stake_usd": 50
+ "max_legs": 10
 }

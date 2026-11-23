@@ -73,8 +73,17 @@ export function validateShape(b) {
   return null;
 }
 
-// Checks against the live slate. Returns an error string or null.
-export function validateAgainstSlate(slip, slate, nowMs) {
+// Over = the scoreboard says final; with no status for the game, kickoff + 4.5 h (same rule as the page and the trade bot).
+export const GAME_OVER_FALLBACK_MS = 4.5 * 3600e3;
+export function gameOver(g, ko, nowMs, status) {
+  const st = status && status[g.game_id];
+  if (st && st.final === true) return true;
+  if (st && (st.state === "pre" || st.state === "in")) return false;
+  return nowMs >= ko + GAME_OVER_FALLBACK_MS;
+}
+
+// Checks against the live slate. Returns an error string or null. `status` (optional) = game_status.mjs statusFromScoreboard().
+export function validateAgainstSlate(slip, slate, nowMs, status = null) {
   const lines = new Map((slate.lines || []).map(l => [l.line_id, l]));
   const games = new Map((slate.games || []).map(g => [g.game_id, g]));
   const seen = new Set();
@@ -87,8 +96,11 @@ export function validateAgainstSlate(slip, slate, nowMs) {
     const g = games.get(l.game_id);
     if (!g) return `unknown game ${l.game_id}`;
     const ko = kickoffMs(g.kickoff_et);
-    if (!Number.isFinite(ko)) return `${l.player}: ${g.away} @ ${g.home} has no readable kickoff time on the slate, so pregame cannot be checked`;
-    if (nowMs >= ko) return `${l.player}: ${g.away} @ ${g.home} has kicked off`;
+    if (!Number.isFinite(ko)) return `${l.player}: ${g.away} @ ${g.home} has no readable kickoff time on the slate, so its timing cannot be checked`;
+    if (nowMs < ko) continue;
+    // t172/t173 (James, Nov 22 2026 8:46 PM ET "Allow in-game legs and same-game combos", 8:49 PM ET "Lift all rules except the
+    // cash/400"): games in progress are fine for every slip; only a game that is over is refused (Kalshi can't fill it).
+    if (gameOver(g, ko, nowMs, status)) return `${l.player}: ${g.away} @ ${g.home} is over`;
   }
   if (slip.season !== slate.season || slip.week !== slate.week) return "slip season/week does not match the current slate";
   return null;
@@ -133,6 +145,15 @@ export function applySlateModel(slip, slate) {
     if (p !== null) l.model_p = +(l.side === "over" ? p : 1 - p).toFixed(4);
   }
   return slip;
+}
+
+// Duplicate-content key (CTO r2 on PR #2, Nov 22 2026): mode + sorted (line_id, side, threshold). Same rule as the trade bot's
+// slip_signature(). Two slips with this key inside DUP_WINDOW_MS are the same bet (double tap / bug), not a count limit.
+export const DUP_WINDOW_MS = 5 * 60e3;
+export function slipSignature(slip) {
+  const legs = (slip.legs || []).map(l => [String(l.line_id), String(l.side), String(l.threshold)]);
+  legs.sort((a, b) => (a.join("\u0000") < b.join("\u0000") ? -1 : a.join("\u0000") > b.join("\u0000") ? 1 : 0));
+  return JSON.stringify([slip.mode, legs]);
 }
 
 // Page-visible view of a stored row (no prices, no tickers: the trade bot writes only public fields here).
