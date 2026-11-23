@@ -2,6 +2,8 @@
 # Dispatched by the Notte function football-publish-dispatch (no cron here). Runs only when repo variable
 # FOOTBALL_PUBLISH_ENABLED == 'true'. LIVE when repo variable FOOTBALL_PUBLISH_LIVE == 'true' (set Nov 22 2026, James "Just push it live"):
 # live = build + freeze in the runner, push slate.json to Netlify Blobs (repo copy dashboard/football-deploy-box/), NCB freeze sync;
+# weekly (action=full) also re-exports full_dist.json into the function bundle and redeploys Netlify functions so
+# |dist| intake stays on the current week. Shadow writes the export to the artifact only (no function deploy).
 # a window already post-inactives frozen on the live slate (by the box fallback job) is skipped. Otherwise SHADOW:
 # shadow = same build in the runner (official inactives, rebuild, freeze into the runner's DuckDB copy) but NO Netlify slate
 # push and NO NCB prediction sync; outputs uploaded as a workflow artifact for parity vs the box. The box stays the publisher
@@ -85,6 +87,19 @@ jobs:
             bash box/publish_runner.sh "${{ inputs.action }}" ${{ inputs.publish_window }} "${{ inputs.week }}" && exit 0
             [ $i -lt $n ] && { echo "try $i failed; retry in 4 min"; sleep 240; }
           done; exit 1
+      - name: Re-export full-dist bundle (weekly full)
+        # After the weekly slate is built: refresh the bundled export so |dist| intake matches the new week.
+        # Live: also redeploy Netlify functions. Shadow: write the export to the artifact only. Not a box job.
+        if: ${{ success() && inputs.action == 'full' }}
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_TOKEN }}
+          FULL_DIST_COPY_TO: /tmp/out
+        run: |
+          mkdir -p /tmp/out
+          if [ -n "$SHADOW" ]; then flag=--no-deploy; else flag=--deploy; fi
+          /usr/bin/python3 "$GITHUB_WORKSPACE/dashboard/football-deploy-box/publish_full_dist_bundle.py" \
+            --season ${{ inputs.season }} --week ${{ inputs.week }} \
+            --repo "$GITHUB_WORKSPACE" $flag
       - name: Collect outputs
         if: ${{ always() }}
         run: |
