@@ -451,11 +451,165 @@ function renderHistory() {
   }
 }
 
+
+// ---------- My bets (James t179u): list from GET /api/slips using the stored Send passcode ----------
+const BETS_POLL_MS = 45000;
+function betBadge(slip) {
+  const st = String(slip && slip.status || "received");
+  if (st === "needs_review") return { cls: "st-review", label: "Needs review" };
+  if (st === "rejected") return { cls: "st-rejected", label: "Rejected" };
+  if (st === "partially_placed" || st === "paper_partial") return { cls: "st-partial", label: "Partially placed" };
+  if (st === "placed" || st === "paper_filled") return { cls: "st-placed", label: "Placed" };
+  if (st === "settled") {
+    const pnl = slip.pnl_usd;
+    if (typeof pnl === "number" && Number.isFinite(pnl) && pnl > 0) return { cls: "st-won", label: "Won" };
+    if (typeof pnl === "number" && Number.isFinite(pnl) && pnl < 0) return { cls: "st-lost", label: "Lost" };
+    return { cls: "st-settled", label: "Settled" };
+  }
+  return { cls: "st-pending", label: "Pending" };
+}
+function betFallbackMsg(st) {
+  if (st === "received" || st === "matching" || st === "pending_live") return "Waiting for the trade bot.";
+  if (st === "placed" || st === "paper_filled") return "Placed.";
+  if (st === "partially_placed" || st === "paper_partial") return "Some legs were placed; others were not.";
+  if (st === "rejected") return "The trade bot did not place this slip.";
+  if (st === "needs_review") return "Needs a look before anything else is tried.";
+  if (st === "settled") return "Settled.";
+  return "";
+}
+function fmtWhenEt(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return iso || "";
+  return d.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric",
+    hour: "numeric", minute: "2-digit" }) + " ET";
+}
+function fmtUsd(n) {
+  if (typeof n !== "number" || !Number.isFinite(n)) return null;
+  const sign = n < 0 ? "-" : "";
+  return sign + "$" + Math.abs(n).toFixed(2);
+}
+function showView(name) {
+  const picker = name === "picker";
+  $("viewPicker").hidden = !picker;
+  $("viewBets").hidden = picker;
+  $("tabPicker").classList.toggle("on", picker);
+  $("tabBets").classList.toggle("on", !picker);
+  $("tabPicker").setAttribute("aria-selected", String(picker));
+  $("tabBets").setAttribute("aria-selected", String(!picker));
+  if (!picker) loadBets(true);
+}
+function unlockBets() {
+  const c = ($("betsPass").value || "").trim();
+  const msg = $("betsGateMsg");
+  if (!c) { msg.hidden = false; msg.textContent = "Enter your slip passcode."; return; }
+  try { localStorage.setItem(LS_PASS, c); } catch { /* private mode */ }
+  loadBets(true);
+}
+let betsInflight = false, betsBound = false;
+function bindBetsUi() {
+  if (betsBound) return;
+  betsBound = true;
+  $("tabPicker").addEventListener("click", () => showView("picker"));
+  $("tabBets").addEventListener("click", () => showView("bets"));
+  $("betsUnlock").addEventListener("click", unlockBets);
+  $("betsPass").addEventListener("keydown", e => { if (e.key === "Enter") unlockBets(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("viewBets").hidden) loadBets(false); });
+  setInterval(() => { if (!document.hidden && !$("viewBets").hidden) loadBets(false); }, BETS_POLL_MS);
+}
+async function loadBets(showBusy) {
+  if (betsInflight) return;
+  const status = $("betsStatus"), gate = $("betsGate"), list = $("betsList");
+  if (!S.config.intake_url) {
+    gate.hidden = true; list.replaceChildren();
+    status.textContent = "Send isn't connected on this page, so there's no live bet list.";
+    return;
+  }
+  let code = "";
+  try { code = localStorage.getItem(LS_PASS) || ""; } catch { /* private mode */ }
+  if (!code) code = ($("betsPass").value || "").trim();
+  if (!code) {
+    gate.hidden = false; list.replaceChildren(); status.textContent = "";
+    return;
+  }
+  gate.hidden = true;
+  if (showBusy) status.textContent = "Loading bets…";
+  betsInflight = true;
+  try {
+    const r = await fetch(`${S.config.intake_url}?limit=50`, {
+      headers: { "X-Slip-Passcode": code }, cache: "no-store", credentials: "same-origin" });
+    if (r.status === 401) {
+      try { localStorage.removeItem(LS_PASS); } catch { /* private mode */ }
+      $("betsPass").value = "";
+      gate.hidden = false;
+      $("betsGateMsg").hidden = false;
+      $("betsGateMsg").textContent = "Wrong or missing slip passcode. Try again.";
+      list.replaceChildren(); status.textContent = "";
+      return;
+    }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const body = await r.json();
+    const slips = Array.isArray(body.slips) ? body.slips : [];
+    renderBets(slips);
+    $("betsGateMsg").hidden = true;
+    const now = new Date().toLocaleString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
+    status.textContent = slips.length ? `Updated ${now} ET · refreshes about every 45 seconds` : "No dashboard bets yet.";
+  } catch {
+    status.textContent = "Could not load bets. Will retry shortly.";
+  } finally { betsInflight = false; }
+}
+function renderBets(slips) {
+  const box = $("betsList"); box.replaceChildren();
+  for (const s of slips) {
+    const badge = betBadge(s);
+    const kind = `${s.mode === "combo" ? "Combo" : "Singles"} · ${s.paper ? "Paper" : "Live"}`;
+    const money = $elMoney(s);
+    const msg = s.message || betFallbackMsg(s.status);
+    const card = el("article", { class: "bet" },
+      el("div", { class: "bet-top" },
+        el("div", {},
+          el("div", { class: "st " + badge.cls, text: badge.label }),
+          el("div", { class: "bet-when", text: fmtWhenEt(s.created_at) }),
+          el("div", { class: "bet-kind", text: kind })),
+        money),
+      msg ? el("p", { class: "bet-msg", text: msg }) : null,
+      $elLegs(s.legs || []));
+    box.append(card);
+  }
+}
+function $elMoney(s) {
+  const wrap = el("div", { class: "bet-money" });
+  const stake = fmtUsd(s.stake_usd);
+  if (stake) wrap.append(el("div", { class: "bet-stake", text: stake }));
+  const cost = fmtUsd(s.paper_cost_usd);
+  if (cost) wrap.append(el("div", { class: "muted small", text: "Cost " + cost }));
+  const pay = fmtUsd(s.paper_payout_usd);
+  if (pay) wrap.append(el("div", { class: "muted small", text: "Payout " + pay }));
+  const pnl = fmtUsd(s.pnl_usd);
+  if (pnl) wrap.append(el("div", { class: "bet-pnl " + (s.pnl_usd > 0 ? "ok" : s.pnl_usd < 0 ? "err" : ""), text: "P&L " + pnl }));
+  return wrap;
+}
+function $elLegs(legs) {
+  const ol = el("ol", { class: "bet-legs" });
+  for (const l of legs) {
+    const side = l.side === "under" ? "under" : "over";
+    const line = `${STAT_LABEL[l.stat] || l.stat} · ${side === "under" ? "Under" : "Over"} ${l.threshold}`;
+    const lb = betBadge({ status: l.status, pnl_usd: null });
+    const li = el("li", { class: "bet-leg " + side },
+      el("div", { class: "who", text: l.player || "" }),
+      el("div", { class: "what", text: line }),
+      el("div", { class: "bet-leg-st" }, el("span", { class: "st " + lb.cls, text: lb.label })),
+      l.reason ? el("div", { class: "bet-reason", text: l.reason }) : null);
+    ol.append(li);
+  }
+  return ol;
+}
+
 // ---------- boot ----------
 async function getJSON(url) { const r = await fetch(url, { cache: "no-store", credentials: "same-origin" }); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`); return r.json(); }
 
 async function boot() {
   try { Object.assign(S.config, await getJSON("config.json")); } catch { /* defaults */ }
+  bindBetsUi();
   // 103b (Nov 22 2026): sample data only for local layout work. On the live site a failed slate load is an error on screen,
   // never a silent switch to made-up players (the page showed SAMPLE DATA all weekend while the real slate was in Blobs).
   const local = ["localhost", "127.0.0.1", ""].includes(location.hostname) || location.protocol === "file:";

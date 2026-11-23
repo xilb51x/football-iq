@@ -153,3 +153,49 @@ button { font: inherit; color: inherit; }
 .badge.live { background: #e5484d; color: #fff; letter-spacing: .04em; }
 .badge.live::before { content: "● "; }
 .badge.final { background: #444; color: #ddd; }
+
+/* My bets tab (James t179u, Nov 22 2026) */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px; background: var(--surface);
+  border-bottom: 1px solid var(--border); }
+.tab { min-height: 48px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2);
+  color: var(--muted); font-size: 18px; font-weight: 800; cursor: pointer; }
+.tab.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.tab:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.bets-view { padding: 12px 12px calc(28px + env(safe-area-inset-bottom)); max-width: 720px; margin: 0 auto; }
+.bets-view > #betsStatus { min-height: 1.4em; margin: 0 2px 10px; font-weight: 600; }
+.bets-pass { display: flex; flex-direction: column; gap: 12px; padding: 20px 16px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 14px; }
+.bets-pass h2 { font-size: 22px; }
+.bets-pass input { min-height: 52px; font-size: 18px; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
+
+.bet { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin: 0 0 12px; }
+.bet-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.bet-when { font-size: 15px; color: var(--muted); font-weight: 600; }
+.bet-kind { font-size: 16px; font-weight: 800; margin-top: 2px; }
+.bet-stake { font-size: 24px; font-weight: 800; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.bet-money { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.bet-pnl { font-size: 16px; font-weight: 800; font-family: var(--mono); }
+.bet-pnl.ok { color: var(--over); } .bet-pnl.err { color: var(--under); }
+.bet-msg { font-size: 16px; font-weight: 600; margin: 10px 0 0; }
+.bet-legs { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.bet-leg { background: var(--surface-2); border-radius: 10px; padding: 10px 12px; border-left: 5px solid var(--over); }
+.bet-leg.under { border-left-color: var(--under); }
+.bet-leg .who { font-size: 18px; font-weight: 800; }
+.bet-leg .what { font-size: 16px; font-weight: 700; margin-top: 2px; }
+.bet-leg.over .what { color: var(--over); } .bet-leg.under .what { color: var(--under); }
+.bet-reason { color: var(--muted); font-size: 15px; margin-top: 4px; }
+.bet-leg-st { margin-top: 6px; }
+
+.st { display: inline-block; font-size: 13px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
+  letter-spacing: .03em; text-transform: uppercase; }
+.st-pending { background: #1a3358; color: var(--accent); }
+.st-placed { background: var(--over-bg); color: var(--over); }
+.st-partial { background: var(--warn-bg); color: var(--warn); }
+.st-rejected { background: var(--under-bg); color: var(--under); }
+.st-won { background: var(--over-bg); color: var(--over); }
+.st-lost { background: var(--under-bg); color: var(--under); }
+.st-review { background: var(--warn-bg); color: var(--warn); }
+.st-settled { background: var(--surface-2); color: var(--text); }
+

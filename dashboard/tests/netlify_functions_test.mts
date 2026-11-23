@@ -151,6 +151,51 @@ for (const [ko, label] of [[undefined, "missing"], ["", "empty"], ["not a time",
 r = await slipsFn(new Request("http://x/api/slips/bad id"), ctx({ params: { id: "bad id" } }) as any);
 check(r.status === 400, "bad slip id -> 400");
 
+// GET /api/slips list (t179u): passcode required, even when SITE_PROTECTION=private. Newest first, public view only.
+const listGet = (headers: Record<string, string> = {}, qs = "") =>
+  slipsFn(new Request("http://x/api/slips" + qs, { headers }), ctx({ user: undefined, params: {} }) as any);
+env.set("SITE_PROTECTION", "private");
+env.delete("SLIP_PASSCODE");
+env.delete("ALLOWED_USER_IDS");
+check((await listGet()).status === 401, "list: SITE_PROTECTION=private, no SLIP_PASSCODE -> 401");
+env.set("SLIP_PASSCODE", PASS);
+check((await listGet()).status === 401, "list: missing X-Slip-Passcode header -> 401");
+const badList = await listGet({ "X-Slip-Passcode": "wrong-passcode-xx" });
+check(badList.status === 401 && (await badList.json()).code === "passcode", "list: wrong passcode -> 401");
+check((await slipsFn(new Request("http://x/api/slips"), ctx({ params: {} }) as any)).status === 401,
+  "list: Identity user without the passcode header -> 401");
+const { parseListLimit, publicSlipList } = await import("../netlify/lib/slips.mjs");
+check(parseListLimit(null) === 50 && parseListLimit("50") === 50 && parseListLimit("100") === 100 && parseListLimit("999") === 100, "parseListLimit default and cap");
+check(parseListLimit("0") === null && parseListLimit("-1") === null && parseListLimit("1.5") === null && parseListLimit("nope") === null, "parseListLimit rejects junk");
+const storeList = getStore({ name: "trade-slips" });
+const mkRow = (id: string, at: string, status: string, extra: any = {}) => ({
+  slip_id: id, created_at: at, paper: true, mode: extra.mode || "combo", stake_usd: extra.stake ?? 10, status,
+  slip_json: { legs: [{ line_id: "L1", player: "Pat Test", stat: "rec yds", side: "over", threshold: 50, model_p: 0.77, model: { floor: 1 } }] },
+  result_json: extra.result ?? null, submitted_by: "passcode"
+});
+const rowNew = mkRow("slip-new", "2099-01-03T00:00:00.000Z", "settled", { stake: 5, result: { message: "settled: P&L $1.20", paper_cost_usd: 3.8, paper_payout_usd: 5, pnl_usd: 1.2, settled_at: "2099-01-04T00:00:00.000Z", legs: [{ line_id: "L1", status: "settled", reason: null }] } });
+const rowMid = mkRow("slip-mid", "2099-01-02T00:00:00.000Z", "placed", { result: { message: "placed at an estimated price", legs: [{ line_id: "L1", status: "placed", reason: null }] } });
+const rowOld = mkRow("slip-old", "2099-01-01T00:00:00.000Z", "rejected", { result: { message: "rejected: stake too small", legs: [{ line_id: "L1", status: "rejected", reason: "stake too small" }] } });
+await storeList.setJSON("slip-old", rowOld);
+await storeList.setJSON("slip-mid", rowMid);
+await storeList.setJSON("slip-new", rowNew);
+const helperOrder = publicSlipList([rowOld, rowNew, rowMid], 2);
+check(helperOrder.length === 2 && helperOrder[0].slip_id === "slip-new" && helperOrder[1].slip_id === "slip-mid", "publicSlipList: newest first, honors limit");
+let lr = await listGet({ "X-Slip-Passcode": PASS }, "?limit=2");
+let lj = await lr.json();
+check(lr.status === 200 && Array.isArray(lj.slips) && lj.slips.length === 2, "list: right passcode + limit=2 -> 200, two slips");
+check(lj.slips[0].slip_id === "slip-new" && lj.slips[1].slip_id === "slip-mid", "list: newest first");
+check(lj.slips[0].created_at === rowNew.created_at && lj.slips[0].mode === "combo" && lj.slips[0].stake_usd === 5, "list: created time, mode, stake");
+check(lj.slips[0].legs[0].player === "Pat Test" && lj.slips[0].legs[0].stat === "rec yds" && lj.slips[0].legs[0].side === "over" && lj.slips[0].legs[0].threshold === 50, "list: public leg fields");
+check(lj.slips[0].legs[0].status === "settled" && lj.slips[0].message === "settled: P&L $1.20", "list: status and message");
+check(lj.slips[0].pnl_usd === 1.2 && lj.slips[0].paper_cost_usd === 3.8 && lj.slips[0].paper_payout_usd === 5, "list: cost/P&L only when already on the public view");
+check(!("pnl_usd" in lj.slips[1]) && !("paper_cost_usd" in lj.slips[1]) && !("paper_payout_usd" in lj.slips[1]), "list: no cost/P&L when the bot has not written them");
+const blob = JSON.stringify(lj);
+check(!blob.includes("model_p") && !blob.includes("ticker") && !/KXNFL/i.test(blob), "list: no model numbers or tickers");
+check((await listGet({ "X-Slip-Passcode": PASS }, "?limit=nope")).status === 400, "list: bad limit -> 400");
+check((await slipsFn(new Request("http://x/api/slips/slip-new"), ctx({ user: undefined, params: { id: "slip-new" } }) as any)).status === 200,
+  "GET by id: SITE_PROTECTION=private still allows public status");
+
 await server.stop();
 console.log(errs.length ? `FAILED ${errs.length}` : "NETLIFY FUNCTION TESTS OK");
 process.exit(errs.length ? 1 : 0);

@@ -17,8 +17,14 @@
   <div id="meta" class="muted small"></div>
 </header>
 
+<nav class="tabs" role="tablist" aria-label="Dashboard">
+  <button type="button" id="tabPicker" class="tab on" role="tab" aria-selected="true" aria-controls="viewPicker">Picker</button>
+  <button type="button" id="tabBets" class="tab" role="tab" aria-selected="false" aria-controls="viewBets">My bets</button>
+</nav>
+
 <div id="banner" class="banner" hidden></div>
 
+<section id="viewPicker" role="tabpanel" aria-labelledby="tabPicker">
 <section class="filters" aria-label="Filters">
   <div id="gameChips" class="chips" role="tablist" aria-label="Games"></div>
   <div id="statChips" class="chips" role="tablist" aria-label="Stats"></div>
@@ -77,6 +83,21 @@
     </div>
   </aside>
 </main>
+</section>
+
+<section id="viewBets" class="bets-view" hidden role="tabpanel" aria-labelledby="tabBets">
+  <div id="betsGate" class="bets-pass" hidden>
+    <h2>My bets</h2>
+    <p class="muted">Enter the same slip passcode you use to Send. It stays on this device.</p>
+    <label class="note">Slip passcode
+      <input id="betsPass" type="password" autocomplete="current-password" maxlength="256">
+    </label>
+    <p id="betsGateMsg" class="err small" hidden></p>
+    <button id="betsUnlock" class="primary" type="button">Show my bets</button>
+  </div>
+  <p id="betsStatus" class="muted" role="status"></p>
+  <div id="betsList" class="bets" aria-label="Bets placed from this dashboard"></div>
+</section>
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 

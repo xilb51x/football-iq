@@ -171,3 +171,30 @@ export function publicSlip(row) {
   for (const k of ["paper_cost_usd", "paper_payout_usd", "pnl_usd", "settled_at"]) if (k in res) out[k] = res[k];
   return out;
 }
+
+// GET /api/slips?limit= list: newest first, default 50, hard cap 100. Returns null when the query is unusable.
+export const LIST_DEFAULT = 50;
+export const LIST_MAX = 100;
+export function parseListLimit(raw) {
+  if (raw == null || raw === "") return LIST_DEFAULT;
+  if (typeof raw !== "string" && typeof raw !== "number") return null;
+  if (typeof raw === "string" && !/^[0-9]+$/.test(raw.trim())) return null;
+  const n = typeof raw === "number" ? raw : Number(raw.trim());
+  if (!Number.isInteger(n) || n < 1) return null;
+  return Math.min(LIST_MAX, n);
+}
+
+// Public cards for the My bets tab. Only fields publicSlip already exposes (cost/P&L only when present on the row).
+export function publicSlipList(rows, limit = LIST_DEFAULT) {
+  const out = [];
+  for (const row of rows || []) {
+    if (!row || typeof row !== "object" || !row.slip_id) continue;
+    out.push(publicSlip(row));
+  }
+  out.sort((a, b) => {
+    const ta = Date.parse(a.created_at) || 0, tb = Date.parse(b.created_at) || 0;
+    if (tb !== ta) return tb - ta;
+    return String(b.slip_id).localeCompare(String(a.slip_id));
+  });
+  return out.slice(0, limit);
+}

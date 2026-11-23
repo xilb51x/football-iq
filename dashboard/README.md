@@ -20,7 +20,9 @@ football.duckdb (box)                       Netlify (project football-iq-dash, P
   Netlify then asks for your Netlify login before anything loads. Netlify's Private protection does not pass a user to
   functions (`context.user` is Netlify Identity only), so it is not proof of who is posting (`netlify/lib/auth.mjs`):
   - `GET /data/slate.json` is not gated (football numbers only).
-  - `GET /api/slips/:id` (public status) needs site env var `SITE_PROTECTION=private` or an Identity user.
+  - `GET /api/slips/:id` (public status of one slip) needs site env var `SITE_PROTECTION=private` or an Identity user.
+  - `GET /api/slips?limit=50` (My bets list, public view of recent dashboard slips, newest first) needs the
+    `X-Slip-Passcode` header. `SITE_PROTECTION=private` or an Identity login does not open the list (the site is public).
   - `POST /api/slips` needs the `X-Slip-Passcode` header to match the site env secret `SLIP_PASSCODE` (12+ characters,
     functions scope, never committed). The page asks for it once and keeps it in that device's local storage; a wrong
     passcode clears it so the next Send asks again. Alternative: a Netlify Identity user listed in `ALLOWED_USER_IDS`.
@@ -78,6 +80,9 @@ cd dashboard && npm install && npx --yes tsx tests/netlify_functions_test.mts   
 - Send POSTs the slip (JSON, `slip.schema.json`) to `intake_url` with the page's same-origin cookie. If the intake
   is missing or down, the slip downloads as a file and nothing is placed. A 4xx from the intake shows its `error`.
 - Sent slips are listed under "Sent slips"; tapping a status calls `GET intake_url/<slip_id>`.
+- The **My bets** tab calls `GET /api/slips?limit=50` with the passcode stored on first Send (or entered on that tab).
+  It auto-refreshes about every 45 seconds and shows only the public status view (no prices or tickers). Cost and P&L
+  appear only after the trade bot has written them onto that public view.
 
 ## Probability curve (shared with the trade bot)
 For each stat, `export_slate.py` measures on our graded history (weeks before the exported one only):
@@ -94,7 +99,8 @@ recompute the chance at a nearby whole number with the same curve (`pAtLeast()` 
   `model_p` are replaced with the slate's numbers. Same `slip_id` twice = the stored row (`duplicate: true`).
   Replies `200 {"slip_id", "status": "received", "message"}` or `4xx {"error": "<reason>"}` (400 shape, 401 no or wrong
   passcode (`code` passcode / passcode_unset), 413 too big, 422 not on the slate / game over (scoreboard final, else kickoff + 4.5 h; games in progress are OK since t173) / no readable kickoff / wrong week, 503 no slate).
-- `GET /api/slips/<slip_id>` -> `{"slip_id", "status", "legs": [{"line_id", "status", "reason"}], "message", ...}`.
+- `GET /api/slips/<slip_id>` -> `{"slip_id", "status", "mode", "stake_usd", "created_at", "legs": [{"line_id", "player", "stat", "side", "threshold", "status", "reason"}], "message", ...}`. Cost/P&L fields only if the bot already wrote them.
+- `GET /api/slips?limit=50` (passcode required) -> `{"slips":[<same public view>...]}` newest first (default 50, max 100).
   Statuses: `received`, `matching`, `paper_filled`, `paper_partial`, `placed`, `partially_placed`, `rejected`,
   `needs_review`, `settled`.
 - Fill details and prices stay in the trade bot's own database, never in the Blobs row or the football tables.
