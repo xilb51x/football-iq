@@ -5,7 +5,7 @@
 // tests/max_combo_price_test.mjs.
 // Football metrics only: nothing here reads prices.
 
-import { isDistLineId, isPublishedPlayer, findExportLine, distExportReady } from "./full_dist.mjs";
+import { isDistLineId, isPublishedPlayer, findExportLine, distExportReady, playerKey } from "./full_dist.mjs";
 
 export const SLATE_KEY = "slate.json";
 const MAX_LEGS = 12;
@@ -113,6 +113,10 @@ export function validateAgainstSlate(slip, slate, nowMs, status = null, dist = n
       if (!isPublishedPlayer(slate, ex)) return `${ex.player}: role uncertain, not on published list`;
       if (ex.game_id !== l.game_id || ex.player !== l.player || ex.stat !== l.stat || ex.team !== l.team)
         return `leg ${l.line_id} does not match the distribution export`;
+      const publishedSameStat = (slate.lines || []).some((pl) =>
+        !isDistLineId(pl.line_id) && pl.kind !== "game" &&
+        playerKey(pl) === playerKey(ex) && pl.stat === ex.stat);
+      if (publishedSameStat) return `${ex.player}: ${ex.stat} is already on the published list`;
       sl = ex;
     } else {
       if (!sl) return `unknown line_id ${l.line_id} (not on the current slate)`;

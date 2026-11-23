@@ -291,6 +291,24 @@ if (gb) {
   check(stored && stored.slip_json.legs[0].model_p !== 0.99, "tampered client model_p is ignored");
   check(stored && stored.slip_json.legs[0].player === "Tai Felton" && stored.slip_json.legs[0].team === "MIN",
     "export pinned team and player");
+
+  // Dist line that duplicates a published line (same game, team, player, stat) is rejected.
+  const recLine = (dist.lines || []).find((x: any) => x.line_id === "2026_11_MIN_SF|dist|MIN|tai-felton|receptions");
+  check(!!recLine, "bundled export has Tai Felton receptions");
+  const dup = { line_id: recLine.line_id, game_id: "2026_11_MIN_SF", kickoff_et: kick, team: "MIN",
+    player: "Tai Felton", stat: "receptions", side: "under", threshold: 3, model_p: 0.99, model: modelStub };
+  gr = await postPass({ ...base, slip_id: crypto.randomUUID(), legs: [dup] });
+  const dupJ = await gr.json();
+  check(gr.status === 422, `dist line that duplicates a published stat -> 422 (${gr.status})`);
+  check(typeof dupJ.error === "string" && /already on the published list/i.test(dupJ.error),
+    `duplicate-stat error names the rule (${dupJ.error})`);
+
+  // applySlateModel throw is caught and returned as 422 (anytime TD threshold > 1 has no model probability).
+  gr = await postPass({ ...base, slip_id: crypto.randomUUID(), legs: [{ ...felton, threshold: 2 }] });
+  const boomJ = await gr.json();
+  check(gr.status === 422, `applySlateModel throw -> 422 not 500 (${gr.status})`);
+  check(typeof boomJ.error === "string" && /no model probability/i.test(boomJ.error),
+    `applySlateModel error is returned (${boomJ.error})`);
 }
 
 
