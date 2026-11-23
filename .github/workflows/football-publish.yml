@@ -2,6 +2,10 @@
 # Dispatched by the Notte function football-publish-dispatch (no cron here). Runs only when repo variable
 # FOOTBALL_PUBLISH_ENABLED == 'true'. LIVE when repo variable FOOTBALL_PUBLISH_LIVE == 'true' (set Nov 22 2026, James "Just push it live"):
 # live = build + freeze in the runner, push slate.json to Netlify Blobs (repo copy dashboard/football-deploy-box/), NCB freeze sync;
+# weekly (action=full) also re-exports full_dist.json and uploads it to Netlify Blobs (football/full_dist.json, same
+# pattern as slate.json) so |dist| intake stays on the current week. The functions read the blob at runtime: this
+# workflow never deploys the site. Shadow writes the export to the artifact only (no upload, no Netlify token).
+# Inputs are passed to run: steps only through env (IN_*) and validated first (CTO review of PR #23).
 # a window already post-inactives frozen on the live slate (by the box fallback job) is skipped. Otherwise SHADOW:
 # shadow = same build in the runner (official inactives, rebuild, freeze into the runner's DuckDB copy) but NO Netlify slate
 # push and NO NCB prediction sync; outputs uploaded as a workflow artifact for parity vs the box. The box stays the publisher
@@ -27,7 +31,22 @@ jobs:
     env:
       TZ: America/New_York
       SHADOW: ${{ vars.FOOTBALL_PUBLISH_LIVE != 'true' && '1' || '' }}   # 103b fix: the old form ('' || '1') was always '1'
+      # Inputs reach shell only as these env values (no expressions inside run:), validated by the first step.
+      IN_ACTION: ${{ inputs.action }}
+      IN_WINDOW: ${{ inputs.publish_window }}
+      IN_SEASON: ${{ inputs.season }}
+      IN_WEEK: ${{ inputs.week }}
+      IN_REQUEST_KEY: ${{ inputs.request_key }}
     steps:
+      - name: Validate inputs
+        id: inputs
+        run: |
+          [[ "$IN_ACTION" =~ ^(full|window|push|verify)$ ]] || { echo "FAIL action must be full|window|push|verify"; exit 1; }
+          [[ "$IN_SEASON" =~ ^[0-9]{4}$ ]] || { echo "FAIL season must match ^[0-9]{4}$"; exit 1; }
+          [[ "$IN_WEEK" =~ ^[0-9]{1,2}$ ]] || { echo "FAIL week must match ^[0-9]{1,2}$"; exit 1; }
+          [[ "$IN_WINDOW" =~ ^[a-z0-9_]{0,16}$ ]] || { echo "FAIL publish_window must match ^[a-z0-9_]{0,16}$"; exit 1; }
+          [[ "$IN_REQUEST_KEY" =~ ^[A-Za-z0-9:|_.-]{0,100}$ ]] || { echo "FAIL request_key has characters outside [A-Za-z0-9:|_.-]"; exit 1; }
+          echo "inputs ok: $IN_ACTION $IN_SEASON w$IN_WEEK ${IN_WINDOW:-}"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
@@ -50,8 +69,8 @@ jobs:
         if: ${{ inputs.action == 'verify' }}
         run: |
           cd /workspace/football && .venv/bin/python stale_qb_check.py --strict | tail -2
-          W="${{ inputs.publish_window }}"; [ -n "$W" ] && DRY=1 bash "$GITHUB_WORKSPACE/box/refreeze_post_inactives.sh" "$W" | tail -3
-          cd "$GITHUB_WORKSPACE" && /usr/bin/python3 dashboard/export_slate.py --week ${{ inputs.week }} --season ${{ inputs.season }} --out /tmp/out/slate_verify.json 2>&1 | tail -3
+          [ -n "$IN_WINDOW" ] && DRY=1 bash "$GITHUB_WORKSPACE/box/refreeze_post_inactives.sh" "$IN_WINDOW" | tail -3
+          cd "$GITHUB_WORKSPACE" && /usr/bin/python3 dashboard/export_slate.py --week "$IN_WEEK" --season "$IN_SEASON" --out /tmp/out/slate_verify.json 2>&1 | tail -3
           /usr/bin/python3 /workspace/football-db/no_market_guard.py /workspace/football-db/football.duckdb | tail -1
           echo "VERIFY OK"
       - uses: actions/setup-node@v4
@@ -59,11 +78,13 @@ jobs:
         with: {node-version: "22"}
       - name: Netlify Blobs client (live only)
         if: ${{ inputs.action != 'verify' && vars.FOOTBALL_PUBLISH_LIVE == 'true' }}
-        run: cd dashboard/football-deploy-box && npm install --no-audit --no-fund && node --input-type=module -e "await import('@netlify/blobs'); console.log('netlify blobs client ok')"
+        # @netlify/blobs pinned by football-deploy-box/package-lock.json (npm ci: exact versions, fails on drift)
+        run: cd dashboard/football-deploy-box && npm ci --no-audit --no-fund && node --input-type=module -e "await import('@netlify/blobs'); console.log('netlify blobs client ok')"
       - name: Publish (shadow unless FOOTBALL_PUBLISH_LIVE)
+        id: publish
         if: ${{ inputs.action != 'verify' }}
         env:
-          NETLIFY_TOKEN: ${{ secrets.NETLIFY_TOKEN }}
+          NETLIFY_TOKEN: ${{ vars.FOOTBALL_PUBLISH_LIVE == 'true' && secrets.NETLIFY_TOKEN || '' }}   # live runs only
           NCB_KEY_LIVE: ${{ secrets.NCB_FOOTBALL_KEY }}
           NCB_INSTANCE_LIVE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
         run: |
@@ -80,25 +101,54 @@ jobs:
           fi
           unset NCB_KEY_LIVE NCB_INSTANCE_LIVE
           # window: official inactives can post after the dispatch (T-90); retry every 4 min, up to 6 tries (~T-65)
-          n=1; [ "${{ inputs.action }}" = window ] && n=6
+          n=1; [ "$IN_ACTION" = window ] && n=6
+          args=("$IN_ACTION"); [ -n "$IN_WINDOW" ] && args+=("$IN_WINDOW"); args+=("$IN_WEEK")   # empty window is dropped, as before
           for i in $(seq 1 $n); do
-            bash box/publish_runner.sh "${{ inputs.action }}" ${{ inputs.publish_window }} "${{ inputs.week }}" && exit 0
+            bash box/publish_runner.sh "${args[@]}" && exit 0
             [ $i -lt $n ] && { echo "try $i failed; retry in 4 min"; sleep 240; }
           done; exit 1
-      - name: Collect outputs
-        if: ${{ always() }}
-        run: |
-          mkdir -p /tmp/out && cp -r /workspace/football/week${{ inputs.week }}/post_inactives /tmp/out/ 2>/dev/null || true
-          cp -p /workspace/football/week${{ inputs.week }}/PUBLISHED.json /tmp/out/ 2>/dev/null || true
-          /usr/bin/python3 -c "import duckdb;c=duckdb.connect('/workspace/football-db/football.duckdb',read_only=True);c.execute(\"copy (select * from predictions_frozen where game_id like '${{ inputs.season }}_$(printf %02d ${{ inputs.week }})_%') to '/tmp/out/predictions_frozen_week.csv' (header)\")" || true
-      - uses: actions/upload-artifact@v4
-        if: ${{ always() }}
-        with: {name: "football-publish-${{ inputs.action }}-${{ inputs.publish_window }}-${{ github.run_id }}", path: /tmp/out, retention-days: 14, if-no-files-found: ignore}
-      - name: Mark done in NCB load_log (gh:publish-done)
-        if: ${{ success() && inputs.action != 'verify' }}
+      - name: Mark slate publish done in NCB load_log (gh:publish-done)
+        # Marked right after the slate publish, separately from the full-dist upload below, so a full-dist failure
+        # never makes Notte re-dispatch the whole publish (CTO review of PR #23, finding 5).
+        if: ${{ success() && steps.publish.outcome == 'success' }}
         env:
           NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
           NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
         run: |
-          K="${{ inputs.request_key }}"; [ -n "$K" ] || K="${{ inputs.season }}w${{ inputs.week }}:${{ inputs.action }}"
-          python3 ncb/mark_publish_done.py "$K" "gh-run-${{ github.run_id }}"
+          K="$IN_REQUEST_KEY"; [ -n "$K" ] || K="${IN_SEASON}w${IN_WEEK}:${IN_ACTION}"
+          python3 ncb/mark_publish_done.py "$K" "gh-run-$GITHUB_RUN_ID"
+      - name: Full-dist export -> Netlify Blobs (weekly full; no site deploy)
+        id: fulldist
+        # Re-export the model's full distribution for the week just built and put it at football/full_dist.json.
+        # The dashboard functions read that blob at runtime, so nothing is deployed. Repeatable: an identical blob is
+        # left alone; otherwise put + read-back compare. Shadow: artifact only, and no Netlify token in this step.
+        if: ${{ !cancelled() && inputs.action == 'full' && steps.publish.outcome == 'success' }}
+        env:
+          NETLIFY_TOKEN: ${{ vars.FOOTBALL_PUBLISH_LIVE == 'true' && secrets.NETLIFY_TOKEN || '' }}   # live runs only
+          FULL_DIST_OUT: /tmp/out/full_dist.json
+        run: |
+          mkdir -p /tmp/out; trap 'rm -f "$RUNNER_TEMP/netlify_token_fd"' EXIT
+          if [ -n "$SHADOW" ]; then flag=--no-upload; unset NETLIFY_TOKEN
+          else
+            [ -n "$NETLIFY_TOKEN" ] || { echo "FAIL full-dist upload: NETLIFY_TOKEN secret missing"; exit 1; }
+            umask 077; printf '%s' "$NETLIFY_TOKEN" > "$RUNNER_TEMP/netlify_token_fd"; unset NETLIFY_TOKEN
+            export NETLIFY_TOKEN_FILE="$RUNNER_TEMP/netlify_token_fd" BLOBS="$GITHUB_WORKSPACE/dashboard/football-deploy-box/blobs.mjs"
+            flag=--upload
+          fi
+          /usr/bin/python3 "$GITHUB_WORKSPACE/dashboard/football-deploy-box/publish_full_dist_blob.py" \
+            --season "$IN_SEASON" --week "$IN_WEEK" --repo "$GITHUB_WORKSPACE" "$flag"
+      - name: Mark full-dist done in NCB load_log
+        if: ${{ !cancelled() && steps.fulldist.outcome == 'success' }}
+        env:
+          NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
+          NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
+        run: python3 ncb/mark_publish_done.py "${IN_SEASON}w${IN_WEEK}:full_dist" "gh-run-$GITHUB_RUN_ID"
+      - name: Collect outputs
+        if: ${{ always() && steps.inputs.outcome == 'success' }}
+        run: |
+          mkdir -p /tmp/out && cp -r "/workspace/football/week$IN_WEEK/post_inactives" /tmp/out/ 2>/dev/null || true
+          cp -p "/workspace/football/week$IN_WEEK/PUBLISHED.json" /tmp/out/ 2>/dev/null || true
+          GP="${IN_SEASON}_$(printf %02d "$((10#$IN_WEEK))")_%" /usr/bin/python3 -c "import duckdb,os;c=duckdb.connect('/workspace/football-db/football.duckdb',read_only=True);c.execute(\"copy (select * from predictions_frozen where game_id like ?) to '/tmp/out/predictions_frozen_week.csv' (header)\",[os.environ['GP']])" || true
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && steps.inputs.outcome == 'success' }}
+        with: {name: "football-publish-${{ inputs.action }}-${{ inputs.publish_window }}-${{ github.run_id }}", path: /tmp/out, retention-days: 14, if-no-files-found: ignore}

@@ -1,11 +1,11 @@
 // Merge the model's full prediction distribution into a slate. Published lines win and are not changed.
 // Sendable vs display-only is decided from the published slate (players blanked or absent cannot be sent).
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-// Import so esbuild inlines the export into the Netlify function bundle.
-// readFileSync of a sibling path is not packed unless included_files is set, and even then
-// import.meta.url points at the compiled function, not this lib file.
-import bundledDist from "./full_dist_data.json" with { type: "json" };
+// The export lives in Netlify Blobs (store "football", key FULL_DIST_KEY), uploaded by the weekly publish
+// (dashboard/football-deploy-box/publish_full_dist_blob.py, same pattern as slate.json). Nothing is inlined in the
+// function bundle, so a new week never needs a site deploy. Anything missing, malformed or for another week fails
+// closed: the page shows no extra lines and |dist| legs get a 422.
+export const FULL_DIST_STORE = "football";
+export const FULL_DIST_KEY = "full_dist.json";
 
 export function normName(s) {
   if (!s) return "";
@@ -43,17 +43,41 @@ export function findExportLine(dist, lineId) {
   return dist.lines.find(l => l.line_id === lineId) || null;
 }
 
+// Strict shape check shared with publish_full_dist_blob.py. Returns an error string, or null when the export is usable
+// for the given season/week: lines is a non-empty Array, every line_id is a |dist| id, every game_id starts with
+// {season}_{week:02d}_.
+export function distExportError(dist, season, week) {
+  if (!dist || typeof dist !== "object" || Array.isArray(dist)) return "export is not an object";
+  if (!Array.isArray(dist.lines) || dist.lines.length === 0) return "export lines is not a non-empty list";
+  const s = Number(dist.season), w = Number(dist.week);
+  if (!Number.isInteger(s) || !Number.isInteger(w)) return "export has no season/week";
+  if (season == null || week == null || s !== Number(season) || w !== Number(week))
+    return `export is ${s} week ${w}, slate is ${season} week ${week}`;
+  const prefix = `${s}_${String(w).padStart(2, "0")}_`;
+  for (const l of dist.lines) {
+    if (!l || typeof l !== "object" || !isDistLineId(l.line_id)) return "export line without a |dist| line_id";
+    if (typeof l.game_id !== "string" || !l.game_id.startsWith(prefix)) return `export line ${l.line_id} is not a ${prefix} game`;
+  }
+  return null;
+}
+
 export function distExportReady(dist, slate) {
-  if (!dist || !Array.isArray(dist.lines)) return false;
-  if (dist.season != null && slate && slate.season != null && Number(dist.season) !== Number(slate.season)) return false;
-  if (dist.week != null && slate && slate.week != null && Number(dist.week) !== Number(slate.week)) return false;
-  return true;
+  return !!slate && distExportError(dist, slate.season, slate.week) === null;
+}
+
+// Read the export from Blobs for this slate. Returns null (fail closed) when missing, unreadable or not this week.
+export async function loadFullDist(store, slate) {
+  if (!store || !slate) return null;
+  let raw;
+  try { raw = await store.get(FULL_DIST_KEY, { type: "text" }); } catch { return null; }
+  if (raw === null || raw === undefined) return null;
+  let dist;
+  try { dist = JSON.parse(raw); } catch { return null; }
+  return distExportReady(dist, slate) ? dist : null;
 }
 
 export function mergeFullDist(slate, dist) {
-  if (!slate || !dist || !Array.isArray(dist.lines)) return slate;
-  if (dist.season != null && slate.season != null && Number(dist.season) !== Number(slate.season)) return slate;
-  if (dist.week != null && slate.week != null && Number(dist.week) !== Number(slate.week)) return slate;
+  if (!distExportReady(dist, slate)) return slate;
   const published = publishedPlayerKeys(slate);
   const have = new Set((slate.lines || []).map(lineKey));
   const extra = [];
@@ -69,16 +93,4 @@ export function mergeFullDist(slate, dist) {
   slate.full_dist = true;
   slate.full_dist_added = extra.length;
   return slate;
-}
-
-export function loadBundledFullDist() {
-  try {
-    if (bundledDist && typeof bundledDist === "object" && Array.isArray(bundledDist.lines)) return bundledDist;
-  } catch { /* fall through to a sibling-file read (local tests / included_files) */ }
-  try {
-    const p = fileURLToPath(new URL("./full_dist_data.json", import.meta.url));
-    return JSON.parse(readFileSync(p, "utf8"));
-  } catch {
-    return null;
-  }
 }

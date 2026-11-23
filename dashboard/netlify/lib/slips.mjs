@@ -105,7 +105,7 @@ export function validateAgainstSlate(slip, slate, nowMs, status = null, dist = n
     seen.add(l.line_id);
     let sl = lines.get(l.line_id);
     if (isDistLineId(l.line_id)) {
-      // Full-distribution legs are checked against the bundled export, not the merged display slate.
+      // Full-distribution legs are checked against the Blobs export, not the merged display slate.
       // Fail closed if the export is missing or the line isn't in it. Blanked / absent players are not sendable.
       if (!distExportReady(dist, slate)) return `full distribution export is unavailable`;
       const ex = findExportLine(dist, l.line_id);

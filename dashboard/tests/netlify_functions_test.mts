@@ -241,7 +241,8 @@ if (gb) {
 {
   env.set("SLIP_PASSCODE", PASS);
   const { pAtLeast } = await import("../netlify/lib/slips.mjs");
-  const dist = JSON.parse(readFileSync(join(HERE, "..", "netlify", "lib", "full_dist_data.json"), "utf8"));
+  const distRaw = readFileSync(join(HERE, "fixtures", "full_dist_week11.json"), "utf8");
+  const dist = JSON.parse(distRaw);
   const kick = "2030-11-23T20:15:00";
   const wkSlate = {
     season: 2026, week: 11, generated_at: "2026-11-22T00:00:00",
@@ -257,6 +258,41 @@ if (gb) {
   };
   await getStore({ name: "football" }).set("slate.json", JSON.stringify(wkSlate));
   const postPass = (body: any) => postH(body, ctx({ user: undefined }), { "X-Slip-Passcode": PASS });
+  const fstore = getStore({ name: "football" });
+  const feltonId = "2026_11_MIN_SF|dist|MIN|tai-felton|anytime TD";
+  const feltonLeg = { line_id: feltonId, game_id: "2026_11_MIN_SF", kickoff_et: kick, team: "MIN", player: "Tai Felton",
+    stat: "anytime TD", side: "under", threshold: 1, model_p: 0.5,
+    model: { model_version: "forged", floor: 0, prediction: 0, ceiling: 0, td_prob: 0.5, p_floor: 0.5, p_pred: 0.5, p_ceil: 0.5, calibration_n: 0 } };
+  const baseB = { schema_version: 1, created_at: new Date().toISOString(), season: 2026, week: 11, mode: "singles", paper: true, stake_usd: 10 };
+
+  // Blobs redesign (CTO #23): the export is read from store "football" key full_dist.json at runtime; fail closed.
+  await fstore.delete("full_dist.json");
+  let br = await postPass({ ...baseB, slip_id: crypto.randomUUID(), legs: [feltonLeg] });
+  let bj = await br.json();
+  check(br.status === 422 && /export is unavailable/i.test(bj.error), `no export blob -> dist leg 422 (${br.status} ${bj.error})`);
+  let sj: any = await (await slateFn(new Request("http://x/data/slate.json"), ctx() as any)).json();
+  check(!sj.full_dist && sj.lines.length === 2, "no export blob -> slate served unmerged");
+  const badBlobs: [string, string][] = [
+    ["not JSON", "{oops"],
+    ["lines is a dict", JSON.stringify({ ...dist, lines: { a: 1 } })],
+    ["lines is a string", JSON.stringify({ ...dist, lines: "abc" })],
+    ["lines empty", JSON.stringify({ ...dist, lines: [] })],
+    ["wrong week", JSON.stringify({ ...dist, week: 12 })],
+    ["no week", JSON.stringify({ ...dist, week: undefined })],
+    ["non-dist line_id", JSON.stringify({ ...dist, lines: [...dist.lines, { ...dist.lines[0], line_id: "2026_11_ARI_KC|test|001" }] })],
+    ["game_id from another week", JSON.stringify({ ...dist, lines: [...dist.lines, { ...dist.lines[0], game_id: "2026_12_ARI_KC" }] })],
+  ];
+  for (const [name, body] of badBlobs) {
+    await fstore.set("full_dist.json", body);
+    br = await postPass({ ...baseB, slip_id: crypto.randomUUID(), legs: [feltonLeg] });
+    bj = await br.json();
+    check(br.status === 422 && /export is unavailable/i.test(bj.error), `export blob ${name} -> dist leg 422 (${br.status})`);
+    sj = await (await slateFn(new Request("http://x/data/slate.json"), ctx() as any)).json();
+    check(!sj.full_dist, `export blob ${name} -> slate not merged`);
+  }
+  await fstore.set("full_dist.json", distRaw);
+  sj = await (await slateFn(new Request("http://x/data/slate.json"), ctx() as any)).json();
+  check(sj.full_dist === true && sj.full_dist_added > 0, `week-11 export blob -> slate merged from Blobs (+${sj.full_dist_added})`);
   const base = { schema_version: 1, created_at: new Date().toISOString(), season: 2026, week: 11,
     mode: "singles", paper: true, stake_usd: 10 };
   const modelStub = { model_version: "forged", floor: 0, prediction: 0, ceiling: 0, td_prob: 0.99, p_floor: 0.99, p_pred: 0.99, p_ceil: 0.99, calibration_n: 0 };
@@ -277,7 +313,7 @@ if (gb) {
     `unknown dist error mentions the export (${unkJ.error})`);
 
   const feltonLine = (dist.lines || []).find((x: any) => x.line_id === "2026_11_MIN_SF|dist|MIN|tai-felton|anytime TD");
-  check(!!feltonLine, "bundled export has Tai Felton anytime TD");
+  check(!!feltonLine, "export fixture has Tai Felton anytime TD");
   const felton = { line_id: feltonLine.line_id, game_id: "2026_11_MIN_SF", kickoff_et: kick, team: "MIN",
     player: "Tai Felton", stat: "anytime TD", side: "under", threshold: 1, model_p: 0.99, model: modelStub };
   const sid = crypto.randomUUID();
@@ -294,7 +330,7 @@ if (gb) {
 
   // Dist line that duplicates a published line (same game, team, player, stat) is rejected.
   const recLine = (dist.lines || []).find((x: any) => x.line_id === "2026_11_MIN_SF|dist|MIN|tai-felton|receptions");
-  check(!!recLine, "bundled export has Tai Felton receptions");
+  check(!!recLine, "export fixture has Tai Felton receptions");
   const dup = { line_id: recLine.line_id, game_id: "2026_11_MIN_SF", kickoff_et: kick, team: "MIN",
     player: "Tai Felton", stat: "receptions", side: "under", threshold: 3, model_p: 0.99, model: modelStub };
   gr = await postPass({ ...base, slip_id: crypto.randomUUID(), legs: [dup] });

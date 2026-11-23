@@ -44,9 +44,12 @@ football.duckdb (box)                       Netlify (project football-iq-dash, P
 | `web/config.json` | `intake_url` (`/api/slips`; empty = slips download as JSON files), `default_paper`, `max_legs` (no stake cap on the page; dashboard live slips are limited only by available cash) |
 | `netlify/functions/slate.mts`, `slips.mts` | the two endpoints; `netlify/lib/slips.mjs` = intake rules (same as the old Worker), `auth.mjs` = login gate |
 | `export_slate.py` | builds `data/slate.json` from DuckDB. Run after every freeze / re-freeze, then upload to Blobs. |
+| `full_dist.py` + `football-deploy-box/publish_full_dist_blob.py` | weekly full-distribution export (frozen-run VOLUME_ALL.md + US.pkl, no recompute) uploaded to Blobs `football/full_dist.json` by the weekly GitHub Actions publish. `netlify/lib/full_dist.mjs` reads it at runtime (strict: non-empty list, `|dist|` ids, `{season}_{week:02d}_` games, same week as the slate; otherwise fail closed). No site deploy per week. |
 | `slip.schema.json` | the slip contract the trade bot must accept |
 | `tests/make_sample.py` | exporter test on a fixture DB with made-up players; writes `web/sample/slate.sample.json` |
-| `tests/netlify_functions_test.mts` | both functions against a local Blobs server: gate, slate, every intake rule |
+| `tests/netlify_functions_test.mts` | both functions against a local Blobs server: gate, slate, every intake rule, full-dist blob fail-closed cases |
+| `tests/publish_full_dist_blob_test.py` | export validator, repeatable blob upload (mock Blobs), workflow guards (no deploy/CLI, no inputs in run:, token live-only) |
+| `tests/fixtures/full_dist_week11.json` | week-11 export used by the function tests (not deployed) |
 | `web/sample/slate.sample.json` | layout preview only (page shows a SAMPLE banner and refuses to send) |
 
 ## Run
