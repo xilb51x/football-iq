@@ -9,7 +9,7 @@ import type { Config, Context } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { gate, json } from "../lib/auth.mjs";
 import { SLATE_KEY, validateShape, validateAgainstSlate, applySlateModel, publicSlip, publicSlipList, parseListLimit, kickoffMs, slipSignature, DUP_WINDOW_MS } from "../lib/slips.mjs";
-import { loadBundledFullDist } from "../lib/full_dist.mjs";
+import { loadFullDist } from "../lib/full_dist.mjs";
 import { createHash } from "node:crypto";
 import { ESPN_SCOREBOARD, statusFromScoreboard } from "../lib/game_status.mjs";
 
@@ -70,11 +70,12 @@ export default async (req: Request, context: Context) => {
   const existing = await slips.get(body.slip_id, { type: "json" });
   if (existing !== null) return json({ ...publicSlip(existing), duplicate: true });
 
-  const slateRaw = await getStore({ name: "football", consistency: "strong" }).get(SLATE_KEY);
+  const football = getStore({ name: "football", consistency: "strong" });
+  const slateRaw = await football.get(SLATE_KEY);
   if (slateRaw === null) return json({ error: "no slate loaded yet" }, 503);
   let slate: any;
   try { slate = JSON.parse(slateRaw); } catch { return json({ error: "slate unreadable" }, 503); }
-  const dist = loadBundledFullDist();
+  const dist = await loadFullDist(football, slate);   // Blobs; null (fail closed -> |dist| legs 422) if missing or not this week
   const now = Date.now(), games = new Map((slate.games || []).map((g: any) => [g.game_id, g]));
   const started = body.legs.some((l: any) => { const t = kickoffMs(games.get(l.game_id)?.kickoff_et); return Number.isFinite(t) && now >= t; });
   const bad2 = validateAgainstSlate(body, slate, now, started ? await scoreboardStatus(slate) : null, dist);

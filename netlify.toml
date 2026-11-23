@@ -9,7 +9,6 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
-  included_files = ["netlify/lib/full_dist_data.json"]
 
 [[headers]]
   for = "/*"
