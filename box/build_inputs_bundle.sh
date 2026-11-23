@@ -14,7 +14,7 @@ set -f; rm -rf "$ST"; mkdir -p "$ST"; tar -C /workspace $X -cf - football footba
 tar -C /workspace -cf - football/audit_bak/old football/backtest/r19 $(cd /workspace && ls football/backtest/*.py football/backtest/*.json r11data/pbp_201[3-9].parquet r11data/pbp_2020.parquet) | tar -C "$ST" -xf -   # + backtest/*.py (verify.py imports grading)
 # Nov 23 2026 (t847u, cloud football-db nightly): update.py also reads r11data part_/ftn_/inj_ parquet and backtest/*.csv
 # (backtest_lines export); football_cycle.py postgame reads the scheduler state football_graded.json / football_predicted.json.
-tar -C /workspace -cf - $(cd /workspace && ls football/backtest/*.csv r11data/part_*.parquet r11data/ftn_*.parquet r11data/inj_*.parquet \
+tar -C /workspace -cf - $(cd /workspace && ls football/backtest/*.csv football/backtest/*/lines.csv r11data/part_*.parquet r11data/ftn_*.parquet r11data/inj_*.parquet \
   knowledge/technology/state/football_graded.json knowledge/technology/state/football_predicted.json 2>/dev/null) | tar -C "$ST" -xf -
 /usr/bin/python3 - "$ST/football-db/football.duckdb" <<'PY'
 import duckdb, sys, time
