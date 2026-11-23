@@ -6,7 +6,18 @@
 import type { Config, Context } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { gate, json } from "../lib/auth.mjs";
-import { SLATE_KEY, validateShape, validateAgainstSlate, applySlateModel, publicSlip } from "../lib/slips.mjs";
+import { SLATE_KEY, validateShape, validateAgainstSlate, applySlateModel, publicSlip, kickoffMs } from "../lib/slips.mjs";
+import { ESPN_SCOREBOARD, statusFromScoreboard } from "../lib/game_status.mjs";
+
+// Scoreboard status, read only when a slip has a leg on a game that already kicked off. Any failure -> null, and
+// validateAgainstSlate falls back to kickoff + 4.5 h.
+async function scoreboardStatus(slate: any): Promise<any> {
+  try {
+    const r = await fetch(`${ESPN_SCOREBOARD}?seasontype=2&week=${slate.week}&dates=${slate.season}`,
+      { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(5000) });
+    return r.ok ? statusFromScoreboard(await r.json(), slate.season, slate.week) : null;
+  } catch { return null; }
+}
 
 const MAX_BODY = 64 * 1024;
 const SLIP_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
@@ -37,7 +48,9 @@ export default async (req: Request, context: Context) => {
   if (slateRaw === null) return json({ error: "no slate loaded yet" }, 503);
   let slate: any;
   try { slate = JSON.parse(slateRaw); } catch { return json({ error: "slate unreadable" }, 503); }
-  const bad2 = validateAgainstSlate(body, slate, Date.now());
+  const now = Date.now(), games = new Map((slate.games || []).map((g: any) => [g.game_id, g]));
+  const started = body.legs.some((l: any) => { const t = kickoffMs(games.get(l.game_id)?.kickoff_et); return Number.isFinite(t) && now >= t; });
+  const bad2 = validateAgainstSlate(body, slate, now, started ? await scoreboardStatus(slate) : null);
   if (bad2) return json({ error: bad2 }, 422);
   applySlateModel(body, slate);
 

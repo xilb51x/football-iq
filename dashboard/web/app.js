@@ -15,7 +15,7 @@ const DEFAULT_CAL = { p_floor: 0.80, p_pred: 0.50, p_ceil: 0.15, n: 0, source: "
 const LS_SLIP = "fiq.slip.v2", LS_HIST = "fiq.history.v1";
 
 const S = {
-  config: { intake_url: "", default_paper: true, max_legs: 10, max_stake_usd: 250 },
+  config: { intake_url: "", default_paper: true, max_legs: 10 },
   slate: null, sample: false,
   games: new Map(), lines: new Map(),
   status: new Map(),     // game_id -> { state: pre|in|post, final, detail } from data/game-status.json (display only)
@@ -69,7 +69,7 @@ function kickoffMs(g) {
   const t = Date.parse(s);
   return isNaN(t) ? Infinity : t;
 }
-// isLocked = kicked off: no new legs (playbook: pregame only). Display is separate: a game stays on the board, marked
+// isLocked = kicked off (display only since t173: LIVE badge). Display is separate: a game stays on the board, marked
 // LIVE, until it is over (t168, James: "Only if a game is over do you stop showing games").
 const isLocked = g => !S.sample && Date.now() >= kickoffMs(g);
 const OVER_FALLBACK_MS = 4.5 * 3600e3;   // no status for a game: treat it as over 4.5 h after kickoff
@@ -83,6 +83,9 @@ function isOver(g) {
   return isFinite(t) && Date.now() >= t + OVER_FALLBACK_MS;
 }
 const isInProgress = g => isLocked(g) && !isOver(g);
+// t172/t173 (James, Nov 22 2026 8:46 PM ET "Allow in-game legs and same-game combos", 8:49 PM ET "Lift all rules except the
+// cash/400"): any game that is not over takes legs, combos and singles alike. Finished games can't be filled on Kalshi.
+const canAddLeg = (g, _combo) => !isOver(g);
 function fmtKick(g) {
   const t = kickoffMs(g);
   if (!isFinite(t)) return "";
@@ -109,7 +112,7 @@ const fmtNum = v => v == null ? "–" : (Math.round(v * 10) / 10).toString();
 //   Floor  = Over the floor   (at least round(floor))
 //   Proj   = Over the projection
 //   Under  = Under the projection (fewer than round(prediction))
-//   Ceil   = Under the ceiling (at most the ceiling, i.e. fewer than round(ceiling)+1). Singles only: combos have no ceilings.
+//   Ceil   = Under the ceiling (at most the ceiling, i.e. fewer than round(ceiling)+1). Allowed in combos and singles (t173).
 // Anytime TD: Yes / No.
 const TIER_LABEL = { floor: "Floor", pred: "Proj", under: "Under", ceil: "Ceiling", td_yes: "TD yes", td_no: "No TD" };
 function picksFor(l) {
@@ -174,17 +177,17 @@ function renderBoard() {
     const h = el("header", { class: "game-head" }, el("h3", { text: `${g.away} @ ${g.home}` }));
     if (g.frozen === false && !locked) h.firstChild.append(el("span", { class: "badge",
       title: "Published numbers. The game is frozen 60-90 min before kickoff and the numbers can change then (inactives).", text: "not frozen yet" }));
-    if (live) h.firstChild.append(el("span", { class: "badge live", title: "In progress. Sending is pregame only, so these buttons are off.", text: "LIVE" }));
+    if (live) h.firstChild.append(el("span", { class: "badge live", title: "In progress. Legs can still be added until the game is final.", text: "LIVE" }));
     if (over) h.firstChild.append(el("span", { class: "badge final", text: "FINAL" }));
     if (inSlip) h.firstChild.append(el("span", { class: "badge inslip", text: "leg in slip" }));
     const winTxt = g.winner ? `Model: ${g.winner} by ${fmtNum(g.margin)} · total ${fmtNum(g.total_pts)}` : "";
-    h.append(el("div", { class: "game-sub" }, el("span", { text: over ? "Final" : live ? `Live${statusDetail(g)} · pregame only: no new legs` : fmtKick(g) }), el("span", { text: winTxt })));
+    h.append(el("div", { class: "game-sub" }, el("span", { text: over ? "Final" : live ? `Live${statusDetail(g)} · legs open until final` : fmtKick(g) }), el("span", { text: winTxt })));
     card.append(h);
     for (const [k, ls] of byPlayer) {
       const [team, player] = k.split("|");
       const p = el("div", { class: "player" }, el("div", { class: "player-name" }, el("b", { text: player }), el("span", { class: "team", text: team })));
       ls.sort((a, b) => STAT_ORDER.indexOf(a.stat) - STAT_ORDER.indexOf(b.stat));
-      for (const l of ls) p.append(renderLine(l, locked));
+      for (const l of ls) p.append(renderLine(l, !canAddLeg(g, isCombo())));
       card.append(p);
     }
     board.append(card); shown++;
@@ -202,9 +205,9 @@ function renderLine(l, locked) {
   const leg = S.slip.get(l.line_id), combo = isCombo();
   for (const pk of picksFor(l)) {
     const on = !!leg && leg.side === pk.side && leg.threshold === pk.t;
-    const blocked = combo && pk.tier === "ceil";
+    const blocked = false;                     // t173: ceilings allowed in combos
     box.append(el("button", { type: "button", class: `pick ${pk.side} t-${pk.tier}${on ? " on" : ""}${blocked ? " blocked" : ""}`,
-      disabled: locked, "aria-pressed": String(on), title: blocked ? "Combos have no ceilings: switch to Singles" : `${l.player} ${STAT_LABEL[l.stat]}: ${pickText(l, pk)}`,
+      disabled: locked, "aria-pressed": String(on), title: `${l.player} ${STAT_LABEL[l.stat]}: ${pickText(l, pk)}`,
       onclick: () => toggleLeg(l, pk) },
       el("span", { class: "tier", text: TIER_LABEL[pk.tier] }),
       el("span", { class: "val", text: pickText(l, pk) }),
@@ -215,47 +218,28 @@ function renderLine(l, locked) {
 }
 
 // ---------- playbook rules (client side; the trade bot and combo_check.py still run their own price-side checks) ----------
-// Parlay Bot playbook (knowledge/sops/parlay-bot.md): pregame only; Rule 2.83 combos = one leg per game, 2 to 4 legs;
-// zero shared players; combos have no ceilings. Rule 2.82 and the edge tests need prices, so they stay on the bot side.
-const COMBO_MAX = 4, COMBO_MIN = 2;
+// Betting rules: none on the page since t173 (James, Nov 22 2026 8:49 PM ET, "Lift all rules except the cash/400"; the cash/400
+// stake bound is the trade bot's, it needs the Kalshi balance). Mechanics kept: a combo is 2+ legs (Kalshi's minimum), one leg per
+// line, no legs on finished games, stake > 0.
+const COMBO_MIN = 2;                         // Kalshi combo minimum (KXMVECROSSCATEGORY size_min 2)
 const isCombo = () => document.querySelector("input[name=mode]:checked").value === "combo";
 const isLive = () => document.querySelector("input[name=money]:checked").value === "live";
 
-// Games that still take new legs (not kicked off) and have lines.
-function openGames() {
+// Games that still take new legs in the current mode and have lines.
+function openGames(combo = isCombo()) {
   const withLines = new Set([...S.lines.values()].map(l => l.game_id));
-  return [...S.games.values()].filter(g => withLines.has(g.game_id) && !isLocked(g));
-}
-function comboImpossible(open) {
-  const which = open.length ? `only ${open[0].away} @ ${open[0].home} hasn't kicked off` : "every game has kicked off";
-  return `No combo possible right now: ${which}, and a combo needs legs from 2 to 4 different games (Rule 2.83, pregame only). Switch to Singles to bet these legs.`;
+  return [...S.games.values()].filter(g => withLines.has(g.game_id) && canAddLeg(g, combo));
 }
 function statusDetail(g) { const st = S.status.get(g.game_id); return st && st.detail ? ` · ${st.detail}` : ""; }
 
 // Removes every leg that breaks a rule. Returns the list of reasons. `keep` = line_id that just got tapped (it wins ties).
-function enforceRules(keep) {
-  const reasons = [], combo = isCombo();
+function enforceRules(_keep) {
+  const reasons = [];
   const drop = (id, why) => { const l = S.lines.get(id); S.slip.delete(id); reasons.push(`${l ? l.player : "Leg"} removed: ${why}`); };
   for (const [id] of [...S.slip]) {
     const l = S.lines.get(id), g = l && S.games.get(l.game_id);
     if (!l || !g) { S.slip.delete(id); continue; }
-    if (isLocked(g)) drop(id, `${g.away} @ ${g.home} has kicked off (pregame only)`);
-  }
-  if (combo) {
-    for (const [id, leg] of [...S.slip]) if (leg.tier === "ceil") drop(id, "combos have no ceilings");
-    const order = [...S.slip.keys()].sort((a, b) => (a === keep) - (b === keep)); // tapped leg last = it wins
-    const byGame = new Map(), byPlayer = new Map();
-    for (const id of order.reverse()) {
-      const l = S.lines.get(id), gk = l.game_id, pk = `${l.team}|${l.player}`;
-      if (byGame.has(gk)) {
-        const leg = S.slip.get(id);
-        S.slip.delete(id);
-        reasons.push(`Replaced ${l.player} ${legWhat(l, leg)} (same game: a combo takes one leg per game, Rule 2.83)`);
-        continue;
-      }
-      if (byPlayer.has(pk)) { drop(id, "no shared players in a combo"); continue; }
-      byGame.set(gk, id); byPlayer.set(pk, id);
-    }
+    if (isOver(g)) drop(id, `${g.away} @ ${g.home} is over`);
   }
   return reasons;
 }
@@ -264,23 +248,13 @@ function enforceRules(keep) {
 function toggleLeg(l, pk) {
   const cur = S.slip.get(l.line_id);
   if (cur && cur.side === pk.side && cur.threshold === pk.t) { S.slip.delete(l.line_id); afterSlipChange(); toast(`Removed ${l.player}`); return; }
-  if (isCombo() && pk.tier === "ceil") { toast("Combos have no ceilings. Switch to Singles to bet a ceiling.", true); return; }
-  const max = isCombo() ? COMBO_MAX : S.config.max_legs;
-  if (!cur && isCombo()) {
-    // a same-game leg will be swapped out by enforceRules, so it does not count toward the cap
-    const swaps = [...S.slip.keys()].some(id => { const o = S.lines.get(id); return o && (o.game_id === l.game_id || o.player === l.player); });
-    if (!swaps && S.slip.size >= max) { toast(`Rule 2.83: combos are 2 to 4 legs. Remove one first.`, true); return; }
-  } else if (!cur && S.slip.size >= max) { toast(`Max ${max} legs per slip.`, true); return; }
+  const max = S.config.max_legs;
+  if (!cur && S.slip.size >= max) { toast(`Max ${max} legs per slip.`, true); return; }
   S.slip.set(l.line_id, { side: pk.side, threshold: pk.t, tier: pk.tier, key: `${l.game_id}|${l.player}|${l.stat}` });
   const reasons = enforceRules(l.line_id);
   afterSlipChange();
   const added = `Added ${l.player}: ${legWhat(l, S.slip.get(l.line_id))}`;
-  let msg = reasons.length ? `${added}. ${reasons.join(" · ")}` : added;
-  if (isCombo() && reasons.some(r => r.includes("Rule 2.83"))) {
-    const open = openGames();
-    if (open.length < COMBO_MIN) msg += `. ${comboImpossible(open)}`;
-  }
-  toast(msg, reasons.length > 0);
+  toast(reasons.length ? `${added}. ${reasons.join(" · ")}` : added, reasons.length > 0);
 }
 function afterSlipChange() {
   save(LS_SLIP, [...S.slip]);
@@ -302,9 +276,7 @@ function sendBlocker() {
   const n = S.slip.size, combo = isCombo();
   if (!n) return "Add a leg first.";
   if (combo && n < COMBO_MIN) {
-    const open = openGames();
-    if (open.length < COMBO_MIN) return comboImpossible(open);
-    return `Rule 2.83: a combo needs 2 to 4 legs, each from a different game. Add a leg from another game (${open.length} games haven't kicked off) or switch to Singles.`;
+    return "A combo needs at least 2 legs (Kalshi's minimum). Add another leg or switch to Singles.";
   }
   return null;
 }
@@ -325,8 +297,8 @@ function renderSlip() {
   $("slipCount").textContent = n;
   $("emptySlip").hidden = n > 0;
   $("slipSummary").hidden = n === 0;
-  $("modeRules").textContent = combo ? (openGames().length < COMBO_MIN ? comboImpossible(openGames()) : "Combo: 2 to 4 legs, one leg per game, no shared players, no ceilings, pregame only.")
-    : "Singles: each leg is its own bet. Ceilings allowed. Pregame only.";
+  $("modeRules").textContent = combo ? `Combo: all legs must hit. 2 to ${S.config.max_legs} legs; any game that isn't final, same game OK.`
+    : "Singles: each leg is its own bet. Any game that isn't final.";
   $("slipPLabel").textContent = combo ? "Model chance (all legs hit)" : "Singles: chance shown per leg";
   $("slipP").textContent = n ? (combo ? pct(st.p) : "per leg") : "–";
   $("slipPHandle").textContent = n && combo ? pct(st.p) : "";
@@ -357,7 +329,7 @@ function buildSlip() {
   const legs = [];
   for (const [id, leg] of S.slip) {
     const l = S.lines.get(id), g = S.games.get(l.game_id), c = calFor(l.stat);
-    if (isLocked(g)) throw new Error(`${l.player}: ${g.away} @ ${g.home} has kicked off. Remove that leg.`);
+    if (isOver(g)) throw new Error(`${l.player}: ${g.away} @ ${g.home} is over. Remove that leg.`);
     legs.push({
       line_id: l.line_id, game_id: l.game_id, kickoff_et: g.kickoff_et, team: l.team, player: l.player, stat: l.stat,
       side: leg.side, threshold: leg.threshold, model_p: +legP(l, leg.side, leg.threshold).toFixed(4),
@@ -367,7 +339,6 @@ function buildSlip() {
   }
   const stake = +$("stake").value;
   if (!(stake > 0)) throw new Error("Enter a stake above 0.");
-  if (stake > S.config.max_stake_usd) throw new Error(`Stake is above the trade bot's limit per slip ($${S.config.max_stake_usd}).`);
   const st = slipStats(), mode = isCombo() ? "combo" : "singles";
   const slip = {
     schema_version: 1, slip_id: uuid(), created_at: new Date().toISOString(), season: S.slate.season, week: S.slate.week,

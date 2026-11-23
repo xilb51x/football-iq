@@ -88,7 +88,41 @@ check((await post({ ...slip, slip_id: crypto.randomUUID(), legs: Array(13).fill(
 check((await post("x".repeat(70000))).status === 413, "oversized body -> 413");
 const past = JSON.parse(JSON.stringify(slate)); past.games.find((x: any) => x.game_id === l.game_id).kickoff_et = "2020-01-01T13:00:00";
 await getStore({ name: "football" }).set("slate.json", JSON.stringify(past));
-check((await post({ ...slip, slip_id: crypto.randomUUID() })).status === 422, "kicked-off game -> 422");
+// t172/t173: a game in progress takes legs (singles and combos); a finished game does not. ESPN is stubbed (no network).
+const realFetch = globalThis.fetch;
+let espnState: any = null, espnCalls = 0;
+globalThis.fetch = (async (u: any, o: any) => {
+  if (String(u).startsWith("https://site.api.espn.com/")) {
+    espnCalls++;
+    if (!espnState) throw new Error("scoreboard down");
+    return new Response(JSON.stringify({ events: [{ competitions: [{ competitors: [
+      { homeAway: "away", team: { abbreviation: g.away } }, { homeAway: "home", team: { abbreviation: g.home } }],
+      status: { type: espnState } }] }] }));
+  }
+  return realFetch(u, o);
+}) as any;
+check((await post({ ...slip, slip_id: crypto.randomUUID() })).status === 422 && espnCalls === 1, "game over (kickoff 2020, scoreboard down -> kickoff + 4.5 h) -> 422");
+const etWall = (ms: number) => new Date(ms).toLocaleString("sv-SE", { timeZone: "America/New_York" }).replace(" ", "T");
+const liveSlate = JSON.parse(JSON.stringify(slate)); liveSlate.games.find((x: any) => x.game_id === l.game_id).kickoff_et = etWall(Date.now() - 3600e3);
+await getStore({ name: "football" }).set("slate.json", JSON.stringify(liveSlate));
+espnState = { state: "in", completed: false, shortDetail: "Q2" };
+r = await post({ ...slip, slip_id: crypto.randomUUID() });
+check(r.status === 200, `single on a game in progress -> 200 (${r.status})`);
+const l2 = slate.lines.find((x: any) => x.game_id === l.game_id && x.player !== l.player && x.stat !== "anytime TD");
+const combo = { ...slip, slip_id: crypto.randomUUID(), mode: "combo", legs: [slip.legs[0], { ...slip.legs[0], line_id: l2.line_id, player: l2.player, team: l2.team, stat: l2.stat }] };
+r = await post(combo);
+check(r.status === 200, `same-game combo on a game in progress -> 200 (${r.status})`);
+espnState = { state: "post", completed: true, shortDetail: "Final" };
+r = await post({ ...slip, slip_id: crypto.randomUUID() });
+check(r.status === 422 && /is over/.test((await r.json()).error), "scoreboard says final (kicked off 1 h ago) -> 422 is over");
+espnState = null;
+r = await post({ ...slip, slip_id: crypto.randomUUID() });
+check(r.status === 200, "scoreboard down, kicked off 1 h ago -> fallback says not over -> 200");
+const lateSlate = JSON.parse(JSON.stringify(slate)); lateSlate.games.find((x: any) => x.game_id === l.game_id).kickoff_et = etWall(Date.now() - 5 * 3600e3);
+await getStore({ name: "football" }).set("slate.json", JSON.stringify(lateSlate));
+espnState = { state: "in", completed: false, shortDetail: "OT" };
+check((await post({ ...slip, slip_id: crypto.randomUUID() })).status === 200, "5 h after kickoff but scoreboard says in progress (OT) -> 200");
+globalThis.fetch = realFetch;
 for (const [ko, label] of [[undefined, "missing"], ["", "empty"], ["not a time", "unreadable"], [12345, "non-string"]] as const) {
   const bad = JSON.parse(JSON.stringify(slate)); const bg = bad.games.find((x: any) => x.game_id === l.game_id);
   if (ko === undefined) delete bg.kickoff_et; else bg.kickoff_et = ko;

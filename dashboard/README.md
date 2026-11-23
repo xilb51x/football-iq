@@ -39,7 +39,7 @@ football.duckdb (box)                       Netlify (project football-iq-dash, P
 | file | what |
 |---|---|
 | `web/index.html`, `web/style.css`, `web/app.js` | the page (static). Phone layout puts the slip in a bottom drawer. |
-| `web/config.json` | `intake_url` (`/api/slips`; empty = slips download as JSON files), `default_paper`, `max_legs`, `max_stake_usd` |
+| `web/config.json` | `intake_url` (`/api/slips`; empty = slips download as JSON files), `default_paper`, `max_legs` (no stake cap on the page since t173; the trade bot bounds live stakes at cash/400) |
 | `netlify/functions/slate.mts`, `slips.mts` | the two endpoints; `netlify/lib/slips.mjs` = intake rules (same as the old Worker), `auth.mjs` = login gate |
 | `export_slate.py` | builds `data/slate.json` from DuckDB. Run after every freeze / re-freeze, then upload to Blobs. |
 | `slip.schema.json` | the slip contract the trade bot must accept |
@@ -93,7 +93,7 @@ recompute the chance at a nearby whole number with the same curve (`pAtLeast()` 
 - `POST /api/slips` body = slip JSON. Checked against `slip.schema.json` and the current slate; each leg's `model` and
   `model_p` are replaced with the slate's numbers. Same `slip_id` twice = the stored row (`duplicate: true`).
   Replies `200 {"slip_id", "status": "received", "message"}` or `4xx {"error": "<reason>"}` (400 shape, 401 no or wrong
-  passcode (`code` passcode / passcode_unset), 413 too big, 422 not on the slate / kicked off / no readable kickoff / wrong week, 503 no slate).
+  passcode (`code` passcode / passcode_unset), 413 too big, 422 not on the slate / game over (scoreboard final, else kickoff + 4.5 h; games in progress are OK since t173) / no readable kickoff / wrong week, 503 no slate).
 - `GET /api/slips/<slip_id>` -> `{"slip_id", "status", "legs": [{"line_id", "status", "reason"}], "message", ...}`.
   Statuses: `received`, `matching`, `paper_filled`, `paper_partial`, `placed`, `partially_placed`, `rejected`,
   `needs_review`, `settled`.
