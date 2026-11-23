@@ -26,13 +26,36 @@ class TestGameBets(unittest.TestCase):
 
     def test_spread_at_model_margin_is_even(self):
         bets = G.make_game_bets(self.g)
-        sp = {b["team"]: b for b in bets if b["stat"] == "spread"}
-        self.assertEqual(sp["SF"]["threshold"], 6.5)
-        self.assertEqual(sp["MIN"]["threshold"], 6.5)
-        self.assertEqual(sp["SF"]["label"], "SF -6.5")
-        self.assertEqual(sp["MIN"]["label"], "MIN +6.5")
-        self.assertAlmostEqual(sp["SF"]["model_p"], 0.5, places=3)
-        self.assertAlmostEqual(sp["MIN"]["model_p"], 0.5, places=3)
+        mid = [b for b in bets if b["stat"] == "spread" and b["threshold"] == 6.5]
+        self.assertEqual({b["side"] for b in mid}, {"over", "under"})
+        self.assertTrue(all(b["team"] == b["player"] == "SF" for b in mid))
+        fav = next(b for b in mid if b["side"] == "over")
+        dog = next(b for b in mid if b["side"] == "under")
+        self.assertEqual(fav["label"], "SF -6.5")
+        self.assertEqual(dog["label"], "MIN +6.5")
+        self.assertAlmostEqual(fav["model_p"], 0.5, places=3)
+        self.assertAlmostEqual(dog["model_p"], 0.5, places=3)
+        self.assertIn("|6.5", fav["line_id"])
+
+    def test_spread_strikes_are_x5_near_margin(self):
+        self.assertEqual(G.spread_strikes(6.5), [4.5, 5.5, 6.5, 7.5, 8.5])
+        self.assertEqual(G.spread_strikes(7.6), [5.5, 6.5, 7.5, 8.5, 9.5])
+        bets = G.make_game_bets(self.g)
+        th = sorted({b["threshold"] for b in bets if b["stat"] == "spread"})
+        self.assertEqual(th, [4.5, 5.5, 6.5, 7.5, 8.5])
+        # farther favorite covers are less likely
+        overs = {b["threshold"]: b["model_p"] for b in bets if b["stat"] == "spread" and b["side"] == "over"}
+        self.assertGreater(overs[4.5], overs[8.5])
+
+    def test_canon_thr_normalizes_whole_numbers(self):
+        self.assertEqual(G.canon_thr(7), "7")
+        self.assertEqual(G.canon_thr(7.0), "7")
+        self.assertEqual(G.canon_thr("7.0"), "7")
+        self.assertEqual(G.canon_thr(6.5), "6.5")
+        a = G._bet("g", "spread", "SF", "over", 7.0, 0.5, "SF -7")
+        b = G._bet("g", "spread", "SF", "over", 7, 0.5, "SF -7")
+        self.assertEqual(a["line_id"], b["line_id"])
+        self.assertTrue(a["line_id"].endswith("|7"))
 
     def test_totals_are_whole_numbers_around_model_total(self):
         bets = G.make_game_bets(self.g)
@@ -60,7 +83,8 @@ class TestGameBets(unittest.TestCase):
         games = {"g": dict(self.g)}
         flat = G.attach_game_bets(games)
         self.assertEqual(games["g"]["bets"], flat)
-        self.assertEqual(len(flat), 14)
+        # 2 game-winner + 5 spread strikes x 2 sides + 5 totals x 2 sides = 22
+        self.assertEqual(len(flat), 22)
 
     def test_total_sd_fallback_without_db(self):
         sd, n = G.total_sd_from_grades(None, 2026, 11)

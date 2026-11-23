@@ -173,14 +173,30 @@ function pTotalAtLeast(pred, thresh, sd = TOTAL_SD_DEFAULT) {
   if (pred == null || thresh == null || !isFinite(pred) || !isFinite(thresh) || sd <= 0) return null;
   return clamp(1 - phi(((thresh - 0.5) - pred) / sd));
 }
-function fmtSpread(x) { return Number.isInteger(x) || x === Math.trunc(x) ? String(Math.trunc(x)) : String(x); }
+function canonThr(threshold) {
+  const t = Number(threshold);
+  if (!Number.isFinite(t)) return String(threshold);
+  if (Math.abs(t - Math.round(t)) < 1e-9) return String(Math.round(t));
+  return t.toFixed(1);
+}
+function fmtSpread(x) { return canonThr(x); }
+function spreadStrikes(margin, deltas = [-2, -1, 0, 1, 2]) {
+  if (margin == null || !isFinite(margin) || margin <= 0) return [];
+  const center = Math.floor(margin) + 0.5, out = [], seen = new Set();
+  for (const d of deltas) {
+    const s = center + d;
+    if (s <= 0 || seen.has(s)) continue;
+    seen.add(s); out.push(s);
+  }
+  return out;
+}
 function makeGameBets(g, totalSd = TOTAL_SD_DEFAULT) {
   if (!g || !g.game_id) return [];
   const gid = g.game_id, away = g.away, home = g.home, winner = g.winner, margin = g.margin, total = g.total_pts;
   const out = [];
   const bet = (stat, team, side, threshold, model_p, label) => {
     const p = model_p == null ? null : +Number(model_p).toFixed(4);
-    out.push({ line_id: `${gid}|game|${stat}|${team}|${side}|${threshold}`, game_id: gid, team, player: team, stat, side,
+    out.push({ line_id: `${gid}|game|${stat}|${team}|${side}|${canonThr(threshold)}`, game_id: gid, team, player: team, stat, side,
       threshold, model_p: p, kind: "game", label, floor: null, prediction: null, ceiling: null, td_prob: null, lower_prob: false });
   };
   let pw = g.p_win;
@@ -191,11 +207,12 @@ function makeGameBets(g, totalSd = TOTAL_SD_DEFAULT) {
     if (dog) bet("game winner", dog, "over", 1, 1 - pw, `${dog} to win`);
   }
   if (winner && winner !== "TIE" && margin != null && isFinite(margin) && margin > 0) {
-    const pFav = pCoverFav(margin, margin);
-    if (pFav != null) {
-      const dog = winner === away ? home : away;
-      bet("spread", winner, "over", margin, pFav, `${winner} -${fmtSpread(margin)}`);
-      if (dog) bet("spread", dog, "over", margin, 1 - pFav, `${dog} +${fmtSpread(margin)}`);
+    const dog = winner === away ? home : away;
+    for (const spr of spreadStrikes(margin)) {
+      const pFav = pCoverFav(margin, spr);
+      if (pFav == null) continue;
+      bet("spread", winner, "over", spr, pFav, `${winner} -${fmtSpread(spr)}`);
+      if (dog) bet("spread", winner, "under", spr, 1 - pFav, `${dog} +${fmtSpread(spr)}`);
     }
   }
   if (total != null && isFinite(total)) {
@@ -220,6 +237,54 @@ function ensureGameBets() {
     for (const b of g.bets || []) S.lines.set(b.line_id, { ...b, game_id: g.game_id, kind: "game" });
   }
 }
+
+function normName(s) {
+  return String(s || "").toLowerCase().replace(/[.'`’]/g, "").replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
+    .replace(/[^a-z0-9 ]/g, " ").trim().replace(/\s+/g, " ");
+}
+function mergeFullDist(slate, dist) {
+  if (!slate || !dist || !Array.isArray(dist.lines)) return slate;
+  if (dist.season != null && slate.season != null && Number(dist.season) !== Number(slate.season)) return slate;
+  if (dist.week != null && slate.week != null && Number(dist.week) !== Number(slate.week)) return slate;
+  const key = l => `${l.game_id}|${l.team}|${normName(l.player)}|${l.stat}`;
+  const have = new Set((slate.lines || []).map(key));
+  let added = 0;
+  for (const l of dist.lines) {
+    if (have.has(key(l))) continue;
+    have.add(key(l));
+    (slate.lines || (slate.lines = [])).push(l);
+    added++;
+  }
+  slate.full_dist = true;
+  slate.full_dist_added = added;
+  return slate;
+}
+async function ensureFullDist() {
+  if (!S.slate || S.slate.full_dist) return;
+  try {
+    const dist = await getJSON("full_dist.json");
+    mergeFullDist(S.slate, dist);
+    for (const l of S.slate.lines || []) if (S.games.has(l.game_id) && !isGameLine(l)) S.lines.set(l.line_id, l);
+  } catch { /* preview ships the file; prod may not until this deploy */ }
+}
+
+const STRONG_NO = 0.65;
+function primaryUnderP(l) {
+  if (isGameLine(l)) return l.side === "under" ? (l.model_p ?? 0) : (1 - (l.model_p ?? 0));
+  if (l.stat === "anytime TD") return 1 - (l.td_prob ?? 0);
+  const over = pAtLeast(calModel(l), l.stat, l.prediction);
+  return over == null ? 0 : 1 - over;
+}
+function bestSideP(l) {
+  const u = primaryUnderP(l);
+  return Math.max(u, 1 - u);
+}
+function calModel(l) {
+  const c = (S.slate && S.slate.calibration && S.slate.calibration[l.stat]) || { p_floor: 0.8, p_pred: 0.5, p_ceil: 0.15 };
+  return { floor: l.floor, prediction: l.prediction, ceiling: l.ceiling, td_prob: l.td_prob,
+    p_floor: c.p_floor, p_pred: c.p_pred, p_ceil: c.p_ceil };
+}
+function isStrongNo(l) { return primaryUnderP(l) >= STRONG_NO; }
 
 // ---------- filters ----------
 const F = { game: "", stat: "" };
@@ -249,8 +314,10 @@ function renderBoard() {
     if (over && !showFinished) continue;
     const teamHit = !q || g.away.toLowerCase() === q || g.home.toLowerCase() === q
       || `${g.away} @ ${g.home}`.toLowerCase().includes(q) || `${g.away}@${g.home}`.toLowerCase() === q;
-    const lines = [...S.lines.values()].filter(l => l.game_id === g.game_id && !isGameLine(l) && (!F.stat || l.stat === F.stat) &&
+    let lines = [...S.lines.values()].filter(l => l.game_id === g.game_id && !isGameLine(l) && (!F.stat || l.stat === F.stat) &&
       (!q || l.player.toLowerCase().includes(q) || l.team.toLowerCase() === q));
+    if ($("fStrongNo") && $("fStrongNo").checked) lines = lines.filter(isStrongNo);
+    if ($("fBest") && $("fBest").checked) lines.sort((a, b) => bestSideP(b) - bestSideP(a) || (a.player || "").localeCompare(b.player || ""));
     if (!lines.length && !teamHit && q) continue;
     if (!lines.length && !(g.bets && g.bets.length) && !teamHit) continue;
     const byPlayer = new Map();
@@ -269,7 +336,7 @@ function renderBoard() {
     const gb = renderGameBets(g, !canAddLeg(g, isCombo()));
     if (gb) card.append(gb);
     if (F.stat === "anytime TD") {
-      card.append(el("p", { class: "atd-note muted small", text: "Anytime TD lists every player this game whose model chance is at least 50% (the model's publish rule). Yes and No are both offered. Other players still have their yardage and catch lines under All stats." }));
+      card.append(el("p", { class: "atd-note muted small", text: "Anytime TD lists every player the model projected a TD chance for, including below 50%. No is often the stronger side. A badge marks No or Under at 65% or higher." }));
     }
     for (const [k, ls] of byPlayer) {
       const [team, player] = k.split("|");
@@ -286,12 +353,17 @@ function renderBoard() {
 function pickButton(l, pk, locked) {
   const leg = S.slip.get(l.line_id);
   const on = !!leg && leg.side === pk.side && Number(leg.threshold) === Number(pk.t);
-  return el("button", { type: "button", class: `pick ${pk.side} t-${pk.tier}${on ? " on" : ""}`,
-    disabled: locked, "aria-pressed": String(on), title: `${l.player || l.label} ${STAT_LABEL[l.stat] || l.stat}: ${pickText(l, pk)}`,
+  const p = legP(l, pk.side, pk.t);
+  const strong = pk.side === "under" && p >= STRONG_NO;
+  const btn = el("button", { type: "button", class: `pick ${pk.side} t-${pk.tier}${on ? " on" : ""}${strong ? " strong-no" : ""}`,
+    disabled: locked, "aria-pressed": String(on),
+    title: `${l.player || l.label} ${STAT_LABEL[l.stat] || l.stat}: ${pickText(l, pk)}${strong ? " · strong No/Under" : ""}`,
     onclick: () => toggleLeg(l, pk) },
     el("span", { class: "tier", text: TIER_LABEL[pk.tier] || (pk.side === "over" ? "Over" : "Under") }),
     el("span", { class: "val", text: pickText(l, pk) }),
-    el("span", { class: "p", text: pct(legP(l, pk.side, pk.t)) }));
+    el("span", { class: "p", text: pct(p) }));
+  if (strong) btn.append(el("span", { class: "strong-tag", text: l.stat === "anytime TD" ? "Strong No" : "Strong Under" }));
+  return btn;
 }
 
 function renderGameBets(g, locked) {
@@ -321,7 +393,7 @@ function renderGameBets(g, locked) {
     box.append(sec);
   };
   group("game winner", "Game winner");
-  group("spread", "Spread (at our margin)");
+  group("spread", "Spread (X.5 near our margin)");
   group("total pts", "Total points");
   return box;
 }
@@ -331,7 +403,9 @@ function renderLine(l, locked) {
   const nums = l.stat === "anytime TD" ? el("span", { class: "nums" }, "TD chance ", el("b", { text: pct(l.td_prob) }))
     : el("span", { class: "nums num" }, `F ${fmtNum(l.floor)} · `, el("b", { text: `P ${fmtNum(l.prediction)}` }), ` · C ${fmtNum(l.ceiling)}`);
   row.append(el("div", { class: "line-head" }, el("span", { class: "stat", text: STAT_LABEL[l.stat] || l.stat }), nums,
-    l.lower_prob ? el("span", { class: "flag", title: "Model marked this line lower probability", text: "▽ lower prob" }) : null));
+    l.lower_prob ? el("span", { class: "flag", title: "Model marked this line lower probability", text: "▽ lower prob" }) : null,
+    isStrongNo(l) ? el("span", { class: "badge strong-no", title: "The No or Under side is 65% or higher on our model",
+      text: l.stat === "anytime TD" ? "Strong No" : "Strong Under" }) : null));
   if (l.stat === "anytime TD") {
     const box = el("div", { class: "picks atd-picks" });
     for (const pk of picksFor(l)) box.append(pickButton(l, pk, locked));
@@ -762,6 +836,7 @@ async function boot() {
     for (const b of g.bets || []) S.lines.set(b.line_id, { ...b, game_id: g.game_id, kind: "game" });
   }
   for (const l of S.slate.lines) if (S.games.has(l.game_id) && !isGameLine(l)) S.lines.set(l.line_id, l);
+  await ensureFullDist();
   ensureGameBets();
   $("weekLabel").textContent = `${S.slate.season} · Week ${S.slate.week}`;
   const gen = new Date(S.slate.generated_at);
@@ -781,6 +856,8 @@ async function boot() {
   if (startReasons.length) toast(startReasons.join(" · "), true);
   $("fSearch").addEventListener("input", renderBoard);
   $("fOpen").addEventListener("change", () => { renderFilters(); renderBoard(); });
+  if ($("fBest")) $("fBest").addEventListener("change", renderBoard);
+  if ($("fStrongNo")) $("fStrongNo").addEventListener("change", renderBoard);
   for (const r of document.querySelectorAll("input[name=mode]")) r.addEventListener("change", () => {
     const why = enforceRules(); save(LS_SLIP, [...S.slip]); renderBoard(); renderSlip(); if (why.length) toast(why.join(" · "), true); });
   for (const r of document.querySelectorAll("input[name=money]")) r.addEventListener("change", renderSlip);

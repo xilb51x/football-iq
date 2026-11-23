@@ -220,6 +220,20 @@ if (gb) {
       season: slate.season, week: slate.week, mode: "singles", paper: true, stake_usd: 10,
       legs: [{ ...tleg, line_id: crypto.randomUUID().slice(0, 8) + "-x" }] });
     check(gr.status === 422, "unknown game-bet line_id -> 422");
+    // CTO review: game legs take team/player from the slate, or reject a mismatch; never trust client model_p.
+    const mismatch = { ...gleg, team: "XX", player: "XX" };
+    gr = await postPass({ schema_version: 1, slip_id: crypto.randomUUID(), created_at: new Date().toISOString(),
+      season: slate.season, week: slate.week, mode: "singles", paper: true, stake_usd: 10, legs: [mismatch] });
+    check(gr.status === 422, `game-leg team/player mismatch -> 422 (${gr.status})`);
+    const saved = gb.model_p;
+    gb.model_p = "not-a-number";
+    await getStore({ name: "football" }).set("slate.json", JSON.stringify(slate));
+    gr = await postPass({ schema_version: 1, slip_id: crypto.randomUUID(), created_at: new Date().toISOString(),
+      season: slate.season, week: slate.week, mode: "singles", paper: true, stake_usd: 10,
+      legs: [{ ...gleg, model_p: 0.99 }] });
+    check(gr.status === 422, `non-numeric slate model_p is rejected, not taken from the client (${gr.status})`);
+    gb.model_p = saved;
+    await getStore({ name: "football" }).set("slate.json", JSON.stringify(slate));
   }
 }
 

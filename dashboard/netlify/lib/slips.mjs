@@ -104,8 +104,13 @@ export function validateAgainstSlate(slip, slate, nowMs, status = null) {
     if (seen.has(l.line_id)) return `duplicate leg for line_id ${l.line_id}`;
     seen.add(l.line_id);
     if (sl.game_id !== l.game_id || sl.player !== l.player || sl.stat !== l.stat) return `leg ${l.line_id} does not match the slate line`;
-    if (GAME_STATS.includes(l.stat) && (l.side !== sl.side || Number(l.threshold) !== Number(sl.threshold)))
-      return `leg ${l.line_id} does not match the slate game bet`;
+    if (GAME_STATS.includes(l.stat) || sl.kind === "game") {
+      if (sl.team !== l.team) return `leg ${l.line_id} does not match the slate game bet`;
+      if (l.side !== sl.side || Number(l.threshold) !== Number(sl.threshold))
+        return `leg ${l.line_id} does not match the slate game bet`;
+      if (typeof sl.model_p !== "number" || !Number.isFinite(sl.model_p))
+        return `leg ${l.line_id} has no model probability on the slate`;
+    }
     const g = games.get(l.game_id);
     if (!g) return `unknown game ${l.game_id}`;
     const ko = kickoffMs(g.kickoff_et);
@@ -151,10 +156,15 @@ export function applySlateModel(slip, slate) {
   for (const l of slip.legs) {
     const sl = lines.get(l.line_id), g = games.get(l.game_id) || {};
     if (GAME_STATS.includes(l.stat) || sl.kind === "game") {
-      l.model_p = (typeof sl.model_p === "number" && Number.isFinite(sl.model_p)) ? sl.model_p : l.model_p;
+      if (typeof sl.model_p !== "number" || !Number.isFinite(sl.model_p)) {
+        throw new Error(`leg ${l.line_id} has no model probability on the slate`);
+      }
+      l.model_p = sl.model_p;
       l.threshold = sl.threshold;
       l.side = sl.side;
       l.stat = sl.stat;
+      l.team = sl.team;
+      l.player = sl.player;
       if (g.kickoff_et) l.kickoff_et = g.kickoff_et;
       l.model = { model_version: g.model_version ?? null, floor: null, prediction: g.total_pts ?? g.margin ?? null,
         ceiling: null, td_prob: null, p_floor: 0.8, p_pred: 0.5, p_ceil: 0.15, calibration_n: 0 };

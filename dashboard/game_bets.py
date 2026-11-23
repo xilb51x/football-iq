@@ -80,8 +80,9 @@ def make_game_bets(game, total_sd=TOTAL_SD_DEFAULT):
     """Build the public game-bet list for one slate game. Pure model numbers; no market lines.
 
     Each item is a slip-ready line: line_id, game_id, team, player, stat, side, threshold, model_p.
-    player is the team abbrev (or "GAME" for totals). threshold is 1 for game winner, the model
-    margin for spread, and a whole-number total for totals.
+    player is the team abbrev (or "GAME" for totals). threshold is 1 for game winner, an X.5
+    strike near the model margin for spread, and a whole-number total for totals. Spread legs
+    always name the favorite as team/player: side over = favorite, side under = underdog.
     """
     if not game or not game.get("game_id"):
         return []
@@ -100,14 +101,15 @@ def make_game_bets(game, total_sd=TOTAL_SD_DEFAULT):
             out.append(_bet(gid, "game winner", dog, "over", 1, clamp_p(1.0 - pw), label=f"{dog} to win"))
 
     if winner not in (None, "TIE") and margin is not None and math.isfinite(margin) and margin > 0:
-        spr = float(margin)
-        p_fav = p_cover_favorite(margin, spr)
-        if p_fav is not None:
-            dog = home if winner == away else away
-            # Favorite -M: team must win by more than M. Underdog +M: the other side of that market.
+        dog = home if winner == away else away
+        for spr in spread_strikes(margin):
+            p_fav = p_cover_favorite(margin, spr)
+            if p_fav is None:
+                continue
+            # Favorite is always team/player. Over = favorite covers; under = underdog covers (same market).
             out.append(_bet(gid, "spread", winner, "over", spr, p_fav, label=f"{winner} -{_fmt_spread(spr)}"))
             if _team_abbrev_ok(dog):
-                out.append(_bet(gid, "spread", dog, "over", spr, clamp_p(1.0 - p_fav), label=f"{dog} +{_fmt_spread(spr)}"))
+                out.append(_bet(gid, "spread", winner, "under", spr, clamp_p(1.0 - p_fav), label=f"{dog} +{_fmt_spread(spr)}"))
 
     if total is not None and math.isfinite(total):
         center = int(round(float(total)))
@@ -127,16 +129,37 @@ def make_game_bets(game, total_sd=TOTAL_SD_DEFAULT):
     return out
 
 
+def spread_strikes(margin, deltas=(-2, -1, 0, 1, 2)):
+    """Whole-and-a-half strikes around the model margin (e.g. 4.5, 5.5, 6.5, 7.5, 8.5).
+    Built only from our margin; never from a listed book number."""
+    if margin is None or not math.isfinite(margin) or margin <= 0:
+        return []
+    center = math.floor(float(margin)) + 0.5
+    out, seen = [], set()
+    for d in deltas:
+        s = center + d
+        if s <= 0 or s in seen:
+            continue
+        seen.add(s)
+        out.append(s)
+    return out
+
+
+def canon_thr(threshold):
+    """Stable line_id token: 7 and 7.0 -> '7', 6.5 -> '6.5'."""
+    t = float(threshold)
+    if abs(t - round(t)) < 1e-9:
+        return str(int(round(t)))
+    return f"{t:.1f}"
+
+
 def _fmt_spread(x):
-    if float(x) == int(x):
-        return str(int(x))
-    return f"{x:g}"
+    return canon_thr(x)
 
 
 def _bet(gid, stat, team, side, threshold, model_p, label):
     tid = team if team != "GAME" else "GAME"
-    key_thr = threshold if float(threshold) == int(threshold) else threshold
-    line_id = f"{gid}|game|{stat}|{tid}|{side}|{key_thr}"
+    line_id = f"{gid}|game|{stat}|{tid}|{side}|{canon_thr(threshold)}"
     if model_p is not None:
         model_p = round(float(model_p), 4)
     return {
