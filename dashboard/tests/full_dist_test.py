@@ -98,5 +98,32 @@ class TestFullDist(unittest.TestCase):
             jj = next(l for l in dist["lines"] if l["player"] == "Justin Jefferson" and l["stat"] == "anytime TD")
             self.assertLess(jj["td_prob"], 0.5)  # the No side is the strong pick
 
+    def test_blanked_player_is_not_sendable(self):
+        published = {"line_id": "pub-1", "game_id": "2026_11_MIN_SF", "team": "MIN",
+                     "player": "Aaron Jones", "stat": "receptions", "floor": 1, "prediction": 2, "ceiling": 4}
+        dist = {"season": 2026, "week": 11, "lines": [
+            {"line_id": "2026_11_MIN_SF|dist|MIN|aaron-jones|rec yds", "game_id": "2026_11_MIN_SF",
+             "team": "MIN", "player": "Aaron Jones", "stat": "rec yds", "floor": 1, "prediction": 11, "ceiling": 21},
+            {"line_id": "2026_11_MIN_SF|dist|MIN|kirk-cousins|pass yds", "game_id": "2026_11_MIN_SF",
+             "team": "MIN", "player": "Kirk Cousins", "stat": "pass yds", "floor": 172, "prediction": 244, "ceiling": 315},
+        ]}
+        slate = {"season": 2026, "week": 11, "lines": [published]}
+        F.merge_full_dist(slate, dist)
+        aj = next(l for l in slate["lines"] if l["stat"] == "rec yds")
+        self.assertTrue(aj["sendable"])
+        self.assertFalse(aj["role_uncertain"])
+        kc = next(l for l in slate["lines"] if l["player"] == "Kirk Cousins")
+        self.assertFalse(kc["sendable"])
+        self.assertTrue(kc["role_uncertain"])
+
+    def test_us_near_stays_in_run_folder(self):
+        with tempfile.TemporaryDirectory() as td:
+            parent, run = os.path.join(td, "root"), os.path.join(td, "root", "build")
+            os.makedirs(run)
+            pickle.dump({"etd": {}}, open(os.path.join(parent, "US.pkl"), "wb"))
+            self.assertIsNone(F._us_near(run))
+            pickle.dump({"etd": {}}, open(os.path.join(run, "US.pkl"), "wb"))
+            self.assertEqual(F._us_near(run), os.path.join(run, "US.pkl"))
+
 if __name__ == "__main__":
     unittest.main()

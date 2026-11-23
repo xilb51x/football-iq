@@ -242,23 +242,28 @@ function normName(s) {
   return String(s || "").toLowerCase().replace(/[.'`’]/g, "").replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
     .replace(/[^a-z0-9 ]/g, " ").trim().replace(/\s+/g, " ");
 }
+function playerKey(l) { return `${l.game_id}|${l.team}|${normName(l.player)}`; }
+function isDistLineId(id) { return typeof id === "string" && id.split("|")[1] === "dist"; }
 function mergeFullDist(slate, dist) {
   if (!slate || !dist || !Array.isArray(dist.lines)) return slate;
   if (dist.season != null && slate.season != null && Number(dist.season) !== Number(slate.season)) return slate;
   if (dist.week != null && slate.week != null && Number(dist.week) !== Number(slate.week)) return slate;
   const key = l => `${l.game_id}|${l.team}|${normName(l.player)}|${l.stat}`;
+  const published = new Set((slate.lines || []).filter(l => !isDistLineId(l.line_id) && l.kind !== "game").map(playerKey));
   const have = new Set((slate.lines || []).map(key));
   let added = 0;
   for (const l of dist.lines) {
     if (have.has(key(l))) continue;
     have.add(key(l));
-    (slate.lines || (slate.lines = [])).push(l);
+    const sendable = published.has(playerKey(l));
+    (slate.lines || (slate.lines = [])).push({ ...l, sendable, role_uncertain: !sendable, published: false });
     added++;
   }
   slate.full_dist = true;
   slate.full_dist_added = added;
   return slate;
 }
+function isDisplayOnly(l) { return l && (l.sendable === false || l.role_uncertain === true); }
 async function ensureFullDist() {
   if (!S.slate || S.slate.full_dist) return;
   try {
@@ -399,23 +404,27 @@ function renderGameBets(g, locked) {
 }
 
 function renderLine(l, locked) {
-  const row = el("div", { class: "line", "data-line": l.line_id });
+  const displayOnly = isDisplayOnly(l);
+  const rowLocked = locked || displayOnly;
+  const row = el("div", { class: "line" + (displayOnly ? " display-only" : ""), "data-line": l.line_id });
   const nums = l.stat === "anytime TD" ? el("span", { class: "nums" }, "TD chance ", el("b", { text: pct(l.td_prob) }))
     : el("span", { class: "nums num" }, `F ${fmtNum(l.floor)} · `, el("b", { text: `P ${fmtNum(l.prediction)}` }), ` · C ${fmtNum(l.ceiling)}`);
   row.append(el("div", { class: "line-head" }, el("span", { class: "stat", text: STAT_LABEL[l.stat] || l.stat }), nums,
     l.lower_prob ? el("span", { class: "flag", title: "Model marked this line lower probability", text: "▽ lower prob" }) : null,
-    isStrongNo(l) ? el("span", { class: "badge strong-no", title: "The No or Under side is 65% or higher on our model",
+    displayOnly ? el("span", { class: "badge role-uncertain", title: "This player was blanked or absent on the published list, so this line is display-only.",
+      text: "role uncertain, not on published list" }) : null,
+    !displayOnly && isStrongNo(l) ? el("span", { class: "badge strong-no", title: "The No or Under side is 65% or higher on our model",
       text: l.stat === "anytime TD" ? "Strong No" : "Strong Under" }) : null));
   if (l.stat === "anytime TD") {
     const box = el("div", { class: "picks atd-picks" });
-    for (const pk of picksFor(l)) box.append(pickButton(l, pk, locked));
+    for (const pk of picksFor(l)) box.append(pickButton(l, pk, rowLocked));
     row.append(box);
     return row;
   }
   for (const thr of standardThresholds(l)) {
     const r = el("div", { class: "ou-row" }, el("span", { class: "ou-thr num", text: String(thr) }));
-    r.append(pickButton(l, { tier: "over", side: "over", t: thr }, locked));
-    r.append(pickButton(l, { tier: "under", side: "under", t: thr }, locked));
+    r.append(pickButton(l, { tier: "over", side: "over", t: thr }, rowLocked));
+    r.append(pickButton(l, { tier: "under", side: "under", t: thr }, rowLocked));
     row.append(r);
   }
   return row;
@@ -443,6 +452,7 @@ function enforceRules(_keep) {
   for (const [id] of [...S.slip]) {
     const l = S.lines.get(id), g = l && S.games.get(l.game_id);
     if (!l || !g) { S.slip.delete(id); continue; }
+    if (isDisplayOnly(l)) drop(id, "role uncertain, not on published list");
     if (isOver(g)) drop(id, `${g.away} @ ${g.home} is over`);
   }
   return reasons;
@@ -452,6 +462,7 @@ function enforceRules(_keep) {
 function toggleLeg(l, pk) {
   const cur = S.slip.get(l.line_id);
   if (cur && cur.side === pk.side && cur.threshold === pk.t) { S.slip.delete(l.line_id); afterSlipChange(); toast(`Removed ${l.player}`); return; }
+  if (isDisplayOnly(l)) { toast(`${l.player}: role uncertain, not on published list. This line can't be sent.`, true); return; }
   const max = S.config.max_legs;
   if (!cur && S.slip.size >= max) { toast(`Max ${max} legs per slip.`, true); return; }
   S.slip.set(l.line_id, { side: pk.side, threshold: pk.t, tier: pk.tier, key: `${l.game_id}|${l.player}|${l.stat}` });
@@ -481,6 +492,10 @@ function sendBlocker() {
   if (!n) return "Add a leg first.";
   if (combo && n < COMBO_MIN) {
     return "A combo needs at least 2 legs (Kalshi's minimum). Add another leg or switch to Singles.";
+  }
+  for (const [id] of S.slip) {
+    const l = S.lines.get(id);
+    if (isDisplayOnly(l)) return `${l.player}: role uncertain, not on published list`;
   }
   return null;
 }

@@ -149,13 +149,13 @@ def discover_volume_files(season, week, football_root, postinact_root):
 
 
 def _us_near(*dirs):
+    """Return US.pkl only from a run folder itself, never from that folder's parent."""
     for d in dirs:
         if not d:
             continue
-        for cand in (os.path.join(d, "US.pkl"),
-                     os.path.join(os.path.dirname(os.path.abspath(d)), "US.pkl")):
-            if os.path.isfile(cand):
-                return cand
+        cand = os.path.join(d, "US.pkl")
+        if os.path.isfile(cand):
+            return cand
     return None
 
 
@@ -290,6 +290,14 @@ def merge_full_dist(slate, dist):
         return slate
     def key(l):
         return (l.get("game_id"), l.get("team"), norm_name(l.get("player")), l.get("stat"))
+    def player_key(l):
+        return (l.get("game_id"), l.get("team"), norm_name(l.get("player")))
+    published = set()
+    for l in slate.get("lines") or []:
+        lid = str(l.get("line_id") or "")
+        if "|dist|" in lid or l.get("kind") == "game":
+            continue
+        published.add(player_key(l))
     have = {key(l) for l in slate.get("lines") or []}
     extra = []
     for l in dist.get("lines") or []:
@@ -297,7 +305,11 @@ def merge_full_dist(slate, dist):
         if k in have:
             continue
         have.add(k)
-        extra.append(l)
+        sendable = player_key(l) in published
+        row = dict(l)
+        row["sendable"] = sendable
+        row["role_uncertain"] = not sendable
+        extra.append(row)
     slate.setdefault("lines", []).extend(extra)
     slate["full_dist"] = True
     slate["full_dist_added"] = len(extra)
