@@ -238,40 +238,7 @@ function ensureGameBets() {
   }
 }
 
-function normName(s) {
-  return String(s || "").toLowerCase().replace(/[.'`’]/g, "").replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
-    .replace(/[^a-z0-9 ]/g, " ").trim().replace(/\s+/g, " ");
-}
-function playerKey(l) { return `${l.game_id}|${l.team}|${normName(l.player)}`; }
-function isDistLineId(id) { return typeof id === "string" && id.split("|")[1] === "dist"; }
-function mergeFullDist(slate, dist) {
-  if (!slate || !dist || !Array.isArray(dist.lines)) return slate;
-  if (dist.season != null && slate.season != null && Number(dist.season) !== Number(slate.season)) return slate;
-  if (dist.week != null && slate.week != null && Number(dist.week) !== Number(slate.week)) return slate;
-  const key = l => `${l.game_id}|${l.team}|${normName(l.player)}|${l.stat}`;
-  const published = new Set((slate.lines || []).filter(l => !isDistLineId(l.line_id) && l.kind !== "game").map(playerKey));
-  const have = new Set((slate.lines || []).map(key));
-  let added = 0;
-  for (const l of dist.lines) {
-    if (have.has(key(l))) continue;
-    have.add(key(l));
-    const sendable = published.has(playerKey(l));
-    (slate.lines || (slate.lines = [])).push({ ...l, sendable, role_uncertain: !sendable, published: false });
-    added++;
-  }
-  slate.full_dist = true;
-  slate.full_dist_added = added;
-  return slate;
-}
 function isDisplayOnly(l) { return l && (l.sendable === false || l.role_uncertain === true); }
-async function ensureFullDist() {
-  if (!S.slate || S.slate.full_dist) return;
-  try {
-    const dist = await getJSON("full_dist.json");
-    mergeFullDist(S.slate, dist);
-    for (const l of S.slate.lines || []) if (S.games.has(l.game_id) && !isGameLine(l)) S.lines.set(l.line_id, l);
-  } catch { /* preview ships the file; prod may not until this deploy */ }
-}
 
 const STRONG_NO = 0.65;
 function primaryUnderP(l) {
@@ -851,7 +818,6 @@ async function boot() {
     for (const b of g.bets || []) S.lines.set(b.line_id, { ...b, game_id: g.game_id, kind: "game" });
   }
   for (const l of S.slate.lines) if (S.games.has(l.game_id) && !isGameLine(l)) S.lines.set(l.line_id, l);
-  await ensureFullDist();
   ensureGameBets();
   $("weekLabel").textContent = `${S.slate.season} · Week ${S.slate.week}`;
   const gen = new Date(S.slate.generated_at);

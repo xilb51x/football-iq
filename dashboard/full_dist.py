@@ -6,7 +6,11 @@ Reads VOLUME_ALL.md (floor / median / ceiling for every volume row) and US.pkl
 the published pick list, or any freeze, and never recomputes post-freeze.
 
 Usage:
-  python3 dashboard/full_dist.py --season 2026 --week 11 --out dashboard/web/full_dist.json
+  python3 dashboard/full_dist.py --season 2026 --week 11 --out /tmp/full_dist.json
+
+The weekly publish job uploads the export to Netlify Blobs (store football, key
+full_dist.json) via dashboard/football-deploy-box/publish_full_dist_blob.py.
+Do not write it under dashboard/web/; the dashboard reads the blob at runtime.
 """
 from __future__ import annotations
 import argparse, datetime as dt, json, math, os, pickle, re, sys
