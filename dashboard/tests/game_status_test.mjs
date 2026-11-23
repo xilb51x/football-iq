@@ -12,7 +12,7 @@ assert.equal(statuses["2026_11_CIN_WAS"].final, false);
 assert.equal(statuses["2026_11_LA_KC"].final, true);
 assert.equal(JSON.stringify(statuses).includes("odds"), false);
 // Exercise the exact page functions, including display-vs-send separation; no copied implementation.
-const code = fs.readFileSync(new URL("../web/app.js", import.meta.url), "utf8").replace(/boot\(\);\s*$/, "");
+const code = fs.readFileSync(new URL("../web/app.js", import.meta.url), "utf8").replace(/boot\(\);/g, "");
 const c = vm.createContext({ console, document: { querySelector: () => ({ value: "combo" }) } });
 vm.runInContext(code, c);
 vm.runInContext(`

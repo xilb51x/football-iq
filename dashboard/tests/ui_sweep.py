@@ -28,7 +28,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-DEFAULT_URL = "https://football-iq-dash-james.netlify.app"
+DEFAULT_URL = "http://127.0.0.1:4173/"
 VIEWPORTS = {
     "desktop": {"width": 1280, "height": 900},
     "mobile": {"width": 390, "height": 844},
@@ -63,25 +63,25 @@ def parse_args():
 # ---------- page helpers ----------
 
 def install_stubs(page, log):
-    """Intercept slip POSTs. Never let a real intake request leave the browser."""
+    """Stub /api/slips and abort any other POST so nothing is ever submitted."""
 
     def on_route(route):
         req = route.request
         url = req.url
         method = req.method
-        if "/api/slips" not in url:
-            route.continue_()
-            return
-        # Never let a real slip intake request leave the browser.
         if method == "POST":
-            log.append({"kind": "stubbed_post", "url": url.split("?")[0], "method": method})
-            route.fulfill(
-                status=200,
-                content_type="application/json",
-                body=json.dumps(STUB_POST_BODY),
-            )
+            if "/api/slips" in url:
+                log.append({"kind": "stubbed_post", "url": url.split("?")[0], "method": method})
+                route.fulfill(
+                    status=200,
+                    content_type="application/json",
+                    body=json.dumps(STUB_POST_BODY),
+                )
+                return
+            log.append({"kind": "aborted_post", "url": url.split("?")[0], "method": method})
+            route.abort()
             return
-        if method == "GET":
+        if method == "GET" and "/api/slips" in url:
             path = url.split("?")[0]
             if path.rstrip("/").endswith("/api/slips"):
                 route.fulfill(status=200, content_type="application/json",
@@ -92,7 +92,7 @@ def install_stubs(page, log):
             return
         route.continue_()
 
-    page.route("**/api/slips**", on_route)
+    page.route("**/*", on_route)
     page.on("dialog", lambda d: d.dismiss())
 
 
@@ -847,6 +847,45 @@ def sweep_viewport(page, viewport, out_dir: Path):
         results[-1]["error"] = "unexpected slip labels: " + repr(slip_labels)
     if bad_labels:
         results[-1]["error"] = "old-style slip labels: " + repr(bad_labels)
+
+    # --- missing model_p on a game line: show "-", do not add or send ---
+    missing = page.evaluate("""() => {
+      if (!globalThis.__FIQ || !__FIQ.injectMissingGameP) return {ok:false, reason:'no __FIQ hook'};
+      const finite = __FIQ.legP({kind:'game', stat:'spread', model_p: 0.62}, 'under', 4.5);
+      const missingP = __FIQ.legP({kind:'game', stat:'spread', model_p: null}, 'under', 4.5);
+      const nanP = __FIQ.legP({kind:'game', stat:'spread', model_p: Number.NaN}, 'under', 4.5);
+      const injected = __FIQ.injectMissingGameP();
+      if (!injected) return {ok:false, reason:'inject failed', finite, missingP, nanP};
+      const btn = [...document.querySelectorAll('button.pick')].find(b => (b.innerText||'').includes('+99.5'));
+      const shown = btn ? ((btn.querySelector('.p')||{}).textContent || '').trim() : '';
+      const viaClick = __FIQ.tryToggle(injected.line_id);
+      __FIQ.removeInjected(injected.line_id);
+      const still = __FIQ.slipHas(injected.line_id);
+      return {
+        ok: true, finite, missingP, nanP, shown, disabled: !!(btn && btn.disabled),
+        added: viaClick.added, still, toast: viaClick.toast || '', label: injected.label,
+      };
+    }""")
+    results.append({"name": f"{viewport}:missing model_p game line", "effect": True, "changed": {}, "console": [],
+                    "missing_model_p": missing})
+    if not (missing or {}).get("ok"):
+        results[-1]["error"] = (missing or {}).get("reason") or "missing-model_p check failed"
+    else:
+        errs = []
+        if missing.get("finite") is None or not (0.6 <= float(missing["finite"]) <= 0.63):
+            errs.append("finite model_p not clamped: " + repr(missing.get("finite")))
+        if missing.get("missingP") is not None:
+            errs.append("null model_p should be null, got " + repr(missing.get("missingP")))
+        if missing.get("nanP") is not None:
+            errs.append("NaN model_p should be null, got " + repr(missing.get("nanP")))
+        if not re.search(r"[-–]", missing.get("shown") or ""):
+            errs.append("button did not show dash, got " + repr(missing.get("shown")))
+        if not missing.get("disabled"):
+            errs.append("button with no model_p was not disabled")
+        if missing.get("added") or missing.get("still"):
+            errs.append("leg with no model_p was added to the slip")
+        if errs:
+            results[-1]["error"] = "; ".join(errs)
 
     # ---- slip controls (need 2 legs + open sheet on mobile) ----
     ensure_picker(page)

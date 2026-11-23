@@ -59,10 +59,11 @@ function pAtLeast(line, x) {
 }
 function clamp(p) { return Math.min(0.99, Math.max(0.01, p)); }
 function legP(line, side, t) {
-  // Game bets already carry model_p for this exact side. pAtLeast() is for player floor/proj/ceil
-  // curves and would treat a missing projection as a 37% tail (so both "to win" buttons showed 37%,
-  // and every spread Over showed 1%).
-  if (isGameLine(line) && line.model_p != null && isFinite(Number(line.model_p))) return clamp(+line.model_p);
+  // Game bets already carry model_p for this exact side. Never fall through to pAtLeast()
+  // (that curve is for player floor/proj/ceil and treats a missing projection as a 37% tail).
+  if (isGameLine(line)) {
+    return (line.model_p != null && isFinite(Number(line.model_p))) ? clamp(+line.model_p) : null;
+  }
   const p = pAtLeast(line, t);
   return p == null ? null : side === "over" ? p : 1 - p;
 }
@@ -367,7 +368,7 @@ function markBest(container) {
   if (!container) return container;
   const btns = [...container.querySelectorAll(":scope > button.pick")];
   if (btns.length < 2) return container;
-  const ps = btns.map(b => Number(b.dataset.p));
+  const ps = btns.map(b => (b.dataset.p === "" || b.dataset.p == null) ? NaN : Number(b.dataset.p));
   const finite = ps.filter(Number.isFinite);
   if (!finite.length) return container;
   const max = Math.max(...finite);
@@ -379,19 +380,21 @@ function pickButton(l, pk, locked) {
   const leg = S.slip.get(l.line_id);
   const on = !!leg && leg.side === pk.side && Number(leg.threshold) === Number(pk.t);
   const p = legP(l, pk.side, pk.t);
-  const strong = pk.side === "under" && p >= STRONG_NO;
+  const noP = p == null;
+  const strong = !noP && pk.side === "under" && p >= STRONG_NO;
+  const strongWording = isGameLine(l) ? "Strong pick" : (l.stat === "anytime TD" ? "Strong No" : "Strong Under");
   // TIER_LABEL.game is "" — use hasOwnProperty so we don't fall through to "Over".
   const tierLabel = Object.prototype.hasOwnProperty.call(TIER_LABEL, pk.tier)
     ? TIER_LABEL[pk.tier]
     : (pk.side === "over" ? "Over" : "Under");
   const btn = el("button", { type: "button", class: `pick t-${pk.tier}${on ? " on" : ""}${strong ? " strong-no" : ""}`,
-    disabled: locked, "aria-pressed": String(on), "data-side": pk.side, "data-p": p == null ? "" : String(p),
-    title: `${l.player || l.label} ${STAT_LABEL[l.stat] || l.stat}: ${pickText(l, pk)}${strong ? " · strong No/Under" : ""}`,
+    disabled: locked || noP, "aria-pressed": String(on), "data-side": pk.side, "data-p": noP ? "" : String(p),
+    title: `${l.player || l.label} ${STAT_LABEL[l.stat] || l.stat}: ${pickText(l, pk)}${strong ? " · " + strongWording.toLowerCase() : ""}${noP ? " · no model chance, not sendable" : ""}`,
     onclick: () => toggleLeg(l, pk) },
     tierLabel ? el("span", { class: "tier", text: tierLabel }) : null,
     el("span", { class: "val", text: pickText(l, pk) }),
     el("span", { class: "p", text: pct(p) }));
-  if (strong) btn.append(el("span", { class: "strong-tag", text: l.stat === "anytime TD" ? "Strong No" : "Strong Under" }));
+  if (strong) btn.append(el("span", { class: "strong-tag", text: strongWording }));
   return btn;
 }
 
@@ -491,6 +494,8 @@ function enforceRules(_keep) {
     if (!l || !g) { S.slip.delete(id); continue; }
     if (isDisplayOnly(l)) drop(id, "role uncertain, not on published list");
     if (isOver(g)) drop(id, `${g.away} @ ${g.home} is over`);
+    const leg = S.slip.get(id);
+    if (leg && legP(l, leg.side, leg.threshold) == null) drop(id, "this line has no model chance, so it can't be sent");
   }
   return reasons;
 }
@@ -500,6 +505,10 @@ function toggleLeg(l, pk) {
   const cur = S.slip.get(l.line_id);
   if (cur && cur.side === pk.side && cur.threshold === pk.t) { S.slip.delete(l.line_id); afterSlipChange(); toast(`Removed ${toastLabel(l, cur)}`); return; }
   if (isDisplayOnly(l)) { toast(`${l.player}: role uncertain, not on published list. This line can't be sent.`, true); return; }
+  if (legP(l, pk.side, pk.t) == null) {
+    toast(`${toastLabel(l, { side: pk.side, threshold: pk.t, tier: pk.tier })}: this line has no model chance, so it can't be added.`, true);
+    return;
+  }
   const max = S.config.max_legs;
   if (!cur && S.slip.size >= max) { toast(`Max ${max} legs per slip.`, true); return; }
   S.slip.set(l.line_id, { side: pk.side, threshold: pk.t, tier: pk.tier, key: `${l.game_id}|${l.player}|${l.stat}` });
@@ -533,6 +542,10 @@ function sendBlocker() {
   for (const [id] of S.slip) {
     const l = S.lines.get(id);
     if (isDisplayOnly(l)) return `${l.player}: role uncertain, not on published list`;
+    const leg = S.slip.get(id);
+    if (leg && legP(l, leg.side, leg.threshold) == null) {
+      return `${l.player || l.label}: this line has no model chance, so it can't be sent`;
+    }
   }
   return null;
 }
@@ -569,7 +582,7 @@ function renderSlip() {
 let toastTimer = 0;
 function toast(msg, warn) {
   const t = $("toast"); t.textContent = msg; t.className = `toast${warn ? " warn" : ""}`; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2000);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, warn ? 4000 : 2000);
 }
 
 function uuid() {
@@ -585,9 +598,11 @@ function buildSlip() {
   for (const [id, leg] of S.slip) {
     const l = S.lines.get(id), g = S.games.get(l.game_id), c = calFor(l.stat);
     if (isOver(g)) throw new Error(`${l.player}: ${g.away} @ ${g.home} is over. Remove that leg.`);
+    const modelP = legP(l, leg.side, leg.threshold);
+    if (modelP == null) throw new Error(`${l.player || l.label}: this line has no model chance, so it can't be sent.`);
     legs.push({
       line_id: l.line_id, game_id: l.game_id, kickoff_et: g.kickoff_et, team: l.team, player: l.player, stat: l.stat,
-      side: leg.side, threshold: leg.threshold, model_p: +legP(l, leg.side, leg.threshold).toFixed(4),
+      side: leg.side, threshold: leg.threshold, model_p: +modelP.toFixed(4),
       model: { model_version: g.model_version, floor: l.floor, prediction: l.prediction, ceiling: l.ceiling, td_prob: l.td_prob,
                p_floor: c.p_floor, p_pred: c.p_pred, p_ceil: c.p_ceil, calibration_n: c.n },
     });
@@ -941,4 +956,42 @@ async function loadStatus() {
     if (JSON.stringify([...S.status]) !== before) { renderFilters(); renderBoard(); }
   } catch { if (S.status.size) { S.status.clear(); renderFilters(); renderBoard(); } /* no status: kickoff + 4.5 h */ }
 }
+
+// Test hook for ui_sweep / unit checks. Not used by the page itself.
+globalThis.__FIQ = {
+  legP, isGameLine, clamp,
+  injectMissingGameP() {
+    const g = [...S.games.values()].find(x => x && (x.bets || []).length && !isOver(x))
+      || [...S.games.values()].find(x => x && (x.bets || []).length);
+    if (!g) return null;
+    F.stat = ""; F.game = ""; F.q = "";
+    const search = $("fSearch"); if (search) search.value = "";
+    const strong = $("fStrongNo"); if (strong) strong.checked = false;
+    const line = {
+      line_id: `${g.game_id}|game|spread|TEST|under|99.5`,
+      game_id: g.game_id, team: g.away, player: g.away, stat: "spread",
+      side: "under", threshold: 99.5, model_p: null, kind: "game",
+      label: `${g.away} +99.5`, floor: null, prediction: null, ceiling: null, td_prob: null,
+    };
+    g.bets = [...(g.bets || []), line];
+    S.lines.set(line.line_id, line);
+    renderFilters(); renderBoard(); renderSlip();
+    return { line_id: line.line_id, label: line.label };
+  },
+  removeInjected(id) {
+    const l = S.lines.get(id);
+    if (!l) return;
+    const g = S.games.get(l.game_id);
+    if (g) g.bets = (g.bets || []).filter(b => b.line_id !== id);
+    S.lines.delete(id); S.slip.delete(id);
+    renderFilters(); renderBoard(); renderSlip();
+  },
+  slipHas(id) { return S.slip.has(id); },
+  tryToggle(id) {
+    const l = S.lines.get(id);
+    if (!l) return { added: false, toast: "" };
+    toggleLeg(l, { side: l.side, t: l.threshold, tier: "game" });
+    return { added: S.slip.has(id), toast: ($("toast") && !$("toast").hidden) ? $("toast").textContent : "" };
+  },
+};
 boot();
