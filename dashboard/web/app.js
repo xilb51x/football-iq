@@ -373,7 +373,7 @@ function slipPasscode() {
 // CTO r2 (Nov 22 2026): one send at a time, and a retry after a timeout reuses the SAME slip_id (the intake is idempotent on it),
 // so a slow network can never create two slips. Content duplicates from other slip ids are refused server-side (409, 5 min).
 const LS_PENDING = "fiq.pendingSlip";
-const SEND_TIMEOUT_MS = (window.__FIQ_SEND_TIMEOUT_MS || 15000);   // override is for the headless phone test only
+const SEND_TIMEOUT_MS = (globalThis.__FIQ_SEND_TIMEOUT_MS || 15000);   // override is for the headless phone test only
 function slipSignature(slip) {           // same key as netlify/lib/slips.mjs slipSignature()
   const legs = slip.legs.map(l => [String(l.line_id), String(l.side), String(l.threshold)]);
   legs.sort((a, b) => (a.join("\u0000") < b.join("\u0000") ? -1 : a.join("\u0000") > b.join("\u0000") ? 1 : 0));
