@@ -12,7 +12,7 @@ const MAX_BODY = 64 * 1024;
 const SLIP_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 
 export default async (req: Request, context: Context) => {
-  const denied = gate(context);
+  const denied = gate(context, req, { write: req.method !== "GET" });
   if (denied) return denied;
   const slips = getStore({ name: "trade-slips", consistency: "strong" });
 
@@ -43,7 +43,7 @@ export default async (req: Request, context: Context) => {
 
   const row = { slip_id: body.slip_id, created_at: new Date().toISOString(), paper: body.paper, mode: body.mode,
     stake_usd: body.stake_usd, status: "received", slip_json: body, result_json: null,
-    submitted_by: context.user?.id ?? null };
+    submitted_by: context.user?.id ?? "passcode" };
   const { modified } = await slips.setJSON(body.slip_id, row, { onlyIfNew: true });
   if (!modified) {
     const again = await slips.get(body.slip_id, { type: "json" });

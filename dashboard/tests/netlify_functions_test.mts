@@ -25,18 +25,36 @@ const errs: string[] = [];
 const check = (ok: boolean, msg: string) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) errs.push(msg); };
 const post = (body: any, c = ctx()) => slipsFn(new Request("http://x/api/slips", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body) }), c as any);
 
-// gate
+// gate (r3: SITE_PROTECTION=private never opens a write by itself)
+const PASS = "test-passcode-0123456789";
+const postH = (body: any, c: any, headers: Record<string, string> = {}) => slipsFn(new Request("http://x/api/slips", { method: "POST", headers, body: JSON.stringify(body) }), c);
+const getAnon = () => slipsFn(new Request("http://x/api/slips/abcdefgh-1"), ctx({ user: undefined, params: { id: "abcdefgh-1" } }) as any);
 check((await slateFn(new Request("http://x/data/slate.json"), ctx({ user: undefined }) as any)).status === 404, "slate: not gated (no user -> served; none loaded -> 404)");
-check((await post({}, ctx({ user: undefined }))).status === 401, "slips POST: no Netlify user -> 401");
+check((await post({}, ctx({ user: undefined }))).status === 401, "slips POST: no user, no passcode -> 401");
 env.set("ALLOW_ANONYMOUS", "1");
 check((await post({}, ctx({ user: undefined }))).status === 401, "ALLOW_ANONYMOUS ignored outside netlify dev");
 env.delete("ALLOW_ANONYMOUS");
 env.set("SITE_PROTECTION", "private");
-check((await post({}, ctx({ user: undefined }))).status === 400, "SITE_PROTECTION=private: slips pass the gate without an Identity user");
+check((await post({}, ctx({ user: undefined }))).status === 401, "SITE_PROTECTION=private alone does NOT open POST");
+check((await getAnon()).status === 404, "SITE_PROTECTION=private still allows the public status GET");
+let rr = await post({}, ctx({ user: undefined }));
+check((await rr.json()).code === "passcode_unset", "no SLIP_PASSCODE set -> 401 code passcode_unset");
+env.set("SLIP_PASSCODE", "short");
+check((await postH({}, ctx({ user: undefined }), { "X-Slip-Passcode": "short" })).status === 401, "SLIP_PASSCODE under 12 chars is never accepted");
+env.set("SLIP_PASSCODE", PASS);
+rr = await postH({}, ctx({ user: undefined }), { "X-Slip-Passcode": PASS + "x" });
+check(rr.status === 401 && (await rr.json()).code === "passcode", "wrong passcode -> 401 code passcode");
+check((await post({}, ctx({ user: undefined }))).status === 401, "missing passcode header -> 401");
+check((await postH({}, ctx({ user: undefined }), { "X-Slip-Passcode": PASS })).status === 400, "right passcode -> passes the gate (bad body 400)");
 env.delete("SITE_PROTECTION");
+check((await postH({}, ctx({ user: undefined }), { "X-Slip-Passcode": PASS })).status === 400, "passcode works without SITE_PROTECTION too");
+env.delete("SLIP_PASSCODE");
+check((await post({})).status === 401, "Identity user with no ALLOWED_USER_IDS cannot POST");
 env.set("ALLOWED_USER_IDS", "someone-else");
 check((await post({})).status === 401, "ALLOWED_USER_IDS excludes other users");
-env.delete("ALLOWED_USER_IDS");
+env.set("ALLOWED_USER_IDS", "someone-else, u-owner");
+check((await post({})).status === 400, "Identity user in ALLOWED_USER_IDS passes the gate");
+check((await getAnon()).status === 401, "no Private flag and no user -> status GET 401");
 
 // slate
 check((await slateFn(new Request("http://x/data/slate.json"), ctx() as any)).status === 404, "slate: none loaded -> 404");
@@ -71,6 +89,13 @@ check((await post("x".repeat(70000))).status === 413, "oversized body -> 413");
 const past = JSON.parse(JSON.stringify(slate)); past.games.find((x: any) => x.game_id === l.game_id).kickoff_et = "2020-01-01T13:00:00";
 await getStore({ name: "football" }).set("slate.json", JSON.stringify(past));
 check((await post({ ...slip, slip_id: crypto.randomUUID() })).status === 422, "kicked-off game -> 422");
+for (const [ko, label] of [[undefined, "missing"], ["", "empty"], ["not a time", "unreadable"], [12345, "non-string"]] as const) {
+  const bad = JSON.parse(JSON.stringify(slate)); const bg = bad.games.find((x: any) => x.game_id === l.game_id);
+  if (ko === undefined) delete bg.kickoff_et; else bg.kickoff_et = ko;
+  await getStore({ name: "football" }).set("slate.json", JSON.stringify(bad));
+  const rk = await post({ ...slip, slip_id: crypto.randomUUID() });
+  check(rk.status === 422 && /kickoff/.test((await rk.json()).error), `${label} kickoff on the slate -> 422`);
+}
 r = await slipsFn(new Request("http://x/api/slips/bad id"), ctx({ params: { id: "bad id" } }) as any);
 check(r.status === 400, "bad slip id -> 400");
 

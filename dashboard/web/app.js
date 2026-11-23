@@ -339,9 +339,21 @@ function buildSlip() {
 function flash(msg, err) { const m = $("submitMsg"); m.textContent = msg; m.className = "small " + (err ? "err" : "ok"); }
 
 // Plain-words reasons for the intake's refusals.
-function explainRefusal(status, msg) {
-  if (status === 401) return "Sending is switched off on this site: the slip intake only opens once the Netlify project is Private (or another sign-in gate is added). Nothing was placed.";
+function explainRefusal(status, msg, code) {
+  if (status === 401 && code === "passcode_unset") return "Sending is switched off: the site's slip passcode has not been set up yet. Nothing was placed.";
+  if (status === 401 && code === "passcode") return "Wrong or missing slip passcode, so nothing was sent. Tap Send again to re-enter it.";
+  if (status === 401) return `Not allowed to send slips: ${msg}. Nothing was placed.`;
   return `Trade bot refused the slip: ${msg}`;
+}
+
+// The slip intake needs a passcode (site secret SLIP_PASSCODE). Asked once, then kept on this device only.
+const LS_PASS = "fiq.slipPasscode";
+function slipPasscode() {
+  let c = localStorage.getItem(LS_PASS);
+  if (c) return c;
+  c = (prompt("Slip passcode (asked once on this device):") || "").trim();
+  if (c) localStorage.setItem(LS_PASS, c);
+  return c;
 }
 
 async function submit() {
@@ -355,14 +367,17 @@ async function submit() {
   let status = "saved-file", detail = "";
   try {
     if (!S.config.intake_url) throw new Error("no intake");
+    const code = slipPasscode();
+    if (!code) { flash("No passcode entered, so nothing was sent.", true); btn.disabled = false; return; }
     const r = await fetch(S.config.intake_url, { method: "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json" }, body: JSON.stringify(slip) });
+      headers: { "Content-Type": "application/json", "X-Slip-Passcode": code }, body: JSON.stringify(slip) });
     const body = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(body.error || `HTTP ${r.status}`), { rejected: true, status: r.status });
+    if (r.status === 401 && body.code === "passcode") localStorage.removeItem(LS_PASS);
+    if (!r.ok) throw Object.assign(new Error(body.error || `HTTP ${r.status}`), { rejected: true, status: r.status, code: body.code });
     status = body.status || "received"; detail = body.message || "";
     flash(`Sent. Trade bot status: ${status}${detail ? " — " + detail : ""}`);
   } catch (e) {
-    if (e.rejected) { flash(explainRefusal(e.status, e.message), true); btn.disabled = false; return; }
+    if (e.rejected) { flash(explainRefusal(e.status, e.message, e.code), true); btn.disabled = false; return; }
     download(slip);
     flash("Trade bot intake not reachable, so the slip was saved as a file instead. Nothing was placed.", true);
   }

@@ -17,10 +17,14 @@ football.duckdb (box)                       Netlify (project football-iq-dash, P
 ## Hosting (Netlify)
 - `netlify.toml` (repo root): base `dashboard`, page `dashboard/web`, functions `dashboard/netlify/functions`. No build step.
 - **Access:** set the project to **Private** (Project configuration > General > Visitor access > Project visibility).
-  Netlify then asks for your Netlify login before anything loads. No passcode. Netlify's Private protection does not
-  pass a user to functions (`context.user` is Netlify Identity only), so: `GET /data/slate.json` is not gated (football
-  numbers only); the slip endpoints need site env var `SITE_PROTECTION=private` (set it once Private is on) or an
-  Identity user, else 401 (`netlify/lib/auth.mjs`). Optional `ALLOWED_USER_IDS` narrows Identity users.
+  Netlify then asks for your Netlify login before anything loads. Netlify's Private protection does not pass a user to
+  functions (`context.user` is Netlify Identity only), so it is not proof of who is posting (`netlify/lib/auth.mjs`):
+  - `GET /data/slate.json` is not gated (football numbers only).
+  - `GET /api/slips/:id` (public status) needs site env var `SITE_PROTECTION=private` or an Identity user.
+  - `POST /api/slips` needs the `X-Slip-Passcode` header to match the site env secret `SLIP_PASSCODE` (12+ characters,
+    functions scope, never committed). The page asks for it once and keeps it in that device's local storage; a wrong
+    passcode clears it so the next Send asks again. Alternative: a Netlify Identity user listed in `ALLOWED_USER_IDS`.
+    `SITE_PROTECTION=private` alone never opens POST. Anything else is 401.
 - **Storage:** Netlify Blobs, site-wide stores:
   - `football` / key `slate.json`: written by the box job, read by `GET /data/slate.json`.
   - `trade-slips` / key `<slip_id>`: row `{slip_id, created_at, paper, mode, stake_usd, status, slip_json, result_json,
@@ -88,8 +92,8 @@ recompute the chance at a nearby whole number with the same curve (`pAtLeast()` 
 ## Intake contract (trade bot side)
 - `POST /api/slips` body = slip JSON. Checked against `slip.schema.json` and the current slate; each leg's `model` and
   `model_p` are replaced with the slate's numbers. Same `slip_id` twice = the stored row (`duplicate: true`).
-  Replies `200 {"slip_id", "status": "received", "message"}` or `4xx {"error": "<reason>"}` (400 shape, 401 not
-  signed in, 413 too big, 422 not on the slate / kicked off / wrong week, 503 no slate).
+  Replies `200 {"slip_id", "status": "received", "message"}` or `4xx {"error": "<reason>"}` (400 shape, 401 no or wrong
+  passcode (`code` passcode / passcode_unset), 413 too big, 422 not on the slate / kicked off / no readable kickoff / wrong week, 503 no slate).
 - `GET /api/slips/<slip_id>` -> `{"slip_id", "status", "legs": [{"line_id", "status", "reason"}], "message", ...}`.
   Statuses: `received`, `matching`, `paper_filled`, `paper_partial`, `placed`, `partially_placed`, `rejected`,
   `needs_review`, `settled`.

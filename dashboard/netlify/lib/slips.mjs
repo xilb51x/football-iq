@@ -1,7 +1,8 @@
 // Slip intake rules for the Football IQ dashboard (Netlify). Ported verbatim from the football-dash Worker
 // (claude-grok-bridge files/069b/out/index.js, Worker 2.1-069b) so both hosts enforce the same contract:
 // slip.schema.json shape, legs must match the current slate and not be kicked off, and the page's model numbers are
-// replaced with the slate's (069b item 2). Pure functions, no storage: unit-tested by tests/netlify_lib_test.mjs.
+// replaced with the slate's (069b item 2). Pure functions, no storage: tested by tests/netlify_functions_test.mts and
+// tests/max_combo_price_test.mjs.
 // Football metrics only: nothing here reads prices.
 
 export const SLATE_KEY = "slate.json";
@@ -19,15 +20,16 @@ const isNum = v => typeof v === "number" && Number.isFinite(v);
 const isNumOrNull = v => v === null || isNum(v);
 
 // Kickoff times in the slate are Eastern wall-clock without an offset. Same rule as app.js kickoffMs().
+// Returns NaN when missing or unreadable: callers must treat that as "cannot prove pregame" and refuse.
 export function kickoffMs(k) {
-  if (!k) return Infinity;
+  if (typeof k !== "string" || !k.trim()) return NaN;
   let s = String(k).replace(" ", "T");
   if (!/[zZ]|[+-]\d\d:?\d\d$/.test(s)) {
     const m = +s.slice(5, 7);
     s += (m >= 4 && m <= 10) ? "-04:00" : "-05:00";
   }
   const t = Date.parse(s);
-  return isNaN(t) ? Infinity : t;
+  return isNaN(t) ? NaN : t;
 }
 
 // Schema check (slip.schema.json by hand). Returns an error string or null.
@@ -84,7 +86,9 @@ export function validateAgainstSlate(slip, slate, nowMs) {
     if (sl.game_id !== l.game_id || sl.player !== l.player || sl.stat !== l.stat) return `leg ${l.line_id} does not match the slate line`;
     const g = games.get(l.game_id);
     if (!g) return `unknown game ${l.game_id}`;
-    if (nowMs >= kickoffMs(g.kickoff_et)) return `${l.player}: ${g.away} @ ${g.home} has kicked off`;
+    const ko = kickoffMs(g.kickoff_et);
+    if (!Number.isFinite(ko)) return `${l.player}: ${g.away} @ ${g.home} has no readable kickoff time on the slate, so pregame cannot be checked`;
+    if (nowMs >= ko) return `${l.player}: ${g.away} @ ${g.home} has kicked off`;
   }
   if (slip.season !== slate.season || slip.week !== slate.week) return "slip season/week does not match the current slate";
   return null;
