@@ -58,7 +58,15 @@ function pAtLeast(line, x) {
   return clamp(pl * Math.exp(-(x - xl) / scale));
 }
 function clamp(p) { return Math.min(0.99, Math.max(0.01, p)); }
-function legP(line, side, t) { const p = pAtLeast(line, t); return p == null ? null : side === "over" ? p : 1 - p; }
+function legP(line, side, t) {
+  // Game bets already carry model_p for this exact side. Never fall through to pAtLeast()
+  // (that curve is for player floor/proj/ceil and treats a missing projection as a 37% tail).
+  if (isGameLine(line)) {
+    return (line.model_p != null && isFinite(Number(line.model_p))) ? clamp(+line.model_p) : null;
+  }
+  const p = pAtLeast(line, t);
+  return p == null ? null : side === "over" ? p : 1 - p;
+}
 const pct = p => p == null ? "–" : `${Math.round(p * 100)}%`;
 
 // ---------- time ----------
@@ -154,6 +162,26 @@ function legWhat(l, leg) {
   if (l.stat === "anytime TD") return leg.side === "over" ? "Scores a TD" : "No TD";
   return `${leg.side === "over" ? "Over" : "Under"} ${leg.threshold} ${STAT_LABEL[l.stat] || l.stat}`;
 }
+const STAT_PHRASE = {
+  "pass att": "pass attempts", "completions": "completions", "pass yds": "passing yards",
+  "pass TD": "passing TDs", "INT": "interceptions", "rush att": "rush attempts",
+  "rush yds": "rushing yards", "receptions": "receptions", "rec yds": "receiving yards",
+  "rush+rec yds": "rush + receiving yards",
+};
+function legTitle(l, leg) {
+  if (!l || !leg) return "";
+  if (l.stat === "game winner") return `${l.label || `${l.player} to win`} (game winner)`;
+  if (l.stat === "spread") return `${l.label || `${l.player} ${leg.side === "over" ? "-" : "+"}${leg.threshold}`} (spread)`;
+  if (l.stat === "total pts") return `${l.label || `${leg.side === "over" ? "Over" : "Under"} ${leg.threshold}`} (total points)`;
+  if (l.stat === "anytime TD") return `${l.player}: ${leg.side === "over" ? "Yes, scores a TD" : "No TD"}`;
+  const side = leg.side === "over" ? "Over" : "Under";
+  const phrase = STAT_PHRASE[l.stat] || String(STAT_LABEL[l.stat] || l.stat).toLowerCase();
+  return `${l.player}: ${side} ${leg.threshold} ${phrase}`;
+}
+function toastLabel(l, leg) {
+  if (isGameLine(l) && l.label) return l.label;
+  return legTitle(l, leg);
+}
 
 
 // Same formulas as dashboard/game_bets.py: Normal(margin, 13.5) and Normal(total, total_sd). Football numbers only.
@@ -244,7 +272,7 @@ const STRONG_NO = 0.65;
 function primaryUnderP(l) {
   if (isGameLine(l)) return l.side === "under" ? (l.model_p ?? 0) : (1 - (l.model_p ?? 0));
   if (l.stat === "anytime TD") return 1 - (l.td_prob ?? 0);
-  const over = pAtLeast(calModel(l), l.stat, l.prediction);
+  const over = pAtLeast(l, l.prediction);
   return over == null ? 0 : 1 - over;
 }
 function bestSideP(l) {
@@ -270,9 +298,20 @@ function renderFilters() {
     gc.append(chip(`${live ? "● " : ""}${g.away} @ ${g.home}`, F.game === g.game_id, () => { F.game = F.game === g.game_id ? "" : g.game_id; renderFilters(); renderBoard(); }, isLocked(g) ? "dim" : ""));
   }
   const sc = $("statChips"); sc.replaceChildren();
-  const stats = [...new Set([...S.lines.values()].filter(l => !isGameLine(l)).map(l => l.stat))].sort((a, b) => STAT_ORDER.indexOf(a) - STAT_ORDER.indexOf(b));
+  const playerStats = [...new Set([...S.lines.values()].filter(l => !isGameLine(l)).map(l => l.stat))]
+    .sort((a, b) => STAT_ORDER.indexOf(a) - STAT_ORDER.indexOf(b));
+  const gameStats = STAT_ORDER.filter(s => GAME_STATS.has(s) && [...S.lines.values()].some(l => l.stat === s));
   sc.append(chip("All stats", !F.stat, () => { F.stat = ""; renderFilters(); renderBoard(); }));
-  for (const s of stats) sc.append(chip(STAT_LABEL[s] || s, F.stat === s, () => { F.stat = F.stat === s ? "" : s; renderFilters(); renderBoard(); }));
+  for (const s of gameStats) sc.append(chip(STAT_LABEL[s] || s, F.stat === s, () => { F.stat = F.stat === s ? "" : s; renderFilters(); renderBoard(); }));
+  for (const s of playerStats) sc.append(chip(STAT_LABEL[s] || s, F.stat === s, () => { F.stat = F.stat === s ? "" : s; renderFilters(); renderBoard(); }));
+  syncChipOverflow();
+}
+function syncChipOverflow() {
+  for (const id of ["statChips", "gameChips"]) {
+    const row = $(id), wrap = $(id + "Wrap");
+    if (!row || !wrap) continue;
+    wrap.classList.toggle("has-overflow", row.scrollWidth - row.clientWidth > 8);
+  }
 }
 
 // ---------- board ----------
@@ -286,12 +325,15 @@ function renderBoard() {
     if (over && !showFinished) continue;
     const teamHit = !q || g.away.toLowerCase() === q || g.home.toLowerCase() === q
       || `${g.away} @ ${g.home}`.toLowerCase().includes(q) || `${g.away}@${g.home}`.toLowerCase() === q;
+    const wantGame = GAME_STATS.has(F.stat);
     let lines = [...S.lines.values()].filter(l => l.game_id === g.game_id && !isGameLine(l) && (!F.stat || l.stat === F.stat) &&
       (!q || l.player.toLowerCase().includes(q) || l.team.toLowerCase() === q));
+    if (wantGame) lines = [];
     if ($("fStrongNo") && $("fStrongNo").checked) lines = lines.filter(isStrongNo);
     if ($("fBest") && $("fBest").checked) lines.sort((a, b) => bestSideP(b) - bestSideP(a) || (a.player || "").localeCompare(b.player || ""));
-    if (!lines.length && !teamHit && q) continue;
-    if (!lines.length && !(g.bets && g.bets.length) && !teamHit) continue;
+    const gbRows = (g.bets || []).filter(b => !wantGame || b.stat === F.stat);
+    const showGb = (!F.stat || wantGame) && gbRows.length;
+    if (!lines.length && !showGb && !teamHit) continue;
     const byPlayer = new Map();
     for (const l of lines) { const k = `${l.team}|${l.player}`; if (!byPlayer.has(k)) byPlayer.set(k, []); byPlayer.get(k).push(l); }
     const inSlip = [...S.slip.keys()].some(id => S.lines.get(id)?.game_id === g.game_id);
@@ -305,7 +347,7 @@ function renderBoard() {
     const winTxt = g.winner ? `Model: ${g.winner} by ${fmtNum(g.margin)} · total ${fmtNum(g.total_pts)}` : "";
     h.append(el("div", { class: "game-sub" }, el("span", { text: over ? "Final" : live ? `Live${statusDetail(g)} · legs open until final` : fmtKick(g) }), el("span", { text: winTxt })));
     card.append(h);
-    const gb = renderGameBets(g, !canAddLeg(g, isCombo()));
+    const gb = showGb ? renderGameBets(g, !canAddLeg(g, isCombo()), wantGame ? F.stat : "") : null;
     if (gb) card.append(gb);
     if (F.stat === "anytime TD") {
       card.append(el("p", { class: "atd-note muted small", text: "Anytime TD lists every player the model projected a TD chance for, including below 50%. No is often the stronger side. A badge marks No or Under at 65% or higher." }));
@@ -322,24 +364,42 @@ function renderBoard() {
   if (!shown) board.append(el("div", { class: "empty", text: S.games.size ? "No lines match these filters." : "No slate loaded." }));
 }
 
+function markBest(container) {
+  if (!container) return container;
+  const btns = [...container.querySelectorAll(":scope > button.pick")];
+  if (btns.length < 2) return container;
+  const ps = btns.map(b => (b.dataset.p === "" || b.dataset.p == null) ? NaN : Number(b.dataset.p));
+  const finite = ps.filter(Number.isFinite);
+  if (!finite.length) return container;
+  const max = Math.max(...finite);
+  const winners = btns.filter((_, i) => ps[i] === max);
+  if (winners.length === 1) winners[0].classList.add("best");
+  return container;
+}
 function pickButton(l, pk, locked) {
   const leg = S.slip.get(l.line_id);
   const on = !!leg && leg.side === pk.side && Number(leg.threshold) === Number(pk.t);
   const p = legP(l, pk.side, pk.t);
-  const strong = pk.side === "under" && p >= STRONG_NO;
-  const btn = el("button", { type: "button", class: `pick ${pk.side} t-${pk.tier}${on ? " on" : ""}${strong ? " strong-no" : ""}`,
-    disabled: locked, "aria-pressed": String(on),
-    title: `${l.player || l.label} ${STAT_LABEL[l.stat] || l.stat}: ${pickText(l, pk)}${strong ? " · strong No/Under" : ""}`,
+  const noP = p == null;
+  const strong = !noP && pk.side === "under" && p >= STRONG_NO;
+  const strongWording = isGameLine(l) ? "Strong pick" : (l.stat === "anytime TD" ? "Strong No" : "Strong Under");
+  // TIER_LABEL.game is "" — use hasOwnProperty so we don't fall through to "Over".
+  const tierLabel = Object.prototype.hasOwnProperty.call(TIER_LABEL, pk.tier)
+    ? TIER_LABEL[pk.tier]
+    : (pk.side === "over" ? "Over" : "Under");
+  const btn = el("button", { type: "button", class: `pick t-${pk.tier}${on ? " on" : ""}${strong ? " strong-no" : ""}`,
+    disabled: locked || noP, "aria-pressed": String(on), "data-side": pk.side, "data-p": noP ? "" : String(p),
+    title: `${l.player || l.label} ${STAT_LABEL[l.stat] || l.stat}: ${pickText(l, pk)}${strong ? " · " + strongWording.toLowerCase() : ""}${noP ? " · no model chance, not sendable" : ""}`,
     onclick: () => toggleLeg(l, pk) },
-    el("span", { class: "tier", text: TIER_LABEL[pk.tier] || (pk.side === "over" ? "Over" : "Under") }),
+    tierLabel ? el("span", { class: "tier", text: tierLabel }) : null,
     el("span", { class: "val", text: pickText(l, pk) }),
     el("span", { class: "p", text: pct(p) }));
-  if (strong) btn.append(el("span", { class: "strong-tag", text: l.stat === "anytime TD" ? "Strong No" : "Strong Under" }));
+  if (strong) btn.append(el("span", { class: "strong-tag", text: strongWording }));
   return btn;
 }
 
-function renderGameBets(g, locked) {
-  const bets = g.bets || [];
+function renderGameBets(g, locked, onlyStat) {
+  const bets = (g.bets || []).filter(b => !onlyStat || b.stat === onlyStat);
   if (!bets.length) return null;
   const box = el("div", { class: "game-bets" }, el("h4", { text: "Game bets — our model only" }));
   const group = (stat, title) => {
@@ -355,17 +415,28 @@ function renderGameBets(g, locked) {
           const b = pair.find(x => x.side === side);
           if (b) r.append(pickButton(b, { tier: side, side: b.side, t: b.threshold }, locked));
         }
+        markBest(r);
+        sec.append(r);
+      }
+    } else if (stat === "spread") {
+      const by = new Map();
+      for (const b of rows) { if (!by.has(b.threshold)) by.set(b.threshold, []); by.get(b.threshold).push(b); }
+      for (const [, pair] of by) {
+        const r = el("div", { class: "ou-row gb-spread-row" });
+        for (const b of pair) r.append(pickButton(b, { tier: "game", side: b.side, t: b.threshold }, locked));
+        markBest(r);
         sec.append(r);
       }
     } else {
       const picks = el("div", { class: "picks gb-picks" });
       for (const b of rows) picks.append(pickButton(b, { tier: "game", side: b.side, t: b.threshold }, locked));
+      markBest(picks);
       sec.append(picks);
     }
     box.append(sec);
   };
   group("game winner", "Game winner");
-  group("spread", "Spread (X.5 near our margin)");
+  group("spread", "Spread lines near our predicted margin");
   group("total pts", "Total points");
   return box;
 }
@@ -385,6 +456,7 @@ function renderLine(l, locked) {
   if (l.stat === "anytime TD") {
     const box = el("div", { class: "picks atd-picks" });
     for (const pk of picksFor(l)) box.append(pickButton(l, pk, rowLocked));
+    markBest(box);
     row.append(box);
     return row;
   }
@@ -392,6 +464,7 @@ function renderLine(l, locked) {
     const r = el("div", { class: "ou-row" }, el("span", { class: "ou-thr num", text: String(thr) }));
     r.append(pickButton(l, { tier: "over", side: "over", t: thr }, rowLocked));
     r.append(pickButton(l, { tier: "under", side: "under", t: thr }, rowLocked));
+    markBest(r);
     row.append(r);
   }
   return row;
@@ -421,6 +494,8 @@ function enforceRules(_keep) {
     if (!l || !g) { S.slip.delete(id); continue; }
     if (isDisplayOnly(l)) drop(id, "role uncertain, not on published list");
     if (isOver(g)) drop(id, `${g.away} @ ${g.home} is over`);
+    const leg = S.slip.get(id);
+    if (leg && legP(l, leg.side, leg.threshold) == null) drop(id, "this line has no model chance, so it can't be sent");
   }
   return reasons;
 }
@@ -428,14 +503,18 @@ function enforceRules(_keep) {
 // ---------- slip ----------
 function toggleLeg(l, pk) {
   const cur = S.slip.get(l.line_id);
-  if (cur && cur.side === pk.side && cur.threshold === pk.t) { S.slip.delete(l.line_id); afterSlipChange(); toast(`Removed ${l.player}`); return; }
+  if (cur && cur.side === pk.side && cur.threshold === pk.t) { S.slip.delete(l.line_id); afterSlipChange(); toast(`Removed ${toastLabel(l, cur)}`); return; }
   if (isDisplayOnly(l)) { toast(`${l.player}: role uncertain, not on published list. This line can't be sent.`, true); return; }
+  if (legP(l, pk.side, pk.t) == null) {
+    toast(`${toastLabel(l, { side: pk.side, threshold: pk.t, tier: pk.tier })}: this line has no model chance, so it can't be added.`, true);
+    return;
+  }
   const max = S.config.max_legs;
   if (!cur && S.slip.size >= max) { toast(`Max ${max} legs per slip.`, true); return; }
   S.slip.set(l.line_id, { side: pk.side, threshold: pk.t, tier: pk.tier, key: `${l.game_id}|${l.player}|${l.stat}` });
   const reasons = enforceRules(l.line_id);
   afterSlipChange();
-  const added = `Added ${l.player}: ${legWhat(l, S.slip.get(l.line_id))}`;
+  const added = `Added ${toastLabel(l, S.slip.get(l.line_id))}`;
   toast(reasons.length ? `${added}. ${reasons.join(" · ")}` : added, reasons.length > 0);
 }
 function afterSlipChange() {
@@ -463,6 +542,10 @@ function sendBlocker() {
   for (const [id] of S.slip) {
     const l = S.lines.get(id);
     if (isDisplayOnly(l)) return `${l.player}: role uncertain, not on published list`;
+    const leg = S.slip.get(id);
+    if (leg && legP(l, leg.side, leg.threshold) == null) {
+      return `${l.player || l.label}: this line has no model chance, so it can't be sent`;
+    }
   }
   return null;
 }
@@ -473,11 +556,10 @@ function renderSlip() {
     const l = S.lines.get(id); if (!l) continue;
     const g = S.games.get(l.game_id);
     ol.append(el("li", { class: `leg ${leg.side}` },
-      el("div", { class: "leg-main" }, el("div", { class: "who", text: `${l.player} (${l.team})` }),
-        el("div", { class: "what", text: `${TIER_LABEL[leg.tier] || ""} · ${legWhat(l, leg)}` }),
+      el("div", { class: "leg-main" }, el("div", { class: "who", text: legTitle(l, leg) }),
         el("div", { class: "muted small", text: g ? `${g.away} @ ${g.home} · ${fmtKick(g)}${g.frozen === false ? " · not frozen yet" : ""}` : "" })),
       el("span", { class: "num legp", text: pct(legP(l, leg.side, leg.threshold)) }),
-      el("button", { class: "x", type: "button", "aria-label": `Remove ${l.player}`, text: "✕", onclick: () => { S.slip.delete(id); afterSlipChange(); } })));
+      el("button", { class: "x", type: "button", "aria-label": `Remove ${legTitle(l, leg)}`, text: "✕", onclick: () => { S.slip.delete(id); afterSlipChange(); } })));
   }
   const n = S.slip.size, st = slipStats(), combo = isCombo();
   $("slipCount").textContent = n;
@@ -500,7 +582,7 @@ function renderSlip() {
 let toastTimer = 0;
 function toast(msg, warn) {
   const t = $("toast"); t.textContent = msg; t.className = `toast${warn ? " warn" : ""}`; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, warn ? 4200 : 1800);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, warn ? 4000 : 2000);
 }
 
 function uuid() {
@@ -516,9 +598,11 @@ function buildSlip() {
   for (const [id, leg] of S.slip) {
     const l = S.lines.get(id), g = S.games.get(l.game_id), c = calFor(l.stat);
     if (isOver(g)) throw new Error(`${l.player}: ${g.away} @ ${g.home} is over. Remove that leg.`);
+    const modelP = legP(l, leg.side, leg.threshold);
+    if (modelP == null) throw new Error(`${l.player || l.label}: this line has no model chance, so it can't be sent.`);
     legs.push({
       line_id: l.line_id, game_id: l.game_id, kickoff_et: g.kickoff_et, team: l.team, player: l.player, stat: l.stat,
-      side: leg.side, threshold: leg.threshold, model_p: +legP(l, leg.side, leg.threshold).toFixed(4),
+      side: leg.side, threshold: leg.threshold, model_p: +modelP.toFixed(4),
       model: { model_version: g.model_version, floor: l.floor, prediction: l.prediction, ceiling: l.ceiling, td_prob: l.td_prob,
                p_floor: c.p_floor, p_pred: c.p_pred, p_ceil: c.p_ceil, calibration_n: c.n },
     });
@@ -835,6 +919,7 @@ async function boot() {
   const startReasons = enforceRules();
   renderFilters(); renderBoard(); renderSlip(); renderHistory();
   if (startReasons.length) toast(startReasons.join(" · "), true);
+  window.addEventListener("resize", syncChipOverflow);
   $("fSearch").addEventListener("input", renderBoard);
   $("fOpen").addEventListener("change", () => { renderFilters(); renderBoard(); });
   if ($("fBest")) $("fBest").addEventListener("change", renderBoard);
@@ -842,7 +927,13 @@ async function boot() {
   for (const r of document.querySelectorAll("input[name=mode]")) r.addEventListener("change", () => {
     const why = enforceRules(); save(LS_SLIP, [...S.slip]); renderBoard(); renderSlip(); if (why.length) toast(why.join(" · "), true); });
   for (const r of document.querySelectorAll("input[name=money]")) r.addEventListener("change", renderSlip);
-  for (const b of document.querySelectorAll("[data-stake]")) b.addEventListener("click", () => { $("stake").value = b.dataset.stake; });
+  const syncStakeChips = () => {
+    const v = String($("stake").value || "");
+    for (const b of document.querySelectorAll("[data-stake]")) b.classList.toggle("on", b.dataset.stake === v);
+  };
+  for (const b of document.querySelectorAll("[data-stake]")) b.addEventListener("click", () => { $("stake").value = b.dataset.stake; syncStakeChips(); });
+  $("stake").addEventListener("input", syncStakeChips);
+  syncStakeChips();
   $("clearSlip").addEventListener("click", () => { S.slip.clear(); afterSlipChange(); });
   $("submit").addEventListener("click", submit);
   $("slipToggle").addEventListener("click", () => { const s = $("slip"); const o = s.classList.toggle("open"); $("slipToggle").setAttribute("aria-expanded", String(o)); });
@@ -865,4 +956,42 @@ async function loadStatus() {
     if (JSON.stringify([...S.status]) !== before) { renderFilters(); renderBoard(); }
   } catch { if (S.status.size) { S.status.clear(); renderFilters(); renderBoard(); } /* no status: kickoff + 4.5 h */ }
 }
+
+// Test hook for ui_sweep / unit checks. Not used by the page itself.
+globalThis.__FIQ = {
+  legP, isGameLine, clamp,
+  injectMissingGameP() {
+    const g = [...S.games.values()].find(x => x && (x.bets || []).length && !isOver(x))
+      || [...S.games.values()].find(x => x && (x.bets || []).length);
+    if (!g) return null;
+    F.stat = ""; F.game = ""; F.q = "";
+    const search = $("fSearch"); if (search) search.value = "";
+    const strong = $("fStrongNo"); if (strong) strong.checked = false;
+    const line = {
+      line_id: `${g.game_id}|game|spread|TEST|under|99.5`,
+      game_id: g.game_id, team: g.away, player: g.away, stat: "spread",
+      side: "under", threshold: 99.5, model_p: null, kind: "game",
+      label: `${g.away} +99.5`, floor: null, prediction: null, ceiling: null, td_prob: null,
+    };
+    g.bets = [...(g.bets || []), line];
+    S.lines.set(line.line_id, line);
+    renderFilters(); renderBoard(); renderSlip();
+    return { line_id: line.line_id, label: line.label };
+  },
+  removeInjected(id) {
+    const l = S.lines.get(id);
+    if (!l) return;
+    const g = S.games.get(l.game_id);
+    if (g) g.bets = (g.bets || []).filter(b => b.line_id !== id);
+    S.lines.delete(id); S.slip.delete(id);
+    renderFilters(); renderBoard(); renderSlip();
+  },
+  slipHas(id) { return S.slip.has(id); },
+  tryToggle(id) {
+    const l = S.lines.get(id);
+    if (!l) return { added: false, toast: "" };
+    toggleLeg(l, { side: l.side, t: l.threshold, tier: "game" });
+    return { added: S.slip.has(id), toast: ($("toast") && !$("toast").hidden) ? $("toast").textContent : "" };
+  },
+};
 boot();

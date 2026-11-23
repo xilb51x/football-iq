@@ -61,3 +61,6 @@ dashboard/football-deploy-box/node_modules/
 # full-dist export goes to Netlify Blobs (football/full_dist.json), never into the deploy
 dashboard/web/full_dist.json
 dashboard/netlify/lib/full_dist_data.json
+
+# UI sweep screenshots/reports (generated locally)
+dashboard/tests/ui_sweep_out/
