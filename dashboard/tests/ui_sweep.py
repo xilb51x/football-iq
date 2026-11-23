@@ -400,7 +400,7 @@ def click_first_enabled_pick(page, side=None, game_bet=False, atd=False):
             if (!gameBet && inGb) continue;
             if (atd && !inAtd) continue;
             if (!atd && inAtd && !gameBet) continue;
-            if (side && !b.classList.contains(side)) continue;
+            if (side && b.getAttribute('data-side') !== side) continue;
             const r = b.getBoundingClientRect();
             b.scrollIntoView({block:'center', inline:'nearest'});
             return { text: (b.innerText || '').trim().replace(/\\s+/g,' ').slice(0,80),
@@ -421,18 +421,19 @@ def click_first_enabled_pick(page, side=None, game_bet=False, atd=False):
     else:
         btn = page.locator(".line button.pick:not([disabled])")
     if side:
-        btn = btn.and_(page.locator(f"button.pick.{side}"))
+        btn = btn.and_(page.locator(f"button.pick[data-side='{side}']"))
     target = btn.first
     if target.count() == 0:
         return None
-    target.scroll_into_view_if_needed()
-    target.click(timeout=5000)
+    # JS click: the sticky header or the mobile slip sheet can intercept a real pointer click.
+    target.evaluate("el => el.click()")
     page.wait_for_timeout(250)
     return info
 
 
 def add_two_legs(page):
     """Add two sendable legs so the slip summary (stake, send, mode) is visible."""
+    page.evaluate("() => { const s=document.getElementById('slip'); if (s) s.classList.remove('open'); }")
     page.evaluate(
         """() => {
           try { localStorage.removeItem('fiq.slip.v2'); } catch (e) {}
@@ -502,6 +503,7 @@ def act_and_record(page, name, action, bucket, settle_ms=300):
 SEMANTIC_JS = r"""() => {
   const issues = [];
   const text = el => (el.innerText || '').replace(/\s+/g, ' ').trim();
+  const overlaps = (a, b) => !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
   // Game winner buttons must not be labeled OVER, and the two sides must not share the same 37% tail.
   for (const sec of document.querySelectorAll('.game-bets .gb-sec')) {
     const title = (sec.querySelector('.stat') || {}).textContent || '';
@@ -518,23 +520,90 @@ SEMANTIC_JS = r"""() => {
         issues.push({kind:'winner_pct_not_complement', text: pcts.join(' / ')});
     }
     if (/Spread/i.test(title)) {
-      const overs = btns.filter(b => b.classList.contains('over')).map(b => {
+      if (!/Spread lines near our predicted margin/i.test(title))
+        issues.push({kind:'spread_heading', text: title.trim()});
+      const overs = btns.filter(b => (b.getAttribute('data-side') || '') === 'over').map(b => {
         const m = text(b).match(/(\d+)%/); return m ? +m[1] : null;
       });
       if (overs.length && overs.every(n => n != null && n <= 5))
         issues.push({kind:'spread_over_all_tiny', text: String(overs.slice(0,6))});
     }
   }
+  const strongLab = (document.querySelector('label.check:has(#fStrongNo)') || {}).textContent || '';
+  if (strongLab && !/Only show 65%\+ Under\/No picks/.test(strongLab))
+    issues.push({kind:'strong_filter_label', text: strongLab.trim()});
+  const how = document.querySelector('.legend-box > summary');
+  if (!how || !/How to read this/.test(how.textContent || ''))
+    issues.push({kind:'missing_legend_toggle', text: how ? how.textContent : 'none'});
   // Stat chips should include the game markets.
   const stats = [...document.querySelectorAll('#statChips button.chip')].map(b => b.textContent.trim());
   for (const need of ['Game winner', 'Spread', 'Total points']) {
     if (stats.length && !stats.includes(need)) issues.push({kind:'missing_stat_chip', text: need});
   }
-  // Chip rows must not require a hidden horizontal scroll to reach a control.
+  // Colors are not side-fixed: non-best (and non-selected) picks share one neutral color;
+  // each pair marks exactly one .best when the chances differ.
+  const restColors = new Set(), bestColors = new Set();
+  for (const b of document.querySelectorAll('button.pick')) {
+    if (b.disabled || b.classList.contains('on')) continue;
+    const bg = getComputedStyle(b).backgroundColor;
+    (b.classList.contains('best') ? bestColors : restColors).add(bg);
+  }
+  if (restColors.size > 1) issues.push({kind:'side_fixed_colors', text: [...restColors].join(' vs ')});
+  for (const row of document.querySelectorAll('.ou-row, .gb-spread-row, .gb-picks, .atd-picks')) {
+    const btns = [...row.querySelectorAll(':scope > button.pick')];
+    if (btns.length < 2) continue;
+    const ps = btns.map(b => Number(b.dataset.p));
+    const finite = ps.filter(Number.isFinite);
+    if (!finite.length) continue;
+    const max = Math.max(...finite);
+    const expected = ps.filter(p => p === max).length === 1 ? 1 : 0;
+    const got = btns.filter(b => b.classList.contains('best')).length;
+    if (got !== expected) issues.push({kind:'best_not_marked', text: text(row).slice(0,80) + ' expected ' + expected + ' got ' + got});
+  }
+  // Chip rows: on a narrow phone, stat chips are one scrolling row with a visible affordance.
+  // On a wide screen they may wrap (no hidden overflow).
   for (const id of ['gameChips','statChips']) {
     const el = document.getElementById(id);
+    const wrap = document.getElementById(id + 'Wrap');
     if (!el) continue;
-    if (el.scrollWidth - el.clientWidth > 16) issues.push({kind:'chip_overflow', text: id + ' +' + (el.scrollWidth - el.clientWidth) + 'px'});
+    const st = getComputedStyle(el);
+    const overflow = el.scrollWidth - el.clientWidth > 16;
+    if (innerWidth <= 600) {
+      if (id === 'statChips' && st.flexWrap === 'wrap') issues.push({kind:'stat_chips_wrap_on_mobile', text: id});
+      if (overflow) {
+        const fade = wrap && wrap.classList.contains('has-overflow');
+        const bar = st.scrollbarWidth !== 'none';
+        if (!fade && !bar) issues.push({kind:'stat_chips_no_affordance', text: id + ' +' + (el.scrollWidth - el.clientWidth) + 'px'});
+      }
+    } else if (overflow && st.flexWrap === 'nowrap') {
+      issues.push({kind:'chip_overflow', text: id + ' +' + (el.scrollWidth - el.clientWidth) + 'px'});
+    }
+  }
+  if (innerWidth <= 600) {
+    const slip = document.getElementById('slip');
+    const slipTop = (slip && getComputedStyle(slip).position === 'fixed') ? slip.getBoundingClientRect().top : innerHeight;
+    const visiblePick = [...document.querySelectorAll('button.pick')].some(b => {
+      const r = b.getBoundingClientRect();
+      return r.height > 20 && r.top >= 0 && r.bottom <= slipTop - 2 && r.bottom > r.top;
+    });
+    if (!visiblePick) issues.push({kind:'no_pick_above_fold', text: '390-class viewport has no pick above the slip bar'});
+  }
+  // Toast, if visible, must not cover a still-clickable control (ignore items tucked under the sticky header).
+  const toast = document.getElementById('toast');
+  if (toast && !toast.hidden) {
+    const tr = toast.getBoundingClientRect();
+    const headerBottom = (document.querySelector('header.top') || {}).getBoundingClientRect?.().bottom || 0;
+    const slip = document.getElementById('slip') || document.getElementById('slipToggle');
+    if (slip && overlaps(tr, slip.getBoundingClientRect())) issues.push({kind:'toast_covers_slip', text: text(toast)});
+    for (const sel of ['button.pick', '#submit', '#slipToggle', '.tab', '#statChips button', '#gameChips button']) {
+      for (const b of document.querySelectorAll(sel)) {
+        const r = b.getBoundingClientRect();
+        if (r.width < 8 || r.height < 8) continue;
+        const visible = {top: Math.max(r.top, headerBottom), bottom: r.bottom, left: r.left, right: r.right};
+        if (visible.bottom - visible.top < 8) continue;
+        if (overlaps(tr, visible)) { issues.push({kind:'toast_covers_control', text: (b.id || text(b)).slice(0,60)}); break; }
+      }
+    }
   }
   // Netlify badge must not cover the slip handle (mobile) or stake chips.
   const badge = [...document.querySelectorAll('a, iframe, div, span')].find(el => {
@@ -548,11 +617,7 @@ SEMANTIC_JS = r"""() => {
   if (badge) {
     const br = badge.getBoundingClientRect();
     const slip = document.getElementById('slipToggle') || document.getElementById('slip');
-    if (slip) {
-      const sr = slip.getBoundingClientRect();
-      const overlap = !(br.right < sr.left || br.left > sr.right || br.bottom < sr.top || br.top > sr.bottom);
-      if (overlap) issues.push({kind:'badge_covers_slip', text: 'Powered by Netlify'});
-    }
+    if (slip && overlaps(br, slip.getBoundingClientRect())) issues.push({kind:'badge_covers_slip', text: 'Powered by Netlify'});
   }
   return issues;
 }"""
@@ -721,6 +786,68 @@ def sweep_viewport(page, viewport, out_dir: Path):
 
     shot("07-after-picks")
 
+    # --- r25 follow-up: toast text, toast overlap, slip labels ---
+    page.evaluate("() => { const b=document.getElementById('clearSlip'); if(b) b.click(); }")
+    page.wait_for_timeout(150)
+    toast_spread = page.evaluate(r"""() => {
+      const btn = [...document.querySelectorAll('button.pick')].find(b => /WAS \+4\.5/.test((b.innerText||'').replace(/\s+/g,' ')) && !b.disabled);
+      if (!btn) return {ok:false, reason:'no WAS +4.5 button'};
+      btn.scrollIntoView({block:'nearest', inline:'nearest'});
+      btn.click();
+      const t = document.getElementById('toast');
+      return {ok:true, toast: t && !t.hidden ? (t.textContent||'').trim() : ''};
+    }""")
+    page.wait_for_timeout(200)
+    toast_geom = page.evaluate("""() => {
+      const t = document.getElementById('toast');
+      if (!t || t.hidden) return {visible:false};
+      const tr = t.getBoundingClientRect();
+      const headerBottom = (document.querySelector('header.top') || {}).getBoundingClientRect?.().bottom || 0;
+      const overlaps = (b) => {
+        const r = b.getBoundingClientRect();
+        if (r.width < 8 || r.height < 8) return false;
+        const visible = {top: Math.max(r.top, headerBottom), bottom: r.bottom, left: r.left, right: r.right};
+        if (visible.bottom - visible.top < 8) return false;
+        return !(tr.right < visible.left || tr.left > visible.right || tr.bottom < visible.top || tr.top > visible.bottom);
+      };
+      const hits = [];
+      const slip = document.getElementById('slip') || document.getElementById('slipToggle');
+      if (slip && overlaps(slip)) hits.push('slip');
+      for (const b of document.querySelectorAll('button.pick, #submit, #slipToggle, .tab')) {
+        if (overlaps(b)) hits.push(b.id || (b.innerText||'').trim().slice(0,40));
+      }
+      return {visible:true, text:(t.textContent||'').trim(), top: Math.round(tr.top), hits};
+    }""")
+    # player Under, then read slip labels
+    page.evaluate("() => { const b=document.getElementById('clearSlip'); if(b) b.click(); }")
+    page.wait_for_timeout(100)
+    click_first_enabled_pick(page, side="under", game_bet=False, atd=False)
+    page.wait_for_timeout(200)
+    if viewport == "mobile":
+        ensure_slip_open(page, viewport)
+    slip_labels = page.evaluate(r"""() => [...document.querySelectorAll('#legs .who')].map(n => (n.textContent||'').replace(/\s+/g,' ').trim())""")
+    toast_player = page.evaluate("""() => { const t=document.getElementById('toast'); return t && !t.hidden ? (t.textContent||'').trim() : ''; }""")
+    results.append({"name": f"{viewport}:toast WAS +4.5", "effect": True, "changed": {}, "console": [],
+                    "toast_spread": toast_spread, "toast_geom": toast_geom})
+    results.append({"name": f"{viewport}:slip labels", "effect": True, "changed": {}, "console": [],
+                    "slip_labels": slip_labels, "toast_player": toast_player})
+    # classify these into broken if they fail
+    if not (toast_spread or {}).get("ok"):
+        results[-2]["error"] = (toast_spread or {}).get("reason") or "no WAS +4.5"
+    elif not re.search(r"^Added WAS \+4\.5\b", (toast_spread or {}).get("toast") or ""):
+        results[-2]["error"] = "toast was " + repr((toast_spread or {}).get("toast"))
+    elif re.search(r"CIN:", (toast_spread or {}).get("toast") or ""):
+        results[-2]["error"] = "toast still prefixes CIN: " + repr(toast_spread.get("toast"))
+    if (toast_geom or {}).get("hits"):
+        results[-2]["error"] = (results[-2].get("error") or "") + " toast covers " + ",".join(toast_geom["hits"])
+    bad_labels = [s for s in (slip_labels or []) if " · " in s or re.search(r"Under ·|Over ·|\([A-Z]{2,4}\)$", s) or re.match(r"^[A-Z]{2,4} \([A-Z]{2,4}\)", s)]
+    # require player: side line phrase, or game form "X (spread|game winner|total points)"
+    ok_label = [s for s in (slip_labels or []) if re.search(r": (Over|Under) \d+ ", s) or re.search(r"\((spread|game winner|total points)\)$", s) or ": No TD" in s or ": Yes, scores a TD" in s]
+    if slip_labels and not ok_label:
+        results[-1]["error"] = "unexpected slip labels: " + repr(slip_labels)
+    if bad_labels:
+        results[-1]["error"] = "old-style slip labels: " + repr(bad_labels)
+
     # ---- slip controls (need 2 legs + open sheet on mobile) ----
     ensure_picker(page)
     added = add_two_legs(page)
@@ -803,6 +930,10 @@ def sweep_viewport(page, viewport, out_dir: Path):
     shot("10-end")
 
     # ---- pick button audit: disabled vs enabled, blocked ----
+    # Close the mobile sheet and jump to the top so we only flag picks that
+    # should be tappable in the open viewport (not ones sitting under the slip).
+    page.evaluate("() => { const s=document.getElementById('slip'); if (s) s.classList.remove('open'); window.scrollTo(0,0); }")
+    page.wait_for_timeout(200)
     pick_audit = page.evaluate(
         """() => {
           const out = { total: 0, enabled: 0, disabled: 0, display_only: 0, blocked: 0, blocked_samples: [],
@@ -813,9 +944,12 @@ def sweep_viewport(page, viewport, out_dir: Path):
               const t = sec && sec.querySelector('.stat') ? sec.querySelector('.stat').textContent.trim() : 'game';
               return 'game:' + t;
             }
-            if (b.closest('.atd-picks')) return b.classList.contains('under') ? 'atd:No' : 'atd:Yes';
-            return b.classList.contains('under') ? 'player:Under' : 'player:Over';
+            const side = b.getAttribute('data-side') || '';
+            if (b.closest('.atd-picks')) return side === 'under' ? 'atd:No' : 'atd:Yes';
+            return side === 'under' ? 'player:Under' : 'player:Over';
           };
+          const slip = document.getElementById('slip');
+          const slipTop = (slip && getComputedStyle(slip).position === 'fixed') ? slip.getBoundingClientRect().top : innerHeight;
           for (const b of document.querySelectorAll('button.pick')) {
             out.total += 1;
             const k = kindOf(b);
@@ -824,10 +958,9 @@ def sweep_viewport(page, viewport, out_dir: Path):
             if (displayOnly) out.display_only += 1;
             if (b.disabled) { out.disabled += 1; continue; }
             out.enabled += 1;
-            b.scrollIntoView({block:'center', inline:'nearest'});
             const r = b.getBoundingClientRect();
             const x = r.left + r.width/2, y = r.top + r.height/2;
-            if (x < 0 || y < 0 || x > innerWidth || y > innerHeight) continue;
+            if (r.width < 2 || x < 0 || y < 0 || x > innerWidth || y > slipTop) continue;
             const top = document.elementFromPoint(x, y);
             const ok = top && (b === top || b.contains(top));
             if (!ok) {

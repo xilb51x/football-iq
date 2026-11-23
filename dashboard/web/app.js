@@ -161,6 +161,26 @@ function legWhat(l, leg) {
   if (l.stat === "anytime TD") return leg.side === "over" ? "Scores a TD" : "No TD";
   return `${leg.side === "over" ? "Over" : "Under"} ${leg.threshold} ${STAT_LABEL[l.stat] || l.stat}`;
 }
+const STAT_PHRASE = {
+  "pass att": "pass attempts", "completions": "completions", "pass yds": "passing yards",
+  "pass TD": "passing TDs", "INT": "interceptions", "rush att": "rush attempts",
+  "rush yds": "rushing yards", "receptions": "receptions", "rec yds": "receiving yards",
+  "rush+rec yds": "rush + receiving yards",
+};
+function legTitle(l, leg) {
+  if (!l || !leg) return "";
+  if (l.stat === "game winner") return `${l.label || `${l.player} to win`} (game winner)`;
+  if (l.stat === "spread") return `${l.label || `${l.player} ${leg.side === "over" ? "-" : "+"}${leg.threshold}`} (spread)`;
+  if (l.stat === "total pts") return `${l.label || `${leg.side === "over" ? "Over" : "Under"} ${leg.threshold}`} (total points)`;
+  if (l.stat === "anytime TD") return `${l.player}: ${leg.side === "over" ? "Yes, scores a TD" : "No TD"}`;
+  const side = leg.side === "over" ? "Over" : "Under";
+  const phrase = STAT_PHRASE[l.stat] || String(STAT_LABEL[l.stat] || l.stat).toLowerCase();
+  return `${l.player}: ${side} ${leg.threshold} ${phrase}`;
+}
+function toastLabel(l, leg) {
+  if (isGameLine(l) && l.label) return l.label;
+  return legTitle(l, leg);
+}
 
 
 // Same formulas as dashboard/game_bets.py: Normal(margin, 13.5) and Normal(total, total_sd). Football numbers only.
@@ -283,6 +303,14 @@ function renderFilters() {
   sc.append(chip("All stats", !F.stat, () => { F.stat = ""; renderFilters(); renderBoard(); }));
   for (const s of gameStats) sc.append(chip(STAT_LABEL[s] || s, F.stat === s, () => { F.stat = F.stat === s ? "" : s; renderFilters(); renderBoard(); }));
   for (const s of playerStats) sc.append(chip(STAT_LABEL[s] || s, F.stat === s, () => { F.stat = F.stat === s ? "" : s; renderFilters(); renderBoard(); }));
+  syncChipOverflow();
+}
+function syncChipOverflow() {
+  for (const id of ["statChips", "gameChips"]) {
+    const row = $(id), wrap = $(id + "Wrap");
+    if (!row || !wrap) continue;
+    wrap.classList.toggle("has-overflow", row.scrollWidth - row.clientWidth > 8);
+  }
 }
 
 // ---------- board ----------
@@ -335,19 +363,29 @@ function renderBoard() {
   if (!shown) board.append(el("div", { class: "empty", text: S.games.size ? "No lines match these filters." : "No slate loaded." }));
 }
 
+function markBest(container) {
+  if (!container) return container;
+  const btns = [...container.querySelectorAll(":scope > button.pick")];
+  if (btns.length < 2) return container;
+  const ps = btns.map(b => Number(b.dataset.p));
+  const finite = ps.filter(Number.isFinite);
+  if (!finite.length) return container;
+  const max = Math.max(...finite);
+  const winners = btns.filter((_, i) => ps[i] === max);
+  if (winners.length === 1) winners[0].classList.add("best");
+  return container;
+}
 function pickButton(l, pk, locked) {
   const leg = S.slip.get(l.line_id);
   const on = !!leg && leg.side === pk.side && Number(leg.threshold) === Number(pk.t);
   const p = legP(l, pk.side, pk.t);
   const strong = pk.side === "under" && p >= STRONG_NO;
-  // TIER_LABEL.game is "" — use hasOwnProperty so we don't fall through to "Over" (both moneyline
-  // buttons were labeled OVER and painted green). Game winner uses a dedicated .win style.
+  // TIER_LABEL.game is "" — use hasOwnProperty so we don't fall through to "Over".
   const tierLabel = Object.prototype.hasOwnProperty.call(TIER_LABEL, pk.tier)
     ? TIER_LABEL[pk.tier]
     : (pk.side === "over" ? "Over" : "Under");
-  const kind = l.stat === "game winner" ? "win" : pk.side;
-  const btn = el("button", { type: "button", class: `pick ${kind} t-${pk.tier}${on ? " on" : ""}${strong ? " strong-no" : ""}`,
-    disabled: locked, "aria-pressed": String(on),
+  const btn = el("button", { type: "button", class: `pick t-${pk.tier}${on ? " on" : ""}${strong ? " strong-no" : ""}`,
+    disabled: locked, "aria-pressed": String(on), "data-side": pk.side, "data-p": p == null ? "" : String(p),
     title: `${l.player || l.label} ${STAT_LABEL[l.stat] || l.stat}: ${pickText(l, pk)}${strong ? " · strong No/Under" : ""}`,
     onclick: () => toggleLeg(l, pk) },
     tierLabel ? el("span", { class: "tier", text: tierLabel }) : null,
@@ -374,17 +412,28 @@ function renderGameBets(g, locked, onlyStat) {
           const b = pair.find(x => x.side === side);
           if (b) r.append(pickButton(b, { tier: side, side: b.side, t: b.threshold }, locked));
         }
+        markBest(r);
+        sec.append(r);
+      }
+    } else if (stat === "spread") {
+      const by = new Map();
+      for (const b of rows) { if (!by.has(b.threshold)) by.set(b.threshold, []); by.get(b.threshold).push(b); }
+      for (const [, pair] of by) {
+        const r = el("div", { class: "ou-row gb-spread-row" });
+        for (const b of pair) r.append(pickButton(b, { tier: "game", side: b.side, t: b.threshold }, locked));
+        markBest(r);
         sec.append(r);
       }
     } else {
       const picks = el("div", { class: "picks gb-picks" });
       for (const b of rows) picks.append(pickButton(b, { tier: "game", side: b.side, t: b.threshold }, locked));
+      markBest(picks);
       sec.append(picks);
     }
     box.append(sec);
   };
   group("game winner", "Game winner");
-  group("spread", "Spread (X.5 near our margin)");
+  group("spread", "Spread lines near our predicted margin");
   group("total pts", "Total points");
   return box;
 }
@@ -404,6 +453,7 @@ function renderLine(l, locked) {
   if (l.stat === "anytime TD") {
     const box = el("div", { class: "picks atd-picks" });
     for (const pk of picksFor(l)) box.append(pickButton(l, pk, rowLocked));
+    markBest(box);
     row.append(box);
     return row;
   }
@@ -411,6 +461,7 @@ function renderLine(l, locked) {
     const r = el("div", { class: "ou-row" }, el("span", { class: "ou-thr num", text: String(thr) }));
     r.append(pickButton(l, { tier: "over", side: "over", t: thr }, rowLocked));
     r.append(pickButton(l, { tier: "under", side: "under", t: thr }, rowLocked));
+    markBest(r);
     row.append(r);
   }
   return row;
@@ -447,14 +498,14 @@ function enforceRules(_keep) {
 // ---------- slip ----------
 function toggleLeg(l, pk) {
   const cur = S.slip.get(l.line_id);
-  if (cur && cur.side === pk.side && cur.threshold === pk.t) { S.slip.delete(l.line_id); afterSlipChange(); toast(`Removed ${l.player}`); return; }
+  if (cur && cur.side === pk.side && cur.threshold === pk.t) { S.slip.delete(l.line_id); afterSlipChange(); toast(`Removed ${toastLabel(l, cur)}`); return; }
   if (isDisplayOnly(l)) { toast(`${l.player}: role uncertain, not on published list. This line can't be sent.`, true); return; }
   const max = S.config.max_legs;
   if (!cur && S.slip.size >= max) { toast(`Max ${max} legs per slip.`, true); return; }
   S.slip.set(l.line_id, { side: pk.side, threshold: pk.t, tier: pk.tier, key: `${l.game_id}|${l.player}|${l.stat}` });
   const reasons = enforceRules(l.line_id);
   afterSlipChange();
-  const added = `Added ${l.player}: ${legWhat(l, S.slip.get(l.line_id))}`;
+  const added = `Added ${toastLabel(l, S.slip.get(l.line_id))}`;
   toast(reasons.length ? `${added}. ${reasons.join(" · ")}` : added, reasons.length > 0);
 }
 function afterSlipChange() {
@@ -492,11 +543,10 @@ function renderSlip() {
     const l = S.lines.get(id); if (!l) continue;
     const g = S.games.get(l.game_id);
     ol.append(el("li", { class: `leg ${leg.side}` },
-      el("div", { class: "leg-main" }, el("div", { class: "who", text: `${l.player} (${l.team})` }),
-        el("div", { class: "what", text: `${TIER_LABEL[leg.tier] || ""} · ${legWhat(l, leg)}` }),
+      el("div", { class: "leg-main" }, el("div", { class: "who", text: legTitle(l, leg) }),
         el("div", { class: "muted small", text: g ? `${g.away} @ ${g.home} · ${fmtKick(g)}${g.frozen === false ? " · not frozen yet" : ""}` : "" })),
       el("span", { class: "num legp", text: pct(legP(l, leg.side, leg.threshold)) }),
-      el("button", { class: "x", type: "button", "aria-label": `Remove ${l.player}`, text: "✕", onclick: () => { S.slip.delete(id); afterSlipChange(); } })));
+      el("button", { class: "x", type: "button", "aria-label": `Remove ${legTitle(l, leg)}`, text: "✕", onclick: () => { S.slip.delete(id); afterSlipChange(); } })));
   }
   const n = S.slip.size, st = slipStats(), combo = isCombo();
   $("slipCount").textContent = n;
@@ -519,7 +569,7 @@ function renderSlip() {
 let toastTimer = 0;
 function toast(msg, warn) {
   const t = $("toast"); t.textContent = msg; t.className = `toast${warn ? " warn" : ""}`; t.hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, warn ? 4200 : 1800);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 2000);
 }
 
 function uuid() {
@@ -854,6 +904,7 @@ async function boot() {
   const startReasons = enforceRules();
   renderFilters(); renderBoard(); renderSlip(); renderHistory();
   if (startReasons.length) toast(startReasons.join(" · "), true);
+  window.addEventListener("resize", syncChipOverflow);
   $("fSearch").addEventListener("input", renderBoard);
   $("fOpen").addEventListener("change", () => { renderFilters(); renderBoard(); });
   if ($("fBest")) $("fBest").addEventListener("change", renderBoard);
