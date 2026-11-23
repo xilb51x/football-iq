@@ -52,6 +52,21 @@ class TestValidate(unittest.TestCase):
             with self.subTest(name), self.assertRaises(P.ExportError):
                 P.validate_export(d, 2026, 12)
 
+    def test_rejects_non_int_season_week(self):
+        # int() would accept 11.5, "12", and True; the JS check (and this) does not.
+        g = _good()
+        bad = {
+            "week float": {**g, "week": 12.5},
+            "week string": {**g, "week": "12"},
+            "week bool": {**g, "week": True},
+            "season float": {**g, "season": 2026.0},
+            "season string": {**g, "season": "2026"},
+            "season bool": {**g, "season": False},
+        }
+        for name, d in bad.items():
+            with self.subTest(name), self.assertRaises(P.ExportError):
+                P.validate_export(d, 2026, 12)
+
 
 class TestExportAndUpload(unittest.TestCase):
     def setUp(self):
@@ -160,6 +175,30 @@ class TestWorkflow(unittest.TestCase):
         ver = pkg["dependencies"]["@netlify/blobs"]
         self.assertRegex(ver, r"^[0-9]+\.[0-9]+\.[0-9]+$")
         self.assertEqual(lock["packages"]["node_modules/@netlify/blobs"]["version"], ver)
+
+    def test_full_dist_action_retry_and_token_cleanup(self):
+        import yaml
+        wf = yaml.safe_load(self.text)
+        steps = wf["jobs"]["publish"]["steps"]
+        validate = next(s for s in steps if s.get("name") == "Validate inputs")
+        self.assertIn("full|window|push|verify|full_dist", validate["run"])
+        self.assertIn("full | window | push | verify | full_dist", self.text)
+        pub = next(s for s in steps if s.get("id") == "publish")
+        self.assertIn("inputs.action != 'full_dist'", str(pub.get("if")))
+        self.assertIn('trap \'rm -f "$RUNNER_TEMP/netlify_token"\' EXIT', pub["run"])
+        fd = next(s for s in steps if s.get("id") == "fulldist")
+        self.assertIn("inputs.action == 'full_dist'", str(fd.get("if")))
+        self.assertIn("for i in 1 2 3", fd["run"])
+        self.assertIn("i * 15", fd["run"])
+        mark = next(s for s in steps if s.get("name") == "Mark full-dist done in NCB load_log")
+        self.assertIn("env.SHADOW == ''", str(mark.get("if")))
+
+    def test_no_static_full_dist_file_or_fetch(self):
+        app = open(os.path.join(ROOT, "dashboard", "web", "app.js"), encoding="utf-8").read()
+        self.assertNotIn("ensureFullDist", app)
+        self.assertNotIn('getJSON("full_dist.json")', app)
+        doc = open(os.path.join(ROOT, "dashboard", "full_dist.py"), encoding="utf-8").read()
+        self.assertNotIn("dashboard/web/full_dist.json", doc)
 
 
 if __name__ == "__main__":

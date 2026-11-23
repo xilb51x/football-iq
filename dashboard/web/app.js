@@ -264,14 +264,6 @@ function mergeFullDist(slate, dist) {
   return slate;
 }
 function isDisplayOnly(l) { return l && (l.sendable === false || l.role_uncertain === true); }
-async function ensureFullDist() {
-  if (!S.slate || S.slate.full_dist) return;
-  try {
-    const dist = await getJSON("full_dist.json");
-    mergeFullDist(S.slate, dist);
-    for (const l of S.slate.lines || []) if (S.games.has(l.game_id) && !isGameLine(l)) S.lines.set(l.line_id, l);
-  } catch { /* preview ships the file; prod may not until this deploy */ }
-}
 
 const STRONG_NO = 0.65;
 function primaryUnderP(l) {
@@ -851,7 +843,6 @@ async function boot() {
     for (const b of g.bets || []) S.lines.set(b.line_id, { ...b, game_id: g.game_id, kind: "game" });
   }
   for (const l of S.slate.lines) if (S.games.has(l.game_id) && !isGameLine(l)) S.lines.set(l.line_id, l);
-  await ensureFullDist();
   ensureGameBets();
   $("weekLabel").textContent = `${S.slate.season} · Week ${S.slate.week}`;
   const gen = new Date(S.slate.generated_at);

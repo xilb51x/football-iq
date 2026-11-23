@@ -38,10 +38,12 @@ def validate_export(dist, season: int, week: int) -> None:
     lines = dist.get("lines")
     if not isinstance(lines, list) or not lines:
         raise ExportError("export lines is not a non-empty list")
-    try:
-        s, w = int(dist.get("season")), int(dist.get("week"))
-    except (TypeError, ValueError):
-        raise ExportError("export has no season/week")
+    def _strict_int(x):
+        # Match distExportError() in full_dist.mjs: reject floats, numeric strings, and bool (bool is an int subclass).
+        if isinstance(x, bool) or not isinstance(x, int):
+            raise ExportError("export has no season/week")
+        return x
+    s, w = _strict_int(dist.get("season")), _strict_int(dist.get("week"))
     if s != int(season) or w != int(week):
         raise ExportError("export is season=%s week=%s, expected %s week %s" % (s, w, season, week))
     prefix = "%d_%02d_" % (int(season), int(week))
