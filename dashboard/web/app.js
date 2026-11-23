@@ -18,6 +18,7 @@ const S = {
   config: { intake_url: "", default_paper: true, max_legs: 10, max_stake_usd: 250 },
   slate: null, sample: false,
   games: new Map(), lines: new Map(),
+  status: new Map(),     // game_id -> { state: pre|in|post, final, detail } from data/game-status.json (display only)
   slip: new Map(),       // line_id -> { side, threshold, tier, key }
   history: [],
 };
@@ -68,7 +69,20 @@ function kickoffMs(g) {
   const t = Date.parse(s);
   return isNaN(t) ? Infinity : t;
 }
+// isLocked = kicked off: no new legs (playbook: pregame only). Display is separate: a game stays on the board, marked
+// LIVE, until it is over (t168, James: "Only if a game is over do you stop showing games").
 const isLocked = g => !S.sample && Date.now() >= kickoffMs(g);
+const OVER_FALLBACK_MS = 4.5 * 3600e3;   // no status for a game: treat it as over 4.5 h after kickoff
+// Over = ESPN scoreboard says final (data/game-status.json); without a status, kickoff + 4.5 h.
+function isOver(g) {
+  if (S.sample) return false;
+  const st = S.status.get(g.game_id);
+  if (st && st.final) return true;
+  if (st && (st.state === "pre" || st.state === "in")) return false;
+  const t = kickoffMs(g);
+  return isFinite(t) && Date.now() >= t + OVER_FALLBACK_MS;
+}
+const isInProgress = g => isLocked(g) && !isOver(g);
 function fmtKick(g) {
   const t = kickoffMs(g);
   if (!isFinite(t)) return "";
@@ -131,8 +145,9 @@ function renderFilters() {
   const gc = $("gameChips"); gc.replaceChildren();
   gc.append(chip("All games", !F.game, () => { F.game = ""; renderFilters(); renderBoard(); }));
   for (const g of S.games.values()) {
-    if ($("fOpen").checked && isLocked(g)) continue;
-    gc.append(chip(`${g.away} @ ${g.home}`, F.game === g.game_id, () => { F.game = F.game === g.game_id ? "" : g.game_id; renderFilters(); renderBoard(); }, isLocked(g) ? "dim" : ""));
+    if (!$("fOpen").checked && isOver(g)) continue;
+    const live = isInProgress(g);
+    gc.append(chip(`${live ? "● " : ""}${g.away} @ ${g.home}`, F.game === g.game_id, () => { F.game = F.game === g.game_id ? "" : g.game_id; renderFilters(); renderBoard(); }, isLocked(g) ? "dim" : ""));
   }
   const sc = $("statChips"); sc.replaceChildren();
   const stats = [...new Set([...S.lines.values()].map(l => l.stat))].sort((a, b) => STAT_ORDER.indexOf(a) - STAT_ORDER.indexOf(b));
@@ -143,25 +158,27 @@ function renderFilters() {
 // ---------- board ----------
 function renderBoard() {
   const board = $("board"); board.replaceChildren();
-  const q = $("fSearch").value.trim().toLowerCase(), hideLocked = $("fOpen").checked;
+  const q = $("fSearch").value.trim().toLowerCase(), showFinished = $("fOpen").checked;
   let shown = 0;
   for (const g of S.games.values()) {
     if (F.game && g.game_id !== F.game) continue;
-    const locked = isLocked(g);
-    if (locked && hideLocked) continue;
+    const locked = isLocked(g), over = isOver(g), live = locked && !over;
+    if (over && !showFinished) continue;
     const lines = [...S.lines.values()].filter(l => l.game_id === g.game_id && (!F.stat || l.stat === F.stat) &&
       (!q || l.player.toLowerCase().includes(q) || l.team.toLowerCase() === q));
     if (!lines.length) continue;
     const byPlayer = new Map();
     for (const l of lines) { const k = `${l.team}|${l.player}`; if (!byPlayer.has(k)) byPlayer.set(k, []); byPlayer.get(k).push(l); }
     const inSlip = [...S.slip.keys()].some(id => S.lines.get(id)?.game_id === g.game_id);
-    const card = el("article", { class: `game${locked ? " locked" : ""}${inSlip ? " has-leg" : ""}`, "data-game": g.game_id });
+    const card = el("article", { class: `game${over ? " locked" : live ? " live" : ""}${inSlip ? " has-leg" : ""}`, "data-game": g.game_id });
     const h = el("header", { class: "game-head" }, el("h3", { text: `${g.away} @ ${g.home}` }));
     if (g.frozen === false && !locked) h.firstChild.append(el("span", { class: "badge",
       title: "Published numbers. The game is frozen 60-90 min before kickoff and the numbers can change then (inactives).", text: "not frozen yet" }));
+    if (live) h.firstChild.append(el("span", { class: "badge live", title: "In progress. Sending is pregame only, so these buttons are off.", text: "LIVE" }));
+    if (over) h.firstChild.append(el("span", { class: "badge final", text: "FINAL" }));
     if (inSlip) h.firstChild.append(el("span", { class: "badge inslip", text: "leg in slip" }));
     const winTxt = g.winner ? `Model: ${g.winner} by ${fmtNum(g.margin)} · total ${fmtNum(g.total_pts)}` : "";
-    h.append(el("div", { class: "game-sub" }, el("span", { text: locked ? "Kicked off: locked" : fmtKick(g) }), el("span", { text: winTxt })));
+    h.append(el("div", { class: "game-sub" }, el("span", { text: over ? "Final" : live ? `Live${statusDetail(g)} · pregame only: no new legs` : fmtKick(g) }), el("span", { text: winTxt })));
     card.append(h);
     for (const [k, ls] of byPlayer) {
       const [team, player] = k.split("|");
@@ -204,6 +221,17 @@ const COMBO_MAX = 4, COMBO_MIN = 2;
 const isCombo = () => document.querySelector("input[name=mode]:checked").value === "combo";
 const isLive = () => document.querySelector("input[name=money]:checked").value === "live";
 
+// Games that still take new legs (not kicked off) and have lines.
+function openGames() {
+  const withLines = new Set([...S.lines.values()].map(l => l.game_id));
+  return [...S.games.values()].filter(g => withLines.has(g.game_id) && !isLocked(g));
+}
+function comboImpossible(open) {
+  const which = open.length ? `only ${open[0].away} @ ${open[0].home} hasn't kicked off` : "every game has kicked off";
+  return `No combo possible right now: ${which}, and a combo needs legs from 2 to 4 different games (Rule 2.83, pregame only). Switch to Singles to bet these legs.`;
+}
+function statusDetail(g) { const st = S.status.get(g.game_id); return st && st.detail ? ` · ${st.detail}` : ""; }
+
 // Removes every leg that breaks a rule. Returns the list of reasons. `keep` = line_id that just got tapped (it wins ties).
 function enforceRules(keep) {
   const reasons = [], combo = isCombo();
@@ -219,7 +247,12 @@ function enforceRules(keep) {
     const byGame = new Map(), byPlayer = new Map();
     for (const id of order.reverse()) {
       const l = S.lines.get(id), gk = l.game_id, pk = `${l.team}|${l.player}`;
-      if (byGame.has(gk)) { drop(id, "Rule 2.83, one leg per game in a combo"); continue; }
+      if (byGame.has(gk)) {
+        const leg = S.slip.get(id);
+        S.slip.delete(id);
+        reasons.push(`Replaced ${l.player} ${legWhat(l, leg)} (same game: a combo takes one leg per game, Rule 2.83)`);
+        continue;
+      }
       if (byPlayer.has(pk)) { drop(id, "no shared players in a combo"); continue; }
       byGame.set(gk, id); byPlayer.set(pk, id);
     }
@@ -242,7 +275,12 @@ function toggleLeg(l, pk) {
   const reasons = enforceRules(l.line_id);
   afterSlipChange();
   const added = `Added ${l.player}: ${legWhat(l, S.slip.get(l.line_id))}`;
-  toast(reasons.length ? `${added}. ${reasons.join(" · ")}` : added, reasons.length > 0);
+  let msg = reasons.length ? `${added}. ${reasons.join(" · ")}` : added;
+  if (isCombo() && reasons.some(r => r.includes("Rule 2.83"))) {
+    const open = openGames();
+    if (open.length < COMBO_MIN) msg += `. ${comboImpossible(open)}`;
+  }
+  toast(msg, reasons.length > 0);
 }
 function afterSlipChange() {
   save(LS_SLIP, [...S.slip]);
@@ -263,7 +301,11 @@ function slipStats() {
 function sendBlocker() {
   const n = S.slip.size, combo = isCombo();
   if (!n) return "Add a leg first.";
-  if (combo && n < COMBO_MIN) return "Rule 2.83: a combo needs 2 to 4 legs. Add another leg or switch to Singles.";
+  if (combo && n < COMBO_MIN) {
+    const open = openGames();
+    if (open.length < COMBO_MIN) return comboImpossible(open);
+    return `Rule 2.83: a combo needs 2 to 4 legs, each from a different game. Add a leg from another game (${open.length} games haven't kicked off) or switch to Singles.`;
+  }
   return null;
 }
 
@@ -283,7 +325,7 @@ function renderSlip() {
   $("slipCount").textContent = n;
   $("emptySlip").hidden = n > 0;
   $("slipSummary").hidden = n === 0;
-  $("modeRules").textContent = combo ? "Combo: 2 to 4 legs, one leg per game, no shared players, no ceilings, pregame only."
+  $("modeRules").textContent = combo ? (openGames().length < COMBO_MIN ? comboImpossible(openGames()) : "Combo: 2 to 4 legs, one leg per game, no shared players, no ceilings, pregame only.")
     : "Singles: each leg is its own bet. Ceilings allowed. Pregame only.";
   $("slipPLabel").textContent = combo ? "Model chance (all legs hit)" : "Singles: chance shown per leg";
   $("slipP").textContent = n ? (combo ? pct(st.p) : "per leg") : "–";
@@ -459,12 +501,23 @@ async function boot() {
   $("clearSlip").addEventListener("click", () => { S.slip.clear(); afterSlipChange(); });
   $("submit").addEventListener("click", submit);
   $("slipToggle").addEventListener("click", () => { const s = $("slip"); const o = s.classList.toggle("open"); $("slipToggle").setAttribute("aria-expanded", String(o)); });
+  loadStatus(); setInterval(loadStatus, 60000);
   let lockSig = lockSignature();
   setInterval(() => { // re-check kickoff locks each minute; redraw only when a game has kicked off
     const s = lockSignature();
     if (s !== lockSig) { lockSig = s; const why = enforceRules(); save(LS_SLIP, [...S.slip]); renderFilters(); renderBoard(); renderSlip(); if (why.length) toast(why.join(" · "), true); }
   }, 60000);
 }
-function lockSignature() { return [...S.games.values()].map(g => isLocked(g) ? 1 : 0).join("");
+function lockSignature() { return [...S.games.values()].map(g => (isLocked(g) ? 1 : 0) + (isOver(g) ? 2 : 0)).join("");
+}
+// Live / final flags (display only). On failure keep the last good status; isOver() falls back to kickoff + 4.5 h.
+async function loadStatus() {
+  if (S.sample || !S.slate) return;
+  try {
+    const d = await getJSON(`data/game-status.json?season=${S.slate.season}&week=${S.slate.week}`);
+    const before = JSON.stringify([...S.status]);
+    S.status = new Map(Object.entries(d.games || {}));
+    if (JSON.stringify([...S.status]) !== before) { renderFilters(); renderBoard(); }
+  } catch { if (S.status.size) { S.status.clear(); renderFilters(); renderBoard(); } /* no status: kickoff + 4.5 h */ }
 }
 boot();
