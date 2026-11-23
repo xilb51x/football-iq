@@ -23,9 +23,18 @@ def _week_tree(td, week=12):
     return foot, repo
 
 
-def _good(week=12):
-    return {"season": 2026, "week": week, "lines": [
+def _good(week=12, generated_at_et=None, generated_at=None):
+    d = {"season": 2026, "week": week, "lines": [
         {"line_id": f"2026_{week:02d}_MIN_SF|dist|MIN|aaron-jones|rush yds", "game_id": f"2026_{week:02d}_MIN_SF"}]}
+    if generated_at_et is not None:
+        d["generated_at_et"] = generated_at_et
+    if generated_at is not None:
+        d["generated_at"] = generated_at
+    return d
+
+
+def _slate(season=2026, week=12, generated_at="2026-11-22T17:00:00+00:00"):
+    return {"season": season, "week": week, "generated_at": generated_at, "games": [], "lines": []}
 
 
 class TestValidate(unittest.TestCase):
@@ -141,6 +150,108 @@ class TestExportAndUpload(unittest.TestCase):
             self.assertEqual(ctx.exception.code, 2)
 
 
+class TestFreshness(unittest.TestCase):
+    def test_accepts_export_not_older_than_slate(self):
+        dist = _good(generated_at_et="2026-11-22T12:00:00")  # EST = 17:00 UTC
+        P.check_against_live_slate(dist, _slate(generated_at="2026-11-22T17:00:00+00:00"), 2026, 12)
+        P.check_against_live_slate(dist, _slate(generated_at="2026-11-22T16:59:00+00:00"), 2026, 12)
+
+    def test_refuses_older_export(self):
+        dist = _good(generated_at_et="2026-11-22T12:00:00")
+        with self.assertRaises(P.ExportError) as ctx:
+            P.check_against_live_slate(dist, _slate(generated_at="2026-11-22T17:00:01+00:00"), 2026, 12)
+        self.assertIn("older than live slate", str(ctx.exception))
+
+    def test_refuses_season_or_week_mismatch(self):
+        dist = _good(generated_at_et="2026-11-22T18:00:00")
+        with self.assertRaises(P.ExportError):
+            P.check_against_live_slate(dist, _slate(season=2025), 2026, 12)
+        with self.assertRaises(P.ExportError):
+            P.check_against_live_slate(dist, _slate(week=11), 2026, 12)
+        with self.assertRaises(P.ExportError):
+            P.check_against_live_slate(dist, _slate(), 2026, 11)
+
+    def test_refuses_missing_generated_at(self):
+        with self.assertRaises(P.ExportError) as ctx:
+            P.check_against_live_slate(_good(), _slate(), 2026, 12)
+        self.assertIn("generated_at", str(ctx.exception))
+
+    def test_prefers_generated_at_over_et(self):
+        dist = _good(generated_at="2026-11-22T18:00:00+00:00", generated_at_et="2026-11-22T01:00:00")
+        P.check_against_live_slate(dist, _slate(generated_at="2026-11-22T17:00:00+00:00"), 2026, 12)
+
+
+class TestFromFile(unittest.TestCase):
+    def setUp(self):
+        self.td = tempfile.mkdtemp()
+        self.mock = os.path.join(self.td, "blobs")
+        os.environ["BLOBS_MOCK_DIR"] = self.mock
+
+    def tearDown(self):
+        os.environ.pop("BLOBS_MOCK_DIR", None)
+        shutil.rmtree(self.td, ignore_errors=True)
+
+    def _write(self, dist, name="full_dist.json"):
+        path = os.path.join(self.td, name)
+        json.dump(dist, open(path, "w"))
+        return path
+
+    def _put_slate(self, slate):
+        os.makedirs(os.path.join(self.mock, "football"), exist_ok=True)
+        json.dump(slate, open(os.path.join(self.mock, "football", "slate.json"), "w"))
+
+    def _blob(self):
+        p = os.path.join(self.mock, "football", "full_dist.json")
+        return json.load(open(p)) if os.path.isfile(p) else None
+
+    def test_from_file_no_upload_does_not_rebuild(self):
+        path = self._write(_good(generated_at_et="2026-11-22T18:00:00"))
+        rc = P.main(["--season", "2026", "--week", "12", "--from-file", path, "--no-upload",
+                     "--football-root", os.path.join(self.td, "missing-football"),
+                     "--repo", os.path.join(self.td, "missing-repo")])
+        self.assertEqual(rc, 0)
+        self.assertIsNone(self._blob())
+        self.assertFalse(os.path.isdir(os.path.join(self.td, "missing-football")))
+
+    def test_from_file_upload_ok_when_fresh(self):
+        path = self._write(_good(generated_at_et="2026-11-22T13:00:00"))  # EST = 18:00 UTC
+        self._put_slate(_slate(generated_at="2026-11-22T17:00:00+00:00"))
+        self.assertEqual(P.main(["--season", "2026", "--week", "12", "--from-file", path, "--upload"]), 0)
+        self.assertEqual(self._blob()["week"], 12)
+
+    def test_from_file_upload_refuses_older_than_slate(self):
+        path = self._write(_good(generated_at_et="2026-11-22T12:00:00"))  # EST = 17:00 UTC
+        self._put_slate(_slate(generated_at="2026-11-22T18:00:00+00:00"))
+        with self.assertRaises(SystemExit):
+            P.main(["--season", "2026", "--week", "12", "--from-file", path, "--upload"])
+        self.assertIsNone(self._blob())
+
+    def test_from_file_upload_refuses_week_mismatch_vs_slate(self):
+        path = self._write(_good(week=12, generated_at_et="2026-11-22T18:00:00"))
+        self._put_slate(_slate(week=11, generated_at="2026-11-22T17:00:00+00:00"))
+        with self.assertRaises(SystemExit):
+            P.main(["--season", "2026", "--week", "12", "--from-file", path, "--upload"])
+        self.assertIsNone(self._blob())
+
+    def test_from_file_wrong_week_fails_without_rebuild(self):
+        path = self._write(_good(week=11, generated_at_et="2026-11-22T18:00:00"))
+        with self.assertRaises(SystemExit):
+            P.main(["--season", "2026", "--week", "12", "--from-file", path, "--no-upload",
+                    "--football-root", os.path.join(self.td, "missing-football")])
+        self.assertFalse(os.path.isdir(os.path.join(self.td, "missing-football")))
+
+    def test_from_file_missing_fails(self):
+        with self.assertRaises(SystemExit):
+            P.main(["--season", "2026", "--week", "12", "--from-file", os.path.join(self.td, "nope.json"), "--no-upload"])
+
+    def test_from_file_upload_without_live_slate_fails_closed(self):
+        path = self._write(_good(generated_at_et="2026-11-22T18:00:00"))
+        os.makedirs(os.path.join(self.mock, "football"), exist_ok=True)
+        with self.assertRaises(SystemExit):
+            P.main(["--season", "2026", "--week", "12", "--from-file", path, "--upload"])
+        self.assertIsNone(self._blob())
+
+
 class TestWorkflow(unittest.TestCase):
     def setUp(self):
         self.text = open(WF).read()
@@ -150,24 +261,26 @@ class TestWorkflow(unittest.TestCase):
             self.assertNotIn(bad, self.text, bad)
         self.assertIn("npm ci", self.text)
 
-    def test_no_inputs_expanded_inside_run_blocks(self):
+    def _jobs(self):
         import yaml
-        wf = yaml.safe_load(self.text)
-        for step in wf["jobs"]["publish"]["steps"]:
-            run = step.get("run") or ""
-            self.assertNotRegex(run, r"\$\{\{", f"expression inside run: of step {step.get('name')}")
+        return yaml.safe_load(self.text)["jobs"]
+
+    def test_no_inputs_expanded_inside_run_blocks(self):
+        for job_name, job in self._jobs().items():
+            for step in job["steps"]:
+                run = step.get("run") or ""
+                self.assertNotRegex(run, r"\$\{\{", f"expression inside run: of {job_name}/{step.get('name')}")
 
     def test_inputs_validated(self):
-        for rx in ("^[0-9]{4}$", "^[0-9]{1,2}$"):
+        for rx in ("^[0-9]{4}$", "^[0-9]{1,2}$", "^[0-9]{1,20}$"):
             self.assertIn(rx, self.text)
 
     def test_token_only_on_live(self):
-        import yaml
-        wf = yaml.safe_load(self.text)
-        for step in wf["jobs"]["publish"]["steps"]:
-            for k, v in (step.get("env") or {}).items():
-                if "secrets.NETLIFY_TOKEN" in str(v):
-                    self.assertIn("vars.FOOTBALL_PUBLISH_LIVE == 'true' &&", str(v), f"{step.get('name')}:{k}")
+        for job_name, job in self._jobs().items():
+            for step in job["steps"]:
+                for k, v in (step.get("env") or {}).items():
+                    if "secrets.NETLIFY_TOKEN" in str(v):
+                        self.assertIn("vars.FOOTBALL_PUBLISH_LIVE == 'true' &&", str(v), f"{job_name}/{step.get('name')}:{k}")
 
     def test_lockfile_pins_blobs_client(self):
         lock = json.load(open(os.path.join(BOX, "package-lock.json")))
@@ -177,25 +290,48 @@ class TestWorkflow(unittest.TestCase):
         self.assertEqual(lock["packages"]["node_modules/@netlify/blobs"]["version"], ver)
 
     def test_full_dist_action_retry_and_token_cleanup(self):
-        import yaml
-        wf = yaml.safe_load(self.text)
-        steps = wf["jobs"]["publish"]["steps"]
+        jobs = self._jobs()
+        steps = jobs["publish"]["steps"]
         validate = next(s for s in steps if s.get("name") == "Validate inputs")
         self.assertIn("full|window|push|verify|full_dist", validate["run"])
         self.assertIn("full | window | push | verify | full_dist", self.text)
+        self.assertIn("inputs.action != 'full_dist'", str(jobs["publish"].get("if")))
         pub = next(s for s in steps if s.get("id") == "publish")
-        self.assertIn("inputs.action != 'full_dist'", str(pub.get("if")))
         self.assertIn('trap \'rm -f "$RUNNER_TEMP/netlify_token"\' EXIT', pub["run"])
         fd = next(s for s in steps if s.get("id") == "fulldist")
-        self.assertIn("inputs.action == 'full_dist'", str(fd.get("if")))
+        self.assertIn("inputs.action == 'full'", str(fd.get("if")))
+        self.assertNotIn("full_dist", str(fd.get("if")))
         self.assertIn("for i in 1 2 3", fd["run"])
         self.assertIn("i * 15", fd["run"])
+        self.assertIn("/tmp/out/full_dist.json", self.text)
+        art = next(s for s in steps if str(s.get("uses", "")).startswith("actions/upload-artifact"))
+        self.assertEqual(art.get("with", {}).get("path"), "/tmp/out")
         mark = next(s for s in steps if s.get("name") == "Mark full-dist done in NCB load_log")
+        self.assertIn("env.SHADOW == ''", str(mark.get("if")))
+
+    def test_full_dist_job_uses_run_artifact_not_bundle(self):
+        jobs = self._jobs()
+        self.assertEqual(jobs["publish"]["permissions"], {"contents": "read"})
+        fd = jobs["full_dist"]
+        self.assertEqual(fd["permissions"], {"contents": "read", "actions": "read"})
+        self.assertIn("inputs.action == 'full_dist'", str(fd.get("if")))
+        self.assertEqual(str(fd["env"].get("IN_RUN_ID")), "${{ inputs.run_id }}")
+        runs = "\n".join(s.get("run") or "" for s in fd["steps"])
+        self.assertIn("gh run download", runs)
+        self.assertIn("--from-file", runs)
+        self.assertIn("$IN_RUN_ID", runs)
+        self.assertIn("for i in 1 2 3", runs)
+        self.assertNotIn("football-inputs-latest", runs)
+        self.assertNotIn("gh release download", runs)
+        self.assertNotIn("full_dist.py", runs)
+        self.assertIn("run_id is required and must be digits only", runs)
+        mark = next(s for s in fd["steps"] if s.get("name") == "Mark full-dist done in NCB load_log")
         self.assertIn("env.SHADOW == ''", str(mark.get("if")))
 
     def test_no_static_full_dist_file_or_fetch(self):
         app = open(os.path.join(ROOT, "dashboard", "web", "app.js"), encoding="utf-8").read()
         self.assertNotIn("ensureFullDist", app)
+        self.assertNotIn("mergeFullDist", app)
         self.assertNotIn('getJSON("full_dist.json")', app)
         doc = open(os.path.join(ROOT, "dashboard", "full_dist.py"), encoding="utf-8").read()
         self.assertNotIn("dashboard/web/full_dist.json", doc)

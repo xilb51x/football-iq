@@ -3,9 +3,12 @@
 # FOOTBALL_PUBLISH_ENABLED == 'true'. LIVE when repo variable FOOTBALL_PUBLISH_LIVE == 'true' (set Nov 22 2026, James "Just push it live"):
 # live = build + freeze in the runner, push slate.json to Netlify Blobs (repo copy dashboard/football-deploy-box/), NCB freeze sync;
 # weekly (action=full) also re-exports full_dist.json and uploads it to Netlify Blobs (football/full_dist.json, same
-# pattern as slate.json) so |dist| intake stays on the current week. action=full_dist skips the slate publish and only
-# re-exports and uploads that blob (for a failed or missed upload). The functions read the blob at runtime: this
-# workflow never deploys the site. Shadow writes the export to the artifact only (no upload, no Netlify token).
+# pattern as slate.json) so |dist| intake stays on the current week. The export is written to /tmp/out/full_dist.json
+# and is included in the run artifact. action=full_dist never rebuilds and never reads the inputs bundle: it takes a
+# required run_id (digits only), downloads that run's full_dist.json artifact with gh run download, and re-uploads it
+# after checking season/week and that the export's generated_at is not older than the live slate. The functions read
+# the blob at runtime: this workflow never deploys the site. Shadow writes the export to the artifact only (no upload,
+# no Netlify token).
 # Inputs are passed to run: steps only through env (IN_*) and validated first (CTO review of PR #23).
 # a window already post-inactives frozen on the live slate (by the box fallback job) is skipped. Otherwise SHADOW:
 # shadow = same build in the runner (official inactives, rebuild, freeze into the runner's DuckDB copy) but NO Netlify slate
@@ -22,10 +25,11 @@ on:
       season: {required: true, default: "2026"}
       week: {required: true}
       request_key: {required: false, default: ""}
+      run_id: {description: "Source football-publish run id (digits). Required for action=full_dist.", required: false, default: ""}
 concurrency: {group: football-publish, cancel-in-progress: false}
 jobs:
   publish:
-    if: ${{ vars.FOOTBALL_PUBLISH_ENABLED == 'true' }}
+    if: ${{ vars.FOOTBALL_PUBLISH_ENABLED == 'true' && inputs.action != 'full_dist' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions: {contents: read}
@@ -119,14 +123,15 @@ jobs:
         run: |
           K="$IN_REQUEST_KEY"; [ -n "$K" ] || K="${IN_SEASON}w${IN_WEEK}:${IN_ACTION}"
           python3 ncb/mark_publish_done.py "$K" "gh-run-$GITHUB_RUN_ID"
-      - name: Full-dist export -> Netlify Blobs (weekly full or action=full_dist; no site deploy)
+      - name: Full-dist export -> Netlify Blobs (weekly full; no site deploy)
         id: fulldist
-        # Re-export the model's full distribution for the week just built and put it at football/full_dist.json.
-        # The dashboard functions read that blob at runtime, so nothing is deployed. Repeatable: an identical blob is
-        # left alone; otherwise put + read-back compare. Shadow: artifact only, and no Netlify token in this step.
-        # action=full_dist skips the slate publish and only runs this step (retry a missed upload). Upload is retried
-        # up to 3 times with 15s/30s backoff so a transient Blobs failure does not require another action=full.
-        if: ${{ !cancelled() && ((inputs.action == 'full' && steps.publish.outcome == 'success') || inputs.action == 'full_dist') }}
+        # Re-export the model's full distribution for the week just built and put it at football/full_dist.json
+        # (also /tmp/out/full_dist.json, included in this run's artifact). The dashboard functions read that blob
+        # at runtime, so nothing is deployed. Repeatable: an identical blob is left alone; otherwise put + read-back
+        # compare. Shadow: artifact only, and no Netlify token in this step. Upload is retried up to 3 times with
+        # 15s/30s backoff so a transient Blobs failure does not require another action=full. A missed blob upload
+        # is retried with action=full_dist --from-file against this artifact; it never rebuilds.
+        if: ${{ !cancelled() && inputs.action == 'full' && steps.publish.outcome == 'success' }}
         env:
           NETLIFY_TOKEN: ${{ vars.FOOTBALL_PUBLISH_LIVE == 'true' && secrets.NETLIFY_TOKEN || '' }}   # live runs only
           FULL_DIST_OUT: /tmp/out/full_dist.json
@@ -162,3 +167,80 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ always() && steps.inputs.outcome == 'success' }}
         with: {name: "football-publish-${{ inputs.action }}-${{ inputs.publish_window }}-${{ github.run_id }}", path: /tmp/out, retention-days: 14, if-no-files-found: ignore}
+
+  # Retry a missed full-dist blob upload. Never restores football-inputs-latest and never rebuilds the export.
+  full_dist:
+    if: ${{ vars.FOOTBALL_PUBLISH_ENABLED == 'true' && inputs.action == 'full_dist' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {contents: read, actions: read}
+    env:
+      TZ: America/New_York
+      SHADOW: ${{ vars.FOOTBALL_PUBLISH_LIVE != 'true' && '1' || '' }}
+      IN_ACTION: ${{ inputs.action }}
+      IN_SEASON: ${{ inputs.season }}
+      IN_WEEK: ${{ inputs.week }}
+      IN_RUN_ID: ${{ inputs.run_id }}
+      IN_REQUEST_KEY: ${{ inputs.request_key }}
+    steps:
+      - name: Validate inputs
+        id: inputs
+        run: |
+          [[ "$IN_ACTION" == "full_dist" ]] || { echo "FAIL action must be full_dist"; exit 1; }
+          [[ "$IN_SEASON" =~ ^[0-9]{4}$ ]] || { echo "FAIL season must match ^[0-9]{4}$"; exit 1; }
+          [[ "$IN_WEEK" =~ ^[0-9]{1,2}$ ]] || { echo "FAIL week must match ^[0-9]{1,2}$"; exit 1; }
+          [[ "$IN_RUN_ID" =~ ^[0-9]{1,20}$ ]] || { echo "FAIL run_id is required and must be digits only"; exit 1; }
+          [[ "$IN_REQUEST_KEY" =~ ^[A-Za-z0-9:|_.-]{0,100}$ ]] || { echo "FAIL request_key has characters outside [A-Za-z0-9:|_.-]"; exit 1; }
+          echo "inputs ok: full_dist $IN_SEASON w$IN_WEEK run $IN_RUN_ID"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - uses: actions/setup-node@v4
+        if: ${{ vars.FOOTBALL_PUBLISH_LIVE == 'true' }}
+        with: {node-version: "22"}
+      - name: Netlify Blobs client (live only)
+        if: ${{ vars.FOOTBALL_PUBLISH_LIVE == 'true' }}
+        run: cd dashboard/football-deploy-box && npm ci --no-audit --no-fund && node --input-type=module -e "await import('@netlify/blobs'); console.log('netlify blobs client ok')"
+      - name: Download full_dist.json from the source run artifact
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          mkdir -p "$RUNNER_TEMP/fd-art" /tmp/out
+          name=$(gh run view "$IN_RUN_ID" -R "$GITHUB_REPOSITORY" --json workflowName --jq .workflowName) || { echo "FAIL cannot read run $IN_RUN_ID"; exit 1; }
+          if [ "$name" != "football-publish" ]; then echo "FAIL run $IN_RUN_ID is $name, not football-publish"; exit 1; fi
+          gh run download "$IN_RUN_ID" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/fd-art"
+          files=()
+          while IFS= read -r -d '' f; do
+            files+=("$f")
+          done < <(find "$RUNNER_TEMP/fd-art" -type f -name 'full_dist.json' -print0)
+          if [ "${#files[@]}" -ne 1 ]; then echo "FAIL expected exactly one full_dist.json in run $IN_RUN_ID artifacts, found ${#files[@]}"; exit 1; fi
+          cp -p "${files[0]}" /tmp/out/full_dist.json
+          echo "using artifact full_dist.json from run $IN_RUN_ID"
+      - name: Re-upload full-dist blob (no rebuild)
+        id: fulldist
+        env:
+          NETLIFY_TOKEN: ${{ vars.FOOTBALL_PUBLISH_LIVE == 'true' && secrets.NETLIFY_TOKEN || '' }}   # live runs only
+        run: |
+          trap 'rm -f "$RUNNER_TEMP/netlify_token_fd"' EXIT
+          if [ -n "$SHADOW" ]; then flag=--no-upload; unset NETLIFY_TOKEN
+          else
+            [ -n "$NETLIFY_TOKEN" ] || { echo "FAIL full-dist upload: NETLIFY_TOKEN secret missing"; exit 1; }
+            umask 077; printf '%s' "$NETLIFY_TOKEN" > "$RUNNER_TEMP/netlify_token_fd"; unset NETLIFY_TOKEN
+            export NETLIFY_TOKEN_FILE="$RUNNER_TEMP/netlify_token_fd" BLOBS="$GITHUB_WORKSPACE/dashboard/football-deploy-box/blobs.mjs"
+            flag=--upload
+          fi
+          ok=0
+          for i in 1 2 3; do
+            if /usr/bin/python3 "$GITHUB_WORKSPACE/dashboard/football-deploy-box/publish_full_dist_blob.py" \
+              --season "$IN_SEASON" --week "$IN_WEEK" --from-file /tmp/out/full_dist.json "$flag"; then
+              ok=1
+              break
+            fi
+            if [ "$i" -lt 3 ]; then echo "full-dist try $i failed; retry in $((i * 15))s"; sleep $((i * 15)); fi
+          done
+          if [ "$ok" -ne 1 ]; then exit 1; fi
+      - name: Mark full-dist done in NCB load_log
+        if: ${{ !cancelled() && steps.fulldist.outcome == 'success' && env.SHADOW == '' }}
+        env:
+          NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
+          NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
+        run: python3 ncb/mark_publish_done.py "${IN_SEASON}w${IN_WEEK}:full_dist" "gh-run-$GITHUB_RUN_ID"
