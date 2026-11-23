@@ -1,12 +1,14 @@
 // Slip intake for the trade bot.
 //   POST /api/slips       body = slip (slip.schema.json). Checked against the current slate; model numbers replaced with
 //                         the slate's; stored in Netlify Blobs store "trade-slips" under the slip_id, status "received".
+//   GET  /api/slips       public list of recent dashboard slips, newest first (?limit=, default 50, max 100). Requires
+//                         the X-Slip-Passcode header (fail closed). Same public view as GET by id (no prices/tickers).
 //   GET  /api/slips/:id   page-visible status (no prices). The trade bot on the box reads "received" rows and writes
 //                         status + a public result back into the same row (dashboard/README.md, "Intake contract").
 import type { Config, Context } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { gate, json } from "../lib/auth.mjs";
-import { SLATE_KEY, validateShape, validateAgainstSlate, applySlateModel, publicSlip, kickoffMs, slipSignature, DUP_WINDOW_MS } from "../lib/slips.mjs";
+import { SLATE_KEY, validateShape, validateAgainstSlate, applySlateModel, publicSlip, publicSlipList, parseListLimit, kickoffMs, slipSignature, DUP_WINDOW_MS } from "../lib/slips.mjs";
 import { createHash } from "node:crypto";
 import { ESPN_SCOREBOARD, statusFromScoreboard } from "../lib/game_status.mjs";
 
@@ -23,14 +25,36 @@ async function scoreboardStatus(slate: any): Promise<any> {
 const MAX_BODY = 64 * 1024;
 const SLIP_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 
+async function collectSlipRows(store: ReturnType<typeof getStore>) {
+  const rows: any[] = [];
+  let cursor: string | undefined;
+  do {
+    const page: any = await store.list(cursor ? { cursor } : {});
+    for (const b of page.blobs || []) {
+      try {
+        const row = await store.get(b.key, { type: "json" });
+        if (row && typeof row === "object" && row.slip_id) rows.push(row);
+      } catch { /* skip unreadable keys */ }
+    }
+    cursor = page.cursor || undefined;
+  } while (cursor);
+  return rows;
+}
+
 export default async (req: Request, context: Context) => {
-  const denied = gate(context, req, { write: req.method !== "GET" });
+  const id = (context.params && context.params.id) || "";
+  const isList = req.method === "GET" && !id;
+  const denied = gate(context, req, { write: req.method !== "GET", list: isList });
   if (denied) return denied;
   const slips = getStore({ name: "trade-slips", consistency: "strong" });
 
   if (req.method === "GET") {
-    const id = context.params.id;
-    if (!id || !SLIP_ID_RE.test(id)) return json({ error: "bad slip id" }, 400);
+    if (!id) {
+      const limit = parseListLimit(new URL(req.url).searchParams.get("limit"));
+      if (limit === null) return json({ error: "limit must be a whole number from 1 to 100" }, 400);
+      return json({ slips: publicSlipList(await collectSlipRows(slips), limit) });
+    }
+    if (!SLIP_ID_RE.test(id)) return json({ error: "bad slip id" }, 400);
     const row = await slips.get(id, { type: "json" });
     return row === null ? json({ error: "not found" }, 404) : json(publicSlip(row));
   }
