@@ -2,6 +2,10 @@
 // Sendable vs display-only is decided from the published slate (players blanked or absent cannot be sent).
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+// Import so esbuild inlines the export into the Netlify function bundle.
+// readFileSync of a sibling path is not packed unless included_files is set, and even then
+// import.meta.url points at the compiled function, not this lib file.
+import bundledDist from "./full_dist_data.json" with { type: "json" };
 
 export function normName(s) {
   if (!s) return "";
@@ -68,6 +72,9 @@ export function mergeFullDist(slate, dist) {
 }
 
 export function loadBundledFullDist() {
+  try {
+    if (bundledDist && typeof bundledDist === "object" && Array.isArray(bundledDist.lines)) return bundledDist;
+  } catch { /* fall through to a sibling-file read (local tests / included_files) */ }
   try {
     const p = fileURLToPath(new URL("./full_dist_data.json", import.meta.url));
     return JSON.parse(readFileSync(p, "utf8"));
