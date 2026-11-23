@@ -95,8 +95,9 @@ def add_published(a, now, sched, games, lines):
         if gid in games or not gd or not gt:
             continue
         ko = P.kickoff_dt(gd, gt)
-        if now >= ko:
-            continue
+        # t168 (James Nov 22 2026, "Only if a game is over do you stop showing games"): a game that kicked off before it
+        # froze stays on the slate (its newest pre-kickoff numbers, asof < ko below). The page hides it once it is final;
+        # sending stays pregame-only (slips.mjs, trade bot).
         cands = []
         for path, pulled, gset, d in files:
             if gset is not None and f"{at}@{ht}" not in gset:

@@ -148,3 +148,8 @@ button { font: inherit; color: inherit; }
 .toast.warn { background: var(--warn); }
 @media (min-width: 1000px) { .toast { bottom: 24px; } }
 @media (max-width: 380px) { .pick .val { font-size: 17px; } .picks { gap: 6px; } }
+/* t168: in-progress games stay on the board (buttons off: pregame only); finished games hide unless "Show finished games" */
+.game.live { opacity: 1; border-color: #e5484d; }
+.badge.live { background: #e5484d; color: #fff; letter-spacing: .04em; }
+.badge.live::before { content: "● "; }
+.badge.final { background: #444; color: #ddd; }
