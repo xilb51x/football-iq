@@ -1,8 +1,9 @@
 # Football warehouse nightly in GitHub Actions (t847u, Nov 23 2026: football + betting DBs move together off the box; NCB + Actions).
 # The 1.3 GB football.duckdb warehouse lives as a private release asset (football-db-latest/football.duckdb.zst) once LIVE;
 # until then each run starts from the box snapshot inside football-inputs-latest (box/build_inputs_bundle.sh, rebuilt 01:15 ET
-# before the box nightly) and runs the SAME chain as the box (box/nightly_fallback.sh: update.py --week N -> no-market guard ->
-# grade -> game_script -> [review Tue] -> NCB sync dry-run). SHADOW (default): no NCB writes, no DB upload; the fingerprint
+# before the box nightly) and runs the SAME chain as the box scheduler (ops/box-scheduler/football_update_gate.sh nightly =
+# update.py --week N + kickoff overrides + no-market guard; then football_cycle.py postgame = grade + game_script when all games
+# are scored; NCB sync dry-run). Betting side (betting-db/cycle.py score) is SKIP here until the betting DB moves (separate asset). SHADOW (default): no NCB writes, no DB upload; the fingerprint
 # (tools/db_fingerprint.py) is uploaded as an artifact for parity against the box DB after its own nightly.
 # LIVE (repo variable FOOTBALL_DB_LIVE == 'true'): NCB sync --apply and the DB is uploaded to football-db-latest.
 # Schedule: dispatched by the box fallback dispatcher / Worker hub (GitHub drops schedules); cron kept as the nominal slot.
@@ -50,16 +51,19 @@ jobs:
           mkdir -p /workspace/analysis_env/bin && ln -sf "$PYB" /workspace/analysis_env/bin/python
       - name: Fingerprint before
         run: python3 tools/db_fingerprint.py /workspace/football-db/football.duckdb --out /tmp/fp_before.json
-      - name: Nightly chain (box/nightly_fallback.sh)
+      - name: Nightly chain (same as the box scheduler - football_update_gate.sh nightly, then football_cycle.py postgame)
         env:
           NOCODEBACKEND_API_KEY: ${{ vars.FOOTBALL_DB_LIVE == 'true' && secrets.NCB_FOOTBALL_KEY || '' }}
           NCB_INSTANCE: ${{ vars.FOOTBALL_DB_LIVE == 'true' && secrets.NCB_FOOTBALL_INSTANCE || '' }}
-          NO_UPDATE: ${{ inputs.no_update }}
           SYNC_STATE: /tmp/ncb_sync_state.json
         run: |
-          start=$(date +%s)
-          bash box/nightly_fallback.sh $IN_WEEK 2>&1 | tee /tmp/nightly.log; rc=${PIPESTATUS[0]}
-          echo "NIGHTLY rc=$rc secs=$(( $(date +%s) - start ))"; exit $rc
+          mkdir -p /workspace/knowledge/technology/state; start=$(date +%s); rc=0
+          if [ -z "$IN_NO_UPDATE" ]; then bash ops/box-scheduler/football_update_gate.sh nightly 2>&1 | tee /tmp/nightly.log; rc=${PIPESTATUS[0]}; fi
+          python3 ops/box-scheduler/football_cycle.py postgame 2>&1 | tee -a /tmp/nightly.log; rc2=${PIPESTATUS[0]}
+          if [ -n "$LIVE" ] && [ "$rc" = 0 ] && [ "$rc2" = 0 ]; then python3 box/sync_duckdb_to_ncb.py --apply 2>&1 | tail -5 | tee -a /tmp/nightly.log
+          else python3 box/sync_duckdb_to_ncb.py 2>&1 | tail -5 | tee -a /tmp/nightly.log; echo "NOTE ncb sync dry-run (shadow)"; fi
+          cp /workspace/knowledge/technology/state/football_graded.json /tmp/football_graded.json 2>/dev/null || true
+          echo "NIGHTLY rc=$rc postgame_rc=$rc2 secs=$(( $(date +%s) - start ))"; [ "$rc" = 0 ] && [ "$rc2" = 0 ]
       - name: Fingerprint after
         if: always()
         run: python3 tools/db_fingerprint.py /workspace/football-db/football.duckdb --out /tmp/fp_after.json
@@ -72,4 +76,4 @@ jobs:
           gh release upload football-db-latest /tmp/football.duckdb.zst /tmp/fp_after.json -R "$GITHUB_REPOSITORY" --clobber && echo "DB UPLOAD OK"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: football-db-nightly, path: "/tmp/fp_*.json\n/tmp/nightly.log", retention-days: 14}
+        with: {name: football-db-nightly, path: "/tmp/fp_*.json\n/tmp/nightly.log\n/tmp/football_graded.json", retention-days: 14}
