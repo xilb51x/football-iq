@@ -1,0 +1,20 @@
+# Football IQ dashboard (Netlify). Only the dashboard is deployed: page = dashboard/web, functions = dashboard/netlify/functions.
+# The project must be set to Private (Project configuration > General > Visitor access): functions also refuse anyone
+# who is not signed in to Netlify. No build step.
+[build]
+  base = "dashboard"
+  publish = "web"
+  command = ""
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    Referrer-Policy = "no-referrer"
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Cache-Control = "no-store"

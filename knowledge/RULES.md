@@ -6,6 +6,10 @@
    - `football/market_guard.py` strips market fields on download/load; `football-db/no_market_guard.py` fails any DuckDB
      table/view with a banned column; the Notte functions drop ESPN `odds`/`pickcenter`/`againstTheSpread` keys on receipt;
      `box/sync_duckdb_to_ncb.py` aborts if any synced column matches the guard.
+   - **Bets and slips are betting data too (James, Nov 17 2026).** Prediction work — reviews, grading, calibration,
+     backtests, improvement rounds — never reviews bet slips, bet legs, which side was bet, slip wins/losses or P&L, not
+     even as a "list of legs" or a case study. Stats are judged only on football data: our frozen projections graded
+     against box scores, across all published lines. What the trade bot bet is the trade bot's business (Parlay Bot).
    - Oct 29 2026 CEO ruling: Linemate data lives only in Parlay Bot's `/workspace/betting-db/` and may become a model input
      only after a walk-forward add-on backtest improves out-of-sample results. It is not in this repo and nothing here reads it.
 2. **Keep rule for model changes.** A change goes live only if a walk-forward backtest improves every test set, does not

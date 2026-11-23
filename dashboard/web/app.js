@@ -1,0 +1,470 @@
+// Football IQ dashboard. Static page: loads data/slate.json (our frozen projections, plus published numbers for games
+// not frozen yet, + graded calibration),
+// lets you pick Over / Under on player lines, and sends the slip to the trade bot's intake (config.json intake_url).
+// Football metrics only: nothing here reads or shows prices. The trade bot does market matching on its side.
+"use strict";
+
+const STAT_LABEL = {
+  "pass att": "Pass att", "completions": "Completions", "pass yds": "Pass yds", "pass TD": "Pass TDs", "INT": "INTs",
+  "rush att": "Rush att", "rush yds": "Rush yds", "receptions": "Receptions", "rec yds": "Rec yds",
+  "rush+rec yds": "Rush+rec yds", "anytime TD": "Anytime TD",
+};
+const STAT_ORDER = Object.keys(STAT_LABEL);
+const YARD_STATS = new Set(["pass yds", "rush yds", "rec yds", "rush+rec yds"]);
+const DEFAULT_CAL = { p_floor: 0.80, p_pred: 0.50, p_ceil: 0.15, n: 0, source: "default" };
+const LS_SLIP = "fiq.slip.v2", LS_HIST = "fiq.history.v1";
+
+const S = {
+  config: { intake_url: "", default_paper: true, max_legs: 10, max_stake_usd: 250 },
+  slate: null, sample: false,
+  games: new Map(), lines: new Map(),
+  slip: new Map(),       // line_id -> { side, threshold, tier, key }
+  history: [],
+};
+
+// ---------- storage (per-viewer convenience only; may be unavailable) ----------
+function load(key, dflt) { try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : dflt; } catch { return dflt; } }
+function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode */ } }
+
+// ---------- model probability ----------
+// P(actual >= x) from three anchors measured on our graded history:
+//   floor -> p_floor, prediction -> p_pred, ceiling -> p_ceil; P(actual >= 0) = 1.
+// Linear between anchors, exponential tail past the ceiling. The same curve is documented in README.md so the
+// trade bot can recompute it at a nearby whole number.
+function calFor(stat) { return (S.slate && S.slate.calibration && S.slate.calibration[stat]) || DEFAULT_CAL; }
+
+function pAtLeast(line, x) {
+  if (line.stat === "anytime TD") return x <= 1 ? clamp(line.td_prob ?? 0) : null;
+  const c = calFor(line.stat);
+  const pts = [[0, 1]];
+  // p_ceil = share with actual > ceiling = actual >= ceiling + 1 (whole numbers), so it anchors at ceiling + 1 (R20-01b).
+  for (const [v, p] of [[line.floor, c.p_floor], [line.prediction, c.p_pred], [line.ceiling == null ? null : line.ceiling + 1, c.p_ceil]]) {
+    if (v == null || !isFinite(v)) continue;
+    const last = pts[pts.length - 1];
+    if (v <= last[0]) { last[1] = Math.min(last[1], p); continue; } // equal / out-of-order anchors merge
+    pts.push([v, Math.min(p, last[1])]);                             // keep the curve non-increasing
+  }
+  if (x <= 0) return 0.99;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, p0] = pts[i - 1], [x1, p1] = pts[i];
+    if (x <= x1) return clamp(p0 + (p1 - p0) * (x - x0) / (x1 - x0));
+  }
+  const [xl, pl] = pts[pts.length - 1];
+  const scale = Math.max(1, line.ceiling != null && line.prediction != null ? line.ceiling + 1 - line.prediction : xl * 0.25);
+  return clamp(pl * Math.exp(-(x - xl) / scale));
+}
+function clamp(p) { return Math.min(0.99, Math.max(0.01, p)); }
+function legP(line, side, t) { const p = pAtLeast(line, t); return p == null ? null : side === "over" ? p : 1 - p; }
+const pct = p => p == null ? "–" : `${Math.round(p * 100)}%`;
+
+// ---------- time ----------
+function kickoffMs(g) {
+  if (!g || !g.kickoff_et) return Infinity;
+  let s = String(g.kickoff_et).replace(" ", "T");
+  if (!/[zZ]|[+-]\d\d:?\d\d$/.test(s)) {          // no offset stored: it is Eastern time
+    const m = +s.slice(5, 7);
+    s += (m >= 4 && m <= 10) ? "-04:00" : "-05:00";
+  }
+  const t = Date.parse(s);
+  return isNaN(t) ? Infinity : t;
+}
+const isLocked = g => !S.sample && Date.now() >= kickoffMs(g);
+function fmtKick(g) {
+  const t = kickoffMs(g);
+  if (!isFinite(t)) return "";
+  return new Date(t).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET";
+}
+
+// ---------- DOM helpers ----------
+const $ = id => document.getElementById(id);
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+}
+const fmtNum = v => v == null ? "–" : (Math.round(v * 10) / 10).toString();
+
+// ---------- picks: one tap = one leg ----------
+// Each line offers up to four buttons built from our own floor / prediction / ceiling (football numbers only):
+//   Floor  = Over the floor   (at least round(floor))
+//   Proj   = Over the projection
+//   Under  = Under the projection (fewer than round(prediction))
+//   Ceil   = Under the ceiling (at most the ceiling, i.e. fewer than round(ceiling)+1). Singles only: combos have no ceilings.
+// Anytime TD: Yes / No.
+const TIER_LABEL = { floor: "Floor", pred: "Proj", under: "Under", ceil: "Ceiling", td_yes: "TD yes", td_no: "No TD" };
+function picksFor(l) {
+  if (l.stat === "anytime TD") {
+    if (l.td_prob == null) return [];
+    return [{ tier: "td_yes", side: "over", t: 1 }, { tier: "td_no", side: "under", t: 1 }];
+  }
+  const out = [], seen = new Set();
+  const add = (tier, side, t) => { if (!(t >= 1)) return; const k = side + t; if (seen.has(k)) return; seen.add(k); out.push({ tier, side, t }); };
+  const f = l.floor == null ? null : Math.round(l.floor), p = l.prediction == null ? null : Math.round(l.prediction);
+  const c = l.ceiling == null ? null : Math.round(l.ceiling) + 1;
+  if (f != null) add("floor", "over", f);
+  if (p != null) add("pred", "over", p);
+  if (p != null) add("under", "under", p);
+  if (c != null) add("ceil", "under", c);
+  return out;
+}
+function pickText(l, pk) {
+  if (pk.tier === "td_yes") return "Scores TD";
+  if (pk.tier === "td_no") return "No TD";
+  return pk.side === "over" ? `${pk.t}+` : pk.tier === "ceil" ? `≤ ${pk.t - 1}` : `< ${pk.t}`;
+}
+function legWhat(l, leg) {
+  if (l.stat === "anytime TD") return leg.side === "over" ? "Scores a TD" : "No TD";
+  const n = leg.side === "over" ? `Over ${leg.threshold}+` : leg.tier === "ceil" ? `Under: ${leg.threshold - 1} or fewer` : `Under ${leg.threshold}`;
+  return `${n} ${STAT_LABEL[l.stat] || l.stat}`;
+}
+
+// ---------- filters ----------
+const F = { game: "", stat: "" };
+function chip(text, active, onclick, extra = "") { return el("button", { type: "button", class: `chip${active ? " on" : ""} ${extra}`, "aria-pressed": String(active), onclick, text }); }
+function renderFilters() {
+  const gc = $("gameChips"); gc.replaceChildren();
+  gc.append(chip("All games", !F.game, () => { F.game = ""; renderFilters(); renderBoard(); }));
+  for (const g of S.games.values()) {
+    if ($("fOpen").checked && isLocked(g)) continue;
+    gc.append(chip(`${g.away} @ ${g.home}`, F.game === g.game_id, () => { F.game = F.game === g.game_id ? "" : g.game_id; renderFilters(); renderBoard(); }, isLocked(g) ? "dim" : ""));
+  }
+  const sc = $("statChips"); sc.replaceChildren();
+  const stats = [...new Set([...S.lines.values()].map(l => l.stat))].sort((a, b) => STAT_ORDER.indexOf(a) - STAT_ORDER.indexOf(b));
+  sc.append(chip("All stats", !F.stat, () => { F.stat = ""; renderFilters(); renderBoard(); }));
+  for (const s of stats) sc.append(chip(STAT_LABEL[s] || s, F.stat === s, () => { F.stat = F.stat === s ? "" : s; renderFilters(); renderBoard(); }));
+}
+
+// ---------- board ----------
+function renderBoard() {
+  const board = $("board"); board.replaceChildren();
+  const q = $("fSearch").value.trim().toLowerCase(), hideLocked = $("fOpen").checked;
+  let shown = 0;
+  for (const g of S.games.values()) {
+    if (F.game && g.game_id !== F.game) continue;
+    const locked = isLocked(g);
+    if (locked && hideLocked) continue;
+    const lines = [...S.lines.values()].filter(l => l.game_id === g.game_id && (!F.stat || l.stat === F.stat) &&
+      (!q || l.player.toLowerCase().includes(q) || l.team.toLowerCase() === q));
+    if (!lines.length) continue;
+    const byPlayer = new Map();
+    for (const l of lines) { const k = `${l.team}|${l.player}`; if (!byPlayer.has(k)) byPlayer.set(k, []); byPlayer.get(k).push(l); }
+    const inSlip = [...S.slip.keys()].some(id => S.lines.get(id)?.game_id === g.game_id);
+    const card = el("article", { class: `game${locked ? " locked" : ""}${inSlip ? " has-leg" : ""}`, "data-game": g.game_id });
+    const h = el("header", { class: "game-head" }, el("h3", { text: `${g.away} @ ${g.home}` }));
+    if (g.frozen === false && !locked) h.firstChild.append(el("span", { class: "badge",
+      title: "Published numbers. The game is frozen 60-90 min before kickoff and the numbers can change then (inactives).", text: "not frozen yet" }));
+    if (inSlip) h.firstChild.append(el("span", { class: "badge inslip", text: "leg in slip" }));
+    const winTxt = g.winner ? `Model: ${g.winner} by ${fmtNum(g.margin)} · total ${fmtNum(g.total_pts)}` : "";
+    h.append(el("div", { class: "game-sub" }, el("span", { text: locked ? "Kicked off: locked" : fmtKick(g) }), el("span", { text: winTxt })));
+    card.append(h);
+    for (const [k, ls] of byPlayer) {
+      const [team, player] = k.split("|");
+      const p = el("div", { class: "player" }, el("div", { class: "player-name" }, el("b", { text: player }), el("span", { class: "team", text: team })));
+      ls.sort((a, b) => STAT_ORDER.indexOf(a.stat) - STAT_ORDER.indexOf(b.stat));
+      for (const l of ls) p.append(renderLine(l, locked));
+      card.append(p);
+    }
+    board.append(card); shown++;
+  }
+  if (!shown) board.append(el("div", { class: "empty", text: S.games.size ? "No lines match these filters." : "No slate loaded." }));
+}
+
+function renderLine(l, locked) {
+  const row = el("div", { class: "line", "data-line": l.line_id });
+  const nums = l.stat === "anytime TD" ? el("span", { class: "nums" }, "TD chance ", el("b", { text: pct(l.td_prob) }))
+    : el("span", { class: "nums num" }, `F ${fmtNum(l.floor)} · `, el("b", { text: `P ${fmtNum(l.prediction)}` }), ` · C ${fmtNum(l.ceiling)}`);
+  row.append(el("div", { class: "line-head" }, el("span", { class: "stat", text: STAT_LABEL[l.stat] || l.stat }), nums,
+    l.lower_prob ? el("span", { class: "flag", title: "Model marked this line lower probability", text: "▽ lower prob" }) : null));
+  const box = el("div", { class: "picks" });
+  const leg = S.slip.get(l.line_id), combo = isCombo();
+  for (const pk of picksFor(l)) {
+    const on = !!leg && leg.side === pk.side && leg.threshold === pk.t;
+    const blocked = combo && pk.tier === "ceil";
+    box.append(el("button", { type: "button", class: `pick ${pk.side} t-${pk.tier}${on ? " on" : ""}${blocked ? " blocked" : ""}`,
+      disabled: locked, "aria-pressed": String(on), title: blocked ? "Combos have no ceilings: switch to Singles" : `${l.player} ${STAT_LABEL[l.stat]}: ${pickText(l, pk)}`,
+      onclick: () => toggleLeg(l, pk) },
+      el("span", { class: "tier", text: TIER_LABEL[pk.tier] }),
+      el("span", { class: "val", text: pickText(l, pk) }),
+      el("span", { class: "p", text: pct(legP(l, pk.side, pk.t)) })));
+  }
+  row.append(box);
+  return row;
+}
+
+// ---------- playbook rules (client side; the trade bot and combo_check.py still run their own price-side checks) ----------
+// Parlay Bot playbook (knowledge/sops/parlay-bot.md): pregame only; Rule 2.83 combos = one leg per game, 2 to 4 legs;
+// zero shared players; combos have no ceilings. Rule 2.82 and the edge tests need prices, so they stay on the bot side.
+const COMBO_MAX = 4, COMBO_MIN = 2;
+const isCombo = () => document.querySelector("input[name=mode]:checked").value === "combo";
+const isLive = () => document.querySelector("input[name=money]:checked").value === "live";
+
+// Removes every leg that breaks a rule. Returns the list of reasons. `keep` = line_id that just got tapped (it wins ties).
+function enforceRules(keep) {
+  const reasons = [], combo = isCombo();
+  const drop = (id, why) => { const l = S.lines.get(id); S.slip.delete(id); reasons.push(`${l ? l.player : "Leg"} removed: ${why}`); };
+  for (const [id] of [...S.slip]) {
+    const l = S.lines.get(id), g = l && S.games.get(l.game_id);
+    if (!l || !g) { S.slip.delete(id); continue; }
+    if (isLocked(g)) drop(id, `${g.away} @ ${g.home} has kicked off (pregame only)`);
+  }
+  if (combo) {
+    for (const [id, leg] of [...S.slip]) if (leg.tier === "ceil") drop(id, "combos have no ceilings");
+    const order = [...S.slip.keys()].sort((a, b) => (a === keep) - (b === keep)); // tapped leg last = it wins
+    const byGame = new Map(), byPlayer = new Map();
+    for (const id of order.reverse()) {
+      const l = S.lines.get(id), gk = l.game_id, pk = `${l.team}|${l.player}`;
+      if (byGame.has(gk)) { drop(id, "Rule 2.83, one leg per game in a combo"); continue; }
+      if (byPlayer.has(pk)) { drop(id, "no shared players in a combo"); continue; }
+      byGame.set(gk, id); byPlayer.set(pk, id);
+    }
+  }
+  return reasons;
+}
+
+// ---------- slip ----------
+function toggleLeg(l, pk) {
+  const cur = S.slip.get(l.line_id);
+  if (cur && cur.side === pk.side && cur.threshold === pk.t) { S.slip.delete(l.line_id); afterSlipChange(); toast(`Removed ${l.player}`); return; }
+  if (isCombo() && pk.tier === "ceil") { toast("Combos have no ceilings. Switch to Singles to bet a ceiling.", true); return; }
+  const max = isCombo() ? COMBO_MAX : S.config.max_legs;
+  if (!cur && isCombo()) {
+    // a same-game leg will be swapped out by enforceRules, so it does not count toward the cap
+    const swaps = [...S.slip.keys()].some(id => { const o = S.lines.get(id); return o && (o.game_id === l.game_id || o.player === l.player); });
+    if (!swaps && S.slip.size >= max) { toast(`Rule 2.83: combos are 2 to 4 legs. Remove one first.`, true); return; }
+  } else if (!cur && S.slip.size >= max) { toast(`Max ${max} legs per slip.`, true); return; }
+  S.slip.set(l.line_id, { side: pk.side, threshold: pk.t, tier: pk.tier, key: `${l.game_id}|${l.player}|${l.stat}` });
+  const reasons = enforceRules(l.line_id);
+  afterSlipChange();
+  const added = `Added ${l.player}: ${legWhat(l, S.slip.get(l.line_id))}`;
+  toast(reasons.length ? `${added}. ${reasons.join(" · ")}` : added, reasons.length > 0);
+}
+function afterSlipChange() {
+  save(LS_SLIP, [...S.slip]);
+  renderBoard(); renderSlip();
+}
+
+function slipStats() {
+  let p = 1; const games = new Map();
+  for (const [id, leg] of S.slip) {
+    const l = S.lines.get(id); if (!l) continue;
+    p *= legP(l, leg.side, leg.threshold) ?? 0;
+    games.set(l.game_id, (games.get(l.game_id) || 0) + 1);
+  }
+  return { p, sameGame: [...games.values()].some(n => n > 1) };
+}
+
+// Why Send would be refused, in plain words (null = OK to send). Bot-side caps are copied into config.json for display only.
+function sendBlocker() {
+  const n = S.slip.size, combo = isCombo();
+  if (!n) return "Add a leg first.";
+  if (combo && n < COMBO_MIN) return "Rule 2.83: a combo needs 2 to 4 legs. Add another leg or switch to Singles.";
+  return null;
+}
+
+function renderSlip() {
+  const ol = $("legs"); ol.replaceChildren();
+  for (const [id, leg] of S.slip) {
+    const l = S.lines.get(id); if (!l) continue;
+    const g = S.games.get(l.game_id);
+    ol.append(el("li", { class: `leg ${leg.side}` },
+      el("div", { class: "leg-main" }, el("div", { class: "who", text: `${l.player} (${l.team})` }),
+        el("div", { class: "what", text: `${TIER_LABEL[leg.tier] || ""} · ${legWhat(l, leg)}` }),
+        el("div", { class: "muted small", text: g ? `${g.away} @ ${g.home} · ${fmtKick(g)}${g.frozen === false ? " · not frozen yet" : ""}` : "" })),
+      el("span", { class: "num legp", text: pct(legP(l, leg.side, leg.threshold)) }),
+      el("button", { class: "x", type: "button", "aria-label": `Remove ${l.player}`, text: "✕", onclick: () => { S.slip.delete(id); afterSlipChange(); } })));
+  }
+  const n = S.slip.size, st = slipStats(), combo = isCombo();
+  $("slipCount").textContent = n;
+  $("emptySlip").hidden = n > 0;
+  $("slipSummary").hidden = n === 0;
+  $("modeRules").textContent = combo ? "Combo: 2 to 4 legs, one leg per game, no shared players, no ceilings, pregame only."
+    : "Singles: each leg is its own bet. Ceilings allowed. Pregame only.";
+  $("slipPLabel").textContent = combo ? "Model chance (all legs hit)" : "Singles: chance shown per leg";
+  $("slipP").textContent = n ? (combo ? pct(st.p) : "per leg") : "–";
+  $("slipPHandle").textContent = n && combo ? pct(st.p) : "";
+  $("slipModeHandle").textContent = combo ? "Combo" : "Singles";
+  const live = isLive();
+  $("slip").classList.toggle("is-live", live);
+  $("submit").textContent = live ? `Send LIVE ${combo ? "combo" : "singles"}` : `Send paper ${combo ? "combo" : "singles"}`;
+  const why = sendBlocker();
+  $("sendBlock").hidden = !why || n === 0; $("sendBlock").textContent = why || "";
+  $("submit").disabled = !!why;
+}
+
+let toastTimer = 0;
+function toast(msg, warn) {
+  const t = $("toast"); t.textContent = msg; t.className = `toast${warn ? " warn" : ""}`; t.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, warn ? 4200 : 1800);
+}
+
+function uuid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  const h = [...b].map(x => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+function buildSlip() {
+  const why = sendBlocker(); if (why) throw new Error(why);
+  const legs = [];
+  for (const [id, leg] of S.slip) {
+    const l = S.lines.get(id), g = S.games.get(l.game_id), c = calFor(l.stat);
+    if (isLocked(g)) throw new Error(`${l.player}: ${g.away} @ ${g.home} has kicked off. Remove that leg.`);
+    legs.push({
+      line_id: l.line_id, game_id: l.game_id, kickoff_et: g.kickoff_et, team: l.team, player: l.player, stat: l.stat,
+      side: leg.side, threshold: leg.threshold, model_p: +legP(l, leg.side, leg.threshold).toFixed(4),
+      model: { model_version: g.model_version, floor: l.floor, prediction: l.prediction, ceiling: l.ceiling, td_prob: l.td_prob,
+               p_floor: c.p_floor, p_pred: c.p_pred, p_ceil: c.p_ceil, calibration_n: c.n },
+    });
+  }
+  const stake = +$("stake").value;
+  if (!(stake > 0)) throw new Error("Enter a stake above 0.");
+  if (stake > S.config.max_stake_usd) throw new Error(`Stake is above the trade bot's limit per slip ($${S.config.max_stake_usd}).`);
+  const st = slipStats(), mode = isCombo() ? "combo" : "singles";
+  const slip = {
+    schema_version: 1, slip_id: uuid(), created_at: new Date().toISOString(), season: S.slate.season, week: S.slate.week,
+    slate_generated_at: S.slate.generated_at, mode, paper: !isLive(), stake_usd: stake,
+    model_p_combined: +st.p.toFixed(4), same_game_legs: st.sameGame, legs,
+  };
+  const note = $("note").value.trim(); if (note) slip.note = note;
+  return slip;
+}
+
+function flash(msg, err) { const m = $("submitMsg"); m.textContent = msg; m.className = "small " + (err ? "err" : "ok"); }
+
+// Plain-words reasons for the intake's refusals.
+function explainRefusal(status, msg, code) {
+  if (status === 401 && code === "passcode_unset") return "Sending is switched off: the site's slip passcode has not been set up yet. Nothing was placed.";
+  if (status === 401 && code === "passcode") return "Wrong or missing slip passcode, so nothing was sent. Tap Send again to re-enter it.";
+  if (status === 401) return `Not allowed to send slips: ${msg}. Nothing was placed.`;
+  return `Trade bot refused the slip: ${msg}`;
+}
+
+// The slip intake needs a passcode (site secret SLIP_PASSCODE). Asked once, then kept on this device only.
+const LS_PASS = "fiq.slipPasscode";
+function slipPasscode() {
+  let c = localStorage.getItem(LS_PASS);
+  if (c) return c;
+  c = (prompt("Slip passcode (asked once on this device):") || "").trim();
+  if (c) localStorage.setItem(LS_PASS, c);
+  return c;
+}
+
+async function submit() {
+  let slip;
+  try { slip = buildSlip(); } catch (e) { flash(e.message, true); return; }
+  if (S.sample) { flash("Sample data: nothing was sent.", true); return; }
+  if (!slip.paper && !confirm(slip.mode === "combo"
+      ? `Send a LIVE combo: ${slip.legs.length} legs, $${slip.stake_usd}? The trade bot asks Kalshi for a combo quote and buys only if every playbook and price check passes; otherwise nothing is placed.`
+      : `Send LIVE singles: ${slip.legs.length} leg(s), $${slip.stake_usd} total? The trade bot will place real orders if its own live switch is on.`)) return;
+  const btn = $("submit"); btn.disabled = true;
+  let status = "saved-file", detail = "";
+  try {
+    if (!S.config.intake_url) throw new Error("no intake");
+    const code = slipPasscode();
+    if (!code) { flash("No passcode entered, so nothing was sent.", true); btn.disabled = false; return; }
+    const r = await fetch(S.config.intake_url, { method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-Slip-Passcode": code }, body: JSON.stringify(slip) });
+    const body = await r.json().catch(() => ({}));
+    if (r.status === 401 && body.code === "passcode") localStorage.removeItem(LS_PASS);
+    if (!r.ok) throw Object.assign(new Error(body.error || `HTTP ${r.status}`), { rejected: true, status: r.status, code: body.code });
+    status = body.status || "received"; detail = body.message || "";
+    flash(`Sent. Trade bot status: ${status}${detail ? " — " + detail : ""}`);
+  } catch (e) {
+    if (e.rejected) { flash(explainRefusal(e.status, e.message, e.code), true); btn.disabled = false; return; }
+    download(slip);
+    flash("Trade bot intake not reachable, so the slip was saved as a file instead. Nothing was placed.", true);
+  }
+  btn.disabled = false;
+  S.history.unshift({ slip_id: slip.slip_id, at: slip.created_at, legs: slip.legs.length, paper: slip.paper, stake: slip.stake_usd, status });
+  S.history = S.history.slice(0, 30); save(LS_HIST, S.history); renderHistory();
+  if (status !== "saved-file") { S.slip.clear(); afterSlipChange(); }
+}
+
+function download(slip) {
+  const a = el("a", { href: URL.createObjectURL(new Blob([JSON.stringify(slip, null, 1)], { type: "application/json" })), download: `slip-${slip.slip_id.slice(0, 8)}.json` });
+  document.body.append(a); a.click(); a.remove();
+}
+
+async function refreshStatus(h) {
+  if (!S.config.intake_url) return;
+  try {
+    const r = await fetch(`${S.config.intake_url}/${encodeURIComponent(h.slip_id)}`, { credentials: "same-origin" });
+    if (r.ok) { const b = await r.json(); h.status = b.status || h.status; save(LS_HIST, S.history); renderHistory(); }
+  } catch { /* offline */ }
+}
+
+function renderHistory() {
+  const ol = $("history"); ol.replaceChildren();
+  $("historyBox").hidden = !S.history.length;
+  for (const h of S.history) {
+    ol.append(el("li", {},
+      el("span", { text: `${new Date(h.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} · ${h.legs} leg${h.legs > 1 ? "s" : ""} · $${h.stake}${h.paper ? " · paper" : " · LIVE"}` }),
+      el("button", { class: "link", type: "button", text: h.status, title: "Refresh status", onclick: () => refreshStatus(h) })));
+  }
+}
+
+// ---------- boot ----------
+async function getJSON(url) { const r = await fetch(url, { cache: "no-store", credentials: "same-origin" }); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`); return r.json(); }
+
+async function boot() {
+  try { Object.assign(S.config, await getJSON("config.json")); } catch { /* defaults */ }
+  // 103b (Nov 22 2026): sample data only for local layout work. On the live site a failed slate load is an error on screen,
+  // never a silent switch to made-up players (the page showed SAMPLE DATA all weekend while the real slate was in Blobs).
+  const local = ["localhost", "127.0.0.1", ""].includes(location.hostname) || location.protocol === "file:";
+  try { S.slate = await getJSON("data/slate.json"); }
+  catch (err) {
+    if (!local) {
+      const signin = /HTTP 401/.test(String(err && err.message));
+      const b = $("banner"); b.hidden = false;
+      b.textContent = signin ? "Not signed in: open the site signed in to Netlify (the project is Private), then reload." : `Could not load the live slate (${err && err.message}). Nothing shown; reload in a minute.`;
+      $("weekLabel").textContent = "Live slate not loaded";
+      $("board").append(el("div", { class: "empty", text: signin ? "Sign in to Netlify, then reload to see this week's projections." : "The live slate did not load. No sample data is shown on the live site." }));
+      return;
+    }
+    try { S.slate = await getJSON("sample/slate.sample.json"); S.sample = true; }
+    catch (e) { $("weekLabel").textContent = "No slate found"; $("board").append(el("div", { class: "empty", text: "No data/slate.json yet. Run export_slate.py on the box." })); return; }
+  }
+  if (S.sample) { const b = $("banner"); b.hidden = false; b.textContent = "SAMPLE DATA: made-up players for layout only. Not model output; Send is disabled."; }
+  for (const g of S.slate.games) S.games.set(g.game_id, g);
+  for (const l of S.slate.lines) if (S.games.has(l.game_id)) S.lines.set(l.line_id, l);
+  $("weekLabel").textContent = `${S.slate.season} · Week ${S.slate.week}`;
+  const gen = new Date(S.slate.generated_at);
+  $("meta").textContent = `${S.lines.size} player lines · ${S.games.size} games · updated ${isNaN(gen) ? S.slate.generated_at : gen.toLocaleString()}`;
+  document.querySelector(`input[name=money][value=${S.config.default_paper === false ? "live" : "paper"}]`).checked = true;
+
+  // saved legs: same line_id, or (after the game froze / re-froze) the same game + player + stat on its new line
+  const byKey = new Map([...S.lines.values()].map(l => [`${l.game_id}|${l.player}|${l.stat}`, l.line_id]));
+  for (const [id, leg] of load(LS_SLIP, [])) {
+    const nid = S.lines.has(id) ? id : leg.key && byKey.get(leg.key);
+    if (nid && leg.tier) S.slip.set(nid, leg);
+  }
+  S.history = load(LS_HIST, []);
+
+  const startReasons = enforceRules();
+  renderFilters(); renderBoard(); renderSlip(); renderHistory();
+  if (startReasons.length) toast(startReasons.join(" · "), true);
+  $("fSearch").addEventListener("input", renderBoard);
+  $("fOpen").addEventListener("change", () => { renderFilters(); renderBoard(); });
+  for (const r of document.querySelectorAll("input[name=mode]")) r.addEventListener("change", () => {
+    const why = enforceRules(); save(LS_SLIP, [...S.slip]); renderBoard(); renderSlip(); if (why.length) toast(why.join(" · "), true); });
+  for (const r of document.querySelectorAll("input[name=money]")) r.addEventListener("change", renderSlip);
+  for (const b of document.querySelectorAll("[data-stake]")) b.addEventListener("click", () => { $("stake").value = b.dataset.stake; });
+  $("clearSlip").addEventListener("click", () => { S.slip.clear(); afterSlipChange(); });
+  $("submit").addEventListener("click", submit);
+  $("slipToggle").addEventListener("click", () => { const s = $("slip"); const o = s.classList.toggle("open"); $("slipToggle").setAttribute("aria-expanded", String(o)); });
+  let lockSig = lockSignature();
+  setInterval(() => { // re-check kickoff locks each minute; redraw only when a game has kicked off
+    const s = lockSignature();
+    if (s !== lockSig) { lockSig = s; const why = enforceRules(); save(LS_SLIP, [...S.slip]); renderFilters(); renderBoard(); renderSlip(); if (why.length) toast(why.join(" · "), true); }
+  }, 60000);
+}
+function lockSignature() { return [...S.games.values()].map(g => isLocked(g) ? 1 : 0).join("");
+}
+boot();

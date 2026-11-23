@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0b0e13">
+<title>Football IQ Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <h1>Football IQ</h1>
+    <span id="weekLabel" class="week">Loading slate…</span>
+  </div>
+  <div id="meta" class="muted small"></div>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<section class="filters" aria-label="Filters">
+  <div id="gameChips" class="chips" role="tablist" aria-label="Games"></div>
+  <div id="statChips" class="chips" role="tablist" aria-label="Stats"></div>
+  <div class="filter-row">
+    <input id="fSearch" type="search" placeholder="Search player or team" autocomplete="off" aria-label="Search player or team">
+    <label class="check"><input id="fOpen" type="checkbox" checked> Hide kicked-off games</label>
+  </div>
+  <p class="legend small"><span class="lg over">Over</span> = at least that many · <span class="lg under">Under</span> = fewer than that · % = our model's chance (football stats only)</p>
+</section>
+
+<main class="layout">
+  <section id="board" class="board" aria-label="Player lines"></section>
+
+  <aside id="slip" class="slip" aria-label="Slip">
+    <button id="slipToggle" class="slip-handle" type="button" aria-expanded="false">
+      <span class="h-left"><b>Slip</b> <span id="slipCount" class="pill">0</span> <span id="slipModeHandle" class="muted"></span></span>
+      <span class="h-right"><b id="slipPHandle"></b> <span class="chev" aria-hidden="true">▲</span></span>
+    </button>
+    <div class="slip-body">
+      <div class="seg mode" role="radiogroup" aria-label="Mode">
+        <label><input type="radio" name="mode" value="combo" checked><span>Combo</span></label>
+        <label><input type="radio" name="mode" value="singles"><span>Singles</span></label>
+      </div>
+      <p id="modeRules" class="rules small"></p>
+      <div class="slip-head">
+        <h2>Legs</h2>
+        <button id="clearSlip" class="link" type="button">Clear all</button>
+      </div>
+      <ol id="legs" class="legs"></ol>
+      <p id="emptySlip" class="muted">Tap any <b>Floor / Proj / Under / Ceiling</b> button to add a leg.</p>
+
+      <div id="slipSummary" class="summary" hidden>
+        <div class="row big"><span id="slipPLabel">Model chance (all legs hit)</span><b id="slipP">–</b></div>
+        <div class="seg money" role="radiogroup" aria-label="Paper or live">
+          <label><input type="radio" name="money" value="paper" checked><span>Paper</span></label>
+          <label class="live"><input type="radio" name="money" value="live"><span>Live</span></label>
+        </div>
+        <label class="stake">Stake (USD)
+          <span class="stake-row">
+            <button type="button" class="chip" data-stake="5">$5</button>
+            <button type="button" class="chip" data-stake="10">$10</button>
+            <button type="button" class="chip" data-stake="25">$25</button>
+            <input id="stake" type="number" min="1" step="1" value="10" inputmode="decimal">
+          </span>
+        </label>
+        <label class="note">Note <input id="note" type="text" maxlength="200" placeholder="optional"></label>
+        <p id="sendBlock" class="warn small" hidden></p>
+        <button id="submit" class="primary" type="button">Send to trade bot</button>
+        <p id="submitMsg" class="small" role="status"></p>
+      </div>
+
+      <details id="historyBox" class="history">
+        <summary>Sent slips</summary>
+        <ol id="history"></ol>
+      </details>
+    </div>
+  </aside>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
