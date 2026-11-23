@@ -41,7 +41,7 @@ football.duckdb (box)                       Netlify (project football-iq-dash, P
 | file | what |
 |---|---|
 | `web/index.html`, `web/style.css`, `web/app.js` | the page (static). Phone layout puts the slip in a bottom drawer. |
-| `web/config.json` | `intake_url` (`/api/slips`; empty = slips download as JSON files), `default_paper`, `max_legs` (no stake cap on the page since t173; the trade bot bounds live stakes at cash/400) |
+| `web/config.json` | `intake_url` (`/api/slips`; empty = slips download as JSON files), `default_paper`, `max_legs` (no stake cap on the page; dashboard live slips are limited only by available cash) |
 | `netlify/functions/slate.mts`, `slips.mts` | the two endpoints; `netlify/lib/slips.mjs` = intake rules (same as the old Worker), `auth.mjs` = login gate |
 | `export_slate.py` | builds `data/slate.json` from DuckDB. Run after every freeze / re-freeze, then upload to Blobs. |
 | `slip.schema.json` | the slip contract the trade bot must accept |
