@@ -199,3 +199,23 @@ button { font: inherit; color: inherit; }
 .st-review { background: var(--warn-bg); color: var(--warn); }
 .st-settled { background: var(--surface-2); color: var(--text); }
 
+
+/* Game bets + Over/Under ladder (t187u, model numbers only) */
+.game-bets { padding: 12px 14px 8px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.game-bets h4 { font-size: 16px; margin: 0 0 8px; }
+.gb-sec { margin: 0 0 10px; }
+.gb-sec .stat { font-weight: 800; font-size: 16px; margin-bottom: 6px; }
+.gb-picks { grid-template-columns: 1fr 1fr; }
+.atd-picks { grid-template-columns: 1fr 1fr; }
+.atd-note { margin: 8px 14px 4px; }
+.ou-row { display: grid; grid-template-columns: 56px 1fr 1fr; gap: 8px; align-items: stretch; margin: 0 0 6px; }
+.ou-thr { display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; }
+.ou-row .pick { min-height: 56px; }
+
+.badge.strong-no, .strong-tag { background: #1f6f4a; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; letter-spacing: .02em; }
+.pick.strong-no { box-shadow: inset 0 0 0 2px #1f6f4a; }
+.pick .strong-tag { display: block; margin-top: 2px; width: fit-content; }
+
+.badge.role-uncertain { background: #5c4a1f; color: #f3e6b3; }
+.line.display-only { opacity: 0.85; }
+.line.display-only .pick { cursor: not-allowed; }

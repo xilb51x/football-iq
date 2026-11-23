@@ -8,7 +8,10 @@ const STAT_LABEL = {
   "pass att": "Pass att", "completions": "Completions", "pass yds": "Pass yds", "pass TD": "Pass TDs", "INT": "INTs",
   "rush att": "Rush att", "rush yds": "Rush yds", "receptions": "Receptions", "rec yds": "Rec yds",
   "rush+rec yds": "Rush+rec yds", "anytime TD": "Anytime TD",
+  "game winner": "Game winner", "spread": "Spread", "total pts": "Total points",
 };
+const GAME_STATS = new Set(["game winner", "spread", "total pts"]);
+const isGameLine = l => !!(l && (l.kind === "game" || GAME_STATS.has(l.stat)));
 const STAT_ORDER = Object.keys(STAT_LABEL);
 const YARD_STATS = new Set(["pass yds", "rush yds", "rec yds", "rush+rec yds"]);
 const DEFAULT_CAL = { p_floor: 0.80, p_pred: 0.50, p_ceil: 0.15, n: 0, source: "default" };
@@ -114,32 +117,179 @@ const fmtNum = v => v == null ? "–" : (Math.round(v * 10) / 10).toString();
 //   Under  = Under the projection (fewer than round(prediction))
 //   Ceil   = Under the ceiling (at most the ceiling, i.e. fewer than round(ceiling)+1). Allowed in combos and singles (t173).
 // Anytime TD: Yes / No.
-const TIER_LABEL = { floor: "Floor", pred: "Proj", under: "Under", ceil: "Ceiling", td_yes: "TD yes", td_no: "No TD" };
+const TIER_LABEL = { floor: "Floor", pred: "Proj", under: "Under", over: "Over", ceil: "Ceiling", td_yes: "Yes", td_no: "No", game: "" };
+function standardThresholds(l) {
+  if (isGameLine(l)) return [];
+  if (l.stat === "anytime TD") return l.td_prob == null ? [] : [1];
+  const f = l.floor == null ? null : Math.round(l.floor);
+  const p = l.prediction == null ? null : Math.round(l.prediction);
+  const c = l.ceiling == null ? null : Math.round(l.ceiling);
+  const step = YARD_STATS.has(l.stat) ? 10 : 1;
+  const out = new Set();
+  for (const v of [f, p, c]) if (v != null && v >= 1) out.add(v);
+  if (p != null) for (const d of [-2 * step, -step, step, 2 * step]) if (p + d >= 1) out.add(p + d);
+  return [...out].sort((a, b) => a - b);
+}
 function picksFor(l) {
+  if (isGameLine(l)) return [];
   if (l.stat === "anytime TD") {
     if (l.td_prob == null) return [];
     return [{ tier: "td_yes", side: "over", t: 1 }, { tier: "td_no", side: "under", t: 1 }];
   }
-  const out = [], seen = new Set();
-  const add = (tier, side, t) => { if (!(t >= 1)) return; const k = side + t; if (seen.has(k)) return; seen.add(k); out.push({ tier, side, t }); };
-  const f = l.floor == null ? null : Math.round(l.floor), p = l.prediction == null ? null : Math.round(l.prediction);
-  const c = l.ceiling == null ? null : Math.round(l.ceiling) + 1;
-  if (f != null) add("floor", "over", f);
-  if (p != null) add("pred", "over", p);
-  if (p != null) add("under", "under", p);
-  if (c != null) add("ceil", "under", c);
+  const out = [];
+  for (const t of standardThresholds(l)) {
+    out.push({ tier: "over", side: "over", t });
+    out.push({ tier: "under", side: "under", t });
+  }
   return out;
 }
 function pickText(l, pk) {
-  if (pk.tier === "td_yes") return "Scores TD";
+  if (pk.tier === "td_yes") return "Yes, scores a TD";
   if (pk.tier === "td_no") return "No TD";
-  return pk.side === "over" ? `${pk.t}+` : pk.tier === "ceil" ? `≤ ${pk.t - 1}` : `< ${pk.t}`;
+  if (isGameLine(l) && l.label) return l.label;
+  return pk.side === "over" ? `Over ${pk.t}` : `Under ${pk.t}`;
 }
 function legWhat(l, leg) {
+  if (isGameLine(l) && l.label) return l.label;
   if (l.stat === "anytime TD") return leg.side === "over" ? "Scores a TD" : "No TD";
-  const n = leg.side === "over" ? `Over ${leg.threshold}+` : leg.tier === "ceil" ? `Under: ${leg.threshold - 1} or fewer` : `Under ${leg.threshold}`;
-  return `${n} ${STAT_LABEL[l.stat] || l.stat}`;
+  return `${leg.side === "over" ? "Over" : "Under"} ${leg.threshold} ${STAT_LABEL[l.stat] || l.stat}`;
 }
+
+
+// Same formulas as dashboard/game_bets.py: Normal(margin, 13.5) and Normal(total, total_sd). Football numbers only.
+const P_WIN_SD = 13.5, TOTAL_SD_DEFAULT = 13.7, TOTAL_LADDER = [-2, -1, 0, 1, 2];
+function erf(x) { // Abramowitz & Stegun 7.1.26
+  const s = x < 0 ? -1 : 1, a = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * a);
+  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-a * a);
+  return s * y;
+}
+function phi(z) { return 0.5 * (1 + erf(z / Math.SQRT2)); }
+function pCoverFav(margin, spread, sd = P_WIN_SD) {
+  if (margin == null || spread == null || !isFinite(margin) || !isFinite(spread) || sd <= 0) return null;
+  return clamp(1 - phi((spread - margin) / sd));
+}
+function pTotalAtLeast(pred, thresh, sd = TOTAL_SD_DEFAULT) {
+  if (pred == null || thresh == null || !isFinite(pred) || !isFinite(thresh) || sd <= 0) return null;
+  return clamp(1 - phi(((thresh - 0.5) - pred) / sd));
+}
+function canonThr(threshold) {
+  const t = Number(threshold);
+  if (!Number.isFinite(t)) return String(threshold);
+  if (Math.abs(t - Math.round(t)) < 1e-9) return String(Math.round(t));
+  return t.toFixed(1);
+}
+function fmtSpread(x) { return canonThr(x); }
+function spreadStrikes(margin, deltas = [-2, -1, 0, 1, 2]) {
+  if (margin == null || !isFinite(margin) || margin <= 0) return [];
+  const center = Math.floor(margin) + 0.5, out = [], seen = new Set();
+  for (const d of deltas) {
+    const s = center + d;
+    if (s <= 0 || seen.has(s)) continue;
+    seen.add(s); out.push(s);
+  }
+  return out;
+}
+function makeGameBets(g, totalSd = TOTAL_SD_DEFAULT) {
+  if (!g || !g.game_id) return [];
+  const gid = g.game_id, away = g.away, home = g.home, winner = g.winner, margin = g.margin, total = g.total_pts;
+  const out = [];
+  const bet = (stat, team, side, threshold, model_p, label) => {
+    const p = model_p == null ? null : +Number(model_p).toFixed(4);
+    out.push({ line_id: `${gid}|game|${stat}|${team}|${side}|${canonThr(threshold)}`, game_id: gid, team, player: team, stat, side,
+      threshold, model_p: p, kind: "game", label, floor: null, prediction: null, ceiling: null, td_prob: null, lower_prob: false });
+  };
+  let pw = g.p_win;
+  if (pw == null && margin != null && isFinite(margin)) pw = clamp(phi(margin / P_WIN_SD));
+  if (winner && winner !== "TIE" && pw != null) {
+    const dog = winner === away ? home : away;
+    bet("game winner", winner, "over", 1, pw, `${winner} to win`);
+    if (dog) bet("game winner", dog, "over", 1, 1 - pw, `${dog} to win`);
+  }
+  if (winner && winner !== "TIE" && margin != null && isFinite(margin) && margin > 0) {
+    const dog = winner === away ? home : away;
+    for (const spr of spreadStrikes(margin)) {
+      const pFav = pCoverFav(margin, spr);
+      if (pFav == null) continue;
+      bet("spread", winner, "over", spr, pFav, `${winner} -${fmtSpread(spr)}`);
+      if (dog) bet("spread", winner, "under", spr, 1 - pFav, `${dog} +${fmtSpread(spr)}`);
+    }
+  }
+  if (total != null && isFinite(total)) {
+    const center = Math.max(1, Math.round(total));
+    const seen = new Set();
+    for (const d of TOTAL_LADDER) {
+      const thr = center + d;
+      if (thr < 1 || seen.has(thr)) continue;
+      seen.add(thr);
+      const pOver = pTotalAtLeast(total, thr, totalSd);
+      if (pOver == null) continue;
+      bet("total pts", "GAME", "over", thr, pOver, `Over ${thr}`);
+      bet("total pts", "GAME", "under", thr, 1 - pOver, `Under ${thr}`);
+    }
+  }
+  return out;
+}
+function ensureGameBets() {
+  const sd = (S.slate && S.slate.total_sd) || TOTAL_SD_DEFAULT;
+  for (const g of S.games.values()) {
+    if (!(g.bets && g.bets.length)) g.bets = makeGameBets(g, sd);
+    for (const b of g.bets || []) S.lines.set(b.line_id, { ...b, game_id: g.game_id, kind: "game" });
+  }
+}
+
+function normName(s) {
+  return String(s || "").toLowerCase().replace(/[.'`’]/g, "").replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
+    .replace(/[^a-z0-9 ]/g, " ").trim().replace(/\s+/g, " ");
+}
+function playerKey(l) { return `${l.game_id}|${l.team}|${normName(l.player)}`; }
+function isDistLineId(id) { return typeof id === "string" && id.split("|")[1] === "dist"; }
+function mergeFullDist(slate, dist) {
+  if (!slate || !dist || !Array.isArray(dist.lines)) return slate;
+  if (dist.season != null && slate.season != null && Number(dist.season) !== Number(slate.season)) return slate;
+  if (dist.week != null && slate.week != null && Number(dist.week) !== Number(slate.week)) return slate;
+  const key = l => `${l.game_id}|${l.team}|${normName(l.player)}|${l.stat}`;
+  const published = new Set((slate.lines || []).filter(l => !isDistLineId(l.line_id) && l.kind !== "game").map(playerKey));
+  const have = new Set((slate.lines || []).map(key));
+  let added = 0;
+  for (const l of dist.lines) {
+    if (have.has(key(l))) continue;
+    have.add(key(l));
+    const sendable = published.has(playerKey(l));
+    (slate.lines || (slate.lines = [])).push({ ...l, sendable, role_uncertain: !sendable, published: false });
+    added++;
+  }
+  slate.full_dist = true;
+  slate.full_dist_added = added;
+  return slate;
+}
+function isDisplayOnly(l) { return l && (l.sendable === false || l.role_uncertain === true); }
+async function ensureFullDist() {
+  if (!S.slate || S.slate.full_dist) return;
+  try {
+    const dist = await getJSON("full_dist.json");
+    mergeFullDist(S.slate, dist);
+    for (const l of S.slate.lines || []) if (S.games.has(l.game_id) && !isGameLine(l)) S.lines.set(l.line_id, l);
+  } catch { /* preview ships the file; prod may not until this deploy */ }
+}
+
+const STRONG_NO = 0.65;
+function primaryUnderP(l) {
+  if (isGameLine(l)) return l.side === "under" ? (l.model_p ?? 0) : (1 - (l.model_p ?? 0));
+  if (l.stat === "anytime TD") return 1 - (l.td_prob ?? 0);
+  const over = pAtLeast(calModel(l), l.stat, l.prediction);
+  return over == null ? 0 : 1 - over;
+}
+function bestSideP(l) {
+  const u = primaryUnderP(l);
+  return Math.max(u, 1 - u);
+}
+function calModel(l) {
+  const c = (S.slate && S.slate.calibration && S.slate.calibration[l.stat]) || { p_floor: 0.8, p_pred: 0.5, p_ceil: 0.15 };
+  return { floor: l.floor, prediction: l.prediction, ceiling: l.ceiling, td_prob: l.td_prob,
+    p_floor: c.p_floor, p_pred: c.p_pred, p_ceil: c.p_ceil };
+}
+function isStrongNo(l) { return primaryUnderP(l) >= STRONG_NO; }
 
 // ---------- filters ----------
 const F = { game: "", stat: "" };
@@ -153,7 +303,7 @@ function renderFilters() {
     gc.append(chip(`${live ? "● " : ""}${g.away} @ ${g.home}`, F.game === g.game_id, () => { F.game = F.game === g.game_id ? "" : g.game_id; renderFilters(); renderBoard(); }, isLocked(g) ? "dim" : ""));
   }
   const sc = $("statChips"); sc.replaceChildren();
-  const stats = [...new Set([...S.lines.values()].map(l => l.stat))].sort((a, b) => STAT_ORDER.indexOf(a) - STAT_ORDER.indexOf(b));
+  const stats = [...new Set([...S.lines.values()].filter(l => !isGameLine(l)).map(l => l.stat))].sort((a, b) => STAT_ORDER.indexOf(a) - STAT_ORDER.indexOf(b));
   sc.append(chip("All stats", !F.stat, () => { F.stat = ""; renderFilters(); renderBoard(); }));
   for (const s of stats) sc.append(chip(STAT_LABEL[s] || s, F.stat === s, () => { F.stat = F.stat === s ? "" : s; renderFilters(); renderBoard(); }));
 }
@@ -167,9 +317,14 @@ function renderBoard() {
     if (F.game && g.game_id !== F.game) continue;
     const locked = isLocked(g), over = isOver(g), live = locked && !over;
     if (over && !showFinished) continue;
-    const lines = [...S.lines.values()].filter(l => l.game_id === g.game_id && (!F.stat || l.stat === F.stat) &&
+    const teamHit = !q || g.away.toLowerCase() === q || g.home.toLowerCase() === q
+      || `${g.away} @ ${g.home}`.toLowerCase().includes(q) || `${g.away}@${g.home}`.toLowerCase() === q;
+    let lines = [...S.lines.values()].filter(l => l.game_id === g.game_id && !isGameLine(l) && (!F.stat || l.stat === F.stat) &&
       (!q || l.player.toLowerCase().includes(q) || l.team.toLowerCase() === q));
-    if (!lines.length) continue;
+    if ($("fStrongNo") && $("fStrongNo").checked) lines = lines.filter(isStrongNo);
+    if ($("fBest") && $("fBest").checked) lines.sort((a, b) => bestSideP(b) - bestSideP(a) || (a.player || "").localeCompare(b.player || ""));
+    if (!lines.length && !teamHit && q) continue;
+    if (!lines.length && !(g.bets && g.bets.length) && !teamHit) continue;
     const byPlayer = new Map();
     for (const l of lines) { const k = `${l.team}|${l.player}`; if (!byPlayer.has(k)) byPlayer.set(k, []); byPlayer.get(k).push(l); }
     const inSlip = [...S.slip.keys()].some(id => S.lines.get(id)?.game_id === g.game_id);
@@ -183,6 +338,11 @@ function renderBoard() {
     const winTxt = g.winner ? `Model: ${g.winner} by ${fmtNum(g.margin)} · total ${fmtNum(g.total_pts)}` : "";
     h.append(el("div", { class: "game-sub" }, el("span", { text: over ? "Final" : live ? `Live${statusDetail(g)} · legs open until final` : fmtKick(g) }), el("span", { text: winTxt })));
     card.append(h);
+    const gb = renderGameBets(g, !canAddLeg(g, isCombo()));
+    if (gb) card.append(gb);
+    if (F.stat === "anytime TD") {
+      card.append(el("p", { class: "atd-note muted small", text: "Anytime TD lists every player the model projected a TD chance for, including below 50%. No is often the stronger side. A badge marks No or Under at 65% or higher." }));
+    }
     for (const [k, ls] of byPlayer) {
       const [team, player] = k.split("|");
       const p = el("div", { class: "player" }, el("div", { class: "player-name" }, el("b", { text: player }), el("span", { class: "team", text: team })));
@@ -195,25 +355,78 @@ function renderBoard() {
   if (!shown) board.append(el("div", { class: "empty", text: S.games.size ? "No lines match these filters." : "No slate loaded." }));
 }
 
+function pickButton(l, pk, locked) {
+  const leg = S.slip.get(l.line_id);
+  const on = !!leg && leg.side === pk.side && Number(leg.threshold) === Number(pk.t);
+  const p = legP(l, pk.side, pk.t);
+  const strong = pk.side === "under" && p >= STRONG_NO;
+  const btn = el("button", { type: "button", class: `pick ${pk.side} t-${pk.tier}${on ? " on" : ""}${strong ? " strong-no" : ""}`,
+    disabled: locked, "aria-pressed": String(on),
+    title: `${l.player || l.label} ${STAT_LABEL[l.stat] || l.stat}: ${pickText(l, pk)}${strong ? " · strong No/Under" : ""}`,
+    onclick: () => toggleLeg(l, pk) },
+    el("span", { class: "tier", text: TIER_LABEL[pk.tier] || (pk.side === "over" ? "Over" : "Under") }),
+    el("span", { class: "val", text: pickText(l, pk) }),
+    el("span", { class: "p", text: pct(p) }));
+  if (strong) btn.append(el("span", { class: "strong-tag", text: l.stat === "anytime TD" ? "Strong No" : "Strong Under" }));
+  return btn;
+}
+
+function renderGameBets(g, locked) {
+  const bets = g.bets || [];
+  if (!bets.length) return null;
+  const box = el("div", { class: "game-bets" }, el("h4", { text: "Game bets — our model only" }));
+  const group = (stat, title) => {
+    const rows = bets.filter(b => b.stat === stat);
+    if (!rows.length) return;
+    const sec = el("div", { class: "gb-sec" }, el("div", { class: "stat", text: title }));
+    if (stat === "total pts") {
+      const by = new Map();
+      for (const b of rows) { if (!by.has(b.threshold)) by.set(b.threshold, []); by.get(b.threshold).push(b); }
+      for (const [thr, pair] of by) {
+        const r = el("div", { class: "ou-row" }, el("span", { class: "ou-thr num", text: String(thr) }));
+        for (const side of ["over", "under"]) {
+          const b = pair.find(x => x.side === side);
+          if (b) r.append(pickButton(b, { tier: side, side: b.side, t: b.threshold }, locked));
+        }
+        sec.append(r);
+      }
+    } else {
+      const picks = el("div", { class: "picks gb-picks" });
+      for (const b of rows) picks.append(pickButton(b, { tier: "game", side: b.side, t: b.threshold }, locked));
+      sec.append(picks);
+    }
+    box.append(sec);
+  };
+  group("game winner", "Game winner");
+  group("spread", "Spread (X.5 near our margin)");
+  group("total pts", "Total points");
+  return box;
+}
+
 function renderLine(l, locked) {
-  const row = el("div", { class: "line", "data-line": l.line_id });
+  const displayOnly = isDisplayOnly(l);
+  const rowLocked = locked || displayOnly;
+  const row = el("div", { class: "line" + (displayOnly ? " display-only" : ""), "data-line": l.line_id });
   const nums = l.stat === "anytime TD" ? el("span", { class: "nums" }, "TD chance ", el("b", { text: pct(l.td_prob) }))
     : el("span", { class: "nums num" }, `F ${fmtNum(l.floor)} · `, el("b", { text: `P ${fmtNum(l.prediction)}` }), ` · C ${fmtNum(l.ceiling)}`);
   row.append(el("div", { class: "line-head" }, el("span", { class: "stat", text: STAT_LABEL[l.stat] || l.stat }), nums,
-    l.lower_prob ? el("span", { class: "flag", title: "Model marked this line lower probability", text: "▽ lower prob" }) : null));
-  const box = el("div", { class: "picks" });
-  const leg = S.slip.get(l.line_id), combo = isCombo();
-  for (const pk of picksFor(l)) {
-    const on = !!leg && leg.side === pk.side && leg.threshold === pk.t;
-    const blocked = false;                     // t173: ceilings allowed in combos
-    box.append(el("button", { type: "button", class: `pick ${pk.side} t-${pk.tier}${on ? " on" : ""}${blocked ? " blocked" : ""}`,
-      disabled: locked, "aria-pressed": String(on), title: `${l.player} ${STAT_LABEL[l.stat]}: ${pickText(l, pk)}`,
-      onclick: () => toggleLeg(l, pk) },
-      el("span", { class: "tier", text: TIER_LABEL[pk.tier] }),
-      el("span", { class: "val", text: pickText(l, pk) }),
-      el("span", { class: "p", text: pct(legP(l, pk.side, pk.t)) })));
+    l.lower_prob ? el("span", { class: "flag", title: "Model marked this line lower probability", text: "▽ lower prob" }) : null,
+    displayOnly ? el("span", { class: "badge role-uncertain", title: "This player was blanked or absent on the published list, so this line is display-only.",
+      text: "role uncertain, not on published list" }) : null,
+    !displayOnly && isStrongNo(l) ? el("span", { class: "badge strong-no", title: "The No or Under side is 65% or higher on our model",
+      text: l.stat === "anytime TD" ? "Strong No" : "Strong Under" }) : null));
+  if (l.stat === "anytime TD") {
+    const box = el("div", { class: "picks atd-picks" });
+    for (const pk of picksFor(l)) box.append(pickButton(l, pk, rowLocked));
+    row.append(box);
+    return row;
   }
-  row.append(box);
+  for (const thr of standardThresholds(l)) {
+    const r = el("div", { class: "ou-row" }, el("span", { class: "ou-thr num", text: String(thr) }));
+    r.append(pickButton(l, { tier: "over", side: "over", t: thr }, rowLocked));
+    r.append(pickButton(l, { tier: "under", side: "under", t: thr }, rowLocked));
+    row.append(r);
+  }
   return row;
 }
 
@@ -239,6 +452,7 @@ function enforceRules(_keep) {
   for (const [id] of [...S.slip]) {
     const l = S.lines.get(id), g = l && S.games.get(l.game_id);
     if (!l || !g) { S.slip.delete(id); continue; }
+    if (isDisplayOnly(l)) drop(id, "role uncertain, not on published list");
     if (isOver(g)) drop(id, `${g.away} @ ${g.home} is over`);
   }
   return reasons;
@@ -248,6 +462,7 @@ function enforceRules(_keep) {
 function toggleLeg(l, pk) {
   const cur = S.slip.get(l.line_id);
   if (cur && cur.side === pk.side && cur.threshold === pk.t) { S.slip.delete(l.line_id); afterSlipChange(); toast(`Removed ${l.player}`); return; }
+  if (isDisplayOnly(l)) { toast(`${l.player}: role uncertain, not on published list. This line can't be sent.`, true); return; }
   const max = S.config.max_legs;
   if (!cur && S.slip.size >= max) { toast(`Max ${max} legs per slip.`, true); return; }
   S.slip.set(l.line_id, { side: pk.side, threshold: pk.t, tier: pk.tier, key: `${l.game_id}|${l.player}|${l.stat}` });
@@ -277,6 +492,10 @@ function sendBlocker() {
   if (!n) return "Add a leg first.";
   if (combo && n < COMBO_MIN) {
     return "A combo needs at least 2 legs (Kalshi's minimum). Add another leg or switch to Singles.";
+  }
+  for (const [id] of S.slip) {
+    const l = S.lines.get(id);
+    if (isDisplayOnly(l)) return `${l.player}: role uncertain, not on published list`;
   }
   return null;
 }
@@ -627,8 +846,13 @@ async function boot() {
     catch (e) { $("weekLabel").textContent = "No slate found"; $("board").append(el("div", { class: "empty", text: "No data/slate.json yet. Run export_slate.py on the box." })); return; }
   }
   if (S.sample) { const b = $("banner"); b.hidden = false; b.textContent = "SAMPLE DATA: made-up players for layout only. Not model output; Send is disabled."; }
-  for (const g of S.slate.games) S.games.set(g.game_id, g);
-  for (const l of S.slate.lines) if (S.games.has(l.game_id)) S.lines.set(l.line_id, l);
+  for (const g of S.slate.games) {
+    S.games.set(g.game_id, g);
+    for (const b of g.bets || []) S.lines.set(b.line_id, { ...b, game_id: g.game_id, kind: "game" });
+  }
+  for (const l of S.slate.lines) if (S.games.has(l.game_id) && !isGameLine(l)) S.lines.set(l.line_id, l);
+  await ensureFullDist();
+  ensureGameBets();
   $("weekLabel").textContent = `${S.slate.season} · Week ${S.slate.week}`;
   const gen = new Date(S.slate.generated_at);
   $("meta").textContent = `${S.lines.size} player lines · ${S.games.size} games · updated ${isNaN(gen) ? S.slate.generated_at : gen.toLocaleString()}`;
@@ -647,6 +871,8 @@ async function boot() {
   if (startReasons.length) toast(startReasons.join(" · "), true);
   $("fSearch").addEventListener("input", renderBoard);
   $("fOpen").addEventListener("change", () => { renderFilters(); renderBoard(); });
+  if ($("fBest")) $("fBest").addEventListener("change", renderBoard);
+  if ($("fStrongNo")) $("fStrongNo").addEventListener("change", renderBoard);
   for (const r of document.querySelectorAll("input[name=mode]")) r.addEventListener("change", () => {
     const why = enforceRules(); save(LS_SLIP, [...S.slip]); renderBoard(); renderSlip(); if (why.length) toast(why.join(" · "), true); });
   for (const r of document.querySelectorAll("input[name=money]")) r.addEventListener("change", renderSlip);

@@ -1,0 +1,340 @@
+#!/usr/bin/env python3
+"""Separate export of the model's full prediction distribution for the dashboard.
+
+Reads VOLUME_ALL.md (floor / median / ceiling for every volume row) and US.pkl
+(expected TDs) saved with the frozen model run. Does not change thresholds.py,
+the published pick list, or any freeze, and never recomputes post-freeze.
+
+Usage:
+  python3 dashboard/full_dist.py --season 2026 --week 11 --out dashboard/web/full_dist.json
+"""
+from __future__ import annotations
+import argparse, datetime as dt, json, math, os, pickle, re, sys
+
+PLAYER_STATS = ["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds",
+                "receptions", "rec yds", "rush+rec yds", "anytime TD"]
+GAME_HDR = re.compile(r"^##\s+([A-Z]{2,3})\s+@\s+([A-Z]{2,3})\b")
+ROW = re.compile(
+    r"^\|\s*(?P<player>[^|]+?)\s*\|\s*(?P<stat>[^|]+?)\s*\|\s*(?P<floor>[-0-9.]+)\s*\|\s*"
+    r"(?P<pred>[-0-9.]+)\s*\|\s*(?P<ceil>[-0-9.]+)\s*\|"
+)
+WINDOWS = ("tnf", "1pm", "early", "late", "snf", "mnf")
+
+
+def norm_name(s):
+    if not s:
+        return ""
+    s = re.sub(r"[.'`’]", "", str(s).lower().strip())
+    s = re.sub(r"\b(jr|sr|ii|iii|iv|v)\b", "", s)
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", s).split())
+
+
+def slug(s):
+    return re.sub(r"[^a-z0-9]+", "-", norm_name(s)).strip("-") or "player"
+
+
+def p_td(etd):
+    if etd is None or not math.isfinite(etd) or etd < 0:
+        return None
+    return min(0.99, max(0.0, 1.0 - math.exp(-float(etd))))
+
+
+def parse_volume_all(text):
+    """Parse VOLUME_ALL.md tables into volume rows. Ignores narrative, not a recompute."""
+    away = home = team = None
+    rows = []
+    for line in text.splitlines():
+        m = GAME_HDR.match(line)
+        if m:
+            away, home = m.group(1), m.group(2)
+            team = None
+            continue
+        if away and re.match(r"^\*\*%s\*\*" % re.escape(away), line):
+            team = away
+            continue
+        if home and re.match(r"^\*\*%s\*\*" % re.escape(home), line):
+            team = home
+            continue
+        m = ROW.match(line)
+        if not m or not away or not team:
+            continue
+        player, stat = m.group("player").strip(), m.group("stat").strip()
+        if player.lower() == "player" or stat not in PLAYER_STATS:
+            continue
+        try:
+            fl, pr, ce = float(m.group("floor")), float(m.group("pred")), float(m.group("ceil"))
+        except ValueError:
+            continue
+        rows.append({"away": away, "home": home, "team": team, "player_raw": player,
+                     "stat": stat, "floor": fl, "prediction": pr, "ceiling": ce})
+    return rows
+
+
+def name_map_from_published(data):
+    """(team, norm(raw or full)) -> display full name, from a PUBLISHED.json dict."""
+    out = {}
+    for i in (data or {}).get("items") or []:
+        team, raw, full = i.get("team"), i.get("name"), i.get("full") or i.get("name")
+        if not team or not (raw or full):
+            continue
+        display = full or raw
+        for key in (raw, full, display):
+            if key:
+                out[(team, norm_name(key))] = display
+    return out
+
+
+def etd_map(us):
+    """(team, norm_name) -> etd from a loaded US.pkl dict."""
+    out = {}
+    for key, e in (us or {}).get("etd", {}).items():
+        if not isinstance(key, (list, tuple)) or len(key) < 2:
+            continue
+        team, name = key[0], key[1]
+        if team and name is not None:
+            out[(team, norm_name(name))] = e
+    return out
+
+
+def resolve_player(team, raw, names):
+    return names.get((team, norm_name(raw))) or raw
+
+
+def line_id(gid, team, player, stat):
+    return f"{gid}|dist|{team}|{slug(player)}|{stat}"
+
+
+def game_id(season, week, away, home):
+    return f"{int(season)}_{int(week):02d}_{away}_{home}" if False else f"{season}_{week}_{away}_{home}"
+
+
+def _asof(path):
+    try:
+        return dt.datetime.fromtimestamp(os.path.getmtime(path)).replace(microsecond=0)
+    except OSError:
+        return None
+
+
+def discover_volume_files(season, week, football_root, postinact_root):
+    """VOLUME_ALL.md files from frozen-run folders, window-specific first, then the week folder."""
+    found = []
+    week_dir = os.path.join(football_root, f"week{week}")
+    post = os.path.join(week_dir, "post_inactives")
+    if os.path.isdir(post):
+        for w in WINDOWS:
+            p = os.path.join(post, w, "VOLUME_ALL.md")
+            if os.path.isfile(p):
+                found.append(("post_inactives/" + w, p, os.path.join(os.path.dirname(p), "PUBLISHED.json"),
+                              _us_near(os.path.dirname(p),
+                                       os.path.join(postinact_root, f"{season}w{week}_{w}"),
+                                       os.path.join(postinact_root, f"{season}w{week}_{w}", "build"))))
+    tag = f"{season}w{week}"
+    if os.path.isdir(postinact_root):
+        for w in WINDOWS:
+            base = os.path.join(postinact_root, f"{tag}_{w}")
+            for sub in ("build", "merged", ""):
+                d = os.path.join(base, sub) if sub else base
+                p = os.path.join(d, "VOLUME_ALL.md")
+                if os.path.isfile(p):
+                    pub = os.path.join(d, "PUBLISHED.json")
+                    if not os.path.isfile(pub):
+                        pub = os.path.join(base, "build", "PUBLISHED.json") if os.path.isfile(os.path.join(base, "build", "PUBLISHED.json")) else pub
+                    found.append((f"postinact/{tag}_{w}/{sub or 'root'}", p, pub, _us_near(d, base)))
+                    break
+    p = os.path.join(week_dir, "VOLUME_ALL.md")
+    if os.path.isfile(p):
+        found.append(("week", p, os.path.join(week_dir, "PUBLISHED.json"),
+                      _us_near(week_dir, football_root)))
+    return found
+
+
+def _us_near(*dirs):
+    """Return US.pkl only from a run folder itself, never from that folder's parent."""
+    for d in dirs:
+        if not d:
+            continue
+        cand = os.path.join(d, "US.pkl")
+        if os.path.isfile(cand):
+            return cand
+    return None
+
+
+def _load_us(path):
+    if not path or not os.path.isfile(path):
+        return {}
+    try:
+        with open(path, "rb") as f:
+            obj = pickle.load(f)
+        return obj if isinstance(obj, dict) else {}
+    except Exception:
+        return {}
+
+
+def _load_published(path):
+    if not path or not os.path.isfile(path):
+        return {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def build_full_dist(season, week, football_root, postinact_root, kickoffs=None):
+    """Build the full-distribution payload from frozen-run artifacts only."""
+    kickoffs = kickoffs or {}
+    per_game = {}  # gid -> (priority, asof, source, rows, names, etd, us_path)
+    # Lower index in discover list is more specific (window) and should win over the week file
+    # if the file actually contains that game and is not after kickoff.
+    files = discover_volume_files(season, week, football_root, postinact_root)
+    for pri, (label, vol_path, pub_path, us_path) in enumerate(files):
+        asof = _asof(vol_path)
+        try:
+            with open(vol_path, encoding="utf-8", errors="replace") as f:
+                text = f.read()
+        except OSError:
+            continue
+        rows = parse_volume_all(text)
+        names = name_map_from_published(_load_published(pub_path))
+        etd = etd_map(_load_us(us_path))
+        games = {}
+        for r in rows:
+            games.setdefault((r["away"], r["home"]), []).append(r)
+        for (away, home), grows in games.items():
+            # week field in game_id is unpadded in this project (2026_11_MIN_SF)
+            gid = f"{season}_{week}_{away}_{home}"
+            ko = kickoffs.get(gid)
+            if ko is not None and asof is not None:
+                ko_dt = ko if isinstance(ko, dt.datetime) else None
+                if ko_dt is not None and asof >= ko_dt:
+                    continue  # do not use a file written at/after kickoff
+            cur = per_game.get(gid)
+            if cur is not None and cur[0] <= pri:
+                continue  # keep the earlier (more specific) source
+            per_game[gid] = (pri, asof, label, grows, names, etd, us_path, vol_path)
+
+    lines = []
+    sources = []
+    for gid, (pri, asof, label, grows, names, etd, us_path, vol_path) in sorted(per_game.items()):
+        sources.append({"game_id": gid, "source": label, "volume_all": vol_path,
+                        "us_pkl": us_path, "asof_et": asof.isoformat() if asof else None})
+        seen = set()
+        team_players = {}
+        for r in grows:
+            player = resolve_player(r["team"], r["player_raw"], names)
+            key = (r["team"], norm_name(player), r["stat"])
+            if key in seen:
+                continue
+            seen.add(key)
+            team_players.setdefault(r["team"], set()).add((norm_name(player), player, r["player_raw"]))
+            lines.append({
+                "line_id": line_id(gid, r["team"], player, r["stat"]),
+                "game_id": gid, "team": r["team"], "player": player, "stat": r["stat"],
+                "floor": r["floor"], "prediction": r["prediction"], "ceiling": r["ceiling"],
+                "td_prob": None, "lower_prob": False, "published": False, "kind": "player",
+            })
+        # Anytime TD for every player the model stored an expected-TD for in this run.
+        used_etd = set()
+        for team, plist in team_players.items():
+            for nrm, display, raw in plist:
+                e = etd.get((team, nrm))
+                if e is None:
+                    e = etd.get((team, norm_name(raw)))
+                if e is None:
+                    continue
+                p = p_td(e)
+                if p is None:
+                    continue
+                used_etd.add((team, nrm))
+                used_etd.add((team, norm_name(raw)))
+                lines.append({
+                    "line_id": line_id(gid, team, display, "anytime TD"),
+                    "game_id": gid, "team": team, "player": display, "stat": "anytime TD",
+                    "floor": None, "prediction": None, "ceiling": None,
+                    "td_prob": round(p, 4), "lower_prob": False, "published": False, "kind": "player",
+                })
+        # etd entries that didn't already attach to a volume player (still from this run)
+        parts = gid.split("_")
+        away, home = (parts[2], parts[3]) if len(parts) >= 4 else (None, None)
+        for (team, nrm), e in etd.items():
+            if team not in (away, home) or (team, nrm) in used_etd:
+                continue
+            display = names.get((team, nrm)) or nrm
+            p = p_td(e)
+            if p is None:
+                continue
+            lines.append({
+                "line_id": line_id(gid, team, display, "anytime TD"),
+                "game_id": gid, "team": team, "player": display if names.get((team, nrm)) else display,
+                "stat": "anytime TD", "floor": None, "prediction": None, "ceiling": None,
+                "td_prob": round(p, 4), "lower_prob": False, "published": False, "kind": "player",
+            })
+    return {
+        "schema_version": 1,
+        "season": int(season) if str(season).isdigit() else season,
+        "week": int(week) if str(week).isdigit() else week,
+        "source": "frozen-run VOLUME_ALL.md + US.pkl (full model distribution; not the published pick list)",
+        "generated_at_et": dt.datetime.now().replace(microsecond=0).isoformat(),
+        "sources": sources,
+        "lines": lines,
+    }
+
+
+def merge_full_dist(slate, dist):
+    """Add unpublished full-distribution lines to a slate. Existing published lines win and are not changed."""
+    if not slate or not dist:
+        return slate
+    if dist.get("season") is not None and slate.get("season") is not None and int(dist["season"]) != int(slate["season"]):
+        return slate
+    if dist.get("week") is not None and slate.get("week") is not None and int(dist["week"]) != int(slate["week"]):
+        return slate
+    def key(l):
+        return (l.get("game_id"), l.get("team"), norm_name(l.get("player")), l.get("stat"))
+    def player_key(l):
+        return (l.get("game_id"), l.get("team"), norm_name(l.get("player")))
+    published = set()
+    for l in slate.get("lines") or []:
+        lid = str(l.get("line_id") or "")
+        if "|dist|" in lid or l.get("kind") == "game":
+            continue
+        published.add(player_key(l))
+    have = {key(l) for l in slate.get("lines") or []}
+    extra = []
+    for l in dist.get("lines") or []:
+        k = key(l)
+        if k in have:
+            continue
+        have.add(k)
+        sendable = player_key(l) in published
+        row = dict(l)
+        row["sendable"] = sendable
+        row["role_uncertain"] = not sendable
+        extra.append(row)
+    slate.setdefault("lines", []).extend(extra)
+    slate["full_dist"] = True
+    slate["full_dist_added"] = len(extra)
+    return slate
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Export the model's full prediction distribution for the dashboard.")
+    ap.add_argument("--season", type=int, default=2026)
+    ap.add_argument("--week", type=int, default=11)
+    ap.add_argument("--football-root", default=os.environ.get("FOOTBALL_ROOT", "/workspace/football"))
+    ap.add_argument("--postinact-root", default=os.environ.get("FOOTBALL_POSTINACT", "/workspace/football_postinact"))
+    ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "full_dist.json"))
+    a = ap.parse_args(argv)
+    dist = build_full_dist(a.season, a.week, a.football_root, a.postinact_root)
+    os.makedirs(os.path.dirname(os.path.abspath(a.out)) or ".", exist_ok=True)
+    with open(a.out, "w") as f:
+        json.dump(dist, f, indent=1)
+        f.write("\n")
+    n = len(dist["lines"])
+    games = len({l["game_id"] for l in dist["lines"]})
+    atd = sum(1 for l in dist["lines"] if l["stat"] == "anytime TD")
+    print(f"FULL DIST OK: {a.season} wk{a.week} {games} games, {n} lines ({atd} anytime TD) -> {a.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

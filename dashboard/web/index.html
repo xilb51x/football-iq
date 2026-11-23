@@ -31,8 +31,10 @@
   <div class="filter-row">
     <input id="fSearch" type="search" placeholder="Search player or team" autocomplete="off" aria-label="Search player or team">
     <label class="check"><input id="fOpen" type="checkbox"> Show finished games</label>
+    <label class="check"><input id="fBest" type="checkbox"> Sort by best side</label>
+    <label class="check"><input id="fStrongNo" type="checkbox"> Strong No / Under (65%+)</label>
   </div>
-  <p class="legend small"><span class="lg over">Over</span> = at least that many · <span class="lg under">Under</span> = fewer than that · % = our model's chance (football stats only)</p>
+  <p class="legend small"><span class="lg over">Over / Yes</span> = at least that many · <span class="lg under">Under / No</span> = fewer than that · Game bets use our own winner, margin and total · % = our model's chance (football stats only) · Strong No / Under is 65%+ on that side</p>
 </section>
 
 <main class="layout">
@@ -54,7 +56,7 @@
         <button id="clearSlip" class="link" type="button">Clear all</button>
       </div>
       <ol id="legs" class="legs"></ol>
-      <p id="emptySlip" class="muted">Tap any <b>Floor / Proj / Under / Ceiling</b> button to add a leg.</p>
+      <p id="emptySlip" class="muted">Tap any <b>Over / Under</b> or <b>Yes / No</b> button, or a game bet, to add a leg.</p>
 
       <div id="slipSummary" class="summary" hidden>
         <div class="row big"><span id="slipPLabel">Model chance (all legs hit)</span><b id="slipP">–</b></div>

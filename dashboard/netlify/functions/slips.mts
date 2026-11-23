@@ -9,6 +9,7 @@ import type { Config, Context } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { gate, json } from "../lib/auth.mjs";
 import { SLATE_KEY, validateShape, validateAgainstSlate, applySlateModel, publicSlip, publicSlipList, parseListLimit, kickoffMs, slipSignature, DUP_WINDOW_MS } from "../lib/slips.mjs";
+import { loadBundledFullDist } from "../lib/full_dist.mjs";
 import { createHash } from "node:crypto";
 import { ESPN_SCOREBOARD, statusFromScoreboard } from "../lib/game_status.mjs";
 
@@ -73,11 +74,12 @@ export default async (req: Request, context: Context) => {
   if (slateRaw === null) return json({ error: "no slate loaded yet" }, 503);
   let slate: any;
   try { slate = JSON.parse(slateRaw); } catch { return json({ error: "slate unreadable" }, 503); }
+  const dist = loadBundledFullDist();
   const now = Date.now(), games = new Map((slate.games || []).map((g: any) => [g.game_id, g]));
   const started = body.legs.some((l: any) => { const t = kickoffMs(games.get(l.game_id)?.kickoff_et); return Number.isFinite(t) && now >= t; });
-  const bad2 = validateAgainstSlate(body, slate, now, started ? await scoreboardStatus(slate) : null);
+  const bad2 = validateAgainstSlate(body, slate, now, started ? await scoreboardStatus(slate) : null, dist);
   if (bad2) return json({ error: bad2 }, 422);
-  applySlateModel(body, slate);
+  applySlateModel(body, slate, dist);
 
   // Duplicate content within 5 min (another slip_id, same legs + sides + mode) -> 409, unless that slip was rejected by the bot.
   // One key per content in store "slip-dedupe" (not "trade-slips": the bot lists that store). Conditional writes make it atomic.

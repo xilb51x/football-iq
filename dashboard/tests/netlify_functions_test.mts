@@ -196,6 +196,104 @@ check((await listGet({ "X-Slip-Passcode": PASS }, "?limit=nope")).status === 400
 check((await slipsFn(new Request("http://x/api/slips/slip-new"), ctx({ user: undefined, params: { id: "slip-new" } }) as any)).status === 200,
   "GET by id: SITE_PROTECTION=private still allows public status");
 
+// Game bets (t187u): model-only game winner / spread / total, accepted when they match the slate.
+const gbGame = (slate.games || []).find((g: any) => (g.bets || []).length);
+const gb = gbGame && (gbGame.bets || []).find((b: any) => b.stat === "game winner");
+check(!!gb, "sample slate includes a game-winner bet");
+if (gb) {
+  env.set("SLIP_PASSCODE", PASS);
+  const gleg = { line_id: gb.line_id, game_id: gb.game_id, kickoff_et: gbGame.kickoff_et, team: gb.team, player: gb.player,
+    stat: gb.stat, side: gb.side, threshold: gb.threshold, model_p: gb.model_p || 0.5,
+    model: { model_version: "forged", floor: null, prediction: null, ceiling: null, td_prob: null, p_floor: 0.5, p_pred: 0.5, p_ceil: 0.15, calibration_n: 0 } };
+  await getStore({ name: "football" }).set("slate.json", JSON.stringify(slate));
+  const postPass = (body: any) => postH(body, ctx({ user: undefined }), { "X-Slip-Passcode": PASS });
+  let gr = await postPass({ schema_version: 1, slip_id: crypto.randomUUID(), created_at: new Date().toISOString(),
+    season: slate.season, week: slate.week, mode: "singles", paper: true, stake_usd: 10, legs: [gleg] });
+  check(gr.status === 200, `game winner slip -> 200 (${gr.status})`);
+  const tot = (gbGame.bets || []).find((b: any) => b.stat === "total pts" && b.side === "over");
+  if (tot) {
+    const tleg = { ...gleg, line_id: tot.line_id, team: tot.team, player: tot.player, stat: tot.stat, side: tot.side, threshold: tot.threshold, model_p: tot.model_p || 0.5 };
+    gr = await postPass({ schema_version: 1, slip_id: crypto.randomUUID(), created_at: new Date().toISOString(),
+      season: slate.season, week: slate.week, mode: "singles", paper: true, stake_usd: 10, legs: [tleg] });
+    check(gr.status === 200, `total-points over slip -> 200 (${gr.status})`);
+    gr = await postPass({ schema_version: 1, slip_id: crypto.randomUUID(), created_at: new Date().toISOString(),
+      season: slate.season, week: slate.week, mode: "singles", paper: true, stake_usd: 10,
+      legs: [{ ...tleg, line_id: crypto.randomUUID().slice(0, 8) + "-x" }] });
+    check(gr.status === 422, "unknown game-bet line_id -> 422");
+    // CTO review: game legs take team/player from the slate, or reject a mismatch; never trust client model_p.
+    const mismatch = { ...gleg, team: "XX", player: "XX" };
+    gr = await postPass({ schema_version: 1, slip_id: crypto.randomUUID(), created_at: new Date().toISOString(),
+      season: slate.season, week: slate.week, mode: "singles", paper: true, stake_usd: 10, legs: [mismatch] });
+    check(gr.status === 422, `game-leg team/player mismatch -> 422 (${gr.status})`);
+    const saved = gb.model_p;
+    gb.model_p = "not-a-number";
+    await getStore({ name: "football" }).set("slate.json", JSON.stringify(slate));
+    gr = await postPass({ schema_version: 1, slip_id: crypto.randomUUID(), created_at: new Date().toISOString(),
+      season: slate.season, week: slate.week, mode: "singles", paper: true, stake_usd: 10,
+      legs: [{ ...gleg, model_p: 0.99 }] });
+    check(gr.status === 422, `non-numeric slate model_p is rejected, not taken from the client (${gr.status})`);
+    gb.model_p = saved;
+    await getStore({ name: "football" }).set("slate.json", JSON.stringify(slate));
+  }
+}
+
+// Full-distribution No/Under legs: sendable only for players already on the published slate (t189u + CTO review).
+{
+  env.set("SLIP_PASSCODE", PASS);
+  const { pAtLeast } = await import("../netlify/lib/slips.mjs");
+  const dist = JSON.parse(readFileSync(join(HERE, "..", "netlify", "lib", "full_dist_data.json"), "utf8"));
+  const kick = "2030-11-23T20:15:00";
+  const wkSlate = {
+    season: 2026, week: 11, generated_at: "2026-11-22T00:00:00",
+    games: [{ game_id: "2026_11_MIN_SF", away: "MIN", home: "SF", kickoff_et: kick, frozen: true,
+      winner: "SF", margin: 6.5, total_pts: 45, p_win: 0.685, model_version: "test-pub" }],
+    lines: [
+      { line_id: "2026_11_MIN_SF|test|001", game_id: "2026_11_MIN_SF", team: "MIN", player: "Tai Felton",
+        stat: "receptions", floor: 1, prediction: 3, ceiling: 6, td_prob: null, lower_prob: false },
+      { line_id: "2026_11_MIN_SF|test|002", game_id: "2026_11_MIN_SF", team: "MIN", player: "Aaron Jones",
+        stat: "receptions", floor: 1, prediction: 2, ceiling: 4, td_prob: null, lower_prob: false },
+    ],
+    calibration: slate.calibration,
+  };
+  await getStore({ name: "football" }).set("slate.json", JSON.stringify(wkSlate));
+  const postPass = (body: any) => postH(body, ctx({ user: undefined }), { "X-Slip-Passcode": PASS });
+  const base = { schema_version: 1, created_at: new Date().toISOString(), season: 2026, week: 11,
+    mode: "singles", paper: true, stake_usd: 10 };
+  const modelStub = { model_version: "forged", floor: 0, prediction: 0, ceiling: 0, td_prob: 0.99, p_floor: 0.99, p_pred: 0.99, p_ceil: 0.99, calibration_n: 0 };
+
+  const cousins = { line_id: "2026_11_MIN_SF|dist|MIN|kirk-cousins|pass yds", game_id: "2026_11_MIN_SF",
+    kickoff_et: kick, team: "MIN", player: "Kirk Cousins", stat: "pass yds", side: "over", threshold: 250, model_p: 0.99, model: modelStub };
+  let gr = await postPass({ ...base, slip_id: crypto.randomUUID(), legs: [cousins] });
+  const cousinsJ = await gr.json();
+  check(gr.status === 422, `blanked-player dist leg -> 422 (${gr.status})`);
+  check(typeof cousinsJ.error === "string" && /role uncertain, not on published list/i.test(cousinsJ.error),
+    `blanked-player error names the rule (${cousinsJ.error})`);
+
+  const unknown = { ...cousins, line_id: "2026_11_MIN_SF|dist|MIN|nobody|pass yds", player: "Nobody" };
+  gr = await postPass({ ...base, slip_id: crypto.randomUUID(), legs: [unknown] });
+  const unkJ = await gr.json();
+  check(gr.status === 422, `unknown |dist| line -> 422 (${gr.status})`);
+  check(typeof unkJ.error === "string" && /not in the distribution export/i.test(unkJ.error),
+    `unknown dist error mentions the export (${unkJ.error})`);
+
+  const feltonLine = (dist.lines || []).find((x: any) => x.line_id === "2026_11_MIN_SF|dist|MIN|tai-felton|anytime TD");
+  check(!!feltonLine, "bundled export has Tai Felton anytime TD");
+  const felton = { line_id: feltonLine.line_id, game_id: "2026_11_MIN_SF", kickoff_et: kick, team: "MIN",
+    player: "Tai Felton", stat: "anytime TD", side: "under", threshold: 1, model_p: 0.99, model: modelStub };
+  const sid = crypto.randomUUID();
+  gr = await postPass({ ...base, slip_id: sid, legs: [felton] });
+  check(gr.status === 200, `valid published-player dist No leg -> 200 (${gr.status})`);
+  const stored: any = await getStore({ name: "trade-slips" }).get(sid, { type: "json" });
+  const yes = pAtLeast({ ...modelStub, td_prob: feltonLine.td_prob, floor: null, prediction: null, ceiling: null, p_floor: 0.8, p_pred: 0.5, p_ceil: 0.15 }, "anytime TD", 1);
+  const want = +(1 - (yes as number)).toFixed(4);
+  check(stored && stored.slip_json.legs[0].model_p === want,
+    `server model_p is ${stored?.slip_json?.legs?.[0]?.model_p}, expected ${want} (client sent 0.99)`);
+  check(stored && stored.slip_json.legs[0].model_p !== 0.99, "tampered client model_p is ignored");
+  check(stored && stored.slip_json.legs[0].player === "Tai Felton" && stored.slip_json.legs[0].team === "MIN",
+    "export pinned team and player");
+}
+
+
 await server.stop();
 console.log(errs.length ? `FAILED ${errs.length}` : "NETLIFY FUNCTION TESTS OK");
 process.exit(errs.length ? 1 : 0);

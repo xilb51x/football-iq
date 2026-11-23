@@ -5,9 +5,13 @@
 // tests/max_combo_price_test.mjs.
 // Football metrics only: nothing here reads prices.
 
+import { isDistLineId, isPublishedPlayer, findExportLine, distExportReady } from "./full_dist.mjs";
+
 export const SLATE_KEY = "slate.json";
 const MAX_LEGS = 12;
-const STATS = ["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds", "anytime TD"];
+const PLAYER_STATS = ["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds", "anytime TD"];
+export const GAME_STATS = ["game winner", "spread", "total pts"];
+const STATS = [...PLAYER_STATS, ...GAME_STATS];
 const SLIP_ID_RE = /^[A-Za-z0-9-]{8,64}$/;
 const LEG_KEYS = ["line_id", "game_id", "kickoff_et", "team", "player", "stat", "side", "threshold", "model_p", "model"];
 const LEG_REQ = LEG_KEYS;
@@ -60,7 +64,9 @@ export function validateShape(b) {
     for (const k of ["line_id", "game_id", "kickoff_et", "team", "player"]) if (typeof l[k] !== "string" || !l[k] || l[k].length > 200) return `${p} bad ${k}`;
     if (!STATS.includes(l.stat)) return `${p} unknown stat`;
     if (l.side !== "over" && l.side !== "under") return `${p} side must be over or under`;
-    if (!Number.isInteger(l.threshold) || l.threshold < 1) return `${p} threshold must be a whole number >= 1`;
+    if (GAME_STATS.includes(l.stat)) {
+      if (!isNum(l.threshold) || !(l.threshold > 0)) return `${p} threshold must be a number above 0`;
+    } else if (!Number.isInteger(l.threshold) || l.threshold < 1) return `${p} threshold must be a whole number >= 1`;
     if (!isNum(l.model_p) || l.model_p < 0 || l.model_p > 1) return `${p} model_p must be 0-1`;
     const m = l.model;
     if (!m || typeof m !== "object" || Array.isArray(m)) return `${p} model must be an object`;
@@ -73,6 +79,13 @@ export function validateShape(b) {
   return null;
 }
 
+
+function allSlateLines(slate) {
+  const out = [...(slate.lines || [])];
+  for (const g of slate.games || []) for (const b of g.bets || []) out.push(b);
+  return out;
+}
+
 // Over = the scoreboard says final; with no status for the game, kickoff + 4.5 h (same rule as the page and the trade bot).
 export const GAME_OVER_FALLBACK_MS = 4.5 * 3600e3;
 export function gameOver(g, ko, nowMs, status) {
@@ -83,17 +96,36 @@ export function gameOver(g, ko, nowMs, status) {
 }
 
 // Checks against the live slate. Returns an error string or null. `status` (optional) = game_status.mjs statusFromScoreboard().
-export function validateAgainstSlate(slip, slate, nowMs, status = null) {
-  const lines = new Map((slate.lines || []).map(l => [l.line_id, l]));
+export function validateAgainstSlate(slip, slate, nowMs, status = null, dist = null) {
+  const lines = new Map(allSlateLines(slate).map(l => [l.line_id, l]));
   const games = new Map((slate.games || []).map(g => [g.game_id, g]));
   const seen = new Set();
   for (const l of slip.legs) {
-    const sl = lines.get(l.line_id);
-    if (!sl) return `unknown line_id ${l.line_id} (not on the current slate)`;
     if (seen.has(l.line_id)) return `duplicate leg for line_id ${l.line_id}`;
     seen.add(l.line_id);
-    if (sl.game_id !== l.game_id || sl.player !== l.player || sl.stat !== l.stat) return `leg ${l.line_id} does not match the slate line`;
-    const g = games.get(l.game_id);
+    let sl = lines.get(l.line_id);
+    if (isDistLineId(l.line_id)) {
+      // Full-distribution legs are checked against the bundled export, not the merged display slate.
+      // Fail closed if the export is missing or the line isn't in it. Blanked / absent players are not sendable.
+      if (!distExportReady(dist, slate)) return `full distribution export is unavailable`;
+      const ex = findExportLine(dist, l.line_id);
+      if (!ex) return `unknown line_id ${l.line_id} (not in the distribution export)`;
+      if (!isPublishedPlayer(slate, ex)) return `${ex.player}: role uncertain, not on published list`;
+      if (ex.game_id !== l.game_id || ex.player !== l.player || ex.stat !== l.stat || ex.team !== l.team)
+        return `leg ${l.line_id} does not match the distribution export`;
+      sl = ex;
+    } else {
+      if (!sl) return `unknown line_id ${l.line_id} (not on the current slate)`;
+      if (sl.game_id !== l.game_id || sl.player !== l.player || sl.stat !== l.stat) return `leg ${l.line_id} does not match the slate line`;
+      if (GAME_STATS.includes(l.stat) || sl.kind === "game") {
+        if (sl.team !== l.team) return `leg ${l.line_id} does not match the slate game bet`;
+        if (l.side !== sl.side || Number(l.threshold) !== Number(sl.threshold))
+          return `leg ${l.line_id} does not match the slate game bet`;
+        if (typeof sl.model_p !== "number" || !Number.isFinite(sl.model_p))
+          return `leg ${l.line_id} has no model probability on the slate`;
+      }
+    }
+    const g = games.get(l.game_id) || games.get(sl.game_id);
     if (!g) return `unknown game ${l.game_id}`;
     const ko = kickoffMs(g.kickoff_et);
     if (!Number.isFinite(ko)) return `${l.player}: ${g.away} @ ${g.home} has no readable kickoff time on the slate, so its timing cannot be checked`;
@@ -132,17 +164,45 @@ export function pAtLeast(m, stat, x) {
 }
 
 // Overwrites each leg's model + model_p with the slate's numbers (call after validateAgainstSlate). Mutates and returns the slip.
-export function applySlateModel(slip, slate) {
-  const lines = new Map((slate.lines || []).map(l => [l.line_id, l]));
+export function applySlateModel(slip, slate, dist = null) {
+  const lines = new Map(allSlateLines(slate).map(l => [l.line_id, l]));
   const games = new Map((slate.games || []).map(g => [g.game_id, g]));
   for (const l of slip.legs) {
-    const sl = lines.get(l.line_id), g = games.get(l.game_id) || {};
+    const ex = isDistLineId(l.line_id) ? findExportLine(dist, l.line_id) : null;
+    const sl = ex || lines.get(l.line_id), g = games.get((sl && sl.game_id) || l.game_id) || {};
+    if (!sl) throw new Error(`leg ${l.line_id} has no server-side line`);
+    if (ex) {
+      // Pin identity and anchors from the export; never from the client. model_p is computed here.
+      l.game_id = ex.game_id;
+      l.team = ex.team;
+      l.player = ex.player;
+      l.stat = ex.stat;
+    }
+    if (GAME_STATS.includes(l.stat) || sl.kind === "game") {
+      if (typeof sl.model_p !== "number" || !Number.isFinite(sl.model_p)) {
+        throw new Error(`leg ${l.line_id} has no model probability on the slate`);
+      }
+      l.model_p = sl.model_p;
+      l.threshold = sl.threshold;
+      l.side = sl.side;
+      l.stat = sl.stat;
+      l.team = sl.team;
+      l.player = sl.player;
+      if (g.kickoff_et) l.kickoff_et = g.kickoff_et;
+      l.model = { model_version: g.model_version ?? null, floor: null, prediction: g.total_pts ?? g.margin ?? null,
+        ceiling: null, td_prob: null, p_floor: 0.8, p_pred: 0.5, p_ceil: 0.15, calibration_n: 0 };
+      continue;
+    }
     const c = (slate.calibration && slate.calibration[sl.stat]) || DEFAULT_CAL;
     l.model = { model_version: g.model_version ?? sl.model_version ?? null, floor: sl.floor ?? null, prediction: sl.prediction ?? null,
       ceiling: sl.ceiling ?? null, td_prob: sl.td_prob ?? null, p_floor: c.p_floor, p_pred: c.p_pred, p_ceil: c.p_ceil, calibration_n: c.n ?? 0 };
     if (g.kickoff_et) l.kickoff_et = g.kickoff_et;
     const p = pAtLeast(l.model, l.stat, l.threshold);
-    if (p !== null) l.model_p = +(l.side === "over" ? p : 1 - p).toFixed(4);
+    if (p === null) {
+      if (ex) throw new Error(`leg ${l.line_id} has no model probability on the export`);
+    } else {
+      l.model_p = +(l.side === "over" ? p : 1 - p).toFixed(4);
+    }
   }
   return slip;
 }
