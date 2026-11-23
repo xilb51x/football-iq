@@ -218,9 +218,9 @@ function renderLine(l, locked) {
 }
 
 // ---------- playbook rules (client side; the trade bot and combo_check.py still run their own price-side checks) ----------
-// Betting rules: none on the page since t173 (James, Nov 22 2026 8:49 PM ET, "Lift all rules except the cash/400"; the cash/400
-// stake bound is the trade bot's, it needs the Kalshi balance). Mechanics kept: a combo is 2+ legs (Kalshi's minimum), one leg per
-// line, no legs on finished games, stake > 0.
+// Betting rules: none on the page since t173 (James, Nov 22 2026 8:49 PM ET, "Lift all rules except the cash/400").
+// v2.4: James's dashboard live slips have no cash/400 cap; only available cash. Mechanics kept: a combo is 2+ legs
+// (Kalshi's minimum), one leg per line, no legs on finished games, stake > 0.
 const COMBO_MIN = 2;                         // Kalshi combo minimum (KXMVECROSSCATEGORY size_min 2)
 const isCombo = () => document.querySelector("input[name=mode]:checked").value === "combo";
 const isLive = () => document.querySelector("input[name=money]:checked").value === "live";
@@ -388,7 +388,7 @@ async function submit() {
   const retry = !!(pending && pending.sig === sig && pending.paper === slip.paper && pending.stake_usd === slip.stake_usd);
   if (retry) { slip.slip_id = pending.slip_id; slip.created_at = pending.created_at; }
   if (!slip.paper && !retry && !confirm(slip.mode === "combo"
-      ? `Send a LIVE combo: ${slip.legs.length} legs, $${slip.stake_usd}? The trade bot asks Kalshi for a combo quote and buys if one comes back (live stakes are capped at cash/400).`
+      ? `Send a LIVE combo: ${slip.legs.length} legs, $${slip.stake_usd}? The trade bot asks Kalshi for a combo quote and buys if one comes back (limited only by the cash in the account).`
       : `Send LIVE singles: ${slip.legs.length} leg(s), $${slip.stake_usd} total? The trade bot will place real orders if its own live switch is on.`)) return;
   const btn = $("submit");
   S.sending = true; btn.disabled = true; btn.textContent = retry ? "Retrying…" : "Sending…";

@@ -1,5 +1,5 @@
 {
- "_note": "intake_url: same-origin slip intake (Netlify function /api/slips). Empty = slips download as files. No stake cap on the page (t173, James Nov 22 2026 8:49 PM ET \"Lift all rules except the cash/400\"): the trade bot's live stake <= cash/400 bound needs the Kalshi balance, so it runs there.",
+ "_note": "intake_url: same-origin slip intake (Netlify function /api/slips). Empty = slips download as files. No stake cap on the page. For James's dashboard slips the live bot (v2.4) has no cash/400 cap either; only available cash.",
  "intake_url": "/api/slips",
  "default_paper": true,
  "max_legs": 10
