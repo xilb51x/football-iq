@@ -305,10 +305,10 @@ function renderSlip() {
   $("slipModeHandle").textContent = combo ? "Combo" : "Singles";
   const live = isLive();
   $("slip").classList.toggle("is-live", live);
-  $("submit").textContent = live ? `Send LIVE ${combo ? "combo" : "singles"}` : `Send paper ${combo ? "combo" : "singles"}`;
+  $("submit").textContent = S.sending ? "Sending…" : live ? `Send LIVE ${combo ? "combo" : "singles"}` : `Send paper ${combo ? "combo" : "singles"}`;
   const why = sendBlocker();
   $("sendBlock").hidden = !why || n === 0; $("sendBlock").textContent = why || "";
-  $("submit").disabled = !!why;
+  $("submit").disabled = !!why || !!S.sending;
 }
 
 let toastTimer = 0;
@@ -356,6 +356,7 @@ function explainRefusal(status, msg, code) {
   if (status === 401 && code === "passcode_unset") return "Sending is switched off: the site's slip passcode has not been set up yet. Nothing was placed.";
   if (status === 401 && code === "passcode") return "Wrong or missing slip passcode, so nothing was sent. Tap Send again to re-enter it.";
   if (status === 401) return `Not allowed to send slips: ${msg}. Nothing was placed.`;
+  if (status === 409 && code === "duplicate") return `Not sent again: ${msg} Nothing new was placed.`;
   return `Trade bot refused the slip: ${msg}`;
 }
 
@@ -369,34 +370,61 @@ function slipPasscode() {
   return c;
 }
 
+// CTO r2 (Nov 22 2026): one send at a time, and a retry after a timeout reuses the SAME slip_id (the intake is idempotent on it),
+// so a slow network can never create two slips. Content duplicates from other slip ids are refused server-side (409, 5 min).
+const LS_PENDING = "fiq.pendingSlip";
+const SEND_TIMEOUT_MS = (window.__FIQ_SEND_TIMEOUT_MS || 15000);   // override is for the headless phone test only
+function slipSignature(slip) {           // same key as netlify/lib/slips.mjs slipSignature()
+  const legs = slip.legs.map(l => [String(l.line_id), String(l.side), String(l.threshold)]);
+  legs.sort((a, b) => (a.join("\u0000") < b.join("\u0000") ? -1 : a.join("\u0000") > b.join("\u0000") ? 1 : 0));
+  return JSON.stringify([slip.mode, legs]);
+}
 async function submit() {
+  if (S.sending) return;
   let slip;
   try { slip = buildSlip(); } catch (e) { flash(e.message, true); return; }
   if (S.sample) { flash("Sample data: nothing was sent.", true); return; }
-  if (!slip.paper && !confirm(slip.mode === "combo"
-      ? `Send a LIVE combo: ${slip.legs.length} legs, $${slip.stake_usd}? The trade bot asks Kalshi for a combo quote and buys only if every playbook and price check passes; otherwise nothing is placed.`
+  const sig = slipSignature(slip), pending = load(LS_PENDING, null);
+  const retry = !!(pending && pending.sig === sig && pending.paper === slip.paper && pending.stake_usd === slip.stake_usd);
+  if (retry) { slip.slip_id = pending.slip_id; slip.created_at = pending.created_at; }
+  if (!slip.paper && !retry && !confirm(slip.mode === "combo"
+      ? `Send a LIVE combo: ${slip.legs.length} legs, $${slip.stake_usd}? The trade bot asks Kalshi for a combo quote and buys if one comes back (live stakes are capped at cash/400).`
       : `Send LIVE singles: ${slip.legs.length} leg(s), $${slip.stake_usd} total? The trade bot will place real orders if its own live switch is on.`)) return;
-  const btn = $("submit"); btn.disabled = true;
-  let status = "saved-file", detail = "";
+  const btn = $("submit");
+  S.sending = true; btn.disabled = true; btn.textContent = retry ? "Retrying…" : "Sending…";
+  let status = "saved-file", detail = "", keep = false;
   try {
     if (!S.config.intake_url) throw new Error("no intake");
     const code = slipPasscode();
-    if (!code) { flash("No passcode entered, so nothing was sent.", true); btn.disabled = false; return; }
-    const r = await fetch(S.config.intake_url, { method: "POST", credentials: "same-origin",
-      headers: { "Content-Type": "application/json", "X-Slip-Passcode": code }, body: JSON.stringify(slip) });
+    if (!code) { flash("No passcode entered, so nothing was sent.", true); return; }
+    save(LS_PENDING, { sig, slip_id: slip.slip_id, created_at: slip.created_at, paper: slip.paper, stake_usd: slip.stake_usd });
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), SEND_TIMEOUT_MS);
+    let r;
+    try {
+      r = await fetch(S.config.intake_url, { method: "POST", credentials: "same-origin", signal: ac.signal,
+        headers: { "Content-Type": "application/json", "X-Slip-Passcode": code }, body: JSON.stringify(slip) });
+    } catch (netErr) {
+      keep = true;                       // unknown outcome: keep the pending slip_id so the retry is the same slip
+      flash("No answer from the trade bot intake. The slip may or may not have arrived; tap Send again to retry safely (same slip, it can't be sent twice).", true);
+      return;
+    } finally { clearTimeout(timer); }
     const body = await r.json().catch(() => ({}));
+    localStorage.removeItem(LS_PENDING);  // got a real answer: this slip_id is settled one way or the other
     if (r.status === 401 && body.code === "passcode") localStorage.removeItem(LS_PASS);
-    if (!r.ok) throw Object.assign(new Error(body.error || `HTTP ${r.status}`), { rejected: true, status: r.status, code: body.code });
+    if (!r.ok) { flash(explainRefusal(r.status, body.error || `HTTP ${r.status}`, body.code), true); return; }
     status = body.status || "received"; detail = body.message || "";
-    flash(`Sent. Trade bot status: ${status}${detail ? " — " + detail : ""}`);
+    flash(`${body.duplicate ? "Already received earlier" : "Sent"}. Trade bot status: ${status}${detail ? " — " + detail : ""}`);
   } catch (e) {
-    if (e.rejected) { flash(explainRefusal(e.status, e.message, e.code), true); btn.disabled = false; return; }
     download(slip);
-    flash("Trade bot intake not reachable, so the slip was saved as a file instead. Nothing was placed.", true);
+    flash("Trade bot intake not set up, so the slip was saved as a file instead. Nothing was placed.", true);
+  } finally {
+    S.sending = false; renderSlip();
   }
-  btn.disabled = false;
-  S.history.unshift({ slip_id: slip.slip_id, at: slip.created_at, legs: slip.legs.length, paper: slip.paper, stake: slip.stake_usd, status });
-  S.history = S.history.slice(0, 30); save(LS_HIST, S.history); renderHistory();
+  if (keep) return;
+  if (status === "saved-file" || !S.history.some(h => h.slip_id === slip.slip_id)) {
+    S.history.unshift({ slip_id: slip.slip_id, at: slip.created_at, legs: slip.legs.length, paper: slip.paper, stake: slip.stake_usd, status });
+    S.history = S.history.slice(0, 30); save(LS_HIST, S.history); renderHistory();
+  }
   if (status !== "saved-file") { S.slip.clear(); afterSlipChange(); }
 }
 

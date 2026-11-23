@@ -147,6 +147,15 @@ export function applySlateModel(slip, slate) {
   return slip;
 }
 
+// Duplicate-content key (CTO r2 on PR #2, Nov 22 2026): mode + sorted (line_id, side, threshold). Same rule as the trade bot's
+// slip_signature(). Two slips with this key inside DUP_WINDOW_MS are the same bet (double tap / bug), not a count limit.
+export const DUP_WINDOW_MS = 5 * 60e3;
+export function slipSignature(slip) {
+  const legs = (slip.legs || []).map(l => [String(l.line_id), String(l.side), String(l.threshold)]);
+  legs.sort((a, b) => (a.join("\u0000") < b.join("\u0000") ? -1 : a.join("\u0000") > b.join("\u0000") ? 1 : 0));
+  return JSON.stringify([slip.mode, legs]);
+}
+
 // Page-visible view of a stored row (no prices, no tickers: the trade bot writes only public fields here).
 export function publicSlip(row) {
   const res = row.result_json || {};
