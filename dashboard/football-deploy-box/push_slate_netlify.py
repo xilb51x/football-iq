@@ -21,12 +21,28 @@ BLOBS = os.path.join(HERE, "blobs.mjs")
 NETLIFY_CRED_PATH = os.environ.get("NETLIFY_TOKEN_FILE", "/workspace/.secrets/netlify_token")
 def fail(msg):
     print("FAIL football_slate_push: " + msg); sys.exit(1)
+def live_slate_raw():
+    """Exact football/slate.json blob bytes, or None if there is none yet. Raises on a read error."""
+    r = subprocess.run(["node", BLOBS, "get", "football", "slate.json"], capture_output=True, timeout=120)
+    if r.returncode == 4: return None          # blobs.mjs: not found
+    if r.returncode != 0:
+        err = (r.stderr or b"").decode("utf-8", "replace").strip()[-120:]
+        raise RuntimeError(err or "exit %d" % r.returncode)
+    return r.stdout
 def live_slate():
     """Current slate on Netlify Blobs, or None if there is none yet. Raises on a read error (we then refuse to push blind)."""
-    r = subprocess.run(["node", BLOBS, "get", "football", "slate.json"], capture_output=True, text=True, timeout=120)
-    if r.returncode == 4: return None          # blobs.mjs: not found
-    if r.returncode != 0: raise RuntimeError((r.stderr.strip()[-120:] or "exit %d" % r.returncode))
-    return json.loads(r.stdout)
+    raw = live_slate_raw()
+    return None if raw is None else json.loads(raw)
+def record_pushed_bytes(raw):
+    """If SLATE_BYTES_SHA256_FILE is set (Actions live action=full), write the sha256 of the exact slate.json bytes
+    this run pushed, or of the live blob bytes it left in place when the put was skipped as unchanged."""
+    path = os.environ.get("SLATE_BYTES_SHA256_FILE") or ""
+    if not path:
+        return
+    parent = os.path.dirname(os.path.abspath(path))
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    open(path, "w").write(hashlib.sha256(raw).hexdigest() + "\n")
 PI = "_post_inactives"
 def upgrade(g, lv):
     """True if the export's version of a live-frozen game may replace it: the same frozen version, or a post-inactives freeze
@@ -91,13 +107,20 @@ def main():
     try: old = json.load(open(STATE))
     except Exception: pass
     if old.get("sha256") == h and not a.force:
-        print("slate unchanged, Blobs not written"); return
+        print("slate unchanged, Blobs not written")
+        if not a.dry_run:
+            # The blob was not rewritten; record the exact live bytes this run left in place.
+            left = live_slate_raw()
+            if left is None: fail("live slate disappeared after an unchanged push; not recording a hash")
+            record_pushed_bytes(left)
+        return
     if a.dry_run:
         print("dry-run: would upload %d bytes to Netlify Blobs football/slate.json (week %s, %d games, %d lines)" % (len(raw), d.get("week"), len(d["games"]), len(d["lines"])))
         return
     try: r = subprocess.run(["node", BLOBS, "put", "football", "slate.json", path], capture_output=True, text=True, timeout=120)
     except Exception as e: fail("blobs helper error %s" % type(e).__name__)
     if r.returncode != 0: fail("Blobs upload failed: " + (r.stderr.strip()[-120:] or "exit %d" % r.returncode))
+    record_pushed_bytes(raw)
     json.dump({"sha256": h, "uploaded_at": time.strftime("%Y-%m-%d %H:%M:%S"), "bytes": len(raw), "week": d.get("week")}, open(STATE, "w"))
     print("slate uploaded: week %s, %d games, %d lines, %d bytes" % (d.get("week"), len(d["games"]), len(d["lines"]), len(raw)))
 main()

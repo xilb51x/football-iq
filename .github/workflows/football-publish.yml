@@ -4,11 +4,14 @@
 # live = build + freeze in the runner, push slate.json to Netlify Blobs (repo copy dashboard/football-deploy-box/), NCB freeze sync;
 # weekly (action=full) also re-exports full_dist.json and uploads it to Netlify Blobs (football/full_dist.json, same
 # pattern as slate.json) so |dist| intake stays on the current week. The export is written to /tmp/out/full_dist.json
-# and is included in the run artifact. action=full_dist never rebuilds and never reads the inputs bundle: it takes a
-# required run_id (digits only), downloads that run's full_dist.json artifact with gh run download, and re-uploads it
-# after checking season/week and that the export's generated_at is not older than the live slate. The functions read
-# the blob at runtime: this workflow never deploys the site. Shadow writes the export to the artifact only (no upload,
-# no Netlify token).
+# and is included in the run artifact. Live action=full also writes /tmp/out/full_dist.meta.json
+# {live:true, run_id, slate_sha256} of the exact slate.json bytes that run pushed, in the same artifact.
+# action=full_dist never rebuilds and never reads the inputs bundle: it takes a required run_id (digits only),
+# requires the source run to be football-publish on main via workflow_dispatch (failed runs are allowed), downloads
+# that run's full_dist.json and full_dist.meta.json with gh run download, and re-uploads only when meta.live is true,
+# meta.run_id matches, meta.slate_sha256 matches the current football/slate.json blob, and the export's generated_at
+# is not older than the live slate. The functions read the blob at runtime: this workflow never deploys the site.
+# Shadow writes the export to the artifact only (no upload, no Netlify token, no live meta).
 # Inputs are passed to run: steps only through env (IN_*) and validated first (CTO review of PR #23).
 # a window already post-inactives frozen on the live slate (by the box fallback job) is skipped. Otherwise SHADOW:
 # shadow = same build in the runner (official inactives, rebuild, freeze into the runner's DuckDB copy) but NO Netlify slate
@@ -103,6 +106,7 @@ jobs:
             export NETLIFY_TOKEN_FILE="$RUNNER_TEMP/netlify_token" FIQ_REPO="$GITHUB_WORKSPACE" FIQ_NO_GIT=1 PUSH_STATE_DIR="$RUNNER_TEMP/push-state"
             export SLATE_PUSH="$GITHUB_WORKSPACE/dashboard/football-deploy-box/push_slate_netlify.py" BLOBS="$GITHUB_WORKSPACE/dashboard/football-deploy-box/blobs.mjs"
             export NOCODEBACKEND_API_KEY="$NCB_KEY_LIVE" NCB_INSTANCE="$NCB_INSTANCE_LIVE"   # refreeze_post_inactives.sh syncs new freezes to NCB (football instance)
+            export SLATE_BYTES_SHA256_FILE=/tmp/out/slate_bytes.sha256
             echo "LIVE run: Netlify push on (frozen-game protection), NCB freeze sync on"
           fi
           unset NCB_KEY_LIVE NCB_INSTANCE_LIVE
@@ -144,13 +148,20 @@ jobs:
             export NETLIFY_TOKEN_FILE="$RUNNER_TEMP/netlify_token_fd" BLOBS="$GITHUB_WORKSPACE/dashboard/football-deploy-box/blobs.mjs"
             flag=--upload
           fi
+          extra=()
+          if [ "$flag" = --upload ]; then
+            extra+=(--run-id "$GITHUB_RUN_ID" --slate-sha256-file /tmp/out/slate_bytes.sha256)
+          fi
           ok=0
           for i in 1 2 3; do
-            /usr/bin/python3 "$GITHUB_WORKSPACE/dashboard/football-deploy-box/publish_full_dist_blob.py" \
-              --season "$IN_SEASON" --week "$IN_WEEK" --repo "$GITHUB_WORKSPACE" "$flag" && { ok=1; break; }
-            [ "$i" -lt 3 ] && { echo "full-dist try $i failed; retry in $((i * 15))s"; sleep $((i * 15)); }
+            if /usr/bin/python3 "$GITHUB_WORKSPACE/dashboard/football-deploy-box/publish_full_dist_blob.py" \
+              --season "$IN_SEASON" --week "$IN_WEEK" --repo "$GITHUB_WORKSPACE" "$flag" "${extra[@]}"; then
+              ok=1
+              break
+            fi
+            if [ "$i" -lt 3 ]; then echo "full-dist try $i failed; retry in $((i * 15))s"; sleep $((i * 15)); fi
           done
-          [ "$ok" -eq 1 ] || exit 1
+          if [ "$ok" -ne 1 ]; then exit 1; fi
       - name: Mark full-dist done in NCB load_log
         if: ${{ !cancelled() && steps.fulldist.outcome == 'success' && env.SHADOW == '' }}
         env:
@@ -205,16 +216,21 @@ jobs:
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           mkdir -p "$RUNNER_TEMP/fd-art" /tmp/out
-          name=$(gh run view "$IN_RUN_ID" -R "$GITHUB_REPOSITORY" --json workflowName --jq .workflowName) || { echo "FAIL cannot read run $IN_RUN_ID"; exit 1; }
-          if [ "$name" != "football-publish" ]; then echo "FAIL run $IN_RUN_ID is $name, not football-publish"; exit 1; fi
+          gh run view "$IN_RUN_ID" -R "$GITHUB_REPOSITORY" --json workflowName,event,headBranch > "$RUNNER_TEMP/source_run.json" || { echo "FAIL cannot read run $IN_RUN_ID"; exit 1; }
+          /usr/bin/python3 "$GITHUB_WORKSPACE/dashboard/football-deploy-box/publish_full_dist_blob.py" --check-source-run "$RUNNER_TEMP/source_run.json"
           gh run download "$IN_RUN_ID" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/fd-art"
-          files=()
-          while IFS= read -r -d '' f; do
-            files+=("$f")
-          done < <(find "$RUNNER_TEMP/fd-art" -type f -name 'full_dist.json' -print0)
-          if [ "${#files[@]}" -ne 1 ]; then echo "FAIL expected exactly one full_dist.json in run $IN_RUN_ID artifacts, found ${#files[@]}"; exit 1; fi
-          cp -p "${files[0]}" /tmp/out/full_dist.json
-          echo "using artifact full_dist.json from run $IN_RUN_ID"
+          copy_one() {
+            local name="$1" dest="$2"
+            local files=()
+            while IFS= read -r -d '' f; do
+              files+=("$f")
+            done < <(find "$RUNNER_TEMP/fd-art" -type f -name "$name" -print0)
+            if [ "${#files[@]}" -ne 1 ]; then echo "FAIL expected exactly one $name in run $IN_RUN_ID artifacts, found ${#files[@]}"; exit 1; fi
+            cp -p "${files[0]}" "$dest"
+          }
+          copy_one full_dist.json /tmp/out/full_dist.json
+          copy_one full_dist.meta.json /tmp/out/full_dist.meta.json
+          echo "using artifact full_dist.json and full_dist.meta.json from run $IN_RUN_ID"
       - name: Re-upload full-dist blob (no rebuild)
         id: fulldist
         env:
@@ -231,7 +247,8 @@ jobs:
           ok=0
           for i in 1 2 3; do
             if /usr/bin/python3 "$GITHUB_WORKSPACE/dashboard/football-deploy-box/publish_full_dist_blob.py" \
-              --season "$IN_SEASON" --week "$IN_WEEK" --from-file /tmp/out/full_dist.json "$flag"; then
+              --season "$IN_SEASON" --week "$IN_WEEK" --from-file /tmp/out/full_dist.json \
+              --meta /tmp/out/full_dist.meta.json --run-id "$IN_RUN_ID" "$flag"; then
               ok=1
               break
             fi

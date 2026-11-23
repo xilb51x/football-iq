@@ -10,8 +10,10 @@ No recompute: dashboard/full_dist.py only reads that week's frozen-run VOLUME_AL
 never betting data). US.pkl stays on the runner; only the JSON export is uploaded.
 
 action=full_dist never rebuilds. It re-uploads an existing export (--from-file) taken from a prior action=full artifact.
-Live re-uploads also read football/slate.json and refuse when the export's generated_at (or generated_at_et) is older
-than the live slate's generated_at, or when season/week do not match.
+The source run must be football-publish on main via workflow_dispatch (failed runs are allowed). Live action=full writes
+full_dist.meta.json {live:true, run_id, slate_sha256} of the exact slate.json bytes that run pushed. A re-upload refuses
+when meta.live is not true, meta.run_id does not match, or meta.slate_sha256 does not match the current football/slate.json
+blob bytes, and also when the export's generated_at is older than the live slate's or season/week do not match.
 
 --upload (live only) puts the blob. Repeatable: if the blob already holds the same bytes the put is skipped, and after a
 put the blob is read back and compared. --no-upload writes the export only (shadow / tests). The token is read by
@@ -145,6 +147,71 @@ def _sha(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
+def check_source_run(info) -> None:
+    """Accept only a football-publish workflow_dispatch on main. Do not check conclusion (failed runs stay allowed)."""
+    if not isinstance(info, dict):
+        raise ExportError("source run is not a JSON object")
+    name, event, branch = info.get("workflowName"), info.get("event"), info.get("headBranch")
+    if name != "football-publish":
+        raise ExportError("source run is %s, not football-publish" % (name or "unknown"))
+    if event != "workflow_dispatch":
+        raise ExportError("source run event is %s, not workflow_dispatch" % (event or "unknown"))
+    if branch != "main":
+        raise ExportError("source run branch is %s, not main" % (branch or "unknown"))
+
+
+def normalize_run_id(value, what: str = "run_id") -> str:
+    if isinstance(value, int) and not isinstance(value, bool):
+        value = str(value)
+    if not isinstance(value, str) or not re.fullmatch(r"[0-9]{1,20}", value):
+        raise ExportError("%s is missing or not digits" % what)
+    return value
+
+
+def validate_meta(meta, run_id) -> dict:
+    """Raise ExportError if this is not a live meta for run_id."""
+    if not isinstance(meta, dict):
+        raise ExportError("meta is not a JSON object")
+    if meta.get("live") is not True:
+        raise ExportError("meta.live is not true (shadow or untrusted source run)")
+    rid = normalize_run_id(meta.get("run_id"), "meta.run_id")
+    want = normalize_run_id(run_id, "run_id")
+    if rid != want:
+        raise ExportError("meta.run_id does not match the source run")
+    sha = meta.get("slate_sha256")
+    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{64}", sha):
+        raise ExportError("meta.slate_sha256 is missing or not a sha256")
+    return meta
+
+
+def check_meta_slate_hash(meta, slate_bytes: bytes) -> None:
+    if _sha(slate_bytes) != meta["slate_sha256"]:
+        raise ExportError("meta.slate_sha256 does not match the live slate.json blob")
+
+
+def write_live_meta(path: str, run_id, slate_sha256: str) -> dict:
+    rid = normalize_run_id(run_id, "run_id")
+    if not isinstance(slate_sha256, str) or not re.fullmatch(r"[0-9a-f]{64}", slate_sha256):
+        raise ExportError("slate_sha256 is missing or not a sha256")
+    meta = {"live": True, "run_id": rid, "slate_sha256": slate_sha256}
+    os.makedirs(os.path.dirname(os.path.abspath(path)) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(meta, f)
+        f.write("\n")
+    print("FULL DIST META OK: live run %s slate sha256 %s -> %s" % (rid, slate_sha256[:12], path))
+    return meta
+
+
+def load_slate_sha256_file(path: str) -> str:
+    try:
+        s = open(path, encoding="utf-8").read().strip()
+    except Exception:
+        fail("slate sha256 file is missing")
+    if not re.fullmatch(r"[0-9a-f]{64}", s):
+        fail("slate sha256 file is not a sha256")
+    return s
+
+
 def _blobs(*args, timeout=120):
     try:
         return subprocess.run(["node", BLOBS, *args], capture_output=True, timeout=timeout)
@@ -187,13 +254,27 @@ def load_json_file(path: str, what: str) -> dict:
     return data
 
 
-def load_live_slate() -> dict:
+def load_live_slate_bytes() -> bytes:
     with tempfile.TemporaryDirectory() as td:
         cur = os.path.join(td, "slate.json")
         r = _blobs("get", STORE, "slate.json", cur)
         if r.returncode != 0 or not os.path.isfile(cur):
             fail("cannot read the live slate (exit %d); not uploading" % r.returncode)
-        return load_json_file(cur, "live slate.json")
+        return open(cur, "rb").read()
+
+
+def parse_slate_bytes(raw: bytes) -> dict:
+    try:
+        data = json.loads(raw.decode("utf-8"))
+    except Exception:
+        fail("live slate.json is not JSON")
+    if not isinstance(data, dict):
+        fail("live slate.json is not a JSON object")
+    return data
+
+
+def load_live_slate() -> dict:
+    return parse_slate_bytes(load_live_slate_bytes())
 
 
 def load_from_file(path: str, season: int, week: int) -> str:
@@ -209,7 +290,21 @@ def load_from_file(path: str, season: int, week: int) -> str:
     return path
 
 
+def default_meta_path(out: str) -> str:
+    return os.path.join(os.path.dirname(os.path.abspath(out)), "full_dist.meta.json")
+
+
 def main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["--check-source-run"]:
+        if len(argv) != 2:
+            fail("usage: --check-source-run FILE")
+        try:
+            check_source_run(load_json_file(argv[1], "source run"))
+        except ExportError as e:
+            fail(str(e))
+        print("source run ok")
+        return 0
     ap = argparse.ArgumentParser(description="Re-export full-dist and upload it to Netlify Blobs (no site deploy).")
     ap.add_argument("--season", required=True)
     ap.add_argument("--week", required=True)
@@ -220,6 +315,10 @@ def main(argv=None) -> int:
                     help="Where the export JSON is written (workflow artifact folder). Never inside the deployed site.")
     ap.add_argument("--from-file", default="",
                     help="Re-upload this existing export (action=full_dist). Never rebuilds from the inputs bundle.")
+    ap.add_argument("--meta", default="", help="Path to full_dist.meta.json from the source run artifact.")
+    ap.add_argument("--run-id", default="", help="Source (or this) Actions run id, digits only.")
+    ap.add_argument("--slate-sha256-file", default="",
+                    help="File written by push_slate_netlify.py with the sha256 of the exact slate.json bytes this run pushed.")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--upload", action="store_true", help="Put the blob (live weekly publish only).")
     g.add_argument("--no-upload", action="store_true", help="Write the export only (shadow / tests).")
@@ -231,9 +330,17 @@ def main(argv=None) -> int:
         fail("week out of range", 2)
     if a.from_file:
         path = load_from_file(a.from_file, season, week)
+        if not a.meta or not a.run_id:
+            fail("from-file requires --meta and --run-id")
+        try:
+            meta = validate_meta(load_json_file(a.meta, "full_dist.meta.json"), a.run_id)
+        except ExportError as e:
+            fail(str(e))
         if a.upload:
+            raw = load_live_slate_bytes()
             try:
-                check_against_live_slate(load_json_file(path, "full_dist.json"), load_live_slate(), season, week)
+                check_meta_slate_hash(meta, raw)
+                check_against_live_slate(load_json_file(path, "full_dist.json"), parse_slate_bytes(raw), season, week)
             except ExportError as e:
                 fail(str(e))
             upload(path)
@@ -242,6 +349,12 @@ def main(argv=None) -> int:
         return 0
     export(season, week, os.path.abspath(a.repo), a.football_root, a.postinact_root, os.path.abspath(a.out))
     if a.upload:
+        if not a.run_id or not a.slate_sha256_file:
+            fail("live export requires --run-id and --slate-sha256-file to write full_dist.meta.json")
+        try:
+            write_live_meta(default_meta_path(a.out), a.run_id, load_slate_sha256_file(a.slate_sha256_file))
+        except ExportError as e:
+            fail(str(e))
         upload(os.path.abspath(a.out))
     else:
         print("full-dist export written; upload skipped (shadow)")

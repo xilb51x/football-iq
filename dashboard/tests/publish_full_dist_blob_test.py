@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for the weekly full-dist Blobs upload (CTO review of PR #23). No Netlify calls, no network:
 blobs.mjs runs against BLOBS_MOCK_DIR. Also checks the workflow never deploys the site and never puts inputs in run:."""
-import json, os, re, shutil, subprocess, sys, tempfile, unittest
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile, unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOX = os.path.join(HERE, "..", "football-deploy-box")
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -108,10 +108,15 @@ class TestExportAndUpload(unittest.TestCase):
 
     def test_upload_is_repeatable(self):
         foot, repo = _week_tree(self.td, 12)
+        sha = os.path.join(self.td, "slate.sha256")
+        open(sha, "w").write("a" * 64 + "\n")
         args = ["--season", "2026", "--week", "12", "--repo", repo, "--football-root", foot,
-                "--postinact-root", os.path.join(self.td, "missing"), "--out", os.path.join(self.td, "out", "fd.json")]
+                "--postinact-root", os.path.join(self.td, "missing"), "--out", os.path.join(self.td, "out", "fd.json"),
+                "--run-id", "123456789", "--slate-sha256-file", sha]
         self.assertEqual(P.main(args + ["--upload"]), 0)
         self.assertEqual(self._blob()["week"], 12)
+        meta = json.load(open(os.path.join(self.td, "out", "full_dist.meta.json")))
+        self.assertEqual(meta, {"live": True, "run_id": "123456789", "slate_sha256": "a" * 64})
         self.assertEqual(P.upload(os.path.join(self.td, "out", "fd.json")), "unchanged")   # rerun: no-op
         self.assertEqual(P.main(args + ["--upload"]), 0)                                    # full rerun: still ok
         self.assertEqual(self._blob()["week"], 12)
@@ -198,7 +203,19 @@ class TestFromFile(unittest.TestCase):
 
     def _put_slate(self, slate):
         os.makedirs(os.path.join(self.mock, "football"), exist_ok=True)
-        json.dump(slate, open(os.path.join(self.mock, "football", "slate.json"), "w"))
+        path = os.path.join(self.mock, "football", "slate.json")
+        json.dump(slate, open(path, "w"))
+        return open(path, "rb").read()
+
+    def _write_meta(self, run_id="123456789", live=True, slate_bytes=b"", slate_sha256=None, name="full_dist.meta.json"):
+        if slate_sha256 is None:
+            slate_sha256 = hashlib.sha256(slate_bytes).hexdigest()
+        path = os.path.join(self.td, name)
+        json.dump({"live": live, "run_id": run_id, "slate_sha256": slate_sha256}, open(path, "w"))
+        return path
+
+    def _from_file_args(self, path, meta, run_id="123456789", flag="--upload"):
+        return ["--season", "2026", "--week", "12", "--from-file", path, "--meta", meta, "--run-id", run_id, flag]
 
     def _blob(self):
         p = os.path.join(self.mock, "football", "full_dist.json")
@@ -206,8 +223,9 @@ class TestFromFile(unittest.TestCase):
 
     def test_from_file_no_upload_does_not_rebuild(self):
         path = self._write(_good(generated_at_et="2026-11-22T18:00:00"))
-        rc = P.main(["--season", "2026", "--week", "12", "--from-file", path, "--no-upload",
-                     "--football-root", os.path.join(self.td, "missing-football"),
+        meta = self._write_meta(slate_sha256="b" * 64)
+        rc = P.main(self._from_file_args(path, meta, flag="--no-upload") +
+                    ["--football-root", os.path.join(self.td, "missing-football"),
                      "--repo", os.path.join(self.td, "missing-repo")])
         self.assertEqual(rc, 0)
         self.assertIsNone(self._blob())
@@ -215,22 +233,49 @@ class TestFromFile(unittest.TestCase):
 
     def test_from_file_upload_ok_when_fresh(self):
         path = self._write(_good(generated_at_et="2026-11-22T13:00:00"))  # EST = 18:00 UTC
-        self._put_slate(_slate(generated_at="2026-11-22T17:00:00+00:00"))
-        self.assertEqual(P.main(["--season", "2026", "--week", "12", "--from-file", path, "--upload"]), 0)
+        raw = self._put_slate(_slate(generated_at="2026-11-22T17:00:00+00:00"))
+        meta = self._write_meta(slate_bytes=raw)
+        self.assertEqual(P.main(self._from_file_args(path, meta)), 0)
         self.assertEqual(self._blob()["week"], 12)
 
     def test_from_file_upload_refuses_older_than_slate(self):
         path = self._write(_good(generated_at_et="2026-11-22T12:00:00"))  # EST = 17:00 UTC
-        self._put_slate(_slate(generated_at="2026-11-22T18:00:00+00:00"))
+        raw = self._put_slate(_slate(generated_at="2026-11-22T18:00:00+00:00"))
+        meta = self._write_meta(slate_bytes=raw)
         with self.assertRaises(SystemExit):
-            P.main(["--season", "2026", "--week", "12", "--from-file", path, "--upload"])
+            P.main(self._from_file_args(path, meta))
         self.assertIsNone(self._blob())
 
     def test_from_file_upload_refuses_week_mismatch_vs_slate(self):
         path = self._write(_good(week=12, generated_at_et="2026-11-22T18:00:00"))
-        self._put_slate(_slate(week=11, generated_at="2026-11-22T17:00:00+00:00"))
+        raw = self._put_slate(_slate(week=11, generated_at="2026-11-22T17:00:00+00:00"))
+        meta = self._write_meta(slate_bytes=raw)
         with self.assertRaises(SystemExit):
-            P.main(["--season", "2026", "--week", "12", "--from-file", path, "--upload"])
+            P.main(self._from_file_args(path, meta))
+        self.assertIsNone(self._blob())
+
+    def test_from_file_upload_refuses_shadow_meta(self):
+        path = self._write(_good(generated_at_et="2026-11-22T13:00:00"))
+        raw = self._put_slate(_slate(generated_at="2026-11-22T17:00:00+00:00"))
+        meta = self._write_meta(live=False, slate_bytes=raw)
+        with self.assertRaises(SystemExit):
+            P.main(self._from_file_args(path, meta))
+        self.assertIsNone(self._blob())
+
+    def test_from_file_upload_refuses_run_id_mismatch(self):
+        path = self._write(_good(generated_at_et="2026-11-22T13:00:00"))
+        raw = self._put_slate(_slate(generated_at="2026-11-22T17:00:00+00:00"))
+        meta = self._write_meta(run_id="111", slate_bytes=raw)
+        with self.assertRaises(SystemExit):
+            P.main(self._from_file_args(path, meta, run_id="222"))
+        self.assertIsNone(self._blob())
+
+    def test_from_file_upload_refuses_slate_hash_mismatch(self):
+        path = self._write(_good(generated_at_et="2026-11-22T13:00:00"))
+        raw = self._put_slate(_slate(generated_at="2026-11-22T17:00:00+00:00"))
+        meta = self._write_meta(slate_bytes=raw + b"x")
+        with self.assertRaises(SystemExit):
+            P.main(self._from_file_args(path, meta))
         self.assertIsNone(self._blob())
 
     def test_from_file_wrong_week_fails_without_rebuild(self):
@@ -250,6 +295,74 @@ class TestFromFile(unittest.TestCase):
         with self.assertRaises(SystemExit):
             P.main(["--season", "2026", "--week", "12", "--from-file", path, "--upload"])
         self.assertIsNone(self._blob())
+
+
+class TestSourceRun(unittest.TestCase):
+    def _ok(self, **over):
+        info = {"workflowName": "football-publish", "event": "workflow_dispatch", "headBranch": "main"}
+        info.update(over)
+        return info
+
+    def test_accepts_main_workflow_dispatch(self):
+        P.check_source_run(self._ok())
+        P.check_source_run(self._ok(conclusion="failure"))  # failed source runs stay allowed
+
+    def test_refuses_wrong_branch(self):
+        with self.assertRaises(P.ExportError) as ctx:
+            P.check_source_run(self._ok(headBranch="cto-followup-full-dist"))
+        self.assertIn("not main", str(ctx.exception))
+
+    def test_refuses_wrong_event(self):
+        with self.assertRaises(P.ExportError) as ctx:
+            P.check_source_run(self._ok(event="push"))
+        self.assertIn("not workflow_dispatch", str(ctx.exception))
+
+    def test_refuses_wrong_workflow(self):
+        with self.assertRaises(P.ExportError):
+            P.check_source_run(self._ok(workflowName="notte-usage-check"))
+
+    def test_check_source_run_cli(self):
+        td = tempfile.mkdtemp()
+        try:
+            good = os.path.join(td, "ok.json")
+            bad = os.path.join(td, "bad.json")
+            json.dump(self._ok(conclusion="failure"), open(good, "w"))
+            json.dump(self._ok(event="pull_request"), open(bad, "w"))
+            self.assertEqual(P.main(["--check-source-run", good]), 0)
+            with self.assertRaises(SystemExit):
+                P.main(["--check-source-run", bad])
+        finally:
+            shutil.rmtree(td, ignore_errors=True)
+
+
+class TestMeta(unittest.TestCase):
+    def test_write_and_validate_live_meta(self):
+        td = tempfile.mkdtemp()
+        try:
+            raw = b'{"season":2026}'
+            path = os.path.join(td, "full_dist.meta.json")
+            meta = P.write_live_meta(path, "123456789", hashlib.sha256(raw).hexdigest())
+            self.assertEqual(meta["live"], True)
+            self.assertEqual(meta["run_id"], "123456789")
+            self.assertEqual(meta["slate_sha256"], hashlib.sha256(raw).hexdigest())
+            P.validate_meta(json.load(open(path)), "123456789")
+            P.check_meta_slate_hash(meta, raw)
+        finally:
+            shutil.rmtree(td, ignore_errors=True)
+
+    def test_validate_meta_rejects_shadow_run_id_and_hash(self):
+        raw = b"slate-bytes"
+        good = {"live": True, "run_id": "99", "slate_sha256": hashlib.sha256(raw).hexdigest()}
+        P.validate_meta(good, "99")
+        with self.assertRaises(P.ExportError) as ctx:
+            P.validate_meta({**good, "live": False}, "99")
+        self.assertIn("meta.live is not true", str(ctx.exception))
+        with self.assertRaises(P.ExportError) as ctx:
+            P.validate_meta({**good, "run_id": "88"}, "99")
+        self.assertIn("does not match the source run", str(ctx.exception))
+        with self.assertRaises(P.ExportError) as ctx:
+            P.check_meta_slate_hash(good, raw + b"nope")
+        self.assertIn("does not match the live slate.json blob", str(ctx.exception))
 
 
 class TestWorkflow(unittest.TestCase):
@@ -325,8 +438,17 @@ class TestWorkflow(unittest.TestCase):
         self.assertNotIn("gh release download", runs)
         self.assertNotIn("full_dist.py", runs)
         self.assertIn("run_id is required and must be digits only", runs)
+        self.assertIn("--check-source-run", runs)
+        self.assertIn("workflowName,event,headBranch", runs)
+        self.assertNotIn("conclusion", runs)
+        self.assertIn("full_dist.meta.json", runs)
+        self.assertIn("--meta", runs)
         mark = next(s for s in fd["steps"] if s.get("name") == "Mark full-dist done in NCB load_log")
         self.assertIn("env.SHADOW == ''", str(mark.get("if")))
+        pub_runs = "\n".join(s.get("run") or "" for s in jobs["publish"]["steps"])
+        self.assertIn("SLATE_BYTES_SHA256_FILE=/tmp/out/slate_bytes.sha256", pub_runs)
+        self.assertIn("--slate-sha256-file", pub_runs)
+        self.assertIn("/tmp/out/full_dist.meta.json", self.text)
 
     def test_no_static_full_dist_file_or_fetch(self):
         app = open(os.path.join(ROOT, "dashboard", "web", "app.js"), encoding="utf-8").read()
