@@ -79,7 +79,8 @@ export default async (req: Request, context: Context) => {
   const started = body.legs.some((l: any) => { const t = kickoffMs(games.get(l.game_id)?.kickoff_et); return Number.isFinite(t) && now >= t; });
   const bad2 = validateAgainstSlate(body, slate, now, started ? await scoreboardStatus(slate) : null, dist);
   if (bad2) return json({ error: bad2 }, 422);
-  applySlateModel(body, slate, dist);
+  try { applySlateModel(body, slate, dist); }
+  catch (e: any) { return json({ error: String(e?.message || e) }, 422); }
 
   // Duplicate content within 5 min (another slip_id, same legs + sides + mode) -> 409, unless that slip was rejected by the bot.
   // One key per content in store "slip-dedupe" (not "trade-slips": the bot lists that store). Conditional writes make it atomic.
