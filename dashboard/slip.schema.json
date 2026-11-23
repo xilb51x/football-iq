@@ -32,9 +32,9 @@
      "kickoff_et": {"type": "string"},
      "team": {"type": "string"},
      "player": {"type": "string"},
-     "stat": {"enum": ["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds", "anytime TD"]},
+     "stat": {"enum": ["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds", "anytime TD", "game winner", "spread", "total pts"]},
      "side": {"enum": ["over", "under"], "description": "over = actual >= threshold; under = actual < threshold"},
-     "threshold": {"type": "integer", "minimum": 1, "description": "Whole number. 'over 65' means 65 or more; 'under 65' means 64 or fewer. anytime TD uses threshold 1."},
+     "threshold": {"type": "number", "exclusiveMinimum": 0, "description": "Player lines and totals are whole numbers (over 65 = 65 or more). Game-winner uses 1. Spread uses our model margin, which may be X.5."},
      "model_p": {"type": "number", "minimum": 0, "maximum": 1, "description": "Model probability this leg wins, from our graded history"},
      "model": {
       "type": "object",

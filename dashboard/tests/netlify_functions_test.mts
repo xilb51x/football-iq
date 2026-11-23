@@ -196,6 +196,34 @@ check((await listGet({ "X-Slip-Passcode": PASS }, "?limit=nope")).status === 400
 check((await slipsFn(new Request("http://x/api/slips/slip-new"), ctx({ user: undefined, params: { id: "slip-new" } }) as any)).status === 200,
   "GET by id: SITE_PROTECTION=private still allows public status");
 
+// Game bets (t187u): model-only game winner / spread / total, accepted when they match the slate.
+const gbGame = (slate.games || []).find((g: any) => (g.bets || []).length);
+const gb = gbGame && (gbGame.bets || []).find((b: any) => b.stat === "game winner");
+check(!!gb, "sample slate includes a game-winner bet");
+if (gb) {
+  env.set("SLIP_PASSCODE", PASS);
+  const gleg = { line_id: gb.line_id, game_id: gb.game_id, kickoff_et: gbGame.kickoff_et, team: gb.team, player: gb.player,
+    stat: gb.stat, side: gb.side, threshold: gb.threshold, model_p: gb.model_p || 0.5,
+    model: { model_version: "forged", floor: null, prediction: null, ceiling: null, td_prob: null, p_floor: 0.5, p_pred: 0.5, p_ceil: 0.15, calibration_n: 0 } };
+  await getStore({ name: "football" }).set("slate.json", JSON.stringify(slate));
+  const postPass = (body: any) => postH(body, ctx({ user: undefined }), { "X-Slip-Passcode": PASS });
+  let gr = await postPass({ schema_version: 1, slip_id: crypto.randomUUID(), created_at: new Date().toISOString(),
+    season: slate.season, week: slate.week, mode: "singles", paper: true, stake_usd: 10, legs: [gleg] });
+  check(gr.status === 200, `game winner slip -> 200 (${gr.status})`);
+  const tot = (gbGame.bets || []).find((b: any) => b.stat === "total pts" && b.side === "over");
+  if (tot) {
+    const tleg = { ...gleg, line_id: tot.line_id, team: tot.team, player: tot.player, stat: tot.stat, side: tot.side, threshold: tot.threshold, model_p: tot.model_p || 0.5 };
+    gr = await postPass({ schema_version: 1, slip_id: crypto.randomUUID(), created_at: new Date().toISOString(),
+      season: slate.season, week: slate.week, mode: "singles", paper: true, stake_usd: 10, legs: [tleg] });
+    check(gr.status === 200, `total-points over slip -> 200 (${gr.status})`);
+    gr = await postPass({ schema_version: 1, slip_id: crypto.randomUUID(), created_at: new Date().toISOString(),
+      season: slate.season, week: slate.week, mode: "singles", paper: true, stake_usd: 10,
+      legs: [{ ...tleg, line_id: crypto.randomUUID().slice(0, 8) + "-x" }] });
+    check(gr.status === 422, "unknown game-bet line_id -> 422");
+  }
+}
+
+
 await server.stop();
 console.log(errs.length ? `FAILED ${errs.length}` : "NETLIFY FUNCTION TESTS OK");
 process.exit(errs.length ? 1 : 0);

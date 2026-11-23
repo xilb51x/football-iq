@@ -208,11 +208,18 @@ def main():
         print(f"EXPORT ERROR: no player lines for {a.season} week {a.week}", file=sys.stderr)
         return 1
 
+    # Game winner / spread / total from OUR margin and total only (dashboard/game_bets.py). Never copied from a book.
+    sys.path.insert(0, HERE)
+    from game_bets import attach_game_bets, total_sd_from_grades
+    total_sd, n_tot = total_sd_from_grades(con, a.season, a.week)
+    attach_game_bets(games, total_sd=total_sd)
+
     out = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "season": a.season, "week": a.week,
         "source": "frozen: football.duckdb predictions view (latest freeze per game); not frozen yet: newest PUBLISHED.json",
         "rule": "Football metrics only. Probabilities come from our graded history, never from prices.",
+        "total_sd": total_sd, "total_sd_n": n_tot,
         "calibration": calibration(con, a.season, a.week, a.min_graded),
         "games": sorted(games.values(), key=lambda g: (g["kickoff_et"] or "", g["game_id"])),
         "lines": lines,
@@ -226,7 +233,7 @@ def main():
     with open(tmp, "w") as f:
         json.dump(out, f, indent=1, default=lambda v: v.isoformat() if hasattr(v, "isoformat") else str(v))
     os.replace(tmp, a.out)
-    print(f"EXPORT OK: {a.season} wk{a.week} {len(out['games'])} games ({n_pub} not frozen yet), {len(lines)} player lines -> {a.out}")
+    print(f"EXPORT OK: {a.season} wk{a.week} {len(out['games'])} games ({n_pub} not frozen yet), {len(lines)} player lines, {sum(len(g.get('bets') or []) for g in out['games'])} game bets -> {a.out}")
     return 0
 
 
