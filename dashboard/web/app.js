@@ -58,7 +58,14 @@ function pAtLeast(line, x) {
   return clamp(pl * Math.exp(-(x - xl) / scale));
 }
 function clamp(p) { return Math.min(0.99, Math.max(0.01, p)); }
-function legP(line, side, t) { const p = pAtLeast(line, t); return p == null ? null : side === "over" ? p : 1 - p; }
+function legP(line, side, t) {
+  // Game bets already carry model_p for this exact side. pAtLeast() is for player floor/proj/ceil
+  // curves and would treat a missing projection as a 37% tail (so both "to win" buttons showed 37%,
+  // and every spread Over showed 1%).
+  if (isGameLine(line) && line.model_p != null && isFinite(Number(line.model_p))) return clamp(+line.model_p);
+  const p = pAtLeast(line, t);
+  return p == null ? null : side === "over" ? p : 1 - p;
+}
 const pct = p => p == null ? "–" : `${Math.round(p * 100)}%`;
 
 // ---------- time ----------
@@ -244,7 +251,7 @@ const STRONG_NO = 0.65;
 function primaryUnderP(l) {
   if (isGameLine(l)) return l.side === "under" ? (l.model_p ?? 0) : (1 - (l.model_p ?? 0));
   if (l.stat === "anytime TD") return 1 - (l.td_prob ?? 0);
-  const over = pAtLeast(calModel(l), l.stat, l.prediction);
+  const over = pAtLeast(l, l.prediction);
   return over == null ? 0 : 1 - over;
 }
 function bestSideP(l) {
@@ -270,9 +277,12 @@ function renderFilters() {
     gc.append(chip(`${live ? "● " : ""}${g.away} @ ${g.home}`, F.game === g.game_id, () => { F.game = F.game === g.game_id ? "" : g.game_id; renderFilters(); renderBoard(); }, isLocked(g) ? "dim" : ""));
   }
   const sc = $("statChips"); sc.replaceChildren();
-  const stats = [...new Set([...S.lines.values()].filter(l => !isGameLine(l)).map(l => l.stat))].sort((a, b) => STAT_ORDER.indexOf(a) - STAT_ORDER.indexOf(b));
+  const playerStats = [...new Set([...S.lines.values()].filter(l => !isGameLine(l)).map(l => l.stat))]
+    .sort((a, b) => STAT_ORDER.indexOf(a) - STAT_ORDER.indexOf(b));
+  const gameStats = STAT_ORDER.filter(s => GAME_STATS.has(s) && [...S.lines.values()].some(l => l.stat === s));
   sc.append(chip("All stats", !F.stat, () => { F.stat = ""; renderFilters(); renderBoard(); }));
-  for (const s of stats) sc.append(chip(STAT_LABEL[s] || s, F.stat === s, () => { F.stat = F.stat === s ? "" : s; renderFilters(); renderBoard(); }));
+  for (const s of gameStats) sc.append(chip(STAT_LABEL[s] || s, F.stat === s, () => { F.stat = F.stat === s ? "" : s; renderFilters(); renderBoard(); }));
+  for (const s of playerStats) sc.append(chip(STAT_LABEL[s] || s, F.stat === s, () => { F.stat = F.stat === s ? "" : s; renderFilters(); renderBoard(); }));
 }
 
 // ---------- board ----------
@@ -286,12 +296,15 @@ function renderBoard() {
     if (over && !showFinished) continue;
     const teamHit = !q || g.away.toLowerCase() === q || g.home.toLowerCase() === q
       || `${g.away} @ ${g.home}`.toLowerCase().includes(q) || `${g.away}@${g.home}`.toLowerCase() === q;
+    const wantGame = GAME_STATS.has(F.stat);
     let lines = [...S.lines.values()].filter(l => l.game_id === g.game_id && !isGameLine(l) && (!F.stat || l.stat === F.stat) &&
       (!q || l.player.toLowerCase().includes(q) || l.team.toLowerCase() === q));
+    if (wantGame) lines = [];
     if ($("fStrongNo") && $("fStrongNo").checked) lines = lines.filter(isStrongNo);
     if ($("fBest") && $("fBest").checked) lines.sort((a, b) => bestSideP(b) - bestSideP(a) || (a.player || "").localeCompare(b.player || ""));
-    if (!lines.length && !teamHit && q) continue;
-    if (!lines.length && !(g.bets && g.bets.length) && !teamHit) continue;
+    const gbRows = (g.bets || []).filter(b => !wantGame || b.stat === F.stat);
+    const showGb = (!F.stat || wantGame) && gbRows.length;
+    if (!lines.length && !showGb && !teamHit) continue;
     const byPlayer = new Map();
     for (const l of lines) { const k = `${l.team}|${l.player}`; if (!byPlayer.has(k)) byPlayer.set(k, []); byPlayer.get(k).push(l); }
     const inSlip = [...S.slip.keys()].some(id => S.lines.get(id)?.game_id === g.game_id);
@@ -305,7 +318,7 @@ function renderBoard() {
     const winTxt = g.winner ? `Model: ${g.winner} by ${fmtNum(g.margin)} · total ${fmtNum(g.total_pts)}` : "";
     h.append(el("div", { class: "game-sub" }, el("span", { text: over ? "Final" : live ? `Live${statusDetail(g)} · legs open until final` : fmtKick(g) }), el("span", { text: winTxt })));
     card.append(h);
-    const gb = renderGameBets(g, !canAddLeg(g, isCombo()));
+    const gb = showGb ? renderGameBets(g, !canAddLeg(g, isCombo()), wantGame ? F.stat : "") : null;
     if (gb) card.append(gb);
     if (F.stat === "anytime TD") {
       card.append(el("p", { class: "atd-note muted small", text: "Anytime TD lists every player the model projected a TD chance for, including below 50%. No is often the stronger side. A badge marks No or Under at 65% or higher." }));
@@ -327,19 +340,25 @@ function pickButton(l, pk, locked) {
   const on = !!leg && leg.side === pk.side && Number(leg.threshold) === Number(pk.t);
   const p = legP(l, pk.side, pk.t);
   const strong = pk.side === "under" && p >= STRONG_NO;
-  const btn = el("button", { type: "button", class: `pick ${pk.side} t-${pk.tier}${on ? " on" : ""}${strong ? " strong-no" : ""}`,
+  // TIER_LABEL.game is "" — use hasOwnProperty so we don't fall through to "Over" (both moneyline
+  // buttons were labeled OVER and painted green). Game winner uses a dedicated .win style.
+  const tierLabel = Object.prototype.hasOwnProperty.call(TIER_LABEL, pk.tier)
+    ? TIER_LABEL[pk.tier]
+    : (pk.side === "over" ? "Over" : "Under");
+  const kind = l.stat === "game winner" ? "win" : pk.side;
+  const btn = el("button", { type: "button", class: `pick ${kind} t-${pk.tier}${on ? " on" : ""}${strong ? " strong-no" : ""}`,
     disabled: locked, "aria-pressed": String(on),
     title: `${l.player || l.label} ${STAT_LABEL[l.stat] || l.stat}: ${pickText(l, pk)}${strong ? " · strong No/Under" : ""}`,
     onclick: () => toggleLeg(l, pk) },
-    el("span", { class: "tier", text: TIER_LABEL[pk.tier] || (pk.side === "over" ? "Over" : "Under") }),
+    tierLabel ? el("span", { class: "tier", text: tierLabel }) : null,
     el("span", { class: "val", text: pickText(l, pk) }),
     el("span", { class: "p", text: pct(p) }));
   if (strong) btn.append(el("span", { class: "strong-tag", text: l.stat === "anytime TD" ? "Strong No" : "Strong Under" }));
   return btn;
 }
 
-function renderGameBets(g, locked) {
-  const bets = g.bets || [];
+function renderGameBets(g, locked, onlyStat) {
+  const bets = (g.bets || []).filter(b => !onlyStat || b.stat === onlyStat);
   if (!bets.length) return null;
   const box = el("div", { class: "game-bets" }, el("h4", { text: "Game bets — our model only" }));
   const group = (stat, title) => {
@@ -842,7 +861,13 @@ async function boot() {
   for (const r of document.querySelectorAll("input[name=mode]")) r.addEventListener("change", () => {
     const why = enforceRules(); save(LS_SLIP, [...S.slip]); renderBoard(); renderSlip(); if (why.length) toast(why.join(" · "), true); });
   for (const r of document.querySelectorAll("input[name=money]")) r.addEventListener("change", renderSlip);
-  for (const b of document.querySelectorAll("[data-stake]")) b.addEventListener("click", () => { $("stake").value = b.dataset.stake; });
+  const syncStakeChips = () => {
+    const v = String($("stake").value || "");
+    for (const b of document.querySelectorAll("[data-stake]")) b.classList.toggle("on", b.dataset.stake === v);
+  };
+  for (const b of document.querySelectorAll("[data-stake]")) b.addEventListener("click", () => { $("stake").value = b.dataset.stake; syncStakeChips(); });
+  $("stake").addEventListener("input", syncStakeChips);
+  syncStakeChips();
   $("clearSlip").addEventListener("click", () => { S.slip.clear(); afterSlipChange(); });
   $("submit").addEventListener("click", submit);
   $("slipToggle").addEventListener("click", () => { const s = $("slip"); const o = s.classList.toggle("open"); $("slipToggle").setAttribute("aria-expanded", String(o)); });
