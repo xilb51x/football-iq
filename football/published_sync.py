@@ -86,7 +86,7 @@ if _LPON and any(_lps(y)!=y for d_ in list(_DP.values())+list(_DG.values()) for 
 if _DP: M.insert(1,'Stat lines: floor / prediction / ceiling (floor = graded conservative number, hit = actual >= floor; prediction = model median; ceiling = high end, actual at or under it ~85% of the time).')
 for o in J['order']:
     k=(o['a'],o['h']);M.append(o['header'])
-    M+= [_DG.get(k,{}).get(l,l) for l in GAME[k] if any(l.startswith(f'- {x}:') for x in ('Winning margin','Total points','First TD scorer','Most rushing yards','Most receiving yards'))]
+    M+= [_DG.get(k,{}).get(l,l) for l in GAME[k] if any(l.startswith(f'- {x}:') for x in ('Weather','Winning margin','Total points','First TD scorer','Most rushing yards','Most receiving yards'))]
     for t in k:
         M+= [_DP.get((t,None),{}).get(l,l) for l in TEAM.get(t,[]) if 'team points' in l]
         for (tt,nm),(val,bl,whole,fn) in PL.items():

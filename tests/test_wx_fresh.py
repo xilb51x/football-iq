@@ -1,0 +1,157 @@
+"""Weather freshness gate, plain Weather: line, and cheap input fillers (Nov 23 2026)."""
+import datetime as dt
+import json
+import os
+import sys
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import pytest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FOOT = os.path.join(REPO, 'football')
+sys.path.insert(0, FOOT)
+import wx_fresh as W
+import input_metrics as IM
+
+ET = ZoneInfo('America/New_York')
+KO = dt.datetime(2026, 11, 23, 20, 15, tzinfo=ET)  # 8:15 PM ET
+CIN_WAS = {'a': 'CIN', 'h': 'WAS', 'date': '2026-11-24T01:15:00Z', 'final': False}
+ROWS = [
+    ['11-23T20:00', 57, '9 mph', 'NW', 8, 'Mostly Clear'],
+    ['11-23T21:00', 55, '9 mph', 'NW', 10, 'Mostly Clear'],
+    ['11-23T22:00', 53, '9 mph', 'NW', 12, 'Partly Cloudy'],
+    ['gusts_mph_that_day', [['2026-11-24T01:00', 12]]],
+]
+VENUE_OUT = {('CIN', 'WAS'): {'roof': 'outdoors', 'stadium': 'Northwest Stadium'}}
+VENUE_DOME = {('CIN', 'WAS'): {'roof': 'dome', 'stadium': 'Ford Field'}}
+
+
+def _wx(rows=ROWS, pulled='2026-11-23 18:35 ET'):
+    return {'_pulled': pulled, '_pulled_games': {'CIN_WAS': pulled}, 'CIN_WAS': rows}
+
+
+def test_missing_wx_json(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    ok, fails, _ = W.check(now=KO - dt.timedelta(hours=2), wx=None, events=[CIN_WAS], venues=VENUE_OUT)
+    assert ok is False and any('wx.json missing' in f for f in fails)
+
+
+def test_missing_game_key_fails():
+    ok, fails, _ = W.check(now=KO - dt.timedelta(hours=2), wx={'_pulled': '2026-11-23 18:35 ET'}, events=[CIN_WAS], venues=VENUE_OUT)
+    assert ok is False and any('NOT FOUND' in f for f in fails)
+
+
+def test_dome_exempt_without_forecast():
+    ok, fails, info = W.check(now=KO - dt.timedelta(hours=1), wx={'_pulled': '2026-11-23 18:35 ET'}, events=[CIN_WAS], venues=VENUE_DOME)
+    assert ok is True and fails == []
+    assert any('indoor' in x for x in info)
+
+
+def test_fresh_hourly_ok():
+    ok, fails, info = W.check(now=KO - dt.timedelta(hours=1), wx=_wx(), events=[CIN_WAS], venues=VENUE_OUT)
+    assert ok is True and fails == [], fails
+    assert any('hourly ok' in x for x in info)
+
+
+def test_stale_pull_inside_6h_fails():
+    # pulled Monday 10:00 AM ET, kickoff 8:15 PM — more than 6h before kickoff, checked at 7:00 PM
+    wx = _wx(pulled='2026-11-23 10:00 ET')
+    ok, fails, _ = W.check(now=dt.datetime(2026, 11, 23, 19, 0, tzinfo=ET), wx=wx, events=[CIN_WAS], venues=VENUE_OUT)
+    assert ok is False and any('stale' in f for f in fails)
+
+
+def test_old_pull_ok_when_still_outside_6h_window():
+    # Wednesday pull, checked Thursday (still well before T-6h of Monday kickoff)
+    wx = _wx(pulled='2026-11-18 12:00 ET')
+    ok, fails, _ = W.check(now=dt.datetime(2026, 11, 19, 12, 0, tzinfo=ET), wx=wx, events=[CIN_WAS], venues=VENUE_OUT)
+    assert ok is True and fails == [], fails
+
+
+def test_not_yet_in_window_ok_early_fails_on_gameday():
+    wx = _wx(rows='kickoff hour 2026-11-23T20 not yet in the weather.gov hourly window', pulled='2026-11-16 12:00 ET')
+    ok_early, fails_early, info = W.check(now=dt.datetime(2026, 11, 16, 12, 0, tzinfo=ET), wx=wx, events=[CIN_WAS], venues=VENUE_OUT)
+    assert ok_early is True and fails_early == []
+    assert any('not open yet' in x for x in info)
+    ok_late, fails_late, _ = W.check(now=KO - dt.timedelta(hours=1), wx=wx, events=[CIN_WAS], venues=VENUE_OUT)
+    assert ok_late is False and any('failed' in f for f in fails_late)
+
+
+def test_exception_string_always_fails():
+    wx = _wx(rows='HTTP Error 503: Service Unavailable', pulled='2026-11-23 18:35 ET')
+    ok, fails, _ = W.check(now=dt.datetime(2026, 11, 19, 12, 0, tzinfo=ET), wx=wx, events=[CIN_WAS], venues=VENUE_OUT)
+    assert ok is False and any('503' in f for f in fails)
+
+
+def test_plain_weather_line_neutral_and_windy():
+    s = W.plain_weather_line(ROWS, windy=False)
+    assert s.startswith('Weather: 57F at kickoff falling to 53F, wind 9 mph NW, PoP 8-12%')
+    assert 'no adjustment, conditions neutral' in s
+    w = W.plain_weather_line(ROWS, windy=True)
+    assert 'WIND FLAG (8.1)' in w
+    indoor = W.plain_weather_line(None, indoor=True, stadium='Ford Field')
+    assert 'indoor' in indoor and 'no adjustment, conditions neutral' in indoor
+
+
+def test_published_sync_copies_weather_line(tmp_path):
+    # Minimal PUBLISHED.json + stub modules: run the MESSAGE section's filter logic
+    sys.path.insert(0, FOOT)
+    from pathlib import Path
+    out = tmp_path / 'out'
+    out.mkdir()
+    header = '## Mon 8:15 PM ET | Cincinnati Bengals at Washington Commanders'
+    weather = 'Weather: 57F at kickoff, wind 9 mph NW, PoP 10%, Mostly Clear; no adjustment, conditions neutral'
+    items = [
+        dict(game='Mon 8:15 PM ET | Cincinnati Bengals at Washington Commanders', a='CIN', h='WAS', team=None, name=None, full=None,
+             lines=[f'- {weather}', '- Winning margin: Cincinnati by 6.3', '- Total points: 52',
+                    '- First TD scorer: Ja\'Marr Chase (19%)', '- Most rushing yards: Jayden Daniels (50%)',
+                    '- Most receiving yards: Ja\'Marr Chase (59%)']),
+        dict(game='Mon 8:15 PM ET | Cincinnati Bengals at Washington Commanders', a='CIN', h='WAS', team='CIN', name=None, full='Cincinnati',
+             lines=['- Cincinnati 14 team points']),
+    ]
+    # items for team points need the shape published_sync expects; also write dummy USER_STATS skipped by importing load
+    json.dump(dict(order=[dict(header=header, a='CIN', h='WAS', ko='8:15 PM ET', away='Cincinnati Bengals', home='Washington Commanders')], items=items), open(out/'PUBLISHED.json','w'))
+    (out/'USER_STATS.md').write_text(header + '\n**Game:** total points x | winning margin: x | first team to score a TD: x\n**Most rushing yards:** x | **Most receiving yards:** x\n\n')
+    json.dump({'season': 2026, 'week': 11}, open(tmp_path/'week.json','w'))
+    json.dump({'events':[dict(a='CIN',h='WAS',date='2026-11-24T01:15:00Z',final=False,day='Mon',ko='8:15 PM ET')]}, open(tmp_path/'order.json','w'))
+    env = dict(os.environ, OUT=str(out), PYTHONPATH=FOOT)
+    import subprocess
+    r = subprocess.run([sys.executable, os.path.join(FOOT, 'published_sync.py')], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    msg = (out/'MESSAGE.md').read_text()
+    assert 'Weather: 57F at kickoff' in msg
+    assert 'no adjustment, conditions neutral' in msg
+    assert 'Winning margin: Cincinnati by 6.3' in msg
+
+
+def test_sec_per_play_and_officials():
+    rows = []
+    t0 = dt.datetime(2026, 11, 1, 17, 0, tzinfo=dt.timezone.utc)
+    for i in range(40):
+        rows.append(dict(posteam='CIN', play_type='pass', game_id='g1', play_id=i, time_of_day=(t0 + dt.timedelta(seconds=25*i)).isoformat()))
+    pbp = pd.DataFrame(rows)
+    spp = IM.sec_per_play(pbp, 'CIN')
+    assert spp is not None and 20 <= spp <= 30
+    crew = IM.espn_officials({'gameInfo': {'officials': [
+        {'fullName': 'Bill Vinovich', 'displayName': 'Bill Vinovich', 'position': {'displayName': 'Referee'}},
+        {'fullName': 'Jimmy Buchanan', 'displayName': 'Jimmy Buchanan', 'position': {'displayName': 'Line Judge'}},
+    ]}})
+    assert 'Referee Bill Vinovich' in crew and 'Line Judge Jimmy Buchanan' in crew
+    line = IM.format_officials_line(crew, 'Nov 23 20:40 ET')
+    assert line.startswith('Referee crew: Referee Bill Vinovich') and 'no adjustment' in line and 'single source' in line
+
+
+def test_run_sh_and_postinactives_call_wx_and_depth():
+    sh = open(os.path.join(FOOT, 'run.sh')).read()
+    assert 'python wx.py' in sh
+    assert 'data_refresh.py --files depth.csv.gz,snaps.csv' in sh
+    src = open(os.path.join(FOOT, 'postinactives.py')).read()
+    assert 'wx.py' in src and 'data_refresh.py --files depth.csv.gz,snaps.csv' in src
+    gate = open(os.path.join(FOOT, 'gate.py')).read()
+    assert 'wx_fresh' in gate and 'GATE FAIL: WEATHER FRESHNESS' in gate
+
+
+def test_gameday_report_does_not_run_pipeline():
+    src = open(os.path.join(REPO, 'code/notte/football-gameday-report/main.py')).read()
+    assert 'does NOT run the projection pipeline' in src
+    assert 'existing alert (a) fires' in src

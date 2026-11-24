@@ -137,6 +137,9 @@ ORD=ko_games(VP.keys());OM={(g['a'],g['h']):g for g in ORD};BLK={};PUBK={}
 for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo stream identical regardless of kickoff order/Final games); emit in kickoff order below
     G_=OM.get((a,h),dict(header=f'## FINAL {a} @ {h}'));rows=VP[(a,h)];PUB=PUBK.setdefault((a,h),[])
     r=R[(a,h)];T=US['T'];L=[G_['header'],""];gs=len(L)
+    _wl=r.get('weather_line')
+    if _wl:
+        L.append(_wl if _wl.startswith('- ') else f'- {_wl}')
     pl={}
     for t,nm,st,fl,md in rows: pl.setdefault((t,nm),{})[st]=(fl,md)
     q=sim(a,h,T);A,Hh=q[a],q[h];fa,fh=A.sum(1),Hh.sum(1)

@@ -16,6 +16,10 @@ backup log (title prefix "Football IQ report" / "FOOTBALL ALERT"). Every send is
 load_log row (tbl report:gameday, note.request_key) so a retry never doubles. Modes: auto (send + log), dry (decide +
 render only), smoke (no NCB). kind=auto|test (test = one [TEST] report for the next window today, delivery check).
 Football metrics only: this function never reads or writes betting/market data (James's Oct 27 2026 rule).
+
+This job does NOT run the projection pipeline (no wx.py, gen.py, or postinactives.py). Weather freshness is
+enforced on the box/GitHub rebuild (wx.py + the wx_fresh gate). A failed or stale weather pull fails that
+gate, so the window is not post-inactives frozen and existing alert (a) fires.
 """
 
 VERSION = "football-gameday-report v1.1 2026-11-22"
