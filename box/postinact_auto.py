@@ -41,6 +41,20 @@ def due(now, wins, done, tag):
         m = (k - now).total_seconds() / 60
         if LO <= m <= HI and f"{tag}:{w}" not in done: r.append((w, k, m))
     return r
+def classify_refreeze_log(text):
+    """Find GATE FAIL in the whole log, not just the last 600 characters.
+
+    About 190 characters of trailing lines ('POST-INACTIVES FAIL at…', 'FAIL postinactives.py…')
+    come after the gate message, and buffered stdout (WEATHER FRESHNESS) can land after the
+    stderr GATE FAIL. Searching only the tail classified those runs as 'see log' and skipped
+    the early gate alert.
+    """
+    lines = text.splitlines()
+    gate = [x for x in lines if x.startswith("GATE FAIL")]
+    # 'POST-INACTIVES FAIL at…' must not match; only the inactives_fetch 'INACTIVES FAIL' line (or a roster 404).
+    not_out = not gate and any(x.startswith("INACTIVES FAIL") or "roster 404" in x for x in lines)
+    why = gate[-1] if gate else ("inactives not out yet" if not_out else "see log")
+    return gate, why, not_out
 def main():
     a = sys.argv[1:]; dry = "--dry-run" in a
     now = dt.datetime.fromisoformat(a[a.index("--now") + 1]).replace(tzinfo=ET) if "--now" in a else dt.datetime.now(ET)
@@ -69,14 +83,20 @@ def main():
             done[f"{tag}:{w}"] = now.isoformat(timespec="seconds"); json.dump(done, open(STATE, "w"), indent=1)
             print(f"REFRESH OK window {w} ({tag}): already post-inactives frozen on the live slate by the other publisher; nothing rebuilt"); continue
         os.makedirs(LOGD, exist_ok=True); log = f"{LOGD}/{tag}_{w}_{now:%Y%m%d_%H%M}.log"
-        with open(log, "w") as fh:
-            r = subprocess.run(["bash", f"{REPO}/box/refreeze_post_inactives.sh", w], stdout=fh, stderr=subprocess.STDOUT, timeout=1500)
-        tail = open(log).read()[-600:]
+        try:
+            with open(log, "w") as fh:
+                r = subprocess.run(["bash", f"{REPO}/box/refreeze_post_inactives.sh", w], stdout=fh, stderr=subprocess.STDOUT, timeout=1500)
+        except subprocess.TimeoutExpired:
+            with open(log, "a") as fh:
+                fh.write("\nTIMEOUT: refreeze_post_inactives.sh exceeded 1500s\n")
+            last = m - 5 < LO
+            print(("FAIL" if last else "WAIT") + f" window {w}: refreeze timeout after 1500s log={log}")
+            if last: rc = 1
+            continue
+        log_text = open(log).read()
         if r.returncode != 0:
             last = m - 5 < LO
-            gate = [x for x in tail.splitlines() if x.startswith("GATE FAIL")]
-            not_out = not gate and ("INACTIVES FAIL" in tail or "roster 404" in tail)
-            why = gate[-1] if gate else ("inactives not out yet" if not_out else "see log")
+            gate, why, not_out = classify_refreeze_log(log_text)
             print(("FAIL" if last else "WAIT") + f" window {w}: refreeze exit {r.returncode} ({why}) log={log}")
             if gate and not last and f"{tag}:{w}:gate_alert" not in done:   # 103b: a gate stop is not 'inactives late'; say so once, now
                 print(f"ALERT post-inactives {tag} {w}: {gate[-1]} - retrying every 5 min until {LO} min before kickoff; check the QB note / official inactives. log={log}")

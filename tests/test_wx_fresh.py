@@ -216,19 +216,48 @@ def test_parse_pulled_wraps_year_at_new_year():
     assert t2 is not None and t2.year == 2027 and t2.month == 1 and t2.day == 1
 
 
-def test_gate_fail_message_fits_postinact_tail():
+def test_postinact_auto_classifies_gate_fail_from_whole_log():
+    """postinact_auto must find GATE FAIL in the whole log, not the last 600 characters.
+
+    After the gate line come buffered WEATHER FRESHNESS stdout lines and about 190
+    characters of trailing 'POST-INACTIVES FAIL at…' / 'FAIL postinactives.py…'.
+    A tail-only search misses GATE FAIL and the run is classified as 'see log'.
+    """
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        'postinact_auto', os.path.join(REPO, 'box', 'postinact_auto.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    gate_line = ('GATE FAIL: WEATHER FRESHNESS - CIN_WAS: weather.gov hourly NOT FOUND (run wx.py); '
+                 'IND_HOU: weather.gov hourly NOT FOUND (run wx.py)')
+    trailing = (
+        'POST-INACTIVES FAIL at: .venv/bin/python gate.py (exit 1); nothing frozen\n'
+        'FAIL postinactives.py --window mnf (exit 1); '
+        'log=/workspace/football/postinact_auto_logs/2026w11_mnf_20261123_1835.log\n'
+    )
+    assert 180 <= len(trailing) <= 220  # the ~190-character trailer the review called out
+    # Enough stdout after GATE FAIL that the last 600 chars do not include it.
+    after = '\n'.join(f'WEATHER FRESHNESS: filler line {i} ' + ('x' * 40) for i in range(20))
+    log = '\n'.join([
+        'WEATHER FRESHNESS: checking CIN_WAS',
+        gate_line,
+        after,
+        trailing.rstrip(),
+    ]) + '\n'
+    assert 'GATE FAIL' not in log[-600:], 'fixture must push GATE FAIL out of the 600-char tail'
+    tail_gate = [x for x in log[-600:].splitlines() if x.startswith('GATE FAIL')]
+    assert tail_gate == []
+    gate, why, not_out = mod.classify_refreeze_log(log)
+    assert gate == [gate_line]
+    assert why == gate_line
+    assert not_out is False
+
+    # Inactives-not-out and generic failures still classify from the whole log.
+    late = 'INACTIVES FAIL: official list not out yet\n' + trailing
+    g2, why2, n2 = mod.classify_refreeze_log(late)
+    assert g2 == [] and n2 is True and why2 == 'inactives not out yet'
+    g3, why3, n3 = mod.classify_refreeze_log('something else went wrong\n' + trailing)
+    assert g3 == [] and n3 is False and why3 == 'see log'
+
     src = open(os.path.join(FOOT, 'gate.py')).read()
-    assert 'def _gate_fail' in src and 'cap=600' in src
-    def _gate_fail(msg, cap=600):
-        if len(msg) > cap:
-            msg = msg[:cap-3] + '...'
-        raise SystemExit(msg)
-    long = 'GATE FAIL: WEATHER FRESHNESS - ' + ' | '.join(
-        f'GAME{i}: weather.gov hourly NOT FOUND (run wx.py)' for i in range(40))
-    assert len(long) > 600
-    try:
-        _gate_fail(long)
-        raise AssertionError('expected SystemExit')
-    except SystemExit as e:
-        msg = str(e)
-        assert len(msg) <= 600 and msg.startswith('GATE FAIL:') and msg.endswith('...')
+    assert 'sys.stdout.flush()' in src

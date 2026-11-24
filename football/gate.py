@@ -24,9 +24,10 @@ import wx_fresh as _wf
 _okw,_ffw,_fiw=_wf.check()
 for _x in _fiw: print('WEATHER FRESHNESS:',_x)
 def _gate_fail(msg, cap=600):
-    # postinact_auto.py reads only the last 600 chars of the log and looks for a line starting with GATE FAIL
+    # Flush stdout first so WEATHER FRESHNESS (stdout) cannot land after this stderr GATE FAIL in the log.
     if len(msg) > cap:
         msg = msg[:cap-3] + '...'
+    sys.stdout.flush()
     raise SystemExit(msg)
 if not _okw: _gate_fail('GATE FAIL: WEATHER FRESHNESS - '+' | '.join(_ffw))
 src={}
