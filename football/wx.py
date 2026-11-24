@@ -4,7 +4,7 @@ VENUE OVERRIDE Oct 20 (Paris fix): venue_overrides.json (venue_lib.py) replaces 
 lat/lon even when neutral; wx_source 'open-meteo' (venues abroad, weather.gov is US-only) pulls Open-Meteo hourly in UTC at the kickoff hour plus a met.no cross-check,
 and writes the kickoff-window gust/sustained max (kickoff hour + 3 h) for that game into wx_kick.json (other wx_kick.json entries untouched).
 Source notes per game go to wx.json['_src'] (games without an entry are weather.gov)."""
-import json,urllib.request,datetime as dt,pandas as pd
+import json,urllib.request,datetime as dt,pandas as pd,time
 from zoneinfo import ZoneInfo
 W=json.load(open('week.json'))
 C={'ARI':(33.5276,-112.2626,'America/Phoenix'),'ATL':(33.7554,-84.4008,'America/New_York'),'BAL':(39.2780,-76.6227,'America/New_York'),'BUF':(42.7738,-78.7870,'America/New_York'),
@@ -28,12 +28,21 @@ CARD=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','
 WMO={0:'Clear',1:'Mostly Clear',2:'Partly Cloudy',3:'Overcast',45:'Fog',48:'Freezing Fog',51:'Light Drizzle',53:'Drizzle',55:'Heavy Drizzle',56:'Freezing Drizzle',57:'Freezing Drizzle',
      61:'Light Rain',63:'Rain',65:'Heavy Rain',66:'Freezing Rain',67:'Freezing Rain',71:'Light Snow',73:'Snow',75:'Heavy Snow',77:'Snow Grains',80:'Rain Showers',81:'Rain Showers',82:'Heavy Rain Showers',
      85:'Snow Showers',86:'Heavy Snow Showers',95:'Thunderstorms',96:'Thunderstorms w/ Hail',99:'Thunderstorms w/ Hail'}
+def http_json(url, headers=None, timeout=30, attempts=3):
+    """GET JSON with 2-3 retries and linear backoff (2s, 4s)."""
+    err=None; hdrs=headers or H
+    for i in range(attempts):
+        try: return json.load(urllib.request.urlopen(urllib.request.Request(url,headers=hdrs),timeout=timeout))
+        except Exception as e:
+            err=e
+            if i+1<attempts: time.sleep(2*(i+1))
+    raise err
 def openmeteo(k,V):
     """Open-Meteo hourly (UTC) for an overridden venue abroad; same row format as weather.gov (local time = venue tz)."""
     ko=V['kickoff_utc'];t=ko.strftime('%Y-%m-%dT%H');d=ko.strftime('%Y-%m-%d')
     u=(f"https://api.open-meteo.com/v1/forecast?latitude={V['lat']}&longitude={V['lon']}&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,"
        f"wind_speed_10m,wind_direction_10m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=UTC&start_date={d}&end_date={d}")
-    j=json.load(urllib.request.urlopen(urllib.request.Request(u,headers=H),timeout=30));hh=j['hourly'];tm=[x[:13] for x in hh['time']]
+    j=http_json(u);hh=j['hourly'];tm=[x[:13] for x in hh['time']]
     if t not in tm: return f'kickoff hour {t}Z not yet in the Open-Meteo forecast window'
     i=tm.index(t);rows=[]
     for x in range(i,min(i+4,len(tm))):
@@ -66,13 +75,17 @@ for r in s.itertuples():
     la,lo,tz=(V['lat'],V['lon'],V['tz']) if V['lat'] is not None else C[r.home_team]
     ko=dt.datetime.fromisoformat(f"{r.gameday}T{r.gametime}").replace(tzinfo=ZoneInfo('America/New_York')).astimezone(ZoneInfo(tz));t=ko.strftime('%Y-%m-%dT%H')
     try:
-        p=json.load(urllib.request.urlopen(urllib.request.Request(f'https://api.weather.gov/points/{la},{lo}',headers=H),timeout=30))
-        h=json.load(urllib.request.urlopen(urllib.request.Request(p['properties']['forecastHourly'],headers=H),timeout=30))
+        p=http_json(f'https://api.weather.gov/points/{la},{lo}')
+        h=http_json(p['properties']['forecastHourly'])
         per=h['properties']['periods'];rows=[x for x in per if x['startTime'].startswith(t)]
         if not rows: out[k]=f'kickoff hour {t} not yet in the weather.gov hourly window';continue
         i=per.index(rows[0]);out[k]=[(x['startTime'][5:16],x['temperature'],x['windSpeed'],x['windDirection'],x['probabilityOfPrecipitation']['value'],x['shortForecast']) for x in per[i:i+4]]
-        g=json.load(urllib.request.urlopen(urllib.request.Request(p['properties']['forecastGridData'],headers=H),timeout=30))
-        out[k].append(('gusts_mph_that_day',[(v['validTime'][:16],round(v['value']*0.621)) for v in g['properties']['windGust']['values'] if v['validTime'].startswith(t[:10])]))
+        try:
+            g=http_json(p['properties']['forecastGridData'])
+            out[k].append(('gusts_mph_that_day',[(v['validTime'][:16],round(v['value']*0.621)) for v in g['properties']['windGust']['values'] if v['validTime'].startswith(t[:10])]))
+        except Exception as e:
+            # Keep the hourly rows; a grid/gust failure must not wipe a good forecast.
+            print(f'WX GUST SKIP {k}: {e}')
     except Exception as e: out[k]=str(e)
 pulled=dt.datetime.now(ZoneInfo('America/New_York')).strftime('%Y-%m-%d %H:%M ET')
 pg={}

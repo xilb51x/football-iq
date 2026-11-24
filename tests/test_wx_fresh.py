@@ -94,23 +94,22 @@ def test_plain_weather_line_neutral_and_windy():
 
 
 def test_published_sync_copies_weather_line(tmp_path):
-    # Minimal PUBLISHED.json + stub modules: run the MESSAGE section's filter logic
+    # Weather lives on order[].weather (not in graded game-item lines). MESSAGE is rendered from that field.
     sys.path.insert(0, FOOT)
     from pathlib import Path
     out = tmp_path / 'out'
     out.mkdir()
     header = '## Mon 8:15 PM ET | Cincinnati Bengals at Washington Commanders'
-    weather = 'Weather: 57F at kickoff, wind 9 mph NW, PoP 10%, Mostly Clear; no adjustment, conditions neutral'
+    weather = '- Weather: 57F at kickoff, wind 9 mph NW, PoP 10%, Mostly Clear; no adjustment, conditions neutral'
     items = [
         dict(game='Mon 8:15 PM ET | Cincinnati Bengals at Washington Commanders', a='CIN', h='WAS', team=None, name=None, full=None,
-             lines=[f'- {weather}', '- Winning margin: Cincinnati by 6.3', '- Total points: 52',
+             lines=['- Winning margin: Cincinnati by 6.3', '- Total points: 52',
                     '- First TD scorer: Ja\'Marr Chase (19%)', '- Most rushing yards: Jayden Daniels (50%)',
                     '- Most receiving yards: Ja\'Marr Chase (59%)']),
         dict(game='Mon 8:15 PM ET | Cincinnati Bengals at Washington Commanders', a='CIN', h='WAS', team='CIN', name=None, full='Cincinnati',
              lines=['- Cincinnati 14 team points']),
     ]
-    # items for team points need the shape published_sync expects; also write dummy USER_STATS skipped by importing load
-    json.dump(dict(order=[dict(header=header, a='CIN', h='WAS', ko='8:15 PM ET', away='Cincinnati Bengals', home='Washington Commanders')], items=items), open(out/'PUBLISHED.json','w'))
+    json.dump(dict(order=[dict(header=header, a='CIN', h='WAS', ko='8:15 PM ET', away='Cincinnati Bengals', home='Washington Commanders', weather=weather)], items=items), open(out/'PUBLISHED.json','w'))
     (out/'USER_STATS.md').write_text(header + '\n**Game:** total points x | winning margin: x | first team to score a TD: x\n**Most rushing yards:** x | **Most receiving yards:** x\n\n')
     json.dump({'season': 2026, 'week': 11}, open(tmp_path/'week.json','w'))
     json.dump({'events':[dict(a='CIN',h='WAS',date='2026-11-24T01:15:00Z',final=False,day='Mon',ko='8:15 PM ET')]}, open(tmp_path/'order.json','w'))
@@ -155,3 +154,110 @@ def test_gameday_report_does_not_run_pipeline():
     src = open(os.path.join(REPO, 'code/notte/football-gameday-report/main.py')).read()
     assert 'does NOT run the projection pipeline' in src
     assert 'existing alert (a) fires' in src
+
+
+def test_weather_line_not_in_game_props():
+    """Weather is a separate PUBLISHED.json field and must not land in pred_lib game_props (or predictions_frozen.game_props_json)."""
+    sys.path.insert(0, os.path.join(REPO, 'football-db'))
+    import pred_lib as P
+    weather = '- Weather: 57F at kickoff, wind 9 mph NW, PoP 10%, Mostly Cloudy; no adjustment, conditions neutral'
+    d = dict(
+        order=[dict(header='## Mon 8:15 PM ET | Cincinnati Bengals at Washington Commanders',
+                    a='CIN', h='WAS', ko='8:15 PM ET', away='Cincinnati Bengals', home='Washington Commanders',
+                    weather=weather)],
+        items=[dict(game='Mon 8:15 PM ET | Cincinnati Bengals at Washington Commanders', a='CIN', h='WAS',
+                    team=None, name=None, full=None,
+                    lines=['- Winning margin: Cincinnati by 6.3', '- Total points: 52',
+                           '- Both teams score points: yes (99%)', '- Overtime: no (3% yes)'])],
+        triplet=True,
+    )
+    g, _lines = P.parse_game(d, 'CIN', 'WAS', team_full={'Cincinnati': 'CIN', 'Cincinnati Bengals': 'CIN',
+                                                         'Washington': 'WAS', 'Washington Commanders': 'WAS'})
+    assert g is not None
+    assert g['pred_margin'] == 6.3 and g['pred_total'] == 52
+    joined = ' | '.join(g['game_props']).lower()
+    assert 'weather' not in joined
+    assert all('weather' not in x.lower() for x in g['game_props'])
+    assert 'weather' not in json.dumps(g['game_props']).lower()
+    # The weather field itself is still present for MESSAGE.md, just not graded.
+    assert d['order'][0]['weather'].startswith('- Weather:')
+    # If weather had been left in item lines, parse_game would have appended it — prove that path too.
+    bad = json.loads(json.dumps(d))
+    bad['items'][0]['lines'] = [weather] + bad['items'][0]['lines']
+    g2, _ = P.parse_game(bad, 'CIN', 'WAS', team_full={'Cincinnati': 'CIN', 'Cincinnati Bengals': 'CIN',
+                                                       'Washington': 'WAS', 'Washington Commanders': 'WAS'})
+    assert any('weather' in x.lower() for x in g2['game_props']), 'sanity: a Weather item line would be graded'
+
+
+def test_neutral_site_without_override_is_exempt():
+    venue = {'roof': 'outdoors', 'stadium': 'Wembley Stadium', 'neutral': True, 'override': False}
+    assert W.needs_forecast(venue) is False
+    ev = {'a': 'NYG', 'h': 'GB', 'date': '2026-10-18T13:30:00Z', 'final': False}
+    ok, fails, info = W.check(now=dt.datetime(2026, 10, 18, 8, 0, tzinfo=ET), wx={'_pulled': '2026-10-18 07:00 ET'},
+                              events=[ev], venues={('NYG', 'GB'): venue})
+    assert ok is True and fails == []
+    assert any('neutral' in x.lower() and 'not required' in x for x in info)
+
+
+def test_neutral_site_with_override_still_needs_forecast():
+    venue = {'roof': 'outdoors', 'stadium': 'Wembley Stadium', 'neutral': True, 'override': True, 'wx_source': 'open-meteo'}
+    assert W.needs_forecast(venue) is True
+    ev = {'a': 'NYG', 'h': 'GB', 'date': '2026-10-18T13:30:00Z', 'final': False}
+    ok, fails, _ = W.check(now=dt.datetime(2026, 10, 18, 8, 0, tzinfo=ET), wx={'_pulled': '2026-10-18 07:00 ET'},
+                           events=[ev], venues={('NYG', 'GB'): venue})
+    assert ok is False and any('NOT FOUND' in f for f in fails)
+
+
+def test_parse_pulled_wraps_year_at_new_year():
+    now = dt.datetime(2027, 1, 1, 0, 30, tzinfo=ET)
+    t = W._parse_pulled('Dec 31 23:50', now=now)
+    assert t is not None and t.year == 2026 and t.month == 12 and t.day == 31
+    t2 = W._parse_pulled('Jan 01 00:10', now=now)
+    assert t2 is not None and t2.year == 2027 and t2.month == 1 and t2.day == 1
+
+
+def test_postinact_auto_classifies_gate_fail_from_whole_log():
+    """postinact_auto must find GATE FAIL in the whole log, not the last 600 characters.
+
+    After the gate line come buffered WEATHER FRESHNESS stdout lines and about 190
+    characters of trailing 'POST-INACTIVES FAIL at…' / 'FAIL postinactives.py…'.
+    A tail-only search misses GATE FAIL and the run is classified as 'see log'.
+    """
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        'postinact_auto', os.path.join(REPO, 'box', 'postinact_auto.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    gate_line = ('GATE FAIL: WEATHER FRESHNESS - CIN_WAS: weather.gov hourly NOT FOUND (run wx.py); '
+                 'IND_HOU: weather.gov hourly NOT FOUND (run wx.py)')
+    trailing = (
+        'POST-INACTIVES FAIL at: .venv/bin/python gate.py (exit 1); nothing frozen\n'
+        'FAIL postinactives.py --window mnf (exit 1); '
+        'log=/workspace/football/postinact_auto_logs/2026w11_mnf_20261123_1835.log\n'
+    )
+    assert 180 <= len(trailing) <= 220  # the ~190-character trailer the review called out
+    # Enough stdout after GATE FAIL that the last 600 chars do not include it.
+    after = '\n'.join(f'WEATHER FRESHNESS: filler line {i} ' + ('x' * 40) for i in range(20))
+    log = '\n'.join([
+        'WEATHER FRESHNESS: checking CIN_WAS',
+        gate_line,
+        after,
+        trailing.rstrip(),
+    ]) + '\n'
+    assert 'GATE FAIL' not in log[-600:], 'fixture must push GATE FAIL out of the 600-char tail'
+    tail_gate = [x for x in log[-600:].splitlines() if x.startswith('GATE FAIL')]
+    assert tail_gate == []
+    gate, why, not_out = mod.classify_refreeze_log(log)
+    assert gate == [gate_line]
+    assert why == gate_line
+    assert not_out is False
+
+    # Inactives-not-out and generic failures still classify from the whole log.
+    late = 'INACTIVES FAIL: official list not out yet\n' + trailing
+    g2, why2, n2 = mod.classify_refreeze_log(late)
+    assert g2 == [] and n2 is True and why2 == 'inactives not out yet'
+    g3, why3, n3 = mod.classify_refreeze_log('something else went wrong\n' + trailing)
+    assert g3 == [] and n3 is False and why3 == 'see log'
+
+    src = open(os.path.join(FOOT, 'gate.py')).read()
+    assert 'sys.stdout.flush()' in src

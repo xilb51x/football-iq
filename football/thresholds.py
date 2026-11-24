@@ -137,9 +137,10 @@ ORD=ko_games(VP.keys());OM={(g['a'],g['h']):g for g in ORD};BLK={};PUBK={}
 for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo stream identical regardless of kickoff order/Final games); emit in kickoff order below
     G_=OM.get((a,h),dict(header=f'## FINAL {a} @ {h}'));rows=VP[(a,h)];PUB=PUBK.setdefault((a,h),[])
     r=R[(a,h)];T=US['T'];L=[G_['header'],""];gs=len(L)
-    _wl=r.get('weather_line')
-    if _wl:
-        L.append(_wl if _wl.startswith('- ') else f'- {_wl}')
+    # Weather is display-only: never appended to L, so it cannot enter graded game-item lines or game_props.
+    _wxline=r.get('weather_line')
+    if _wxline and not str(_wxline).startswith('- '):
+        _wxline=f'- {_wxline}'
     pl={}
     for t,nm,st,fl,md in rows: pl.setdefault((t,nm),{})[st]=(fl,md)
     q=sim(a,h,T);A,Hh=q[a],q[h];fa,fh=A.sum(1),Hh.sum(1)
@@ -277,7 +278,7 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
         for (i0,tt,nm,fn),(i1,*_) in zip(MK[:-1],MK[1:]): PUB.append(dict(game=G_['header'][3:],a=a,h=h,team=tt,name=nm,full=fn,lines=L[i0:i1]))
         PUB.append(dict(game=G_['header'][3:],a=a,h=h,team=t,name=None,full=TN[t],lines=[x for x in L if x.startswith(f'- {TN[t]} ')],td=[x for x in L[MK[-1][0]:]]))
     gl=L[gs:];PUB.append(dict(game=G_['header'][3:],a=a,h=h,team=None,name=None,full=None,lines=gl[:gl.index('')] if '' in gl else gl))
-    BLK[(a,h)]=L+['']
+    BLK[(a,h)]=L[:2]+([_wxline] if _wxline else [])+L[2:]+['']
 _TDRE=re.compile(r'^- (.+) anytime TD \(\d+%\)$')
 def _disp(game,ln):
     if ln.startswith('- Winning margin: '):
@@ -326,7 +327,12 @@ for k in OM: H+=BLK[k]
 PUB=[x for k in OM for x in PUBK[k]]
 open(f'{OUT}/THRESHOLDS.md','w').write('\n'.join(H))
 if MEDS: open(f'{OUT}/PUBLISHED_MEDIANS.md','w').write('# Model medians behind the conservative published numbers (round 3, Oct 25 2026)\n\nHit = actual >= published. Each line: published line | model number before the conservative factor | category factor.\n\n'+'\n'.join(f"- {g} | {l[2:]} | model {m}"+(f" | x{k:.2f}" if k else ' | Poisson rule') for g,l,m,c,k in MEDS)+'\n')
-_JD=dict(order=[dict(header=g['header'],a=g['a'],h=g['h'],ko=g['ko'],away=g['away'],home=g['home']) for g in ORD],items=PUB)
+def _ord(g):
+    d=dict(header=g['header'],a=g['a'],h=g['h'],ko=g['ko'],away=g['away'],home=g['home'])
+    w=(R.get((g['a'],g['h'])) or {}).get('weather_line')
+    if w: d['weather']=w if str(w).startswith('- ') else f'- {w}'
+    return d
+_JD=dict(order=[_ord(g) for g in ORD],items=PUB)
 if _TL.ON: _JD['triplet']=dict(include_stats=[c for c in _TL.CATS if c in _TL.INCLUDE],tau=_TL.CFG.get('tau'),poisson_tau=_TL.PT,k=_TL.K,note='item lines = floor form (graded); item display = floor / prediction / ceiling as shown in THRESHOLDS.md')
 if _TL.ON and _TL.LP_ON: _JD['lower_probability']=dict(rates=_TL.LP_RATE,cut=_TL.LP_CUT,winner=_TL.lp_winner().strip(),note='display-only tag; item lines (graded floor form) never carry it; strip with text.split(" \u25bd")[0]')
 _OMG={g['header'][3:] for g in ORD}  # emitted (not Final) games only

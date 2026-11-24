@@ -23,7 +23,13 @@ if not _ok: raise SystemExit('GATE FAIL: INJURY FRESHNESS - '+' | '.join(_ff))
 import wx_fresh as _wf
 _okw,_ffw,_fiw=_wf.check()
 for _x in _fiw: print('WEATHER FRESHNESS:',_x)
-if not _okw: raise SystemExit('GATE FAIL: WEATHER FRESHNESS - '+' | '.join(_ffw))
+def _gate_fail(msg, cap=600):
+    # Flush stdout first so WEATHER FRESHNESS (stdout) cannot land after this stderr GATE FAIL in the log.
+    if len(msg) > cap:
+        msg = msg[:cap-3] + '...'
+    sys.stdout.flush()
+    raise SystemExit(msg)
+if not _okw: _gate_fail('GATE FAIL: WEATHER FRESHNESS - '+' | '.join(_ffw))
 src={}
 # ---- Source A: ESPN rosters
 tl=get('https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams')['sports'][0]['leagues'][0]['teams']
