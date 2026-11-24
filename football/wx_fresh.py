@@ -24,8 +24,11 @@ STALE_H = 6
 INDOOR = {'dome', 'closed'}
 
 
-def _parse_pulled(s):
+def _parse_pulled(s, now=None):
     """Parse wx.py timestamps like '2026-11-23 18:35 ET' or an ISO string."""
+    now = now or dt.datetime.now(ET)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=ET)
     if s is None:
         return None
     if isinstance(s, dt.datetime):
@@ -34,9 +37,13 @@ def _parse_pulled(s):
     s = str(s).strip().replace(' ET', '')
     for fmt in ('%Y-%m-%d %H:%M', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%dT%H:%M', '%b %d %H:%M'):
         try:
-            t = dt.datetime.strptime(s, fmt)
             if fmt == '%b %d %H:%M':
-                t = t.replace(year=dt.datetime.now(ET).year)
+                t = dt.datetime.strptime(f'{now.year} {s}', '%Y %b %d %H:%M').replace(tzinfo=ET)
+                # On Jan 1, "Dec 31 23:50" with the current year is in the future — that's last December.
+                if t - now > dt.timedelta(days=1):
+                    t = t.replace(year=now.year - 1)
+                return t
+            t = dt.datetime.strptime(s, fmt)
             return t.replace(tzinfo=ET)
         except ValueError:
             continue
@@ -68,12 +75,18 @@ def is_indoor(venue):
 
 
 def needs_forecast(venue):
-    """Outdoor / retractable / unknown roof, including overridden foreign venues."""
+    """Outdoor / retractable / unknown roof, including overridden foreign venues.
+
+    Neutral-site games with no venue override are skipped by wx.py (weather.gov is
+    US-only and the schedule coordinates may be wrong). Exempt them here too, otherwise
+    the gate always fails. An override entry (e.g. wx_source open-meteo) still requires a pull.
+    """
     if not venue:
         return True
     if is_indoor(venue):
         return False
-    # Neutral site abroad still needs a forecast (open-meteo) when overridden.
+    if venue.get('neutral') and not venue.get('override'):
+        return False
     return True
 
 
@@ -162,9 +175,9 @@ def check(now=None, wx=None, events=None, venues=None, wx_mtime=None):
         # venues may also be keyed by the weather key
         if V is None and isinstance(venues, dict):
             V = venues.get(key)
-        indoor = is_indoor(V) if V is not None else False
-        if indoor:
-            info.append(f"{key}: indoor ({(V or {}).get('roof')}); forecast not required")
+        if not needs_forecast(V):
+            why = 'indoor' if is_indoor(V) else ('neutral site, no venue override' if (V or {}).get('neutral') else 'exempt')
+            info.append(f"{key}: {why} ({(V or {}).get('roof') or 'roof n/a'}); forecast not required")
             continue
         n_need += 1
         try:

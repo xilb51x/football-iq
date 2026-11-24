@@ -42,8 +42,8 @@ def test_window_merge_keeps_triplet(tmp_path, ref, expect):
 def _gen(ref, tmp_path, fetch):
     mg = types.ModuleType('market_guard'); mg.strip_espn_bytes = lambda b: b; sys.modules['market_guard'] = mg
     import urllib.request as u
-    g = {'os': os, 'json': json}
-    funcs(src('football/gen.py', ref), {'espn_wx', '_grass'}, g)
+    g = {'os': os, 'json': json, '_dt': dt}
+    funcs(src('football/gen.py', ref), {'espn_wx', '_grass', '_espn_summary'}, g)
     os.chdir(tmp_path); os.makedirs('espn', exist_ok=True)
     return g
 
