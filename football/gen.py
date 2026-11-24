@@ -167,17 +167,31 @@ def _games():
     return out
 GAMES=_games()
 DOME={'CHI':1,'TEN':1,'BUF':1,'ARI':0}
-def espn_wx(eid):
+def _espn_summary(eid, max_age_h=6):
+    """Load the ESPN game summary, re-fetching when missing or older than max_age_h hours.
+    Betting keys are stripped before the file is written (James Oct 27 2026 rule)."""
+    import time
     fn=f'espn/{eid}.json'
-    if not os.path.exists(fn) or os.path.getsize(fn)==0:  # WEEK SETUP: fetch the ESPN game summary on demand
+    fresh=os.path.exists(fn) and os.path.getsize(fn)>0 and (time.time()-os.path.getmtime(fn))<=max_age_h*3600
+    if not fresh:
         try:
             import urllib.request as _u;os.makedirs('espn',exist_ok=True)
-            import market_guard as _MG2;_b=_MG2.strip_espn_bytes(_u.urlopen(f'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event={eid}',timeout=30).read())  # odds/pickcenter stripped (betting data barred by James)
-            open(fn,'wb').write(_b)  # ROUND 19 FIX: fetch first, then write (a timeout used to leave a 0-byte file that crashed the Surface line)
-        except Exception: return None
-    j=json.load(open(fn));w=j.get('gameInfo',{}).get('weather');return w
+            import market_guard as _MG2;_b=_MG2.strip_espn_bytes(_u.urlopen(f'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event={eid}',timeout=30).read())
+            open(fn,'wb').write(_b)
+        except Exception:
+            if not os.path.exists(fn) or os.path.getsize(fn)==0: return None, None
+    try:
+        return json.load(open(fn)), _dt.datetime.fromtimestamp(os.path.getmtime(fn)).strftime('%b %d %H:%M ET')
+    except Exception:
+        return None, None
+def espn_wx(eid):
+    j,_= _espn_summary(eid)
+    if not j: return None
+    return j.get('gameInfo',{}).get('weather')
 def _grass(eid):  # ROUND 19 FIX: an unavailable ESPN summary no longer crashes the build
-    try: return 'grass' if json.load(open(f'espn/{eid}.json'))['gameInfo']['venue'].get('grass') else 'turf'
+    try:
+        j,_=_espn_summary(eid)
+        return 'grass' if j['gameInfo']['venue'].get('grass') else 'turf'
     except Exception: return 'surface NOT FOUND'
 CIRC_TXT='CIRCADIAN: East Coast team, 3-time-zone westward trip, kickoff 8 PM ET or later (body clock ~11 PM-midnight by 2nd half)'
 CIRC_PTS=-1.5  # research-sized (Smith et al. SLEEP 2013: WC beat spread by 5.26+/-1.33 pts in 8 PM+ ET WC-vs-EC games 1970-2011; Roy & Forest JSR 2018: NFL westward-evening trend p=0.058) shrunk ~70% for era/market drift; UNTESTED in 2026 backtest
@@ -298,6 +312,10 @@ def rep(a,h,date,ko,venue,eid,wxk):
         wtxt=f"{S.stadium} (neutral site abroad): weather.gov does not cover it; ESPN: {ew or 'no weather'}. Weather NOT FOUND - needs a local met-office check.";windy=False
     else:
         wtxt=(f"{V['stadium']}: {V['roof']} per {'venue override' if V['override'] else 'nflverse schedule'} (indoor; wind not a factor). ESPN: {ew}" if str(V['roof']) in ('dome','closed') else f"{S.stadium}: weather.gov hourly NOT FOUND (run wx.py); ESPN: {ew}");windy=False  # WEEK SETUP: was the Week-6 SoFi-specific text
+    import wx_fresh as _wxf
+    _indoor=str(V['roof']) in ('dome','closed')
+    _rows=wx[wxk] if wxk and wxk in wx and isinstance(wx[wxk],list) else None
+    weather_line=_wxf.plain_weather_line(_rows, windy=windy, indoor=_indoor, stadium=V.get('stadium') or getattr(S,'stadium',None))
     res={}
     # ----- per offense computations
     for t in (a,h):
@@ -441,12 +459,19 @@ def rep(a,h,date,ko,venue,eid,wxk):
         O=off.loc[t];D=de.loc[t];K=st.loc[t]
         L(f"### {t} offense [{NV}; garbage time = WP<5%/>95% in Q4 or <2%/>98% any time, kneels/spikes removed; success = EPA>0]")
         L(f"- Play-caller: NOT FOUND (HC per nflverse schedule: {S.away_coach if t==a else S.home_coach}); years calling NOT FOUND")
-        L(f"- PROE {P[(P.posteam==t)&P.pass_oe.notna()].pass_oe.mean():+.1f} pts (nflverse pass_oe, all run/pass plays) | neutral-script pass rate (WP 20-80%, downs 1-2, Q1-3) {pct(O.neutral_pass)} | early-down run rate {pct(O.early_run)} | plays/g {O.ppg_plays:.1f} | sec/play NOT FOUND")
+        _spp=__import__('input_metrics',fromlist=['sec_per_play']).sec_per_play(P,t)
+        L(f"- PROE {P[(P.posteam==t)&P.pass_oe.notna()].pass_oe.mean():+.1f} pts (nflverse pass_oe, all run/pass plays) | neutral-script pass rate (WP 20-80%, downs 1-2, Q1-3) {pct(O.neutral_pass)} | early-down run rate {pct(O.early_run)} | plays/g {O.ppg_plays:.1f} | sec/play {f'{_spp:.1f} (snap-to-snap, 8-80s gaps) [nflverse pbp time_of_day]' if _spp else 'NOT FOUND (time_of_day sample too thin)'}")
         L(f"- EPA/play {O.epa:+.3f} (pass {O.pass_epa:+.3f}, rush {O.rush_epa:+.3f}) | success {pct(O.sr)} | explosive: runs 10+ {pct(O.run10)}, passes 20+ {pct(O.pass20)}")
         L(f"- RZ TD% {pct(O.rz_td)} on {int(O.rz_trips)} trips | 3rd-down conv {pct(O['3d'])} by distance {O['3d_split']} | points/drive {O.ppd:.2f} (TD=6.95 approx) | drives/g {O.drives_pg:.1f}")
         L(f"- Personnel groupings / motion / PA / screen / RPO rates: NOT FOUND (2026 participation + FTN files 404 at nflverse, pulled 19:57 ET)")
         L(f"- Run scheme tag (zone vs gap): NOT FOUND; run direction mix {O.run_dir} [{NV}]")
-        L(f"- Protection: sack% {pct(O.sack)}, hit% (hits+sacks/dropbacks) {pct(O.hit)}; continuity NOT FOUND")
+        _olst=[(depth(t,p) or ['NOT FOUND'])[0] for p in ('LT','LG','C','RG','RT')]
+        try:
+            _sn=pd.read_csv('snaps.csv',low_memory=False) if os.path.exists('snaps.csv') else None
+            _cont=__import__('input_metrics',fromlist=['ol_continuity']).ol_continuity(_sn,t,_olst)
+        except Exception:
+            _cont=None
+        L(f"- Protection: sack% {pct(O.sack)}, hit% (hits+sacks/dropbacks) {pct(O.hit)}; continuity {_cont or 'NOT FOUND'}")
         L(f"- Giveaways/g season {O.give_pg:.2f}, last 3 {O.give_l3_pg:.2f}; fumble recovery % (all fumbles involving team) {pct(O.fum_rec)} (n={int(O.fum_n)})")
         L(f"- Weak spot: JUDGMENT from data — " + ("protection (hit% >=18%)" if O.hit>=0.18 else ("run game (rush EPA below league)" if O.rush_epa<LG['rush_epa'] else ("passing efficiency below league" if O.pass_epa<LG['pass_epa'] else "no clear unit weakness in season rates"))))
         L(f"### {t} defense [{NV}]")
@@ -468,7 +493,8 @@ def rep(a,h,date,ko,venue,eid,wxk):
         fd=xo[(xo.down==1)&(xo.ydstogo==10)];st_=np.where(xo.down==1,xo.yards_gained>=np.where(xo.ydstogo==10,4,xo.ydstogo/2),np.where(xo.down==2,xo.yards_gained>=xo.ydstogo/2,xo.first_down==1))
         L(f"- F14.19 success (Stoeber standard) {st_.mean():.1%} | F14.35 1st-&-10 efficiency (4+ yds) {(fd.yards_gained>=4).mean():.1%} (n={len(fd)}) | F14.38 RZ trips/g {off.loc[t].rz_trips/off.loc[t].games:.1f} (book baseline ~3, 80-85% scoring) [{NV}, non-garbage]")
         L(f"### {t} special teams [{NV}]")
-        L(f"- K: {K.kicker} | punt net (approx, TB=20) {f(K.punt_net,'{:.1f}')} | inside-20 rate {pct(K.punt_i20)} | KR avg {f(K.kr_avg,'{:.1f}')} / allowed {f(K.kr_allowed,'{:.1f}')} | PR avg {f(K.pr_avg,'{:.1f}')} / allowed {f(K.pr_allowed,'{:.1f}')} | return TDs {int(K.ret_td) if pd.notna(K.ret_td) else 0} | avg start (yds from opp EZ) for {off.loc[t].start_fp:.1f} vs against {de.loc[t].start_fp:.1f} | ST penalties NOT FOUND")
+        _stp=__import__('input_metrics',fromlist=['st_penalties']).st_penalties(P,t)
+        L(f"- K: {K.kicker} | punt net (approx, TB=20) {f(K.punt_net,'{:.1f}')} | inside-20 rate {pct(K.punt_i20)} | KR avg {f(K.kr_avg,'{:.1f}')} / allowed {f(K.kr_allowed,'{:.1f}')} | PR avg {f(K.pr_avg,'{:.1f}')} / allowed {f(K.pr_allowed,'{:.1f}')} | return TDs {int(K.ret_td) if pd.notna(K.ret_td) else 0} | avg start (yds from opp EZ) for {off.loc[t].start_fp:.1f} vs against {de.loc[t].start_fp:.1f} | {_stp or 'ST penalties NOT FOUND'}")
     L("\n## 3. Trenches")
     for t in (a,h):
         d=T[t];o=d['opp'];O=off.loc[t];D=de.loc[o]
@@ -573,7 +599,10 @@ def rep(a,h,date,ko,venue,eid,wxk):
     for t in (a,h): L(f"- Travel 8.2 {t}: {T[t]['tf'] or 'no flags'} (rest {S.away_rest if t==a else S.home_rest} days; source nflverse schedule)"+(f"; applied: team {CIRC_PTS} pts (weighted to 2nd half in the quarter sim) + player efficiency x{CIRC_EFF} on YPA/YPC/yds per target (volume unchanged) [sources: Smith, Efron, Mah & Malhotra, SLEEP 2013;36(12):1999 (PMC3825451); Smith, Guilleminault & Efron, SLEEP 1997;20(5):362; Roy & Forest, J Sleep Res 2018;27(1):86] [UNTESTED: no 2026 backtest sample]" if CIRC_TXT in T[t]['tf'] else ''))
     L(f"- Crowd: {('loud venue list' if h in HOME_LOUD else 'not on loud list') if not neutral else 'home-crowd list n/a'}{'; primetime' if 'NF' in ko else ''}{'; neutral site ('+str(S.stadium)+')' if neutral else ''}")
     L(f"- Surface: {V['surface'] or 'NOT FOUND'} ({'venue override' if V['override'] and V['surface']!=_s0(S.surface) else 'nflverse'}) / {_grass(eid)} (ESPN); condition report NOT FOUND; turf/grass player splits NOT FOUND")
-    L(f"- Referee crew: NOT FOUND (assignment not pulled; nflpenalties.com not queried) -> no adjustment")
+    _sum,_spull=_espn_summary(eid)
+    import input_metrics as _im
+    _crew=_im.espn_officials(_sum)
+    L(f"- {_im.format_officials_line(_crew,_spull)}")
     L(f"- Situational 8.6: division game = {'YES (familiarity)' if S.div_game==1 else 'no'} [nflverse schedule]; let-down/look-ahead/revenge/hot-seat: NOT FOUND (not sourced)")
     L("\n## 9. Script and score")
     for t in (a,h):
@@ -685,7 +714,10 @@ def rep(a,h,date,ko,venue,eid,wxk):
     L("NOT FOUND (needs charting/participation/film data not in pulled sources): F14.1-F14.4, F14.6, F14.7, F14.10-F14.13, F14.18 (personnel 404), F14.20, F14.21, F14.25, F14.37 (raw 3rd-down split in §2 only), F14.39-F14.44, F14.62 (EP distribution), F14.63, F14.65, F14.67-F14.82 operational/timing items.")
     L("JUDGMENT/context only (no number): F14.5, F14.8, F14.9, F14.14-F14.16, F14.23, F14.24, F14.27-F14.34, F14.45-F14.56, F14.59, F14.60, F14.66.")
     L("\n## 12. Gaps and caveats")
-    gaps=["Play-caller identities/years, DC tenure (F2) NOT FOUND","Blitz rate, man/zone, pressure rate, time-to-throw, separation, PFF/NGS grades NOT FOUND (2026 NGS/FTN/participation files 404 on nflverse at 19:57 ET; PFR not scraped)","Personnel grouping matchups (5.3) NOT FOUND","Referee crew NOT FOUND","Run scheme tag NOT FOUND","Turnover-worthy plays / dropped INTs NOT FOUND","Head-to-head (last 3 seasons, same personnel) not evaluated -> no H2H lean","Situational spots not sourced","Depth-chart OL/DL/CB assignments from ESPN depth (nflverse) dated Oct 16 08:16 ET: single source [UNVERIFIED]","Home field +1.5 = JUDGMENT (rulebook silent; backtest W6 review K1 Oct 20, was +2.0 per R14)","DOCUMENTED BACKTEST OVERRIDES (backtest/LOG.md): R2 median = method b, not the §11.2 lower-of-two; R13 QB YPA 75% season / 25% last 2 (rulebook 4.2 says 50/50; the 4.2 points-model form term stays 50/50); R14 home +2.0 -> +1.5 (W6 review K1); W6 K1 trailing-team pass-rate boost; R17 opponent terms removed (defensive ppd, defense YPA/YPC factors, 3.9 rush-EPA notch, defense sack-rate averaging -> sack λ = QB's own rate x attempts)","1 PM ET games: official 90-minute inactives applied (Oct 18 ~11:45 AM ET, inactives/official_inactives.csv). Late games (4:05/4:25 PM ET, SNF, MNF): inactives not yet released - latest injury news used, re-check before kickoff"]
+    _ref_gap="Referee crew NOT FOUND" if not _crew else None
+    gaps=["Play-caller identities/years, DC tenure (F2) NOT FOUND","Blitz rate, man/zone, pressure rate, time-to-throw, separation, PFF/NGS grades NOT FOUND (2026 NGS/FTN/participation and PFR advstats still 404 on nflverse; re-checked 2026-11-23)","Personnel grouping matchups (5.3) NOT FOUND",*([_ref_gap] if _ref_gap else []),"Run scheme tag NOT FOUND","Turnover-worthy plays / dropped INTs NOT FOUND","Head-to-head (last 3 seasons, same personnel) not evaluated -> no H2H lean","Situational spots not sourced",f"Depth-chart OL/DL/CB assignments from ESPN depth (nflverse) dated {DEPT}: single source [UNVERIFIED]","Home field +1.5 = JUDGMENT (rulebook silent; backtest W6 review K1 Oct 20, was +2.0 per R14)","DOCUMENTED BACKTEST OVERRIDES (backtest/LOG.md): R2 median = method b, not the §11.2 lower-of-two; R13 QB YPA 75% season / 25% last 2 (rulebook 4.2 says 50/50; the 4.2 points-model form term stays 50/50); R14 home +2.0 -> +1.5 (W6 review K1); W6 K1 trailing-team pass-rate boost; R17 opponent terms removed (defensive ppd, defense YPA/YPC factors, 3.9 rush-EPA notch, defense sack-rate averaging -> sack λ = QB's own rate x attempts)"]
+    if (a,h) not in RESCRIPT:
+        gaps.append('Official 90-minute inactives not yet released for this game — latest injury news used, re-check before kickoff')
     for t in (a,h):
         if t in QB: gaps.insert(0,f"{t} QB: {QB[t][2]}")
         mm=T[t]['inj'][~T[t]['inj'].agree]
@@ -693,7 +725,7 @@ def rep(a,h,date,ko,venue,eid,wxk):
     for g in gaps: L(f"- {g}")
     L("\n## 13. Post-game (fill after the game)\n- Actual vs projection per line: _pending_\n- Factor grades: _pending_\n- Misses with reasons: _pending_")
     open(f'{OUT}/{a}_at_{h}.md','w').write('\n'.join(lines))
-    return dict(a=a,h=h,sc=sc,margin=margin,total=total,fav=fav,conf=conf,script=script,T=T,drivers=drivers[:3],proj=proj,windy=windy,ieff={t:T[t]['ix']['eff'] for t in (a,h)},inotes={t:T[t]['ix']['notes'] for t in (a,h)},circ={t:(CIRC_TXT in T[t]['tf']) for t in (a,h)})
+    return dict(a=a,h=h,sc=sc,margin=margin,total=total,fav=fav,conf=conf,script=script,T=T,drivers=drivers[:3],proj=proj,windy=windy,weather_line=weather_line,ieff={t:T[t]['ix']['eff'] for t in (a,h)},inotes={t:T[t]['ix']['notes'] for t in (a,h)},circ={t:(CIRC_TXT in T[t]['tf']) for t in (a,h)})
 R=[rep(*g) for g in GAMES]
 import pickle;pickle.dump([{k:v for k,v in r.items() if k!='T'}|{'iq':{t:(r['T'][t]['iq'],[(k,v[0]) for k,v in r['T'][t]['F'].items() if v[0]!=0],r['T'][t]['p33'],r['T'][t]['qs']['name']) for t in (r['a'],r['h'])}} for r in R],open('R.pkl','wb'))
 print('done')

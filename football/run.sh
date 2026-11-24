@@ -25,7 +25,9 @@ STAMP=$(date +%Y%m%d_%H%M%S); export PUB
 mkdir -p audit_bak/gate_logs; [ -f GATE_LOG.md ] && cp -p GATE_LOG.md audit_bak/gate_logs/GATE_LOG_$STAMP.md
 # PROCESS Oct 20 r2: week.json self-check (auto-advances the day after MNF; backs up the old file). Set NO_WEEK_CHECK=1 to skip.
 [ "${NO_WEEK_CHECK:-0}" = 1 ] || .venv/bin/python week_check.py --fix
-if [ "$NOFETCH" = 0 ]; then python refresh.py; python order.py; else python order.py --no-fetch; python practice_log.py; fi
+if [ "$NOFETCH" = 0 ]; then python refresh.py; python order.py; python data_refresh.py --files depth.csv.gz,snaps.csv; python wx.py; else python order.py --no-fetch; python practice_log.py; fi
+# --no-fetch skips network pulls (offline tests). Live pre/post-inactives rebuilds always leave NOFETCH=0 so wx.py and depth refresh run.
+if [ "$NOFETCH" != 0 ] && [ "${FORCE_WX:-0}" = 1 ]; then python wx.py; fi
 # INJURY-FIRST Oct 22 (standing rule): stop before any projection if injury data is stale or a QB is stale/drifting without a dated note.
 python injury_fresh.py
 python stale_qb_check.py --strict

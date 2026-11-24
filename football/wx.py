@@ -74,11 +74,19 @@ for r in s.itertuples():
         g=json.load(urllib.request.urlopen(urllib.request.Request(p['properties']['forecastGridData'],headers=H),timeout=30))
         out[k].append(('gusts_mph_that_day',[(v['validTime'][:16],round(v['value']*0.621)) for v in g['properties']['windGust']['values'] if v['validTime'].startswith(t[:10])]))
     except Exception as e: out[k]=str(e)
+pulled=dt.datetime.now(ZoneInfo('America/New_York')).strftime('%Y-%m-%d %H:%M ET')
+pg={}
 if ONLY:
-    _mt=os.stat('wx.json');prev=json.load(open('wx.json'));psrc=prev.pop('_src',{});prev.update(out);psrc.update(SRC);SRC=psrc;out=prev
+    _mt=os.stat('wx.json');prev=json.load(open('wx.json'));psrc=prev.pop('_src',{});pg=prev.pop('_pulled_games',{}) or {};prev.pop('_pulled',None)
+    prev.update(out);psrc.update(SRC);SRC=psrc;out=prev
+for k in list(out):
+    if k.startswith('_'): continue
+    if (not ONLY) or k in ONLY: pg[k]=pulled
+out['_pulled']=pulled;out['_pulled_games']=pg
 if SRC: out['_src']=SRC
 json.dump(out,open('wx.json','w'),indent=1)
-if ONLY: os.utime('wx.json',(_mt.st_atime,_mt.st_mtime));print('WX',{k:(v[0][1:3] if isinstance(v,list) else v[:60]) for k,v in out.items() if k!='_src'})
+# Do not preserve the old mtime on --only: freshness is per-game in _pulled_games, but gen.py also prints file mtime.
+if ONLY: print('WX',{k:(v[0][1:3] if isinstance(v,list) else v[:60]) for k,v in out.items() if not str(k).startswith('_')})
 if KW:
     import os
     WKJ=json.load(open('wx_kick.json')) if os.path.exists('wx_kick.json') else {'pulled':'','games':{}}

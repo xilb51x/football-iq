@@ -20,6 +20,10 @@ import injury_fresh as _if
 _ok,_ff,_fi=_if.check()
 for _x in _fi: print('INJURY FRESHNESS:',_x)
 if not _ok: raise SystemExit('GATE FAIL: INJURY FRESHNESS - '+' | '.join(_ff))
+import wx_fresh as _wf
+_okw,_ffw,_fiw=_wf.check()
+for _x in _fiw: print('WEATHER FRESHNESS:',_x)
+if not _okw: raise SystemExit('GATE FAIL: WEATHER FRESHNESS - '+' | '.join(_ffw))
 src={}
 # ---- Source A: ESPN rosters
 tl=get('https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams')['sports'][0]['leagues'][0]['teams']

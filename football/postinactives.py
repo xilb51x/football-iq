@@ -3,7 +3,7 @@
 Run ~75-90 min before each kickoff window, after the official inactives post:
   /usr/bin/python3 postinactives.py --window early|1pm|late|snf|mnf|tnf|sat [--file inactives/manual_<w>.csv] [--dry-run] [--no-freeze] [--no-fetch]
 Steps (real run):
-  1. refresh.py + order.py in /workspace/football (fresh injury report + ESPN order), injury_fresh.py.
+  1. refresh.py + order.py in /workspace/football (fresh injury report + ESPN order), data_refresh.py --files depth.csv.gz,snaps.csv, wx.py (game-time hourly forecast), injury_fresh.py.
   2. Window games = not-final order.json games whose ET kickoff falls in the window (same windows as inactives_fetch.py).
      Per game: a game that has kicked off is skipped (never rebuilt/frozen late; never --force-late); the window's other games still run.
   3. Scratch copy /workspace/football_postinact/<week>_<window>/ (code + inputs, no history dirs) with order.json cut to the window games
@@ -72,7 +72,8 @@ def jget(u):
 def gid(a,h): return f'{SEASON}_{WEEK:02d}_{a}_{h}'
 sys.path.insert(0,DB);import pred_lib as P
 MV=P.flags_version()+'_post_inactives'
-if not A.no_fetch: sh(f'{H}/.venv/bin/python refresh.py && {H}/.venv/bin/python order.py')
+if not A.no_fetch: sh(f'{H}/.venv/bin/python refresh.py && {H}/.venv/bin/python order.py && {H}/.venv/bin/python data_refresh.py --files depth.csv.gz,snaps.csv && {H}/.venv/bin/python wx.py')
+elif os.environ.get('FORCE_WX')=='1': sh(f'{H}/.venv/bin/python wx.py')
 now=dt.datetime.now(ET).replace(tzinfo=None)  # clock refreshed after refresh.py/order.py
 O=json.load(open('order.json'));G=[e for e in O['events'] if win(ko(e))==A.window and not e['final']]
 if not G: sys.exit(f'POST-INACTIVES: no not-final games in window {A.window} (order.json pulled {O.get("pulled")})')
