@@ -15,6 +15,7 @@ on:
     inputs:
       week: {description: "NFL week (default football/week.json)", required: false, default: ""}
       no_update: {description: "1 = skip update.py (grade/game_script only)", required: false, default: ""}
+      dump: {description: "space-separated tables to export as parquet artifact (parity)", required: false, default: "inactives load_log prediction_grades team_game"}
 concurrency: {group: football-db, cancel-in-progress: false}
 jobs:
   nightly:
@@ -67,6 +68,16 @@ jobs:
       - name: Fingerprint after
         if: always()
         run: python3 tools/db_fingerprint.py /workspace/football-db/football.duckdb --out /tmp/fp_after.json
+      - name: Dump parity tables
+        if: always()
+        env: {IN_DUMP: "${{ inputs.dump || 'inactives load_log prediction_grades team_game' }}"}
+        run: |
+          [[ "$IN_DUMP" =~ ^[a-z0-9_\ ]*$ ]] || { echo "FAIL dump"; exit 1; }
+          python3 tools/dump_tables.py /workspace/football-db/football.duckdb /tmp/dump $IN_DUMP || true
+          zstd -q -T0 -10 /workspace/football-db/football.duckdb -o /tmp/dump/football.duckdb.zst || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: football-db-dump, path: /tmp/dump, retention-days: 7}
       - name: Upload DB (LIVE only)
         if: ${{ success() && vars.FOOTBALL_DB_LIVE == 'true' }}
         env: {GH_TOKEN: "${{ github.token }}"}
