@@ -8,7 +8,8 @@
 #   betting  = betting-db cycle.py report, odds_ref_load.py, backtest_baseline.py (box Tue 05:00 / 06:10 / 08:15)
 #   slate    = push_slate_netlify.py --force                                  (box football_slate_daily 06:00)
 #   gameday  = football_cycle.py pregame --window 07:30-23:30 + box/postinact_auto.py (box football_pregame 15 min +
-#              football_postinact_refresh 5 min). Fixed crons K-90..K-30 min around NFL kickoff windows (see schedule).
+#              football_postinact_refresh 5 min). Fixed crons K-90..K-30 min around every 2026 kickoff time in the games table:
+#              Sun 13:00/16:05/16:25/20:20, Mon+Thu 20:15, plus date crons Wed 11/25, Thanksgiving, Black Friday, Sat 12/19, Christmas.
 # STATE: SHADOW (default) starts from the box inputs bundle and writes nothing outside the artifact.
 #   LIVE (repo var FOOTBALL_DB_LIVE == 'true'): starts from release football-state-latest/state.tar.zst (cloud-owned football/,
 #   football-db/ incl. football.duckdb, betting-db/ (no raw/), scheduler state football_*.json, box/state) laid over the bundle;
@@ -29,10 +30,24 @@ on:
     - cron: "0,15,30,45 20 * * 0"
     - cron: "45 23 * * 0,1,4"        # gameday SNF/MNF/TNF 20:15-20:20 (18:45-19:45 ET)
     - cron: "0,15,30,45 0 * * 1,2,5"
-    - cron: "0,15,30,45 16 26 11 *"  # Thanksgiving 12:30 window (11:00-12:00 ET)
-    - cron: "0,15,30,45 20 26 11 *"  # Thanksgiving 16:30 window (15:00-16:00 ET)
-    - cron: "30,45 18 27 11 *"       # Black Friday 15:00 window (13:30-14:30 ET)
-    - cron: "0,15,30 19 27 11 *"
+    - cron: "30,45 23 25 11 *"       # gameday Wed Nov 25 20:00 KO (18:30-19:30 ET)
+    - cron: "0,15,30 0 26 11 *"      # gameday (cont.)
+    - cron: "30,45 16 26 11 *"       # gameday Thanksgiving 13:00 KO (11:30-12:30 ET)
+    - cron: "0,15,30 17 26 11 *"     # gameday (cont.)
+    - cron: "0,15,30,45 20 26 11 *"  # gameday Thanksgiving 16:30 KO (15:00-16:00 ET)
+    - cron: "0 21 26 11 *"           # gameday (cont.)
+    - cron: "30,45 18 27 11 *"       # gameday Black Friday 15:00 KO (13:30-14:30 ET)
+    - cron: "0,15,30 19 27 11 *"     # gameday (cont.)
+    - cron: "30,45 20 19 12 *"       # gameday Sat Dec 19 17:00 KO (15:30-16:30 ET)
+    - cron: "0,15,30 21 19 12 *"     # gameday (cont.)
+    - cron: "45 23 19 12 *"          # gameday Sat Dec 19 20:20 KO (18:45-19:45 ET)
+    - cron: "0,15,30,45 0 20 12 *"   # gameday (cont.)
+    - cron: "30,45 16 25 12 *"       # gameday Christmas Fri 13:00 KO (11:30-12:30 ET)
+    - cron: "0,15,30 17 25 12 *"     # gameday (cont.)
+    - cron: "0,15,30,45 20 25 12 *"  # gameday Christmas 16:30 KO (15:00-16:00 ET)
+    - cron: "0 21 25 12 *"           # gameday (cont.)
+    - cron: "45 23 25 12 *"          # gameday Christmas 20:15 KO (18:45-19:45 ET)
+    - cron: "0,15,30,45 0 26 12 *"   # gameday (cont.)
   workflow_dispatch:
     inputs:
       task: {description: "nightly | postgame | weekly | review | betting | slate | gameday (empty = slot that just passed)", required: false, default: ""}
