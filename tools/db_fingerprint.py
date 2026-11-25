@@ -10,11 +10,21 @@ def fp(db):
     for (t,) in con.execute("select table_name from information_schema.tables where table_schema='main' order by 1").fetchall():
         q = '"' + t.replace('"', '""') + '"'
         n = con.execute(f"select count(*) from {q}").fetchone()[0]
-        cols = [r[0] for r in con.execute(f"describe {q}").fetchall()]
+        desc = con.execute(f"describe {q}").fetchall(); cols = [r[0] for r in desc]
+        # t850u (Nov 24 2026): normalize run noise proven by row-level diff (parity/football_db_2026-11-24_rowdiff.json):
+        # run stamps (ts_et, *_at_et), 'pulled <time> ET' inside inactives.sources, DOUBLE last-ULP (float sum order) -> round 9 dp.
+        sel = []
+        for cn, ty, *_ in desc:
+            c = '"' + cn.replace('"', '""') + '"'
+            if cn == "ts_et" or cn.endswith("_at_et"): continue
+            if ty == "DOUBLE": sel.append(f"round({c}, 9)")
+            elif cn == "sources" and ty == "VARCHAR": sel.append(f"regexp_replace({c}, 'pulled [0-9-]+ [0-9:]+ ET', 'pulled <ts>')")
+            else: sel.append(c)
+        rowx = "row(" + ", ".join(sel) + ")" if sel else q
         where = "where season = 2026" if (n > MAX_ROWS and "season" in cols) else ("" if n <= MAX_ROWS else None)
         h = None
         if where is not None:
-            try: h = str(con.execute(f"select sum(hash(x)) from (select {q} as x from {q} {where})").fetchone()[0])
+            try: h = str(con.execute(f"select sum(hash(x)) from (select {rowx} as x from {q} {where})").fetchone()[0])
             except Exception as e: h = "ERR " + type(e).__name__
         out[t] = {"rows": n, "hash": h, "scope": "all" if where == "" else ("2026" if where else "count-only")}
     return out
