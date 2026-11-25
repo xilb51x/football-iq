@@ -1,90 +1,148 @@
-# Football warehouse nightly in GitHub Actions (t847u, Nov 23 2026: football + betting DBs move together off the box; NCB + Actions).
-# The 1.3 GB football.duckdb warehouse lives as a private release asset (football-db-latest/football.duckdb.zst) once LIVE;
-# until then each run starts from the box snapshot inside football-inputs-latest (box/build_inputs_bundle.sh, rebuilt 01:15 ET
-# before the box nightly) and runs the SAME chain as the box scheduler (ops/box-scheduler/football_update_gate.sh nightly =
-# update.py --week N + kickoff overrides + no-market guard; then football_cycle.py postgame = grade + game_script when all games
-# are scored; NCB sync dry-run). Betting side (betting-db/cycle.py score) is SKIP here until the betting DB moves (separate asset). SHADOW (default): no NCB writes, no DB upload; the fingerprint
-# (tools/db_fingerprint.py) is uploaded as an artifact for parity against the box DB after its own nightly.
-# LIVE (repo variable FOOTBALL_DB_LIVE == 'true'): NCB sync --apply and the DB is uploaded to football-db-latest.
-# Schedule: dispatched by the box fallback dispatcher / Worker hub (GitHub drops schedules); cron kept as the nominal slot.
+# Football + betting DB owner in GitHub Actions (t847u Nov 23; t850u Nov 24 2026 "No jobs should be running on grok machines ever").
+# One workflow, one concurrency group = one writer for football.duckdb + betting-db (no two runs ever overlap).
+# Tasks (same commands as the retired box jobs, ops/box-scheduler/* and box/* are the box files):
+#   nightly  = football_update_gate.sh nightly + football_cycle.py postgame   (box football_nightly_update 01:30 + postgame 02:15)
+#   postgame = football_cycle.py postgame                                     (box football_postgame 06:00 retry slot)
+#   weekly   = football_update_gate.sh weekly                                 (box football_update_weekly Tue 06:30)
+#   review   = football_cycle.py weekly                                       (box football_review_weekly Tue 04:30)
+#   betting  = betting-db cycle.py report, odds_ref_load.py, backtest_baseline.py (box Tue 05:00 / 06:10 / 08:15)
+#   slate    = push_slate_netlify.py --force                                  (box football_slate_daily 06:00)
+#   gameday  = football_cycle.py pregame --window 07:30-23:30 + box/postinact_auto.py (box football_pregame 15 min +
+#              football_postinact_refresh 5 min). Fixed crons K-90..K-30 min around NFL kickoff windows (see schedule).
+# STATE: SHADOW (default) starts from the box inputs bundle and writes nothing outside the artifact.
+#   LIVE (repo var FOOTBALL_DB_LIVE == 'true'): starts from release football-state-latest/state.tar.zst (cloud-owned football/,
+#   football-db/ incl. football.duckdb, betting-db/ (no raw/), scheduler state football_*.json, box/state) laid over the bundle;
+#   Netlify pushes; state saved back after every run. NCB: same as the box (no full sync; dry-run summary only).
+# Dispatch: GitHub cron below + Worker hub actions-dispatch (needs a PAT with access to this repo) + manual workflow_dispatch.
 name: football-db
 on:
   schedule:
-    - cron: "40 6 * * 0,1,2,3,5"   # 01:40 EST, nightly days Fri Sun Mon Tue Wed (box football_nightly_update 01:30)
+    - cron: "40 6 * * 0,1,2,3,5"     # nightly 01:40 ET Fri Sun Mon Tue Wed
+    - cron: "0 11 * * 0,1,2,3,5"     # postgame 06:00 ET retry
+    - cron: "30 9 * * 2"             # review Tue 04:30 ET
+    - cron: "0 10 * * 2"             # betting Tue 05:00 ET (report; odds_ref; backtest)
+    - cron: "30 11 * * 2"            # weekly Tue 06:30 ET
+    - cron: "10 11 * * *"            # slate 06:10 ET daily
+    - cron: "30,45 16 * * 0"         # gameday Sun 13:00 window (11:30-12:30 ET)
+    - cron: "0,15,30 17 * * 0"
+    - cron: "30,45 19 * * 0"         # gameday Sun 16:05/16:25 window (14:30-15:45 ET)
+    - cron: "0,15,30,45 20 * * 0"
+    - cron: "45 23 * * 0,1,4"        # gameday SNF/MNF/TNF 20:15-20:20 (18:45-19:45 ET)
+    - cron: "0,15,30,45 0 * * 1,2,5"
+    - cron: "0,15,30,45 16 26 11 *"  # Thanksgiving 12:30 window (11:00-12:00 ET)
+    - cron: "0,15,30,45 20 26 11 *"  # Thanksgiving 16:30 window (15:00-16:00 ET)
+    - cron: "30,45 18 27 11 *"       # Black Friday 15:00 window (13:30-14:30 ET)
+    - cron: "0,15,30 19 27 11 *"
   workflow_dispatch:
     inputs:
+      task: {description: "nightly | postgame | weekly | review | betting | slate | gameday", required: false, default: "nightly"}
       week: {description: "NFL week (default football/week.json)", required: false, default: ""}
       no_update: {description: "1 = skip update.py (grade/game_script only)", required: false, default: ""}
       dump: {description: "space-separated tables to export as parquet artifact (parity)", required: false, default: "inactives load_log prediction_grades team_game"}
 concurrency: {group: football-db, cancel-in-progress: false}
 jobs:
-  nightly:
+  run:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions: {contents: write}
     env:
       TZ: America/New_York
       LIVE: ${{ vars.FOOTBALL_DB_LIVE == 'true' && '1' || '' }}
+      IN_TASK: ${{ inputs.task }}
       IN_WEEK: ${{ inputs.week }}
       IN_NO_UPDATE: ${{ inputs.no_update }}
+      SCHED: ${{ github.event.schedule }}
     steps:
-      - name: Validate inputs
+      - name: Resolve task
         run: |
+          T="$IN_TASK"
+          case "$SCHED" in
+            "40 6 * * 0,1,2,3,5") T=nightly;; "0 11 * * 0,1,2,3,5") T=postgame;; "30 9 * * 2") T=review;;
+            "0 10 * * 2") T=betting;; "30 11 * * 2") T=weekly;; "10 11 * * *") T=slate;; "") ;; *) T=gameday;;
+          esac
+          T=${T:-nightly}
+          [[ "$T" =~ ^(nightly|postgame|weekly|review|betting|slate|gameday)$ ]] || { echo "FAIL task"; exit 1; }
           [[ "$IN_WEEK" =~ ^[0-9]{0,2}$ ]] || { echo "FAIL week"; exit 1; }
           [[ "$IN_NO_UPDATE" =~ ^1?$ ]] || { echo "FAIL no_update"; exit 1; }
+          echo "TASK=$T" >> "$GITHUB_ENV"; echo "task $T live=${LIVE:-0}"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.13", cache: pip, cache-dependency-path: requirements-actions.txt}
-      - name: Restore inputs bundle (+ cloud-owned DB when LIVE)
+      - name: Restore bundle (+ cloud-owned state when LIVE)
         env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           mkdir -p /tmp/fiq && gh release download football-inputs-latest -p 'football-inputs.tar.gz' -D /tmp/fiq -R "$GITHUB_REPOSITORY"
           sudo mkdir -p /workspace && sudo chown "$USER" /workspace && tar -xzf /tmp/fiq/football-inputs.tar.gz -C /workspace && rm /tmp/fiq/football-inputs.tar.gz
-          mkdir -p /workspace/football/src_hist /workspace/football/audit_bak /workspace/football/backtest /workspace/football-db/logs
+          mkdir -p /workspace/football/src_hist /workspace/football/audit_bak /workspace/football/backtest /workspace/football-db/logs /workspace/knowledge/technology/state
           echo "bundle built $(cat /workspace/BUNDLE_BUILT_AT)"
-          if [ -n "$LIVE" ] && gh release download football-db-latest -p 'football.duckdb.zst' -D /tmp/fiq -R "$GITHUB_REPOSITORY" 2>/dev/null; then
-            zstd -d -f /tmp/fiq/football.duckdb.zst -o /workspace/football-db/football.duckdb && echo "DB from football-db-latest"
-          else echo "DB from the bundle snapshot"; fi
+          if [ -n "$LIVE" ] && gh release download football-state-latest -p 'state.tar.zst' -D /tmp/fiq -R "$GITHUB_REPOSITORY" 2>/dev/null; then
+            zstd -dc /tmp/fiq/state.tar.zst | tar -xf - -C /workspace && rm /tmp/fiq/state.tar.zst && echo "STATE from football-state-latest ($(cat /workspace/STATE_SAVED_AT 2>/dev/null))"
+          else
+            gh release download betting-seed -p 'betting-db.tar.gz' -D /tmp/fiq -R "$GITHUB_REPOSITORY" && tar -xzf /tmp/fiq/betting-db.tar.gz -C /workspace && echo "betting-db from betting-seed"
+            echo "football DB from the bundle snapshot (${LIVE:+first LIVE run}${LIVE:-SHADOW})"; fi
+          if [ -f /workspace/fiq_box_state/postinact_done.json ]; then mkdir -p box/state && cp /workspace/fiq_box_state/postinact_done.json box/state/; fi
+          sudo mkdir -p /workspace/dashboard && sudo chown "$USER" /workspace/dashboard && ln -sfn "$GITHUB_WORKSPACE/dashboard/football-deploy-box" /workspace/dashboard/football-deploy
       - name: Python runtime (box pins)
         run: |
           pip install -q -r requirements-actions.txt
           PYB=$(command -v python3); sudo ln -sf "$PYB" /usr/bin/python3
-          mkdir -p /workspace/analysis_env/bin && ln -sf "$PYB" /workspace/analysis_env/bin/python
+          mkdir -p /workspace/analysis_env/bin /workspace/r10venv/bin && ln -sf "$PYB" /workspace/analysis_env/bin/python && ln -sf "$PYB" /workspace/r10venv/bin/python
+      - uses: actions/setup-node@v4
+        if: env.TASK == 'slate' || env.TASK == 'gameday'
+        with: {node-version: "22"}
+      - name: Netlify blobs client
+        if: env.TASK == 'slate' || env.TASK == 'gameday'
+        run: cd dashboard/football-deploy-box && npm ci --no-audit --no-fund >/dev/null && echo "blobs client ok"
       - name: Fingerprint before
         run: python3 tools/db_fingerprint.py /workspace/football-db/football.duckdb --out /tmp/fp_before.json
-      - name: Nightly chain (same as the box scheduler - football_update_gate.sh nightly, then football_cycle.py postgame)
+      - name: Task
         env:
-          NOCODEBACKEND_API_KEY: ${{ vars.FOOTBALL_DB_LIVE == 'true' && secrets.NCB_FOOTBALL_KEY || '' }}
-          NCB_INSTANCE: ${{ vars.FOOTBALL_DB_LIVE == 'true' && secrets.NCB_FOOTBALL_INSTANCE || '' }}
+          NETLIFY_TOKEN: ${{ vars.FOOTBALL_DB_LIVE == 'true' && secrets.NETLIFY_TOKEN || '' }}
           SYNC_STATE: /tmp/ncb_sync_state.json
         run: |
-          mkdir -p /workspace/knowledge/technology/state; start=$(date +%s); rc=0
-          if [ -z "$IN_NO_UPDATE" ]; then bash ops/box-scheduler/football_update_gate.sh nightly 2>&1 | tee /tmp/nightly.log; rc=${PIPESTATUS[0]}; fi
-          python3 ops/box-scheduler/football_cycle.py postgame 2>&1 | tee -a /tmp/nightly.log; rc2=${PIPESTATUS[0]}
-          if [ -n "$LIVE" ] && [ "$rc" = 0 ] && [ "$rc2" = 0 ]; then python3 box/sync_duckdb_to_ncb.py --apply 2>&1 | tail -5 | tee -a /tmp/nightly.log
-          else python3 box/sync_duckdb_to_ncb.py 2>&1 | tail -5 | tee -a /tmp/nightly.log; echo "NOTE ncb sync dry-run (shadow)"; fi
+          umask 077; if [ -n "$NETLIFY_TOKEN" ]; then printf '%s' "$NETLIFY_TOKEN" > "$RUNNER_TEMP/netlify_token"; fi; unset NETLIFY_TOKEN; umask 022
+          export NETLIFY_TOKEN_FILE="$RUNNER_TEMP/netlify_token" FIQ_REPO="$GITHUB_WORKSPACE" FIQ_NO_GIT=1 PUSH_STATE_DIR=/workspace/knowledge/technology/state
+          S=ops/box-scheduler; L=/tmp/task.log; start=$(date +%s); rc=0
+          case "$TASK" in
+            nightly)  if [ -z "$IN_NO_UPDATE" ]; then bash $S/football_update_gate.sh nightly 2>&1 | tee -a $L; rc=${PIPESTATUS[0]}; fi
+                      python3 $S/football_cycle.py postgame 2>&1 | tee -a $L; r=${PIPESTATUS[0]}; [ $r = 0 ] || rc=$r;;
+            postgame) python3 $S/football_cycle.py postgame 2>&1 | tee -a $L; rc=${PIPESTATUS[0]};;
+            weekly)   bash $S/football_update_gate.sh weekly 2>&1 | tee -a $L; rc=${PIPESTATUS[0]};;
+            review)   python3 $S/football_cycle.py weekly 2>&1 | tee -a $L; rc=${PIPESTATUS[0]};;
+            betting)  for c in "/workspace/betting-db/cycle.py report" "/workspace/betting-db/odds_ref_load.py" "/workspace/betting-db/backtest_baseline.py"; do
+                        echo "+ $c" | tee -a $L; python3 $c 2>&1 | tee -a $L; r=${PIPESTATUS[0]}; [ $r = 0 ] || rc=$r; done;;
+            slate)    if [ -n "$LIVE" ]; then python3 /workspace/dashboard/football-deploy/push_slate_netlify.py --force 2>&1 | tee -a $L; rc=${PIPESTATUS[0]}
+                      else python3 /workspace/dashboard/football-deploy/push_slate_netlify.py --dry-run 2>&1 | tee -a $L; rc=${PIPESTATUS[0]}; fi;;
+            gameday)  D=$([ -n "$LIVE" ] || echo --dry-run)
+                      python3 $S/football_cycle.py pregame --window 07:30-23:30 $D 2>&1 | tee -a $L; rc=${PIPESTATUS[0]}
+                      python3 box/postinact_auto.py $D 2>&1 | tee -a $L; r=${PIPESTATUS[0]}; [ $r = 0 ] || rc=$r;;
+          esac
+          # Box parity: the box never ran a full sync --apply (no box:sync load_log row); only refreeze_post_inactives.sh syncs
+          # predictions_frozen/_lines/inactives when NCB env is set, which the box job env never had. So: dry-run summary only.
+          if [ "$TASK" != slate ] && [ "$TASK" != betting ]; then python3 box/sync_duckdb_to_ncb.py 2>&1 | tail -3 | tee -a $L; fi
           cp /workspace/knowledge/technology/state/football_graded.json /tmp/football_graded.json 2>/dev/null || true
-          echo "NIGHTLY rc=$rc postgame_rc=$rc2 secs=$(( $(date +%s) - start ))"; [ "$rc" = 0 ] && [ "$rc2" = 0 ]
+          echo "TASK $TASK rc=$rc secs=$(( $(date +%s) - start ))" | tee -a $L; exit $rc
       - name: Fingerprint after
         if: always()
         run: python3 tools/db_fingerprint.py /workspace/football-db/football.duckdb --out /tmp/fp_after.json
+      - name: Save cloud-owned state (LIVE only)
+        if: ${{ always() && vars.FOOTBALL_DB_LIVE == 'true' }}
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          python3 /workspace/football-db/no_market_guard.py /workspace/football-db/football.duckdb | tail -1
+          mkdir -p /workspace/fiq_box_state; cp box/state/postinact_done.json /workspace/fiq_box_state/ 2>/dev/null || true
+          date -Iseconds > /workspace/STATE_SAVED_AT
+          cd /workspace && tar --exclude='betting-db/raw' --exclude='*/__pycache__' --exclude='football-db/logs' -cf - football football-db betting-db \
+            $(ls knowledge/technology/state/football_* knowledge/technology/state/slate_hash.json 2>/dev/null) fiq_box_state STATE_SAVED_AT | zstd -q -T0 -10 -o /tmp/state.tar.zst
+          ls -la /tmp/state.tar.zst
+          gh release view football-state-latest -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create football-state-latest -R "$GITHUB_REPOSITORY" --title "football-state-latest (cloud-owned football + betting DBs)" --notes "Written only by football-db.yml (one concurrency group)." --latest=false
+          gh release upload football-state-latest /tmp/state.tar.zst /tmp/fp_after.json -R "$GITHUB_REPOSITORY" --clobber && echo "STATE SAVE OK"
       - name: Dump parity tables
         if: always()
         env: {IN_DUMP: "${{ inputs.dump || 'inactives load_log prediction_grades team_game' }}"}
         run: |
           [[ "$IN_DUMP" =~ ^[a-z0-9_\ ]*$ ]] || { echo "FAIL dump"; exit 1; }
           python3 tools/dump_tables.py /workspace/football-db/football.duckdb /tmp/dump $IN_DUMP || true
-          zstd -q -T0 -10 /workspace/football-db/football.duckdb -o /tmp/dump/football.duckdb.zst || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: football-db-dump, path: /tmp/dump, retention-days: 7}
-      - name: Upload DB (LIVE only)
-        if: ${{ success() && vars.FOOTBALL_DB_LIVE == 'true' }}
-        env: {GH_TOKEN: "${{ github.token }}"}
-        run: |
-          zstd -q -T0 -10 /workspace/football-db/football.duckdb -o /tmp/football.duckdb.zst
-          gh release view football-db-latest -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create football-db-latest -R "$GITHUB_REPOSITORY" --title "football-db-latest (cloud-owned warehouse)" --notes "Written only by football-db.yml." --latest=false
-          gh release upload football-db-latest /tmp/football.duckdb.zst /tmp/fp_after.json -R "$GITHUB_REPOSITORY" --clobber && echo "DB UPLOAD OK"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: football-db-nightly, path: "/tmp/fp_*.json\n/tmp/nightly.log\n/tmp/football_graded.json", retention-days: 14}
+        with: {name: "football-db-${{ env.TASK }}", path: "/tmp/fp_*.json\n/tmp/task.log\n/tmp/football_graded.json\n/tmp/dump", retention-days: 14}
