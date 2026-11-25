@@ -35,7 +35,7 @@ on:
     - cron: "0,15,30 19 27 11 *"
   workflow_dispatch:
     inputs:
-      task: {description: "nightly | postgame | weekly | review | betting | slate | gameday", required: false, default: "nightly"}
+      task: {description: "nightly | postgame | weekly | review | betting | slate | gameday (empty = slot that just passed)", required: false, default: ""}
       week: {description: "NFL week (default football/week.json)", required: false, default: ""}
       no_update: {description: "1 = skip update.py (grade/game_script only)", required: false, default: ""}
       dump: {description: "space-separated tables to export as parquet artifact (parity)", required: false, default: "inactives load_log prediction_grades team_game"}
@@ -60,12 +60,16 @@ jobs:
             "40 6 * * 0,1,2,3,5") T=nightly;; "0 11 * * 0,1,2,3,5") T=postgame;; "30 9 * * 2") T=review;;
             "0 10 * * 2") T=betting;; "30 11 * * 2") T=weekly;; "10 11 * * *") T=slate;; "") ;; *) T=gameday;;
           esac
-          T=${T:-nightly}
-          [[ "$T" =~ ^(nightly|postgame|weekly|review|betting|slate|gameday)$ ]] || { echo "FAIL task"; exit 1; }
+          [[ "$T" =~ ^(nightly|postgame|weekly|review|betting|slate|gameday)?$ ]] || { echo "FAIL task"; exit 1; }
           [[ "$IN_WEEK" =~ ^[0-9]{0,2}$ ]] || { echo "FAIL week"; exit 1; }
           [[ "$IN_NO_UPDATE" =~ ^1?$ ]] || { echo "FAIL no_update"; exit 1; }
-          echo "TASK=$T" >> "$GITHUB_ENV"; echo "task $T live=${LIVE:-0}"
+          echo "TASK=$T" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
+      - name: Infer task for a plain dispatch (hub / box fallback send no inputs)
+        if: env.TASK == ''
+        run: |
+          T=$(python3 tools/cron_task.py .github/workflows/football-db.yml)
+          echo "TASK=$T" >> "$GITHUB_ENV"; echo "inferred task $T"
       - uses: actions/setup-python@v5
         with: {python-version: "3.13", cache: pip, cache-dependency-path: requirements-actions.txt}
       - name: Restore bundle (+ cloud-owned state when LIVE)
