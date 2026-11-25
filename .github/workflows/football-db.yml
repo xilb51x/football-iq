@@ -112,7 +112,9 @@ jobs:
             betting)  for c in "/workspace/betting-db/cycle.py report" "/workspace/betting-db/odds_ref_load.py" "/workspace/betting-db/backtest_baseline.py"; do
                         echo "+ $c" | tee -a $L; python3 $c 2>&1 | tee -a $L; r=${PIPESTATUS[0]}; [ $r = 0 ] || rc=$r; done;;
             slate)    if [ -n "$LIVE" ]; then python3 /workspace/dashboard/football-deploy/push_slate_netlify.py --force 2>&1 | tee -a $L; rc=${PIPESTATUS[0]}
-                      else python3 /workspace/dashboard/football-deploy/push_slate_netlify.py --dry-run 2>&1 | tee -a $L; rc=${PIPESTATUS[0]}; fi;;
+                      else python3 /workspace/dashboard/football-deploy/push_slate_netlify.py --dry-run 2>&1 | tee -a $L; rc=${PIPESTATUS[0]}; fi
+                      # same output as the box; midweek (next week not predicted yet) is expected -> not a red run
+                      if [ $rc != 0 ] && grep -q "EXPORT ERROR: no player lines for" $L; then echo "SKIP slate: next week not predicted yet (previous slate kept, same as box)" | tee -a $L; rc=0; fi;;
             gameday)  D=$([ -n "$LIVE" ] || echo --dry-run)
                       python3 $S/football_cycle.py pregame --window 07:30-23:30 $D 2>&1 | tee -a $L; rc=${PIPESTATUS[0]}
                       python3 box/postinact_auto.py $D 2>&1 | tee -a $L; r=${PIPESTATUS[0]}; [ $r = 0 ] || rc=$r;;
