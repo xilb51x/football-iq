@@ -22,6 +22,7 @@ jobs:
           sudo mkdir -p /workspace && sudo chown "$USER" /workspace && tar -xzf /tmp/fiq/football-inputs.tar.gz -C /workspace
           mkdir -p /workspace/football/src_hist /workspace/football/audit_bak /workspace/football/backtest
           for f in football/*.py football/*.sh; do cp -f "$f" "/workspace/$f"; done; cp -rf football/rules /workspace/football/
+          cp -f football/notes/week12.json /workspace/football/notes/ 2>/dev/null || true
           pip install -q -r requirements-actions.txt
           PYB=$(command -v python3); sudo ln -sf "$PYB" /usr/bin/python3
           python3 -m venv --system-site-packages /workspace/football/.venv
