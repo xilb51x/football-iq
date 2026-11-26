@@ -24,6 +24,7 @@ case "$ACT" in
   full)
     [ $# -gt 0 ] && [ "$1" != "$CUR" ] && { echo "FAIL week $1 requested, week.json is $CUR"; exit 1; }
     [ -f "$ROOT/notes/week$CUR.json" ] || echo "WARN no notes/week$CUR.json: stale_qb_check --strict will stop the build if any QB drifted"
+    [ -n "${DRY:-}" ] || mkdir -p "$ROOT/week$CUR"   # Nov 26 2026: a new week folder does not exist on the Actions runner (run.sh copies into it)
     (cd "$ROOT" && run ./run.sh --pub "week$CUR") || { echo "FAIL full publish week $CUR (see gate/QB lines above; nothing half-published: run.sh archives first)"; exit 1; } ;;
   window)
     W=${1:?window name}; shift
