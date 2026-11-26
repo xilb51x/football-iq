@@ -53,7 +53,7 @@ NOT_USED = [
     ('opponent pass defense (YPA/EPA allowed, coverage)', 'NOT USED in player or team numbers: removed in backtest R17; R19-03 opponent pass-defense scaling failed the keep rule. Only opponent pace (plays allowed, pass rate faced) enters.'),
     ('opponent run defense (YPC allowed, run gap)', 'NOT USED (R17 dropped the YPC factor and 3.9 notch); R15-07 queued, not built.'),
     ('opponent points allowed / ppd allowed', 'NOT USED in team points (R17); team points = own pts/drive shrunk to league x average drives.'),
-    ('heavy rain / snow / temperature', 'NOT USED in numbers unless model_flags weather_81.precip_trigger=true (shown in the weather line only).'),
+    ('heavy rain / snow', 'MOVES via 8.1 when weather_81.precip_trigger is on (default on since Nov 26 2026; effect size untested). Temperature: not used.'),
     ('sec/play, OL continuity, ST penalties, PROE, referee crew', 'DISPLAY ONLY in the game file (PR #27); none moves a number.'),
     ('explosive plays allowed', 'Longest-play lines only (not published when publish_longest_ppr is off).'),
     ('NGS / FTN / participation / PFR advanced, PFF, TWP', 'NOT AVAILABLE (nflverse 404 / paid).'),

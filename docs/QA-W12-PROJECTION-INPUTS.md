@@ -66,7 +66,7 @@ With main code all three would set 8.1 (pass rate -0.02, pass/rec yds -5%, team 
 1. Runner used stale bundle code: no weather pull, Week 11 wx.json, no officials (fixed by PR #37, open).
 2. Floors and ceilings are formula transforms of the median (k ~0.5), not the player's distribution, and the k / z / ▽ rates were fitted through week 7 and never refit (rulebook line 12 forbids "hedged with lower floors"; R15-10, R15-14 queued). Needs a backtest; not changed here.
 3. No opponent defensive quality in player or team numbers (removed in backtest R17; R19-03 failed the keep rule; R15-06/07 queued, never built). Needs a decision/backtest.
-4. 8.1 trigger used the kickoff hour only; its gust path needed an ESPN gust, and the weather.gov "that day" gust list is the UTC calendar day of the local date, which ends before kickoff for night games. Heavy rain/snow never read. FIXED here (wx_rule.py), precipitation behind a flag (off).
+4. 8.1 trigger used the kickoff hour only; its gust path needed an ESPN gust, and the weather.gov "that day" gust list is the UTC calendar day of the local date, which ends before kickoff for night games. Heavy rain/snow never read. FIXED here (wx_rule.py); precipitation trigger ON (James OK Nov 26 1:36 PM ET), effect size untested.
 5. wx_kick.json (kickoff-window gust/sustained) was only written for Open-Meteo games; weather.gov games printed "None" / Oct 18 values. FIXED (wx.py writes every game, full pull resets the file).
 6. 34 zero-floor graded lines (automatic hits) inflate measured hit rates. FIXED: published as blanks with the reason (flag drop_zero_floor, default on).
 7. "(100%)" / "(0%)" probabilities. FIXED: shown as >99% / <1%.
@@ -75,7 +75,7 @@ With main code all three would set 8.1 (pass rate -0.02, pass/rec yds -5%, team 
 10. GB@LA (played Wed) still in full_dist.json; cosmetic.
 
 ## 5. Needs a source or a decision
-- Precipitation trigger for 8.1 (heavy rain/snow): turn on (weather_81.precip_trigger) or backtest first.
+- Precipitation trigger for 8.1: ON per James (Nov 26 1:36 PM ET); its effect size is untested.
 - Per-player floors from the player's own distribution (or NB/empirical-Bayes, R15-02/R15-10) to replace k x median, and refit k/z/▽ through week 11: backtest on Actions.
 - Opponent defense multipliers (R15-06/07/12): backtest.
 - OC/DC play-callers, crew tendencies, second depth-chart source, H2H definition, situational 8.6 list, stadium kicker adjustment: no source yet.

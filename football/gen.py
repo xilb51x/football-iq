@@ -305,7 +305,7 @@ def rep(a,h,date,ko,venue,eid,wxk):
         else: wtxt=f"weather.gov hourly @kickoff local {w0[0]}: {w0[1]}F, wind {w0[2]} {w0[3]}, PoP {w0[4]}%, {w0[5]}; max gust that calendar day (UTC grid) {gust} mph [weather.gov, pulled {WXT}; kickoff-window gust/sustained {WK.get(wxk)}] | ESPN/AccuWeather: {ew.get('temperature') if ew else 'NA'}F, gust {ew.get('gust') if ew else 'NA'} mph, precip {ew.get('precipitation') if ew else 'NA'}% [ESPN summary API, pulled {WXT}]"
         # QA Nov 26 2026 (wx_rule.py): 8.1 over the whole kickoff window (kickoff hour + 3 h) and the window gust from the weather.gov grid /
         # Open-Meteo (wx_kick.json, only entries stamped by this week's wx.py pull). The old kickoff-hour / ESPN-gust path is kept inside trigger().
-        # Heavy rain/snow joins only when model_flags weather_81.precip_trigger is true (not backtested yet).
+        # Heavy rain/snow fires 8.1 (weather_81.precip_trigger, ON by James Nov 26 2026; effect size untested).
         _kk=WK.get(wxk) if isinstance(WK.get(wxk),dict) and WK.get(wxk).get('pulled') else None
         windy,WXWHY=_WXR.trigger(wx[wxk],_kk,ew,_MFW)
     elif h in ROOF and not V['override']:  # VENUE OVERRIDE Oct 20: ROOF notes describe the home team's own stadium

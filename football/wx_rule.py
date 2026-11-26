@@ -8,14 +8,14 @@ was never read at all.
 trigger() keeps the old path and adds the rulebook wording over the whole kickoff window (kickoff hour + the next 3 hours):
   - sustained wind >= sustained_mph in ANY window hour (range text '15 to 20 mph' counts its top value),
   - window gust >= gust_mph from the weather.gov grid / Open-Meteo window (wx_kick.json gust_kick_window), no ESPN needed,
-  - heavy rain or snow in the window (OFF unless model_flags weather_81.precip_trigger is true: the size of the 8.1 effect for
-    precipitation was never backtested, so it needs James's go-ahead under the KEEP rule).
-model_flags.json weather_81 (all optional): {"window": true, "sustained_mph": 15, "gust_mph": 25, "precip_trigger": false}.
+  - heavy rain or snow in the window (ON since James's OK Nov 26 2026 1:36 PM ET, t222u). The 8.1 effect size for precipitation is UNTESTED:
+    it reuses the wind adjustments (pass rate -0.02, pass/rec yds -5%, team score -1). Off switch: model_flags weather_81.precip_trigger=false.
+model_flags.json weather_81 (all optional): {"window": true, "sustained_mph": 15, "gust_mph": 25, "precip_trigger": true}.
 Pure functions, no network, no file writes."""
 import datetime as dt
 import re
 
-DEFAULTS = {'window': True, 'sustained_mph': 15, 'gust_mph': 25, 'precip_trigger': False}
+DEFAULTS = {'window': True, 'sustained_mph': 15, 'gust_mph': 25, 'precip_trigger': True}  # precip ON: James approved Nov 26 2026 1:36 PM ET (t222u), effect size untested
 _HEAVY = re.compile(r'heavy (rain|snow|showers)|blizzard|\bsnow\b|sleet|freezing rain|ice pellets', re.I)
 _SOFT = re.compile(r'\b(slight chance|chance|isolated|patchy|light snow|flurries)\b', re.I)
 

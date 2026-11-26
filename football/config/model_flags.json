@@ -179,11 +179,11 @@
   "_note_hold_group": "hold_group=false keeps the stale-Out rule (unconfirmed before inactives, active after release if not listed) but stops blanking his position group pre-inactives. W8 Sunday pre-inactives: 8 held lines all hit (published rate .808 -> .805)."
  },
  "weather_81": {
-  "_note": "QA Nov 26 2026 (football/wx_rule.py): rulebook 8.1 trigger over the kickoff window (kickoff hour + 3 h) and the window gust from the weather.gov grid / Open-Meteo, in addition to the old kickoff-hour / ESPN-gust path. precip_trigger (heavy rain or snow fires 8.1) stays false until James OKs it: its effect size was never backtested (KEEP rule). Code defaults match these values.",
+  "_note": "QA Nov 26 2026 (football/wx_rule.py): rulebook 8.1 trigger over the kickoff window (kickoff hour + 3 h) and the window gust from the weather.gov grid / Open-Meteo, in addition to the old kickoff-hour / ESPN-gust path. precip_trigger (heavy rain or snow in the kickoff window fires 8.1) turned ON by James Nov 26 2026 1:36 PM ET (t222u); effect size UNTESTED (reuses the wind adjustments). Code defaults match these values.",
   "window": true,
   "sustained_mph": 15,
   "gust_mph": 25,
-  "precip_trigger": false
+  "precip_trigger": true
  },
  "r19_shadow": {
   "_note": "ROUND 19 (Nov 13 2026, backtest/IMPROVE_ROUND19_20261113.md): HELD changes, shadow only (r19_shadow.py writes week<N>_extras/R19_SHADOW.md; gen.py/thresholds.py do not read these). R19-03 opponent pass-defense scaling FAILED the keep rule (pass yds, completions, rec yds, receptions; rush+rec had no TUNE rows). R19-04 next-man-up bump FAILED (worse MAE on the fit set and W8). enabled stays false.",

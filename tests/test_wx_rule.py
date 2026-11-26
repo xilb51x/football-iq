@@ -49,12 +49,12 @@ def test_legacy_espn_path():
     assert R.trigger(rows(['10 mph'] * 4, gusts=[['2026-11-26T18:00', 30]]), None, {'gust': 27}, {'weather_81': {'window': False}})[0] is True
 
 
-def test_heavy_precip_detected_but_off_by_default():
+def test_heavy_precip_on_by_default_with_off_switch():
     r = rows(['8 mph'] * 4, fc='Heavy Rain', pop=90)
     assert R.heavy_precip(R.hour_rows(r))
-    assert R.trigger(r)[0] is False
-    f, why = R.trigger(r, flags={'weather_81': {'precip_trigger': True}})
+    f, why = R.trigger(r)
     assert f and 'heavy precipitation' in why[0]
+    assert R.trigger(r, flags={'weather_81': {'precip_trigger': False}})[0] is False
 
 
 def test_plain_or_light_rain_is_not_heavy():
