@@ -89,4 +89,18 @@ def test_zero_floor_blank_parses_as_blank():
 
 
 def test_pct_text_never_certain():
-    assert TL.pct_text(1.0) == '>99%' and TL.pct_text(0.0) == '<1%' and TL.pct_text(0.42) == '42%' and TL.pct_text(0.994) == '99%'
+    assert TL.pct_text(1.0) == '>99%' and TL.pct_text(0.0) == '<1%' and TL.pct_text(0.42) == '42%' and TL.pct_text(0.985) == '98%' and TL.pct_text(0.994) == '>99%' and TL.pct_text(0.005) == '<1%' and TL.pct_text(0.0099) == '<1%' and TL.pct_text(0.01) == '1%'
+
+
+def test_pct_num_clamped_and_parseable():
+    import re
+    assert TL.pct_num(1.0) == '99%' and TL.pct_num(0.0) == '1%' and TL.pct_num(0.005) == '1%' and TL.pct_num(0.416) == '42%'
+    assert re.match(r'^\d+%$', TL.pct_num(0.0)) and re.match(r'^\d+%$', TL.pct_num(1.0))
+
+
+def test_rec_yds_player_floor():
+    assert TL.player_floor([60, 70, 80], 70, .14) == 65            # q.14 = 62.8 / mean 70 -> 70*.897 = 62.8 -> 65
+    assert TL.player_floor([0, 0, 120, 90], 60, .14) == 0           # volatile boom-bust player -> 0 floor (blanked downstream by drop_zero_floor)
+    assert TL.player_floor([50, 60], 60, .14) is None               # <3 games -> k-formula fallback
+    assert TL.player_floor([100, 100, 100], 55, .14) == 55          # never above the published prediction
+    assert TL.player_floor(list(range(10, 200, 10)), 85, .14, 3, 16) == TL.player_floor(list(range(10, 200, 10))[-16:], 85, .14)
