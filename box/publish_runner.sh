@@ -11,8 +11,15 @@ set -uo pipefail
 ROOT=${FOOTBALL_ROOT:-/workspace/football}; PY=${PY:-/usr/bin/python3}; REPO=$(cd "$(dirname "$0")/.." && pwd)
 PUSH=${SLATE_PUSH:-/workspace/dashboard/football-deploy/push_slate_netlify.py}
 ACT=${1:?usage: publish_runner.sh full|window [WINDOW] [WEEK]}; shift
-CUR=$($PY -c "import json;print(json.load(open('$ROOT/week.json'))['week'])")
 run() { echo "+ $*"; [ -n "${DRY:-}" ] || "$@"; }
+# Nov 26 2026 (Week 12 outage): the Actions runner restores week.json from the inputs bundle, which was still week 11 on Wed 9 PM and
+# Thu 11:30 AM, so every full/window request failed "week 12 requested, week.json is 11" and nothing reached the dashboard. Advance week.json
+# from the schedule (week_check.py --fix, same rule run.sh uses) and pull fresh nflverse data BEFORE the week check. NO_DATA_REFRESH=1 skips the pull.
+if [ -z "${DRY:-}" ] && [ "$ACT" != push ]; then
+  (cd "$ROOT" && TZ=America/New_York $PY week_check.py --fix) || { echo "FAIL week_check.py"; exit 1; }
+  [ -n "${NO_DATA_REFRESH:-}" ] || (cd "$ROOT" && TZ=America/New_York $PY data_refresh.py) || { echo "FAIL data_refresh.py (nflverse pull)"; exit 1; }
+fi
+CUR=$($PY -c "import json;print(json.load(open('$ROOT/week.json'))['week'])")
 case "$ACT" in
   full)
     [ $# -gt 0 ] && [ "$1" != "$CUR" ] && { echo "FAIL week $1 requested, week.json is $CUR"; exit 1; }
