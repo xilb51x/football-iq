@@ -114,3 +114,21 @@ def star_tag(prob,base):
     """winner star when the Elo win probability of the published winner >= cut; base = the line with its winner tag"""
     if not WST or prob is None or prob<float(WST.get('cut',.75)): return ''
     return ('' if TAG in base else TAG)+f" {STAR} {WST['text']}"
+
+# ---- QA Nov 26 2026 (Week 12 projection-input audit): a graded "at least 0" line is an automatic hit that carries no football information and
+# inflates the measured hit rate (rulebook R-30 survivorship/grading honesty). Such lines are published as a blank with the reason instead.
+# INTs are left alone (their floor is 0 for most QBs; the line exists for the ceiling). Off switch: model_flags publish_conservative.drop_zero_floor=false.
+ZERO_RE=re.compile(r'^- (.+?) 0 (pass att|completions|pass yds|pass TDs?|rush att|rush yds|receptions?|rec yds|rush\+rec yds|team points|team FGs?|team sacks?|team total yards)$')
+DROP_ZERO=((_MF.get('publish_conservative') or {}).get('drop_zero_floor', True) is not False)
+def zero_floor_blank(ln,enabled=None):
+    """blank text for a graded floor-form line whose number is 0, else None"""
+    if not (DROP_ZERO if enabled is None else enabled): return None
+    m=ZERO_RE.match(ln) if isinstance(ln,str) else None
+    if not m: return None
+    return f"- {m.group(1)} {m.group(2)}: blank, floor rounds to 0 (an automatic hit, no information)"
+def pct_text(p):
+    """display percentage that never reads 0% or 100% (rulebook R-15: simulated probabilities are never certain)"""
+    p=float(p)
+    if p>=0.995: return '>99%'
+    if p<0.005: return '<1%'
+    return f"{p:.0%}"
