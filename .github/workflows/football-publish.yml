@@ -119,6 +119,8 @@ jobs:
           args=("$IN_ACTION"); [ -n "$IN_WINDOW" ] && args+=("$IN_WINDOW"); args+=("$IN_WEEK")   # empty window is dropped, as before
           for i in $(seq 1 "$n"); do
             bash box/publish_runner.sh "${args[@]}" && exit 0
+            rc=$?
+            [ "$rc" -eq 2 ] && { echo "publish_runner failed permanently (exit 2); not retrying"; exit 2; }
             [ "$i" -lt "$n" ] && { echo "try $i failed; retry in 4 min"; sleep 240; }
           done; exit 1
       - name: Mark slate publish done in NCB load_log (gh:publish-done)
