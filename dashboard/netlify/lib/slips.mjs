@@ -8,7 +8,6 @@
 import { isDistLineId, isPublishedPlayer, findExportLine, distExportReady, playerKey } from "./full_dist.mjs";
 
 export const SLATE_KEY = "slate.json";
-const MAX_LEGS = 12;
 const PLAYER_STATS = ["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds", "anytime TD"];
 export const GAME_STATS = ["game winner", "spread", "total pts"];
 const STATS = [...PLAYER_STATS, ...GAME_STATS];
@@ -55,7 +54,6 @@ export function validateShape(b) {
   if ("max_combo_price" in b && b.mode !== "combo") return "schema: max_combo_price is only for combo slips";
   if ("slate_generated_at" in b && typeof b.slate_generated_at !== "string") return "schema: slate_generated_at must be a string";
   if (!Array.isArray(b.legs) || b.legs.length < 1) return "schema: legs must be a non-empty array";
-  if (b.legs.length > MAX_LEGS) return `too many legs (max ${MAX_LEGS})`;
   for (let i = 0; i < b.legs.length; i++) {
     const l = b.legs[i], p = `schema: leg ${i + 1}`;
     if (!l || typeof l !== "object" || Array.isArray(l)) return `${p} must be an object`;

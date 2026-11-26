@@ -21,7 +21,7 @@
   "same_game_legs": {"type": "boolean"},
   "note": {"type": "string", "maxLength": 500},
   "legs": {
-   "type": "array", "minItems": 1, "maxItems": 12,
+   "type": "array", "minItems": 1,
    "items": {
     "type": "object",
     "required": ["line_id", "game_id", "kickoff_et", "team", "player", "stat", "side", "threshold", "model_p", "model"],
