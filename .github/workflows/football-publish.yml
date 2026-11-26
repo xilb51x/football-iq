@@ -35,7 +35,7 @@ jobs:
     if: ${{ vars.FOOTBALL_PUBLISH_ENABLED == 'true' && inputs.action != 'full_dist' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    permissions: {contents: read}
+    permissions: {contents: read, actions: read}
     env:
       TZ: America/New_York
       SHADOW: ${{ vars.FOOTBALL_PUBLISH_LIVE != 'true' && '1' || '' }}   # 103b fix: the old form ('' || '1') was always '1'
