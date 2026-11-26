@@ -23,6 +23,7 @@ ONLY=set(sys.argv[sys.argv.index('--only')+1].split(',')) if '--only' in sys.arg
 if ONLY: s=s[(s.away_team+'_'+s.home_team).isin(ONLY)]
 H={'User-Agent':'agentj-football (research)'};out={}
 from venue_lib import venue
+import wx_rule as _wr
 SRC={};KW={}
 CARD=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW']
 WMO={0:'Clear',1:'Mostly Clear',2:'Partly Cloudy',3:'Overcast',45:'Fog',48:'Freezing Fog',51:'Light Drizzle',53:'Drizzle',55:'Heavy Drizzle',56:'Freezing Drizzle',57:'Freezing Drizzle',
@@ -51,7 +52,7 @@ def openmeteo(k,V):
         rows.append((lt.strftime('%m-%dT%H:%M'),round(hh['temperature_2m'][x]),f"{round(hh['wind_speed_10m'][x])} mph",CARD[int((hh['wind_direction_10m'][x]%360)/22.5+0.5)%16],
                      hh['precipitation_probability'][x],WMO.get(hh['weather_code'][x],f"WMO code {hh['weather_code'][x]}")))
     rows.append(('gusts_mph_that_day',[(hh['time'][x][:16],round(hh['wind_gusts_10m'][x])) for x in range(len(tm)) if hh['wind_gusts_10m'][x] is not None]))
-    KW[k]=dict(gust_kick_window=round(max(hh['wind_gusts_10m'][i:i+4])),sustained_max=round(max(hh['wind_speed_10m'][i:i+4])))
+    KW[k]=dict(gust_kick_window=round(max(hh['wind_gusts_10m'][i:i+4])),sustained_max=round(max(hh['wind_speed_10m'][i:i+4])),source='open-meteo',pulled=dt.datetime.now(ZoneInfo('America/New_York')).strftime('%Y-%m-%d %H:%M ET'))
     pin=round(sum(hh['precipitation'][i:i+4]),2)
     # met.no cross-check (Norwegian Met Institute; ECMWF-based for Europe) at the kickoff hour
     try:
@@ -80,9 +81,14 @@ for r in s.itertuples():
         per=h['properties']['periods'];rows=[x for x in per if x['startTime'].startswith(t)]
         if not rows: out[k]=f'kickoff hour {t} not yet in the weather.gov hourly window';continue
         i=per.index(rows[0]);out[k]=[(x['startTime'][5:16],x['temperature'],x['windSpeed'],x['windDirection'],x['probabilityOfPrecipitation']['value'],x['shortForecast']) for x in per[i:i+4]]
+        # QA Nov 26 2026 (wx_rule.py): kickoff-window wind for rulebook 8.1, kickoff hour + 3 h. The 'gusts_mph_that_day' list below is the UTC
+        # calendar day of the LOCAL kickoff date, which ends before kickoff for night games, so the window gust is computed separately here.
+        KW[k]=dict(sustained_max=max([_wr.parse_mph(x['windSpeed']) or 0 for x in per[i:i+4]]),gust_kick_window=None,source='weather.gov',pulled=dt.datetime.now(ZoneInfo('America/New_York')).strftime('%Y-%m-%d %H:%M ET'))
         try:
             g=http_json(p['properties']['forecastGridData'])
-            out[k].append(('gusts_mph_that_day',[(v['validTime'][:16],round(v['value']*0.621)) for v in g['properties']['windGust']['values'] if v['validTime'].startswith(t[:10])]))
+            _gv=[(v['validTime'],round(v['value']*0.621)) for v in g['properties']['windGust']['values'] if v.get('value') is not None]
+            out[k].append(('gusts_mph_that_day',[(v[:16],m) for v,m in _gv if v.startswith(t[:10])]))
+            KW[k]['gust_kick_window']=_wr.window_gust(_gv,ko,4)
         except Exception as e:
             # Keep the hourly rows; a grid/gust failure must not wipe a good forecast.
             print(f'WX GUST SKIP {k}: {e}')
@@ -103,6 +109,7 @@ if ONLY: print('WX',{k:(v[0][1:3] if isinstance(v,list) else v[:60]) for k,v in 
 if KW:
     import os
     WKJ=json.load(open('wx_kick.json')) if os.path.exists('wx_kick.json') else {'pulled':'','games':{}}
-    WKJ['games'].update(KW);WKJ['pulled']='; '.join([p for p in WKJ.get('pulled','').split('; ') if p and 'Open-Meteo' not in p]+[f"{', '.join(KW)} Open-Meteo {dt.datetime.now():%b %d %H:%M} ET (kickoff hour+3 h)"])
+    if not ONLY: WKJ={'pulled':'','games':{}}  # QA Nov 26 2026: a full pull drops last weeks' entries so a failed pull can never reuse an old game's window wind
+    WKJ['games'].update(KW);WKJ['pulled']='; '.join([p for p in WKJ.get('pulled','').split('; ') if p and 'Open-Meteo' not in p and 'weather.gov' not in p]+[f"{', '.join(KW)} weather.gov/Open-Meteo {dt.datetime.now():%b %d %H:%M} ET (kickoff hour+3 h)"])
     json.dump(WKJ,open('wx_kick.json','w'),indent=1);print('WX_KICK',KW)
 for k,v in SRC.items(): print('SRC',k,v)

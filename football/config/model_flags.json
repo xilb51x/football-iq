@@ -54,6 +54,8 @@
   },
   "poisson_tau": 0.75,
   "count_floor_1": true,
+  "drop_zero_floor": true,
+  "_note_drop_zero_floor": "QA Nov 26 2026: a graded line that reads 0 (e.g. '0 rec yds', '0 pass TDs', '0 team FGs') is an automatic hit with no information; publish it as a blank with the reason. INTs excluded. Week 12 slate had 34 such lines. Code default true; set false to restore.",
   "alt_k_tau90_not_live": {
    "_note": "Round 4: k that would reach a 90% target in the flagged categories (fit through wk7). NOT used by thresholds.py; swap into k only if James accepts these numbers (rec yds 0.18x median with 28% zero lines; rush yds 0.27x; rush+rec 0.38x; receptions OOS .86 with count floor; team sacks 0.25 -> 74% zero lines).",
    "rush yds": 0.29,
@@ -175,6 +177,13 @@
   "enabled": true,
   "hold_group": true,
   "_note_hold_group": "hold_group=false keeps the stale-Out rule (unconfirmed before inactives, active after release if not listed) but stops blanking his position group pre-inactives. W8 Sunday pre-inactives: 8 held lines all hit (published rate .808 -> .805)."
+ },
+ "weather_81": {
+  "_note": "QA Nov 26 2026 (football/wx_rule.py): rulebook 8.1 trigger over the kickoff window (kickoff hour + 3 h) and the window gust from the weather.gov grid / Open-Meteo, in addition to the old kickoff-hour / ESPN-gust path. precip_trigger (heavy rain or snow in the kickoff window fires 8.1) turned ON by James Nov 26 2026 1:36 PM ET (t222u); effect size UNTESTED (reuses the wind adjustments). Code defaults match these values.",
+  "window": true,
+  "sustained_mph": 15,
+  "gust_mph": 25,
+  "precip_trigger": true
  },
  "r19_shadow": {
   "_note": "ROUND 19 (Nov 13 2026, backtest/IMPROVE_ROUND19_20261113.md): HELD changes, shadow only (r19_shadow.py writes week<N>_extras/R19_SHADOW.md; gen.py/thresholds.py do not read these). R19-03 opponent pass-defense scaling FAILED the keep rule (pass yds, completions, rec yds, receptions; rush+rec had no TUNE rows). R19-04 next-man-up bump FAILED (worse MAE on the fit set and W8). enabled stays false.",

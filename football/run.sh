@@ -34,6 +34,7 @@ python stale_qb_check.py --strict
 if [ -z "$WINDOW" ]; then
   export OUT=week7_build; rm -rf $OUT; mkdir -p $OUT
   python gate.py; python gen.py; python volume.py > /dev/null; python user_stats.py; td13; python thresholds.py; python slate.py; python published_sync.py; python verify.py
+  python input_audit.py || echo "INPUT AUDIT SKIPPED (report only; build unaffected)"   # QA Nov 26 2026: INPUT_AUDIT.md (inputs used / missing / stale, how floors were made)
   # Oct 19: publish slate-level files plus game files of games not yet Final (Final games' published analysis stays as it was; archive in audit_bak/)
   # INJURY-FIRST Oct 22: archive the currently published files before overwriting (was: copied over without an archive)
   mkdir -p audit_bak/publish_$STAMP && cp -p $PUB/* audit_bak/publish_$STAMP/ 2>/dev/null || true
@@ -59,6 +60,7 @@ python inactives_fetch.py --window "$WINDOW" ${FILE:+--file "$FILE"} $INCF --min
 export OUT=week7_build_$WINDOW; rm -rf $OUT; mkdir -p $OUT
 python gate.py; python gen.py; python volume.py > /dev/null; python user_stats.py; td13; python thresholds.py; python slate.py; python published_sync.py
 python verify.py                                   # the fresh full build must pass on its own
+python input_audit.py || echo "INPUT AUDIT SKIPPED (report only; build unaffected)"
 MERGED=week7_window_$WINDOW; rm -rf $MERGED
 NEW=$OUT PUB=$PUB MERGED=$MERGED python window_merge.py
 OUT=$MERGED python published_sync.py               # INDEX.md / MESSAGE.md / USER_STATS sync from the merged PUBLISHED.json

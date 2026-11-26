@@ -15,6 +15,7 @@ nfl=pd.read_csv('nfl_inj.csv');esp=pd.read_csv('espn_inj_all.csv');esp['team']=e
 dep=pd.read_csv('depth.csv.gz',low_memory=False);dep=dep[dep.dt==dep.dt.max()];DEPT=f'nflverse depth_charts (ESPN), dt {dep.dt.max()} (UTC)'
 qw=pd.read_csv('qb_wind.csv',header=[0,1],index_col=0);kw=pd.read_csv('kick_wind.csv',header=[0,1],index_col=0)
 wx=json.load(open('wx.json'))
+import wx_rule as _WXR;_MFW=json.load(open('model_flags.json')) if os.path.exists('model_flags.json') else {}  # QA Nov 26 2026: 8.1 weather trigger
 import os as _os,datetime as _dt
 WXT=_dt.datetime.fromtimestamp(_os.path.getmtime('wx.json')).strftime('%b %d %H:%M ET');WK=json.load(open('wx_kick.json'))['games'] if _os.path.exists('wx_kick.json') else {}
 ROOF={'ATL':'Mercedes-Benz Stadium roof CLOSED (stadium official game page "Roof Status Closed"; @MBStadium announced Fri Oct 16 12:38 PM ET; gamedayweather.app) - indoor conditions',
@@ -295,15 +296,18 @@ def rep(a,h,date,ko,venue,eid,wxk):
         T[t]=dict(qb=q,qs=qbstats(t,q),pl=players(t,q),inj=inj(t),outs=out_names(t),opp=o,home=ih)
     lines=[]
     L=lines.append
-    wsrc='NOT FOUND'
+    wsrc='NOT FOUND';WXWHY=[]
     # weather
     ew=espn_wx(eid)
     if wxk and wxk in wx and isinstance(wx[wxk],list):
         w0=wx[wxk][0];gust=max([g[1] for g in wx[wxk][-1][1]] or [0]);_src=wx.get('_src',{}).get(wxk)
         if _src: wtxt=f"{V['roof']} (venue override) - Open-Meteo hourly @kickoff local {w0[0]}: {w0[1]}F, wind {w0[2]} {w0[3]}, PoP {w0[4]}%, {w0[5]}; max gust that calendar day (UTC) {gust} mph; kickoff-window gust/sustained {WK.get(wxk)} [{_src}] | ESPN/AccuWeather: {ew.get('temperature') if ew else 'NA'}F, gust {ew.get('gust') if ew else 'NA'} mph, precip {ew.get('precipitation') if ew else 'NA'}% [ESPN summary API]"
         else: wtxt=f"weather.gov hourly @kickoff local {w0[0]}: {w0[1]}F, wind {w0[2]} {w0[3]}, PoP {w0[4]}%, {w0[5]}; max gust that calendar day (UTC grid) {gust} mph [weather.gov, pulled {WXT}; kickoff-window gust/sustained {WK.get(wxk)}] | ESPN/AccuWeather: {ew.get('temperature') if ew else 'NA'}F, gust {ew.get('gust') if ew else 'NA'} mph, precip {ew.get('precipitation') if ew else 'NA'}% [ESPN summary API, pulled {WXT}]"
-        sus=int(w0[2].split()[0]);eg=(ew or {}).get('gust',0) or 0
-        windy = sus>=15 or (eg>=25 and gust>=24)
+        # QA Nov 26 2026 (wx_rule.py): 8.1 over the whole kickoff window (kickoff hour + 3 h) and the window gust from the weather.gov grid /
+        # Open-Meteo (wx_kick.json, only entries stamped by this week's wx.py pull). The old kickoff-hour / ESPN-gust path is kept inside trigger().
+        # Heavy rain/snow fires 8.1 (weather_81.precip_trigger, ON by James Nov 26 2026; effect size untested).
+        _kk=WK.get(wxk) if isinstance(WK.get(wxk),dict) and WK.get(wxk).get('pulled') else None
+        windy,WXWHY=_WXR.trigger(wx[wxk],_kk,ew,_MFW)
     elif h in ROOF and not V['override']:  # VENUE OVERRIDE Oct 20: ROOF notes describe the home team's own stadium
         wtxt=f"{ROOF[h]}; ESPN/AccuWeather outside: {ew.get('temperature') if ew else 'NA'}F gust {ew.get('gust') if ew else 'NA'} [ESPN summary API, pulled {WXT}]";windy=False
     elif V['override'] and V['roof'] not in ('dome','closed'):
@@ -315,7 +319,7 @@ def rep(a,h,date,ko,venue,eid,wxk):
     import wx_fresh as _wxf
     _indoor=str(V['roof']) in ('dome','closed')
     _rows=wx[wxk] if wxk and wxk in wx and isinstance(wx[wxk],list) else None
-    weather_line=_wxf.plain_weather_line(_rows, windy=windy, indoor=_indoor, stadium=V.get('stadium') or getattr(S,'stadium',None))
+    weather_line=_wxf.plain_weather_line(_rows, windy=windy, indoor=_indoor, stadium=V.get('stadium') or getattr(S,'stadium',None), reasons=WXWHY)
     res={}
     # ----- per offense computations
     for t in (a,h):
@@ -586,7 +590,7 @@ def rep(a,h,date,ko,venue,eid,wxk):
             chain={'QB':'see §4 QB identity','RB':'RB1/committee shift; F4 pass-pro check; goal-line role reassigned','WR':'targets redistribute to next WR/TE (7.4)','TE':'F4 if blocking TE; 12-personnel usage drops','T':'OL downgrade -> F1; QB hits up','G':'OL downgrade -> F1 interior pressure','C':'OL downgrade -> F1; snap/protection calls','CB':'matched WR +1 notch (7.3)','S':'more explosives/seams allowed (7.3)','DE':'7.3: -1 notch to that D sacks only if he is the depth-chart starter (see 3.4 line)','DT':'interior rush/run-stop downgrade','LB':'run fits/TE-RB coverage downgrade','K':'kicking','P':'punting','LS':'snapping'}.get(pos,'minor')
             L(f"- {t} {r['name']} ({pos}) — {r.inj}; practice: {r.prac}; NFL.com: {'not on injury report (suspension)' if r.inj=='Suspension' else r.nfl}; ESPN: {r.espn}{' + nflverse wk6 RES' if r.inj=='Suspension' else ''} ({'agree' if r.agree else 'MISMATCH/one source -> [UNVERIFIED]'}); replacement: {([x for x in depth(t,{'T':'LT','OT':'LT','G':'LG','CB':'LCB','S':'SS','DE':'LDE','DT':'LDT','LB':'WLB'}.get(pos,pos)) if x!=r['name'] and x not in T[t]['outs']][:1] or ['NOT FOUND'])[0]} (depth-chart next man [UNVERIFIED]); chain: {chain if r.nfl in ('Out','Doubtful') else 'projected to play unless inactive; re-check 90-min list'}")
     L("\n## 8. Environment")
-    L(f"- Weather: {wtxt}" + (" -> **WIND FLAG (8.1)**: passing/FG projections lowered unless career splits hold; total -2" if windy else ''))
+    L(f"- Weather: {wtxt}" + (f" -> **WEATHER FLAG (8.1)** ({'; '.join(WXWHY) or 'wind'}): passing/FG projections lowered unless career splits hold; total -2" if windy else ''))
     if windy:
         for t in (a,h):
             k=st.loc[t].kicker.split(';')[0] if isinstance(st.loc[t].kicker,str) else None

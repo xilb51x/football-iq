@@ -101,7 +101,7 @@ def _row_ok(val):
     return False
 
 
-def plain_weather_line(rows, windy=False, indoor=False, stadium=None, source='weather.gov'):
+def plain_weather_line(rows, windy=False, indoor=False, stadium=None, source='weather.gov', reasons=None):
     """One plain 'Weather:' line for THRESHOLDS.md / MESSAGE.md."""
     if indoor:
         where = f"{stadium}: " if stadium else ''
@@ -125,7 +125,7 @@ def plain_weather_line(rows, windy=False, indoor=False, stadium=None, source='we
     fc = w0[5] if len(w0) > 5 else ''
     mid = ', '.join(x for x in (temps, wind, pop, fc) if x)
     if windy:
-        effect = "WIND FLAG (8.1): passing/FG lowered unless career splits hold; team scores -1 each (total -2)"
+        effect = "WIND FLAG (8.1)" + (f" ({'; '.join(reasons)})" if reasons else "") + ": passing/FG lowered unless career splits hold; team scores -1 each (total -2)"
     else:
         effect = "no adjustment, conditions neutral"
     return f"Weather: {mid}; {effect}"

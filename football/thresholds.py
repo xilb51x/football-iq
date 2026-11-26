@@ -112,6 +112,9 @@ def _cons_lines(L,i0,game):
         if c=='team sacks': lab='team sack' if nv==1 else 'team sacks'
         _rw=_RAW.get(L[i]);TRIP.pop((game,L[i]),None)
         L[i]=f"- {m.group(1)} {nv} {lab}";MEDS.append((game,L[i],f"{v} {m.group(3)}",c,k));_trip(game,L[i],m.group(1),c,nv,v,raw=_rw)
+    for i in range(i0,len(L)):  # QA Nov 26 2026: floor-form lines that read 0 (incl. Poisson pass TDs / team FGs and unchanged 0 lines) -> blank
+        _zb=_TL.zero_floor_blank(L[i])
+        if _zb: TRIP.pop((game,L[i]),None);L[i]=_zb
 def _pq(lam,med):
     """conservative Poisson count: largest n with P(X>=n) >= poisson_tau (never above the median)."""
     if not _CPT: return int(med)
@@ -164,10 +167,10 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
     ht=np.where(A[:,:2].sum(1)>Hh[:,:2].sum(1),a,np.where(A[:,:2].sum(1)<Hh[:,:2].sum(1),h,'Tie'));ft=np.where(fa>fh,a,np.where(fa<fh,h,np.where(rng.random(S)<0.5,a,h)))
     cb=pd.Series([f"{x}/{y}" for x,y in zip(ht,ft)]).value_counts();top=cb.index[0].split('/')
     L.append(f"- Half-time/full-time leader: {TN.get(top[0],top[0])} / {TN[top[1]]}")
-    L.append(f"- Both teams score points: yes ({((fa>0)&(fh>0)).mean():.0%})")
-    beq=((A>0).all(1)&(Hh>0).all(1)).mean();L.append(f"- Both teams score in every quarter: {'yes' if beq>=.5 else 'no'} ({beq:.0%} yes)")
-    ot=(fa==fh).mean();L.append(f"- Overtime: no ({ot:.0%} yes)")
-    dst=1-np.exp(-(lam_dst(a)+lam_dst(h)));L.append(f"- Defensive or special-teams TD: no ({dst:.0%} yes)")
+    L.append(f"- Both teams score points: yes ({_TL.pct_text(((fa>0)&(fh>0)).mean())})")  # QA Nov 26 2026: never print 100%/0% (R-15)
+    beq=((A>0).all(1)&(Hh>0).all(1)).mean();L.append(f"- Both teams score in every quarter: {'yes' if beq>=.5 else 'no'} ({_TL.pct_text(beq)} yes)")
+    ot=(fa==fh).mean();L.append(f"- Overtime: no ({_TL.pct_text(ot)} yes)")
+    dst=1-np.exp(-(lam_dst(a)+lam_dst(h)));L.append(f"- Defensive or special-teams TD: no ({_TL.pct_text(dst)} yes)")
     pA=T[a]['tdr']/(T[a]['tdr']+T[h]['tdr']);ft_=a if pA>=.5 else h;L.append(f"- First team to score a TD: {TN[ft_]} ({max(pA,1-pA):.0%})")
     # first TD scorer: P(team first) x player share of team offensive TDs
     fts=[]
