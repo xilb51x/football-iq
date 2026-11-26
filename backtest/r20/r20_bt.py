@@ -155,7 +155,7 @@ for st, c in STATS.items():
         A1_z_last=float(ZG[JS1[nw - 1]]), A2_q_last=float(QG[JS2[nw - 1]]),
         A2_q_by_week_2026=[float(QG[JS2[w_]]) for w_ in range(nw) if wkyear[w_] == 2026],
         A1_z_by_week_2026=[float(ZG[JS1[w_]]) for w_ in range(nw) if wkyear[w_] == 2026],
-        target_last=float(target[wk == nw - 1][0]), cvpool=float(CVPOOL[st]))
+        target_last=float(target[nw - 1]), cvpool=float(CVPOOL[st]))
     valid = NN[wk] >= 300
     res = {}
     for lab, f in (('control (live formula, refit)', ctrl), ('A1 own spread (method b, shrunk CV)', f1), ('A2 own game-log quantile', f2)):
