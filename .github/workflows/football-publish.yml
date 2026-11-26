@@ -65,6 +65,10 @@ jobs:
           sudo mkdir -p /workspace && sudo chown "$USER" /workspace && tar -xzf /tmp/fiq/football-inputs.tar.gz -C /workspace
           mkdir -p /workspace/football/src_hist /workspace/football/audit_bak /workspace/football/backtest   # excluded from the bundle (history/archives)
           echo "bundle built $(cat /workspace/BUNDLE_BUILT_AT)"
+          # Nov 26 2026: the bundle carries the BOX copy of football/*.py; overlay the reviewed git copy of verify.py (legal-first-name alias fix, Z.Knight = Bam Knight)
+          cp -f football/verify.py /workspace/football/verify.py && echo "verify.py overlaid from git"
+          # Nov 26 2026: QB/starter notes for the requested week are tracked in git (football/notes/week<N>.json) so the stale-QB gate does not depend on the box bundle
+          [ -f "football/notes/week${IN_WEEK}.json" ] && cp -f "football/notes/week${IN_WEEK}.json" /workspace/football/notes/ && echo "notes/week${IN_WEEK}.json restored from git" || true
       - name: Python runtime (same pins as the box)
         run: |
           pip install -q -r requirements-actions.txt
@@ -115,6 +119,8 @@ jobs:
           args=("$IN_ACTION"); [ -n "$IN_WINDOW" ] && args+=("$IN_WINDOW"); args+=("$IN_WEEK")   # empty window is dropped, as before
           for i in $(seq 1 "$n"); do
             bash box/publish_runner.sh "${args[@]}" && exit 0
+            rc=$?
+            [ "$rc" -eq 2 ] && { echo "publish_runner failed permanently (exit 2); not retrying"; exit 2; }
             [ "$i" -lt "$n" ] && { echo "try $i failed; retry in 4 min"; sleep 240; }
           done; exit 1
       - name: Mark slate publish done in NCB load_log (gh:publish-done)

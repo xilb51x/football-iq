@@ -15,6 +15,7 @@ set -uo pipefail
 W=${1:?usage: refreeze_post_inactives.sh WINDOW [WEEK]}; shift
 ROOT=${FOOTBALL_ROOT:-/workspace/football}; PY=${PY:-/usr/bin/python3}
 REPO=$(cd "$(dirname "$0")/.." && pwd)
+[ -n "${DRY:-}" ] || (cd "$ROOT" && TZ=America/New_York $PY week_check.py --fix) || { echo "FAIL week_check.py"; exit 1; }   # Nov 26 2026: advance week.json from the schedule before the week check
 CUR=$($PY -c "import json;print(json.load(open('$ROOT/week.json'))['week'])")
 if [ $# -gt 0 ] && [ "$1" != "$CUR" ]; then echo "FAIL week $1 requested but $ROOT/week.json is week $CUR (postinactives.py builds week.json's week only)"; exit 1; fi
 echo "+ $PY $ROOT/postinactives.py --window $W ${MANUAL:+--file $MANUAL} ${DRY:+--dry-run}"

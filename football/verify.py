@@ -4,7 +4,9 @@ from gate_lib import load_gate
 G,PASS,PNAME=load_gate();OUT=os.environ.get('OUT','week7_build')
 import pandas as pd
 dn=dict(pd.read_csv('players.csv',low_memory=False)[['gsis_id','display_name']].dropna().values)
-pn={t:set(list(v['passed'].values())+list(v['arrivals_passed'].values()))|{dn[g] for g in list(v['passed'])+list(v['arrivals_passed']) if g in dn} for t,v in G['teams'].items()}  # names + nflverse display-name aliases of gate-passed gsis ids
+# Nov 26 2026: pbp abbreviates the LEGAL first name (Z.Knight = Zonovan 'Bam' Knight; display_name 'Bam Knight' never matched). Alias only for gate-passed gsis ids.
+_pl=pd.read_csv('players.csv',low_memory=False)[['gsis_id','first_name','last_name']].dropna();fl={g:f"{a[0]}.{b}" for g,a,b in _pl.values}
+pn={t:set(list(v['passed'].values())+list(v['arrivals_passed'].values()))|{dn[g] for g in list(v['passed'])+list(v['arrivals_passed']) if g in dn}|{fl[g] for g in list(v['passed'])+list(v['arrivals_passed']) if g in fl} for t,v in G['teams'].items()}  # names + nflverse display-name aliases of gate-passed gsis ids
 def ok(t,n):
     if n.endswith(' defense'): return True
     if n in pn[t]: return True
