@@ -25,11 +25,38 @@ case "$ACT" in
     [ $# -gt 0 ] && [ "$1" != "$CUR" ] && { echo "FAIL week $1 requested, week.json is $CUR"; exit 1; }
     [ -f "$ROOT/notes/week$CUR.json" ] || echo "WARN no notes/week$CUR.json: stale_qb_check --strict will stop the build if any QB drifted"
     [ -n "${DRY:-}" ] || mkdir -p "$ROOT/week$CUR"   # Nov 26 2026: a new week folder does not exist on the Actions runner (run.sh copies into it)
-    (cd "$ROOT" && run ./run.sh --pub "week$CUR") || { echo "FAIL full publish week $CUR (see gate/QB lines above; nothing half-published: run.sh archives first)"; exit 1; } ;;
+    (cd "$ROOT" && run ./run.sh --pub "week$CUR") || { echo "FAIL full publish week $CUR (see gate/QB lines above; nothing half-published: run.sh archives first)"; exit 1; }
+    # Persist the published slate so later window runs (fresh runner + week-11 inputs bundle) can merge into it.
+    if [ -z "${DRY:-}" ]; then
+      mkdir -p /tmp/out
+      tar -czf "/tmp/out/week${CUR}_published.tar.gz" -C "$ROOT" "week$CUR" week.json
+      echo "snapshot /tmp/out/week${CUR}_published.tar.gz"
+    fi ;;
   window)
     W=${1:?window name}; shift
     # 103b cross-publisher dedup: the box job and this runner both serve each window; whoever froze + pushed first wins.
     if [ -z "${DRY:-}" ] && [ -z "${NO_PUSH:-}" ] && $PY "$REPO/box/window_frozen_live.py" "$W"; then echo "PUBLISH OK window $W week $CUR (already post-inactives frozen on the live slate; nothing rebuilt)"; exit 0; fi
+    if [ -z "${DRY:-}" ] && [ ! -f "$ROOT/week$CUR/THRESHOLDS.md" ]; then
+      echo "week$CUR/ published slate missing (inputs bundle is still the previous week); restoring from the latest full-publish snapshot"
+      snapdir=$(mktemp -d)
+      restored=0
+      for rid in $(gh run list -R "${GITHUB_REPOSITORY:-xilb51x/football-iq}" -w football-publish.yml --status success -L 20 --json databaseId,displayTitle,name --jq '.[] | select(.displayTitle=="football-publish" or .name=="football-publish") | .databaseId'); do
+        if gh run download "$rid" -R "${GITHUB_REPOSITORY:-xilb51x/football-iq}" -n "football-publish-full--$rid" -D "$snapdir" 2>/dev/null; then
+          if [ -f "$snapdir/week${CUR}_published.tar.gz" ]; then
+            tar -xzf "$snapdir/week${CUR}_published.tar.gz" -C "$ROOT"
+            echo "restored week$CUR/ from run $rid snapshot"
+            restored=1
+            break
+          fi
+        fi
+        rm -rf "$snapdir"/* 
+      done
+      rm -rf "$snapdir"
+      if [ ! -f "$ROOT/week$CUR/THRESHOLDS.md" ]; then
+        echo "FAIL week$CUR/ has no published slate (THRESHOLDS.md missing). Run action=full first so a week${CUR}_published.tar.gz snapshot is in the full-publish artifact. Not retrying."
+        exit 2
+      fi
+    fi
     run bash "$REPO/box/refreeze_post_inactives.sh" "$W" "$@" || exit 1 ;;
   push) echo "push only: export the current slate and push it (frozen-game protection keeps every live-frozen game)" ;;   # 103b live-path check
   *) echo "unknown action $ACT"; exit 2 ;;
