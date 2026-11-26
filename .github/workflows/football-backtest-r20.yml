@@ -1,0 +1,25 @@
+# ROUND 20 backtests (James OK Nov 26 2026, t222u): runs on GitHub Actions only, never on the box.
+# Public nflverse data only (play-by-play, snap counts, players); no secrets, no betting/line data, writes nothing outside the artifact.
+name: football-backtest-r20
+on:
+  push:
+    branches: ['backtest/r20']
+    paths: ['backtest/r20/*.py', '.github/workflows/football-backtest-r20.yml']
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas==2.2.3 numpy==2.1.3 scipy==1.14.1 pyarrow==18.1.0
+      - name: Backtest A (player floors/ceilings) + B (opponent defense)
+        run: python backtest/r20/r20_bt.py /tmp/r20 2>&1 | tee /tmp/r20_log.txt; test -f /tmp/r20/r20_results.json
+      - if: always()
+        run: cp /tmp/r20_log.txt /tmp/r20/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r20-backtest, path: /tmp/r20/}
