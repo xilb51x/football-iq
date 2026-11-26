@@ -1,0 +1,18 @@
+data 263830 plays 141873 snap rows 5s
+A pass att 2502 11s
+A completions 2502 12s
+A pass yds 2502 12s
+A rush att 4414 12s
+A rush yds 4414 13s
+A receptions 14185 15s
+A rec yds 14185 16s
+A rush+rec yds 4414 17s
+B R15-06 rec yds 18s
+B R15-06 receptions 20s
+B R15-07 rush yds 20s
+B R15-12 pass yds 20s
+B R15-12 completions 20s
+B R15-12 rec yds 20s
+B R15-12 receptions 22s
+B R15-12 rush yds 22s
+done 22s
