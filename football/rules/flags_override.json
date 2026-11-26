@@ -1,0 +1,11 @@
+{
+ "_note": "Git-tracked flag overrides, overlaid on the Actions runner every run (the runner copies football/rules/ from git; the bundle's model_flags.json is NOT overlaid). Precedence: code default < model_flags.json < this file. OFF SWITCH for the R20 per-player receiving-yards floor: set enabled to false and merge to main; the next window run reverts to the old k-formula floor.",
+ "rec_yds_player_floor": {
+  "enabled": true,
+  "method": "A2_game_log_quantile",
+  "q": 0.14,
+  "min_games": 3,
+  "max_games": 16,
+  "fit": "backtest/r20 run 45881621556: weekly walk-forward q = 0.14 in every 2026 week; keep rule passed 2023-26 (backtest/r20/SUMMARY.md)"
+ }
+}

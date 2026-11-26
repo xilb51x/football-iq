@@ -146,10 +146,16 @@ for st, c in STATS.items():
             m = wk == wi; hr = PH[wi] / max(NN[wi], 1)
             ok = np.where(hr >= target[wi] - 1e-12)[0]
             j = (ok.min() if tight_first else ok.max()) if len(ok) else (F.shape[1] - 1 if tight_first else 0)
-            out[m] = F[m, j]
+            out[m] = F[m, j]; JS[wi] = int(j)
         return out
-    f1 = tuned(F1, True)       # smallest z reaching control's tuning hit
-    f2 = tuned(F2, False)      # highest quantile reaching it
+    JS = {}; f1 = tuned(F1, True); JS1 = JS; JS = {}      # smallest z reaching control's tuning hit
+    f2 = tuned(F2, False); JS2 = JS                        # highest quantile reaching it
+    wkyear = pd.Series(yrs).groupby(wk).first()
+    RES.setdefault('A_params', {})[st] = dict(
+        A1_z_last=float(ZG[JS1[nw - 1]]), A2_q_last=float(QG[JS2[nw - 1]]),
+        A2_q_by_week_2026=[float(QG[JS2[w_]]) for w_ in range(nw) if wkyear[w_] == 2026],
+        A1_z_by_week_2026=[float(ZG[JS1[w_]]) for w_ in range(nw) if wkyear[w_] == 2026],
+        target_last=float(target[nw - 1]), cvpool=float(CVPOOL[st]))
     valid = NN[wk] >= 300
     res = {}
     for lab, f in (('control (live formula, refit)', ctrl), ('A1 own spread (method b, shrunk CV)', f1), ('A2 own game-log quantile', f2)):

@@ -162,6 +162,7 @@ def player_rows(a,h):
         core=sorted([c for c in cand if not c['out'] and len(c['wk'])>=1],key=lambda c:-c['tpg'])[:3]
         cwk=set.intersection(*[set(c['wk']) for c in core]) if core else set()
         V['core_rec']=[c['nm'] for c in core];V['core_wk']=sorted(cwk)
+        V['rec_log']={c['nm']:[float(x) for x in c['pt'].yds.values] for c in cand}  # R20 Nov 26 2026: the player's own active-game receiving yards (this season, game order) for the per-player rec-yds floor (thresholds.py)
         def wsh(sh):
             s=sh.mean();l3=sh.tail(3).mean()
             return (0.5*s+0.5*l3,'L3-weighted (role change)') if abs(l3-s)>=0.05 else (0.75*s+0.25*l3,'season-weighted')
@@ -371,5 +372,6 @@ if __name__=='__main__':
     json.dump({f'{a}@{h}':{t:V.get('recon') for t,o,V,*_ in bl} for (a,h),bl in VP.items()},open('RECON.json','w'),indent=1)
     vpb={(t,nm,st):float(B_[1]) for bl in VP.values() for t,o,V,rows,*_ in bl for nm,st,(A_,B_,K,lab),n,drv in rows}
     pickle.dump(vpb,open('VPB.pkl','wb'))
+    pickle.dump({(t,nm):l for bl in VP.values() for t,o,V,*_ in bl for nm,l in (V.get('rec_log') or {}).items()},open('VPG.pkl','wb'))  # R20: per-player rec-yds game logs
     pickle.dump({(t,nm,st):n for bl in VP.values() for t,o,V,rows,*_ in bl for nm,st,_x,n,drv in rows},open('VPN.pkl','wb'))
     print(t)

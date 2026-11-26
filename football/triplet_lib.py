@@ -129,6 +129,18 @@ def zero_floor_blank(ln,enabled=None):
 def pct_text(p):
     """display percentage that never reads 0% or 100% (rulebook R-15: simulated probabilities are never certain)"""
     p=float(p)
-    if p>=0.995: return '>99%'
-    if p<0.005: return '<1%'
+    if p>0.99: return '>99%'
+    if p<0.01: return '<1%'   # QA Nov 26 (CTO nit): 0.005 used to print 0%
     return f"{p:.0%}"
+
+def pct_num(p):
+    """numeric percent for lines other code parses with \\d+% (first/anytime TD, leaders): clamped to 1%..99% so it never reads 0% or 100%"""
+    return f"{min(max(float(p),0.01),0.99):.0%}"
+
+def player_floor(log,v,q,min_games=3,max_games=16):
+    """R20 per-player rec-yds floor: round5(v x Q_q(last max_games active-game values) / their mean), never above v; None if fewer than min_games games.
+    Same arithmetic as backtest/r20/r20_bt.py (A2 own game-log quantile, floor_fix)."""
+    import numpy as np
+    if log is None or len(log)<min_games: return None
+    x=np.array(log[-max_games:],float);r=float(np.quantile(x,q))/max(float(x.mean()),.5)
+    return int(min(5*round(max(v*r,0)/5),v))

@@ -82,6 +82,32 @@ if _PC: H.insert(2,"PUBLISHED CALIBRATION (backtest Oct 24, kept): player "+", "
 # Hit = actual >= published. Published stat number = round(k_cat x model number) with k_cat a walk-forward 2026 fit (largest k <= 1 whose prior-week
 # hit rate reaches the category target); INT / pass TD / team FG = largest n with Poisson P(X >= n) >= poisson_tau. Model medians -> PUBLISHED_MEDIANS.md.
 _CP=(json.load(open('model_flags.json')).get('publish_conservative') or {}) if os.path.exists('model_flags.json') else {}
+# ---- ROUND 20 (Nov 26 2026, James OK t224u; backtest/r20/SUMMARY.md): per-player receiving-yards floor.
+# floor = round5(published prediction x Q_q(player's own last <=16 active-game rec yds) / mean(same games)), q fit walk-forward through week 11 (q=.14, stable every week of 2026).
+# Backtest (2023-26 held-out, vs the live k-formula refit weekly): hit +.006/+.029/+.011/+.014, floor/prediction +.108/+.059/+.096/+.086. Fewer than min_games logs -> the k-formula floor.
+# Flag precedence: code default (source of truth, so the runner never depends on the bundle's stale model_flags.json) < model_flags.json < rules/flags_override.json (git-tracked, overlaid on the runner every run).
+# OFF SWITCH: football/rules/flags_override.json -> {"rec_yds_player_floor": {"enabled": false}}  (merge to main; the next run uses the old floor).
+_RYF={'enabled':True,'method':'A2_game_log_quantile','q':0.14,'min_games':3,'max_games':16}
+for _ff in ('model_flags.json','rules/flags_override.json'):
+    try:
+        if os.path.exists(_ff): _RYF.update(json.load(open(_ff)).get('rec_yds_player_floor') or {})
+    except Exception as _e: print('flags read failed',_ff,_e)
+_RYF_ON=bool(_RYF.get('enabled')) and os.path.exists('VPG.pkl')
+_GLOG={}
+if _RYF_ON:
+    try: _GLOG=pickle.load(open('VPG.pkl','rb'))
+    except Exception as _e: print('VPG.pkl read failed, rec yds floor falls back to the k formula:',_e);_RYF_ON=False
+_RYF_N=[0,0]  # [player floors used, fell back to k formula]
+def _ryf_floor(team,name,v):
+    """per-player rec-yds floor for a published prediction v (already rounded to 5), or None when the player has too few games"""
+    if not _RYF_ON or team is None: return None
+    lg=_GLOG.get((team,name))
+    if lg is None:
+        lg=next((l for (t_,n_),l in _GLOG.items() if t_==team and full(t_,n_)==name),None)
+    if lg is None or len(lg)<int(_RYF['min_games']): _RYF_N[1]+=1; return None
+    import triplet_lib as _T;f=_T.player_floor(lg,v,float(_RYF['q']),int(_RYF['min_games']),int(_RYF['max_games']))
+    if f is None: _RYF_N[1]+=1;return None
+    _RYF_N[0]+=1;return f
 _CK={k:float(v) for k,v in (_CP.get('k') or {}).items()};_CPT=float(_CP.get('poisson_tau') or 0) if _CP else 0
 _CLAB={'pass att':'pass att','completions':'completions','pass yds':'pass yds','rush att':'rush att','rush yds':'rush yds','reception':'receptions','receptions':'receptions','rec yds':'rec yds','rush+rec yds':'rush+rec yds','team points':'team points','team sack':'team sacks','team sacks':'team sacks','team total yards':'team total yards'}
 _CYD={'pass yds','rush yds','rec yds','rush+rec yds','team total yards'}
@@ -90,20 +116,22 @@ MEDS=[]
 import triplet_lib as _TL;TRIP={};_RAW={};_SKL={}  # TRIPLET Oct 26 2026: (game, floor line) -> (name, cat, floor, prediction, ceiling); display only, floor lines untouched
 def _trip(game,ln,name,cat,fl,med,lam=None,raw=None):
     if _TL.ON: TRIP[(game,ln)]=(name,cat,int(fl),int(med),_TL.ceiling(cat,int(med),lam,raw))
-def _cons_lines(L,i0,game):
+def _cons_lines(L,i0,game,team=None):
     for i in range(i0,len(L)):
         m=_CRE.match(L[i])
         if not m: continue
         c=_CLAB[m.group(3)];k=_CK.get(c);_v0=int(m.group(2))
         _trip(game,L[i],m.group(1),c,_v0,_v0,raw=_RAW.get(L[i]))  # unchanged line: floor = prediction
         _spt=float(_CP.get('sack_poisson_tau') or 0) if c=='team sacks' else (float(_CP.get('receptions_poisson_tau') or 0) if c=='receptions' else 0)  # ROUND 14 (Oct 27 2026, R14-01): receptions use the same Poisson-quantile floor at receptions_poisson_tau. ROUND 13 (Oct 27 2026, R13-02): team sack floor = largest n with Poisson P(X>=n) >= tau, lambda = model median (replaces x k)
-        if (k is None or k>=1) and not _spt: continue
+        _pf=_ryf_floor(team,m.group(1),int(m.group(2))) if c=='rec yds' else None  # R20 per-player floor (None -> k formula)
+        if (k is None or k>=1) and not _spt and _pf is None: continue
         v=int(m.group(2))
         if _spt:
             from scipy.stats import poisson as _p13
             nv=0
             while nv<v and _p13.sf(nv,v)>=_spt: nv+=1
             k=None  # PUBLISHED_MEDIANS shows 'Poisson rule'
+        elif _pf is not None: nv=_pf;k='A2'
         else: nv=int(5*round(k*v/5)) if c in _CYD else int(round(k*v))
         if c not in _CYD and v>=1 and _CP.get('count_floor_1'): nv=max(nv,1)  # a model 1+ count never publishes as 0 (median-1 receptions hit 86% in backtest)
         if nv==v: continue
@@ -171,13 +199,13 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
     beq=((A>0).all(1)&(Hh>0).all(1)).mean();L.append(f"- Both teams score in every quarter: {'yes' if beq>=.5 else 'no'} ({_TL.pct_text(beq)} yes)")
     ot=(fa==fh).mean();L.append(f"- Overtime: no ({_TL.pct_text(ot)} yes)")
     dst=1-np.exp(-(lam_dst(a)+lam_dst(h)));L.append(f"- Defensive or special-teams TD: no ({_TL.pct_text(dst)} yes)")
-    pA=T[a]['tdr']/(T[a]['tdr']+T[h]['tdr']);ft_=a if pA>=.5 else h;L.append(f"- First team to score a TD: {TN[ft_]} ({max(pA,1-pA):.0%})")
+    pA=T[a]['tdr']/(T[a]['tdr']+T[h]['tdr']);ft_=a if pA>=.5 else h;L.append(f"- First team to score a TD: {TN[ft_]} ({_TL.pct_num(max(pA,1-pA))})")
     # first TD scorer: P(team first) x player share of team offensive TDs
     fts=[]
     for t,pt in ((a,pA),(h,1-pA)):
         e={nm:v for (tt,nm),v in US['etd'].items() if tt==t and nm not in QX[t] and full(t,nm) not in QX[t] and max([N.get((t,nm,s_),0) for s_ in ('rush att','receptions','pass att')])>=3}
         tot=T[t]['tds'];[fts.append((pt*v/tot,t,nm)) for nm,v in e.items()]
-    if fts: p_,t_,n_=max(fts);L.append(f"- First TD scorer: {full(t_,n_)} ({p_:.0%})")
+    if fts: p_,t_,n_=max(fts);L.append(f"- First TD scorer: {full(t_,n_)} ({_TL.pct_num(p_)})")
     else: L.append("- First TD scorer: blank, no confirmed candidate yet (players pending official inactives)")  # R19-02
     for st,lab in (('rush yds','Most rushing yards'),('rec yds','Most receiving yards')):
         c=[(t,nm,v[st]) for (t,nm),v in pl.items() if st in v and nm not in QX[t] and full(t,nm) not in QX[t] and N.get((t,nm,st),0)>=3]
@@ -186,7 +214,7 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
         tv=pl[(c[i][0],c[i][1])]
         if st=='rush yds' and rush_blank(c[i][0],tv): L.append(f"- {lab}: blank, the likeliest leader ({full(c[i][0],c[i][1])}, {w[i]:.0%}) has a script-dependent, volatile workload")
         elif w[i]<0.3: L.append(f"- {lab}: blank, no clear leader (top: {full(c[i][0],c[i][1])} at {w[i]:.0%})")
-        else: L.append(f"- {lab}: {full(c[i][0],c[i][1])} ({w[i]:.0%})")
+        else: L.append(f"- {lab}: {full(c[i][0],c[i][1])} ({_TL.pct_num(w[i])})")
     for t,o in ((a,h),(h,a)):
         k=T[t];sk=k['ks'].get('sacks');pt=k['ks'].get('pass TD');it=k['ks'].get('INTs thrown')
         if sk: _SKL[(G_['header'][3:],TN[t])]=sk[2]  # LOWER PROBABILITY flag: team-sacks λ (display tag only)
@@ -275,9 +303,9 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
                 if _n in Q[t]: L.append(f"- {_n}: blank, Questionable — wait for inactives")  # PROCESS Oct 20: pending players never show projected numbers, even in minor-role lines
                 elif _n in PD[t]: L.append(f"- {_n}: blank, did not practice all week with no game designation, pending official inactives")
                 else: L.append(f"- {_n}: blank, minor role (about {_rec:.1f} catches, {_ry:.0f} yds projected), too thin to call")
-        _cons_lines(L,_i0c,G_['header'][3:])  # IMPROVE ROUND 3 conservative publishing (this team's block only)
+        _cons_lines(L,_i0c,G_['header'][3:],t)  # IMPROVE ROUND 3 conservative publishing (this team's block only)
         MK.append((len(L),None,None,None))
-        for p_td,fn in sorted(tds,reverse=True): L.append(f"- {fn} anytime TD ({p_td:.0%})")
+        for p_td,fn in sorted(tds,reverse=True): L.append(f"- {fn} anytime TD ({_TL.pct_num(p_td)})")
         for (i0,tt,nm,fn),(i1,*_) in zip(MK[:-1],MK[1:]): PUB.append(dict(game=G_['header'][3:],a=a,h=h,team=tt,name=nm,full=fn,lines=L[i0:i1]))
         PUB.append(dict(game=G_['header'][3:],a=a,h=h,team=t,name=None,full=TN[t],lines=[x for x in L if x.startswith(f'- {TN[t]} ')],td=[x for x in L[MK[-1][0]:]]))
     gl=L[gs:];PUB.append(dict(game=G_['header'][3:],a=a,h=h,team=None,name=None,full=None,lines=gl[:gl.index('')] if '' in gl else gl))
@@ -329,7 +357,8 @@ if _TL.ON:  # a player's rush+rec yds ceiling is never below his rush yds / rec 
 for k in OM: H+=BLK[k]
 PUB=[x for k in OM for x in PUBK[k]]
 open(f'{OUT}/THRESHOLDS.md','w').write('\n'.join(H))
-if MEDS: open(f'{OUT}/PUBLISHED_MEDIANS.md','w').write('# Model medians behind the conservative published numbers (round 3, Oct 25 2026)\n\nHit = actual >= published. Each line: published line | model number before the conservative factor | category factor.\n\n'+'\n'.join(f"- {g} | {l[2:]} | model {m}"+(f" | x{k:.2f}" if k else ' | Poisson rule') for g,l,m,c,k in MEDS)+'\n')
+print(f"R20 rec yds per-player floor: enabled={_RYF_ON} used={_RYF_N[0]} fell_back_to_k={_RYF_N[1]} q={_RYF.get('q')}")
+if MEDS: open(f'{OUT}/PUBLISHED_MEDIANS.md','w').write('# Model medians behind the conservative published numbers (round 3, Oct 25 2026)\n\nHit = actual >= published. Each line: published line | model number before the conservative factor | category factor.\n\n'+'\n'.join(f"- {g} | {l[2:]} | model {m}"+(' | per-player game-log floor (R20)' if k=='A2' else (f" | x{k:.2f}" if k else ' | Poisson rule')) for g,l,m,c,k in MEDS)+'\n')
 def _ord(g):
     d=dict(header=g['header'],a=g['a'],h=g['h'],ko=g['ko'],away=g['away'],home=g['home'])
     w=(R.get((g['a'],g['h'])) or {}).get('weather_line')

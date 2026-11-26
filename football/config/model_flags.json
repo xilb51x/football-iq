@@ -18,7 +18,7 @@
   "to_diff_weight": 0.9
  },
  "int_model": {
-  "_note": "IMPROVE ROUND 3 Oct 25 2026 (backtest/IMPROVE_ROUND3_20261025.md), passed the INT keep rule (Poisson log-loss better on TUNE, HOLD, W6, W7 TNF and PIT@NO; published-number MAE not worse). no_int_count_notch: the 3.3/4.2 pressure notch no longer adds +1 to the INT \u03bb (sack notch unchanged). qb_season_blend: INT \u03bb = (1-w) x rate model + w x (QB 2026 INTs + league INTs/team-game x prior_games)/(QB games + prior_games). Set to null to turn off.",
+  "_note": "IMPROVE ROUND 3 Oct 25 2026 (backtest/IMPROVE_ROUND3_20261025.md), passed the INT keep rule (Poisson log-loss better on TUNE, HOLD, W6, W7 TNF and PIT@NO; published-number MAE not worse). no_int_count_notch: the 3.3/4.2 pressure notch no longer adds +1 to the INT λ (sack notch unchanged). qb_season_blend: INT λ = (1-w) x rate model + w x (QB 2026 INTs + league INTs/team-game x prior_games)/(QB games + prior_games). Set to null to turn off.",
   "no_int_count_notch": true,
   "qb_season_blend": 0.5,
   "prior_games": 4
@@ -117,7 +117,7 @@
  "lower_probability": {
   "_note": "LOWER PROBABILITY flag (James rule Oct 26 2026): after ~100 hypotheses (119 tested, backtest/HYPOTHESES.md) metrics whose floor still hits < 90% keep the best rule and their lines are shown with a tag + the measured 2026 rate. DISPLAY ONLY: PUBLISHED.json item 'lines' (graded floor form) never carry the tag; item 'display', THRESHOLDS.md and MESSAGE.md do. Rates refit with each backtest (backtest/CATEGORY_HIT_RATES.md, round8_prepared/catcmp.py). Set enabled false to remove every tag.",
   "enabled": true,
-  "tag": " \u25bd",
+  "tag": " ▽",
   "fit_through": "2026 weeks 2-7 (through W7 SNF); source backtest/round8_prepared/FLAG_DRAFT.md",
   "cut": 0.9,
   "rates": {
@@ -148,7 +148,7 @@
   "_note": "ROUND 8 Oct 26 2026 (backtest/IMPROVE_ROUND8_20261026.md, elo_pick.py): published WINNER and WINNING MARGIN = (1-w) x model home margin + w x walk-forward Elo home margin (round-5 hist.py ratings, pre-kickoff, scored games only; no market lines). Player stats, projected score, total, script and volume keep the model margin. Backtest 89 games: winners 56 -> 60, no test set loses a win, margin MAE 9.39 -> 9.22. Set w to 0 to turn off."
  },
  "display_r13": {
-  "_note": "ROUND 13 (Oct 27 2026) DISPLAY-ONLY labels; published/graded numbers unchanged. Each label sits after the ' \u25bd' tag so every parser strip() removes it. Needs lower_probability.enabled. Set enabled false (all) or an item's enabled false to remove it. Label text must not contain '(' or ';' (MESSAGE.md parser).",
+  "_note": "ROUND 13 (Oct 27 2026) DISPLAY-ONLY labels; published/graded numbers unchanged. Each label sits after the ' ▽' tag so every parser strip() removes it. Needs lower_probability.enabled. Set enabled false (all) or an item's enabled false to remove it. Label text must not contain '(' or ';' (MESSAGE.md parser).",
   "enabled": true,
   "anytime_td_model": {
    "enabled": true,
@@ -217,5 +217,13 @@
    "enabled": false,
    "alpha": 0.1
   }
+ },
+ "rec_yds_player_floor": {
+  "_note": "R20 Nov 26 2026. Mirror of football/rules/flags_override.json (the file that actually reaches the Actions runner; code default is the same). Edit the override file to switch off.",
+  "enabled": true,
+  "method": "A2_game_log_quantile",
+  "q": 0.14,
+  "min_games": 3,
+  "max_games": 16
  }
 }

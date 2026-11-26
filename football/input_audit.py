@@ -101,7 +101,7 @@ if J:
         c = collections.Counter((x[3], x[4], x[5]) for x in v)
         stats[st] = {'n': len(v), 'floor_over_prediction_median': round(r[len(r) // 2], 2) if r else None, 'distinct_triplets': len(c),
                      'most_common': [f"{a:g}/{b:g}/{cc:g} x{n}" for (a, b, cc), n in c.most_common(3)]}
-    rep['lines'] = {'triplet_lines': len(trip), 'blank_lines': sum(blanks.values()), 'blank_reasons': blanks.most_common(10), 'zero_floor_lines': zero, 'by_stat': stats,
+    rep['lines'] = {'triplet_lines': len(trip), 'blank_lines': sum(blanks.values()), 'blank_reasons': blanks.most_common(10), 'zero_floor_lines': zero, 'zero_floor_blanked': sum(n for r_, n in blanks.items() if r_.startswith('floor rounds to 0')), 'by_stat': stats,
                     'how_made': 'floor = round(k x prediction) per stat (publish_conservative.k) or Poisson quantile at the rounded prediction (receptions, team sacks, pass TDs, team FGs); ceiling = prediction + z x sqrt(prediction x s) (publish_triplet.z). Only the prediction is player-specific.'}
 else:
     rep['warnings'].append(f'{OUT}/PUBLISHED.json not found')
@@ -129,7 +129,7 @@ if rep['lines']:
     L += ['', '## Published floors and ceilings', '', f"- {l_['triplet_lines']} floor/prediction/ceiling lines, {l_['blank_lines']} blanks. {l_['how_made']}", '',
           '| Stat | Lines | Floor / prediction (median) | Distinct triplets | Most common |', '|---|---|---|---|---|']
     L += [f"| {st} | {v['n']} | {v['floor_over_prediction_median']} | {v['distinct_triplets']} | {'; '.join(v['most_common'])} |" for st, v in sorted(l_['by_stat'].items())]
-    L += ['', f"- Zero-floor graded lines (automatic hits): {len(l_['zero_floor_lines'])}"] + [f"  - {z}" for z in l_['zero_floor_lines'][:20]]
+    L += ['', f"- Zero-floor graded lines still published (automatic hits): {len(l_['zero_floor_lines'])}; zero-floor lines blanked by drop_zero_floor: {l_.get('zero_floor_blanked', 0)}"] + [f"  - {z}" for z in l_['zero_floor_lines'][:20]]
 L += ['', '## Stale fits', ''] + ([f'- {x}' for x in rep['stale_fits']] or ['- none'])
 L += ['', '## Warnings', ''] + ([f'- {x}' for x in rep['warnings']] or ['- none'])
 open(f'{OUT}/INPUT_AUDIT.md', 'w').write('\n'.join(L) + '\n')
