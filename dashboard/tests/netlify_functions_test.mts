@@ -84,7 +84,17 @@ check(r.status === 200 && pj.legs[0].status === "received" && !JSON.stringify(pj
 check((await post({ ...slip, slip_id: crypto.randomUUID(), legs: [{ ...slip.legs[0], line_id: "nope" }] })).status === 422, "unknown line_id -> 422");
 check((await post({ ...slip, slip_id: crypto.randomUUID(), week: slate.week + 1 })).status === 422, "wrong week -> 422");
 check((await post({ ...slip, slip_id: crypto.randomUUID(), mode: "parlay" })).status === 400, "bad mode -> 400");
-check((await post({ ...slip, slip_id: crypto.randomUUID(), legs: Array(13).fill(slip.legs[0]) })).status === 400, "13 legs -> 400");
+check((await post({ ...slip, slip_id: crypto.randomUUID(), legs: Array(13).fill(slip.legs[0]) })).status === 422, "13 copies of one line_id -> 422 duplicate (no max-legs cap)");
+const manyLines = slate.lines.filter((x: any) => x.stat !== "anytime TD").slice(0, 13);
+const manyLegs = manyLines.map((x: any) => {
+  const gg = slate.games.find((z: any) => z.game_id === x.game_id);
+  const thr = Number.isInteger(x.prediction) && x.prediction >= 1 ? x.prediction : (x.stat === "INT" || x.stat === "pass TD" ? 1 : 10);
+  return { line_id: x.line_id, game_id: x.game_id, kickoff_et: gg.kickoff_et, team: x.team,
+    player: x.player, stat: x.stat, side: "over", threshold: thr, model_p: 0.5,
+    model: { model_version: "forged", floor: 0, prediction: 0, ceiling: 0, td_prob: null, p_floor: 0.99, p_pred: 0.99, p_ceil: 0.99, calibration_n: 9999 } };
+});
+check(manyLegs.length === 13, "sample slate has 13 non-TD lines for the no-cap test");
+check((await post({ ...slip, slip_id: crypto.randomUUID(), legs: manyLegs })).status === 200, "13 unique legs accepted (no max-legs cap)");
 check((await post("x".repeat(70000))).status === 413, "oversized body -> 413");
 const past = JSON.parse(JSON.stringify(slate)); past.games.find((x: any) => x.game_id === l.game_id).kickoff_et = "2020-01-01T13:00:00";
 await getStore({ name: "football" }).set("slate.json", JSON.stringify(past));

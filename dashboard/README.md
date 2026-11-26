@@ -41,7 +41,7 @@ football.duckdb (box)                       Netlify (project football-iq-dash, P
 | file | what |
 |---|---|
 | `web/index.html`, `web/style.css`, `web/app.js` | the page (static). Phone layout puts the slip in a bottom drawer. |
-| `web/config.json` | `intake_url` (`/api/slips`; empty = slips download as JSON files), `default_paper`, `max_legs` (no stake cap on the page; dashboard live slips are limited only by available cash) |
+| `web/config.json` | `intake_url` (`/api/slips`; empty = slips download as JSON files), `default_paper` (no stake cap and no max-legs cap on the page; dashboard live slips are limited only by available cash; combos still need at least 2 legs, Kalshi's minimum) |
 | `netlify/functions/slate.mts`, `slips.mts` | the two endpoints; `netlify/lib/slips.mjs` = intake rules (same as the old Worker), `auth.mjs` = login gate |
 | `export_slate.py` | builds `data/slate.json` from DuckDB. Run after every freeze / re-freeze, then upload to Blobs. |
 | `full_dist.py` + `football-deploy-box/publish_full_dist_blob.py` | weekly full-distribution export (frozen-run VOLUME_ALL.md + US.pkl, no recompute) uploaded to Blobs `football/full_dist.json` by the weekly GitHub Actions publish. `netlify/lib/full_dist.mjs` reads it at runtime (strict: non-empty list, `|dist|` ids, `{season}_{week:02d}_` games, same week as the slate; otherwise fail closed). No site deploy per week. |

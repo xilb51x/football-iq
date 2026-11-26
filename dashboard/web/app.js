@@ -18,7 +18,7 @@ const DEFAULT_CAL = { p_floor: 0.80, p_pred: 0.50, p_ceil: 0.15, n: 0, source: "
 const LS_SLIP = "fiq.slip.v2", LS_HIST = "fiq.history.v1";
 
 const S = {
-  config: { intake_url: "", default_paper: true, max_legs: 10 },
+  config: { intake_url: "", default_paper: true },
   slate: null, sample: false,
   games: new Map(), lines: new Map(),
   status: new Map(),     // game_id -> { state: pre|in|post, final, detail } from data/game-status.json (display only)
@@ -509,8 +509,6 @@ function toggleLeg(l, pk) {
     toast(`${toastLabel(l, { side: pk.side, threshold: pk.t, tier: pk.tier })}: this line has no model chance, so it can't be added.`, true);
     return;
   }
-  const max = S.config.max_legs;
-  if (!cur && S.slip.size >= max) { toast(`Max ${max} legs per slip.`, true); return; }
   S.slip.set(l.line_id, { side: pk.side, threshold: pk.t, tier: pk.tier, key: `${l.game_id}|${l.player}|${l.stat}` });
   const reasons = enforceRules(l.line_id);
   afterSlipChange();
@@ -565,7 +563,7 @@ function renderSlip() {
   $("slipCount").textContent = n;
   $("emptySlip").hidden = n > 0;
   $("slipSummary").hidden = n === 0;
-  $("modeRules").textContent = combo ? `Combo: all legs must hit. 2 to ${S.config.max_legs} legs; any game that isn't final, same game OK.`
+  $("modeRules").textContent = combo ? `Combo: all legs must hit. 2 or more legs; any game that isn't final, same game OK.`
     : "Singles: each leg is its own bet. Any game that isn't final.";
   $("slipPLabel").textContent = combo ? "Model chance (all legs hit)" : "Singles: chance shown per leg";
   $("slipP").textContent = n ? (combo ? pct(st.p) : "per leg") : "–";
