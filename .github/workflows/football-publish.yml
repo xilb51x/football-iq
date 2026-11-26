@@ -35,7 +35,7 @@ jobs:
     if: ${{ vars.FOOTBALL_PUBLISH_ENABLED == 'true' && inputs.action != 'full_dist' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    permissions: {contents: read, actions: read}
+    permissions: {contents: read, actions: read}   # actions: read for the window-run week snapshot restore (gh run list/download)
     env:
       TZ: America/New_York
       SHADOW: ${{ vars.FOOTBALL_PUBLISH_LIVE != 'true' && '1' || '' }}   # 103b fix: the old form ('' || '1') was always '1'
@@ -65,8 +65,10 @@ jobs:
           sudo mkdir -p /workspace && sudo chown "$USER" /workspace && tar -xzf /tmp/fiq/football-inputs.tar.gz -C /workspace
           mkdir -p /workspace/football/src_hist /workspace/football/audit_bak /workspace/football/backtest   # excluded from the bundle (history/archives)
           echo "bundle built $(cat /workspace/BUNDLE_BUILT_AT)"
-          # Nov 26 2026: the bundle carries the BOX copy of football/*.py; overlay the reviewed git copy of verify.py (legal-first-name alias fix, Z.Knight = Bam Knight)
-          cp -f football/verify.py /workspace/football/verify.py && echo "verify.py overlaid from git"
+          # Nov 26 2026: the bundle carries the BOX copy of football/*.py, which never received PR #27/#28 (fresh weather pull + wx_fresh gate,
+          # officials/display inputs) or the verify.py alias fix. Git is the reviewed source of truth: overlay every git-tracked football code file.
+          n=0; for f in football/*.py football/*.sh; do cp -f "$f" "/workspace/$f"; n=$((n+1)); done; cp -rf football/rules /workspace/football/ 2>/dev/null || true
+          echo "football code overlaid from git: $n files ($(git rev-parse --short HEAD))"
           # Nov 26 2026: QB/starter notes for the requested week are tracked in git (football/notes/week<N>.json) so the stale-QB gate does not depend on the box bundle
           [ -f "football/notes/week${IN_WEEK}.json" ] && cp -f "football/notes/week${IN_WEEK}.json" /workspace/football/notes/ && echo "notes/week${IN_WEEK}.json restored from git" || true
       - name: Python runtime (same pins as the box)
@@ -96,6 +98,7 @@ jobs:
         id: publish
         if: ${{ inputs.action != 'verify' && inputs.action != 'full_dist' }}
         env:
+          GH_TOKEN: ${{ github.token }}   # publish_runner.sh window restore calls gh run list/download
           NETLIFY_TOKEN: ${{ vars.FOOTBALL_PUBLISH_LIVE == 'true' && secrets.NETLIFY_TOKEN || '' }}   # live runs only
           NCB_KEY_LIVE: ${{ secrets.NCB_FOOTBALL_KEY }}
           NCB_INSTANCE_LIVE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
