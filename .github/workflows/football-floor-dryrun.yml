@@ -28,7 +28,8 @@ jobs:
       - name: Build through thresholds.py twice (flag ON, then OFF)
         run: |
           cd /workspace/football && source .venv/bin/activate
-          python3 week_check.py --fix; python3 data_refresh.py
+          python3 week_check.py --fix; python refresh.py; python order.py; python data_refresh.py; python wx.py
+          python injury_fresh.py || true; python stale_qb_check.py --strict || true
           mkdir -p week12; export OUT=dry_on; rm -rf $OUT; mkdir -p $OUT
           python gate.py; python gen.py; python volume.py > /dev/null; python user_stats.py; python thresholds.py 2>&1 | tee /tmp/thr_on.log | tail -5
           ls -la VPG.pkl; python input_audit.py || true
