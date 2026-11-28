@@ -50,6 +50,10 @@ def _isna(x):
     return x is None or (isinstance(x, float) and math.isnan(x)) or type(x).__name__ == "NAType"
 
 
+def _s(x, default=""):
+    return default if _isna(x) or x == "" else str(x)
+
+
 def rate(vals):
     v = [bool(x) for x in vals if not _isna(x)]
     return (sum(v) / len(v), len(v)) if v else (None, 0)
@@ -506,14 +510,14 @@ def build_week(con, a, week, gradable, meta, pending, gaps, now, out_root):
     if len(W):
         W = W.assign(short=W.apply(lambda r: (r.floor - r.actual) / max(r.floor, 1) if pd.notna(r.floor) else -((r.actual - r.ceiling) / max(r.ceiling, 1)), axis=1)).sort_values("short", ascending=False)
     for r in W.head(40).itertuples():
-        o.append(f"| {r.game_id} | {r.player if r.player else r.team + ' (team)'} | {r.stat} | {n_(r.floor)} / {n_(r.prediction)} / {n_(r.ceiling)} | {n_(r.actual)} | {r.tags} | {(r.cause_summary or '')[:120]} |")
+        o.append(f"| {r.game_id} | {_s(r.player) or (_s(r.team) + ' (team)')} | {r.stat} | {n_(r.floor)} / {n_(r.prediction)} / {n_(r.ceiling)} | {n_(r.actual)} | {_s(r.tags)} | {_s(r.cause_summary)[:120]} |")
     gm = G[(~G.winner_right.astype(bool)) | (G.margin_abs_err >= 14)]
     o.append(f"\n## Games the winner or margin missed ({len(gm)})\n")
     if len(gm):
         o.append("| game | predicted | actual | margin err | total err | why |")
         o.append("|---|---|---|---|---|---|")
         for g in gm.itertuples():
-            o.append(f"| {g.game_id} | {g.pred_winner} by {abs(g.pred_home_margin):.1f}, total {g.pred_total:.0f} | {g.actual_winner} ({g.actual_home_margin:+.0f} home), total {g.actual_total:.0f} | {g.margin_abs_err:.1f} | {g.total_abs_err:.1f} | {g.cause_summary or 'winner wrong in a close projected game'} |")
+            o.append(f"| {g.game_id} | {g.pred_winner} by {abs(g.pred_home_margin):.1f}, total {g.pred_total:.0f} | {g.actual_winner} ({g.actual_home_margin:+.0f} home), total {g.actual_total:.0f} | {g.margin_abs_err:.1f} | {g.total_abs_err:.1f} | {_s(g.cause_summary, 'winner wrong in a close projected game')} |")
     if pending:
         o.append("\n## Pending (not graded; checked again on the next run)\n")
         o += [f"- {p['game_id']}: {p['reason']}" for p in pending]
