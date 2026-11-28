@@ -9,6 +9,7 @@ captured, so confirm against the live routine list before re-enabling anything. 
 
 | Routine (folder) | Schedule (ET) | Port to | Notes |
 |---|---|---|---|
+| Post-game grading: predictions vs actual results (`football-grade`, James t225u Nov 27 2026) | Fri/Sat/Sun/Mon/Tue 3 AM ET + Tue/Wed 10 AM ET | GitHub Actions `.github/workflows/football-grade.yml` -> `tools/football_grade.py` (nflverse actuals, pre-kickoff published projections, `football-db/grade.py`); results on branch `football-results` under `football/results/weekNN/`, NCB `prediction_grades` | Reading the report and choosing model changes stay bot/CTO judgment |
 | Football nightly cycle: update DB, grade, review (`football-nightly-cycle-update-db-grade-review`) | daily ~5:00 AM | Notte `football-nightly-cycle` (game grades, freshness, summary) + box `box/nightly_fallback.sh` (update.py / grade.py / game_script.py / review.py / NCB sync) | Steps 3-4 of the prompt (naming football causes, one walk-forward test) are LLM judgment and stay off Notte |
 | Football model self-improvement (`football-model-self-improvement`) | daily ~10:00 AM | **stays a Grok routine (LLM)** | Hypothesis rounds, keep-rule backtests; never on Notte (CTO + parent instruction) |
 | Weekly football bot review (`weekly-football-bot-review`) | Mondays 12:00 PM | Notte `football-weekly-review` (numbers, file out via box/pull_reports.py) | OPEN TASKS / NEEDS / IDEAS sections stay bot judgment |

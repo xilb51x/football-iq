@@ -1,0 +1,152 @@
+# Football IQ post-game grader on GitHub Actions (James t225u Nov 27 2026: "Make sure you have a script running to Check predictions vs actual
+# results after games"; standing rule: nothing football runs on the Grok box). Football metrics only; NO betting/line data anywhere.
+#
+# WHAT: after games finish, pull actuals from nflverse (free), take the projections that were published/frozen BEFORE each kickoff, and grade
+# every pick game by game (floor / prediction / ceiling / winner / margin / total / anytime TD, football cause flags, wide-miss root-cause tags),
+# plus the receiving-yards floor hit rate under the new per-player floor (A2, PR #40) vs the old ~80%. Only FINAL games are graded; others stay pending.
+# OUTPUT: football/results/weekNN/{REPORT.md,summary.json,grades_games.csv,grades_lines.csv,sources.json} on the data branch `football-results`
+# (never main), the run artifact, the job summary, and NCB prediction_grades (existing writer helpers; load_log gh:grade-done).
+# SAFETY: grading happens in the runner's scratch copy of football.duckdb (state release is only READ here, never saved back: football-db.yml stays the
+# single writer). No retro-freeze, no --force-late, nothing frozen/marked late. A projection as-of at/after kickoff is never used.
+# ALERT: a failed run or a coverage gap writes `FOOTBALL ALERT: football-grade ...` (red run + NCB load_log row tbl=gh:grade-alert).
+# SCHEDULE (GitHub cron is UTC; all slots are 3 AM / 10 AM ET in EST, Nov-Feb): Fri 3 AM (Thu games), Sat 3 AM (Fri games), Sun 3 AM (Sat games),
+# Mon 3 AM (Sun games), Tue 3 AM (MNF), Tue 10 AM + Wed 10 AM (nflverse lag / late stat corrections). Each run is idempotent (re-grades replace rows).
+# Scheduled workflows only fire from the default branch: this file does nothing on a schedule until it is merged to main.
+name: football-grade
+on:
+  schedule:
+    - cron: "0 8 * * 5"      # Fri 03:00 ET: Thursday games
+    - cron: "0 8 * * 6"      # Sat 03:00 ET: Friday games
+    - cron: "0 8 * * 0"      # Sun 03:00 ET: Saturday games
+    - cron: "0 8 * * 1"      # Mon 03:00 ET: Sunday games
+    - cron: "0 8 * * 2"      # Tue 03:00 ET: Monday night
+    - cron: "0 15 * * 2"     # Tue 10:00 ET: retry for nflverse lag
+    - cron: "0 15 * * 3"     # Wed 10:00 ET: final catch-up
+  push:
+    branches: ['dryrun/football-grade']     # test hook (same pattern as backtest/r20): pushes to this PR branch run a dry grade; NCB is dry unless scheduled
+    paths: ['tools/football_grade.py', 'tests/test_football_grade.py', '.github/workflows/football-grade.yml']
+  workflow_dispatch:
+    inputs:
+      week: {description: "NFL week(s), e.g. 12 or '11 12' (empty = newest kicked-off week + previous week while recent)", required: false, default: ""}
+      games: {description: "Only these games, e.g. 'CHI@DET PHI@DAL' (empty = every final game of the week)", required: false, default: ""}
+      ncb_sync: {description: "apply | dry | off  (empty = apply on the schedule, dry otherwise)", required: false, default: ""}
+      commit_results: {description: "true | false: push results to the football-results data branch (empty = true)", required: false, default: ""}
+concurrency: {group: football-grade, cancel-in-progress: false}
+permissions: {contents: write, actions: read}
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      TZ: America/New_York
+      FDB: /workspace/football-db/football.duckdb
+      IN_WEEK: ${{ inputs.week }}
+      IN_GAMES: ${{ inputs.games }}
+      IN_NCB: ${{ inputs.ncb_sync || (github.event_name == 'schedule' && 'apply' || 'dry') }}
+      IN_COMMIT: ${{ inputs.commit_results }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Validate inputs
+        run: |
+          [[ "$IN_WEEK" =~ ^[0-9\ ,]{0,20}$ ]] || { echo "FAIL week"; exit 1; }
+          [[ "$IN_GAMES" =~ ^[A-Za-z0-9_@\ ,]{0,200}$ ]] || { echo "FAIL games"; exit 1; }
+          [[ "$IN_NCB" =~ ^(apply|dry|off)$ ]] || { echo "FAIL ncb_sync"; exit 1; }
+          [[ "$IN_COMMIT" =~ ^(true|false)?$ ]] || { echo "FAIL commit_results"; exit 1; }
+          mo=$(date +%-m); if [ "$mo" -ge 3 ] && [ "$mo" -le 8 ]; then echo "off-season month $mo: nothing to grade"; echo "OFFSEASON=1" >> "$GITHUB_ENV"; fi
+      - uses: actions/checkout@v4
+        if: env.OFFSEASON == ''
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        if: env.OFFSEASON == ''
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: requirements-actions.txt}
+      - name: "Restore model inputs bundle + cloud-owned state (READ ONLY, never saved back)"
+        if: env.OFFSEASON == ''
+        run: |
+          mkdir -p /tmp/fiq && gh release download football-inputs-latest -p 'football-inputs.tar.gz' -D /tmp/fiq -R "$GITHUB_REPOSITORY"
+          sudo mkdir -p /workspace && sudo chown "$USER" /workspace && tar -xzf /tmp/fiq/football-inputs.tar.gz -C /workspace && rm /tmp/fiq/football-inputs.tar.gz
+          mkdir -p /workspace/football/src_hist /workspace/football/audit_bak /workspace/football/backtest /workspace/football-db/logs /workspace/knowledge/technology/state
+          gh release download football-state-latest -p 'state.tar.zst' -D /tmp/fiq -R "$GITHUB_REPOSITORY" || { echo "FAIL football-state-latest missing"; exit 1; }
+          zstd -dc /tmp/fiq/state.tar.zst | tar -xf - -C /workspace && rm /tmp/fiq/state.tar.zst && echo "STATE from football-state-latest ($(cat /workspace/STATE_SAVED_AT 2>/dev/null))"
+          # git is the reviewed source of truth for code: overlay football/ (data_refresh etc.) and football-db/ (update.py, grade.py, pred_lib.py)
+          for f in football/*.py football/*.sh; do cp -f "$f" "/workspace/$f"; done; cp -rf football/rules /workspace/football/ 2>/dev/null || true
+          for f in football-db/*.py football-db/kickoff_overrides.json; do cp -f "$f" "/workspace/$f"; done
+      - name: Python runtime (box pins)
+        if: env.OFFSEASON == ''
+        run: |
+          pip install -q -r requirements-actions.txt pytest
+          PYB=$(command -v python3); sudo ln -sf "$PYB" /usr/bin/python3
+          mkdir -p /workspace/analysis_env/bin /workspace/r10venv/bin && ln -sf "$PYB" /workspace/analysis_env/bin/python && ln -sf "$PYB" /workspace/r10venv/bin/python
+      - name: "Self-test (pure functions)"
+        if: env.OFFSEASON == ''
+        run: python3 -m pytest -q tests/test_football_grade.py
+      - name: "Refresh nflverse play-by-play (team stats need pbp; tolerant: team lines just stay pending)"
+        if: env.OFFSEASON == ''
+        run: cd /workspace/football && python3 data_refresh.py || echo "WARN data_refresh failed; team lines may stay pending"
+      - name: Resolve weeks
+        id: weeks
+        if: env.OFFSEASON == ''
+        run: |
+          W=$(python3 tools/football_grade.py weeks --week "$IN_WEEK")
+          [ -n "$W" ] || { echo "FAIL no week resolved (nothing kicked off yet?)"; exit 1; }
+          echo "weeks=$W" >> "$GITHUB_OUTPUT"; echo "weeks: $W"
+      - name: Pull actuals from nflverse (update.py per week; scratch DB copy)
+        if: env.OFFSEASON == ''
+        env: {WEEKS: "${{ steps.weeks.outputs.weeks }}"}
+        run: |
+          for w in $WEEKS; do
+            timeout 1500 python3 /workspace/football-db/update.py --week "$w" || { echo "FAIL update.py --week $w"; exit 1; }
+          done
+          python3 /workspace/football-db/apply_kickoff_overrides.py || echo "WARN kickoff overrides not applied"
+          python3 /workspace/football-db/no_market_guard.py "$FDB" | tail -1
+      - name: Grade final games
+        id: grade
+        if: env.OFFSEASON == ''
+        continue-on-error: true
+        env: {WEEKS: "${{ steps.weeks.outputs.weeks }}"}
+        run: python3 tools/football_grade.py grade --week "$WEEKS" --games "$IN_GAMES" --out /tmp/grade_out --cache /tmp/grade_cache
+      - name: No-market guard on the DB used for grading
+        if: env.OFFSEASON == '' && always()
+        run: python3 /workspace/football-db/no_market_guard.py "$FDB" | tail -1
+      - name: Push grades to NCB (prediction_grades; existing sync helpers)
+        id: ncb
+        if: env.OFFSEASON == '' && always() && (steps.grade.outcome == 'success' || steps.grade.outcome == 'failure') && env.IN_NCB != 'off'
+        continue-on-error: true
+        env:
+          NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
+          NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
+        run: |
+          [ -f /tmp/grade_out/football/results/latest.json ] || { echo "no grade output; NCB skipped"; exit 0; }
+          python3 tools/football_grade.py ncb --mode "$IN_NCB" --out /tmp/grade_out
+      - name: Commit results to the football-results data branch (never main)
+        if: env.OFFSEASON == '' && always() && inputs.commit_results != 'false'
+        run: |
+          [ -d /tmp/grade_out/football ] || { echo "no results to commit"; exit 0; }
+          git config user.name "football-grade[bot]"; git config user.email "football-grade@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin football-results >/dev/null 2>&1; then
+            git fetch -q --depth=1 origin football-results && git worktree add -q --detach /tmp/resbr FETCH_HEAD && cd /tmp/resbr && git checkout -q -B football-results
+          else
+            git worktree add -q --detach /tmp/resbr HEAD && cd /tmp/resbr && git checkout -q --orphan football-results && git rm -rq -f . 
+            printf '# football-results\n\nGenerated by .github/workflows/football-grade.yml (tools/football_grade.py). Football metrics only. Data branch: never merged to main.\nfootball/results/weekNN/ = REPORT.md, summary.json, grades_games.csv, grades_lines.csv, sources.json; football/results/latest.json = last run.\n' > README.md
+          fi
+          mkdir -p football && cp -rf /tmp/grade_out/football/. football/
+          git add -A
+          if git diff --cached --quiet; then echo "no change to commit"; else
+            git commit -q -m "football-grade: week(s) ${{ steps.weeks.outputs.weeks }} results (run $GITHUB_RUN_ID)" && git push -q origin football-results && echo "pushed results to football-results"
+          fi
+      - name: Job summary
+        if: env.OFFSEASON == '' && always()
+        run: |
+          for f in /tmp/grade_out/football/results/week*/REPORT.md; do [ -f "$f" ] && { head -c 60000 "$f" >> "$GITHUB_STEP_SUMMARY"; echo >> "$GITHUB_STEP_SUMMARY"; }; done || true
+      - uses: actions/upload-artifact@v4
+        if: env.OFFSEASON == '' && always()
+        with: {name: "football-grade-${{ github.run_id }}", path: /tmp/grade_out, retention-days: 30, if-no-files-found: ignore}
+      - name: Alert on failure or coverage gap
+        if: env.OFFSEASON == '' && always() && (steps.grade.outcome != 'success' || steps.ncb.outcome == 'failure' || failure())
+        env:
+          NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
+          NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
+          GRADE_OUTCOME: ${{ steps.grade.outcome }}
+          NCB_OUTCOME: ${{ steps.ncb.outcome }}
+        run: |
+          python3 tools/football_grade.py alert --reason "grade=$GRADE_OUTCOME ncb=$NCB_OUTCOME (weeks ${{ steps.weeks.outputs.weeks }})" --detail "$(python3 -c "import json;d=json.load(open('/tmp/grade_out/football/results/latest.json'));print(json.dumps({'gaps':d.get('gaps'),'errors':d.get('errors')})[:450])" 2>/dev/null || echo no-latest-json)" || true
+          exit 1
