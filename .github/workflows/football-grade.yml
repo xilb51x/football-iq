@@ -148,5 +148,5 @@ jobs:
           GRADE_OUTCOME: ${{ steps.grade.outcome }}
           NCB_OUTCOME: ${{ steps.ncb.outcome }}
         run: |
-          python3 tools/football_grade.py alert --reason "grade=$GRADE_OUTCOME ncb=$NCB_OUTCOME (weeks ${{ steps.weeks.outputs.weeks }})" --detail "$(python3 -c "import json;d=json.load(open('/tmp/grade_out/football/results/latest.json'));print(json.dumps({'gaps':d.get('gaps'),'errors':d.get('errors')})[:450])" 2>/dev/null || echo no-latest-json)" || true
+          python3 tools/football_grade.py alert --reason "grade=$GRADE_OUTCOME ncb=$NCB_OUTCOME (weeks ${{ steps.weeks.outputs.weeks }})" --detail "$(python3 -c "import json;d=json.load(open('/tmp/grade_out/football/results/latest.json'));print('gaps '+','.join(g['game_id'] for g in d.get('gaps',[]) if g.get('alert'))+' errors '+str(len(d.get('errors',[]))))" 2>/dev/null || echo no-latest-json)" || true
           exit 1

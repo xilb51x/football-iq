@@ -28,6 +28,7 @@ DB = os.environ.get("FDB", f"{FDB_DIR}/football.duckdb")
 os.environ["FDB"] = DB
 BASELINE_REC = 0.80          # old receiving-yards floor hit rate (~80%)
 MIN_N_REC = 30               # below this the A2 verdict is "watch", not "slipping"
+GAP_ALERT_H = 72             # a "no pre-kickoff projection" gap alerts for 72 h after kickoff, then stays in the report only
 STALE_PENDING_H = 40         # a kicked-off game still not final/loaded this long after kickoff is a gap
 WIDE_SHORT = 0.35            # floor miss: actual below floor by >= 35% of floor
 WIDE_CEIL = 0.50             # actual above ceiling by >= 50% of ceiling
@@ -356,7 +357,10 @@ def cmd_grade(a):
             for g in need:
                 c = pick_candidate(cands_cache, g["away"], g["home"], g["ko"])
                 if c is None:
-                    gaps.append(dict(game_id=g["game_id"], reason="final game with no pre-kickoff frozen row and no pre-kickoff published projection found"))
+                    age_h = (now - g["ko"]).total_seconds() / 3600
+                    gaps.append(dict(game_id=g["game_id"], alert=age_h <= GAP_ALERT_H, age_h=round(age_h, 1),
+                                     reason="final game with no pre-kickoff frozen row and no pre-kickoff published projection found"
+                                            + ("" if age_h <= GAP_ALERT_H else " (older than %dh: reported, no longer alerts)" % GAP_ALERT_H)))
                     continue
                 try:
                     pid, mv, n = insert_published(con, P, g, c, a.season)
@@ -373,7 +377,7 @@ def cmd_grade(a):
         con.close()
         for p in pending:
             if p["stale"]:
-                gaps.append(dict(game_id=p["game_id"], reason="still pending long after kickoff: " + p["reason"]))
+                gaps.append(dict(game_id=p["game_id"], alert=True, reason="still pending long after kickoff: " + p["reason"]))
         if gradable:
             cmd = [sys.executable, f"{FDB_DIR}/grade.py", "--week", str(week), "--season", str(a.season)]
             for gid in gradable:
@@ -389,7 +393,7 @@ def cmd_grade(a):
     pathlib.Path(a.out).mkdir(parents=True, exist_ok=True)
     (out_root / "football" / "results").mkdir(parents=True, exist_ok=True)
     (out_root / "football" / "results" / "latest.json").write_text(json.dumps(dict(generated_at_et=f"{now:%Y-%m-%d %H:%M}", weeks=summaries, gaps=gaps, errors=errors), indent=1))
-    rc = 1 if errors else (3 if gaps else 0)
+    rc = 1 if errors else (3 if any(g.get("alert") for g in gaps) else 0)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write(f"rc={rc}\ngraded={sum(s['games_graded'] for s in summaries)}\n")
@@ -561,7 +565,7 @@ def cmd_ncb(a):
     print(f"NCB {a.mode}: {ch} prediction_grades rows, {er} errors, calls={ncb.calls}")
     if a.mode == "apply" and not er:
         ts = dt.datetime.now(ET).replace(microsecond=0).isoformat()
-        ncb._req("POST", "/create/load_log", body={"ts_et": ts, "tbl": "gh:grade-done", "mode": "auto", "n": len(rows), "note": json.dumps({"weeks": [s["week"] for s in latest["weeks"]], "run": os.environ.get("GITHUB_RUN_ID", "")})})
+        ncb._req("POST", "/create/load_log", body={"ts_et": ts, "tbl": "gh:grade-done", "mode": "auto", "n": len(rows), "note": json.dumps({"weeks": [s["week"] for s in latest["weeks"]], "run": os.environ.get("GITHUB_RUN_ID", "")})[:240]})
     sys.exit(1 if er else 0)
 
 
@@ -576,7 +580,7 @@ def cmd_alert(a):
     from client import NCB
     ts = dt.datetime.now(ET).replace(microsecond=0).isoformat()
     NCB()._req("POST", "/create/load_log", body={"ts_et": ts, "tbl": "gh:grade-alert", "mode": "auto", "n": 1,
-               "note": json.dumps({"title": title, "run": from_env.get("GITHUB_RUN_ID", ""), "url": f"https://github.com/{from_env.get('GITHUB_REPOSITORY', '')}/actions/runs/{from_env.get('GITHUB_RUN_ID', '')}", "detail": a.detail[:500]})})
+               "note": json.dumps({"t": title[:110], "run": from_env.get("GITHUB_RUN_ID", ""), "d": a.detail[:70]})[:240]})
     print("alert row written to NCB load_log (gh:grade-alert)")
 
 
