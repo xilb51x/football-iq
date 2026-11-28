@@ -1,6 +1,6 @@
 # Week 12 results (football-grade)
 
-Generated 2026-11-27 19:53 ET by `tools/football_grade.py` on GitHub Actions. Football metrics only; no betting or line data.
+Generated 2026-11-27 19:59 ET by `tools/football_grade.py` on GitHub Actions. Football metrics only; no betting or line data.
 Predictions graded are the ones published/frozen BEFORE each kickoff (no look-ahead); only FINAL games are graded.
 
 Games graded: 3 of 15 listed; pending: 12; coverage gaps: 1.
