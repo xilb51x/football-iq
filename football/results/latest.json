@@ -1,0 +1,144 @@
+{
+ "generated_at_et": "2026-11-27 19:53",
+ "weeks": [
+  {
+   "season": 2026,
+   "week": 12,
+   "generated_at_et": "2026-11-27 19:53",
+   "games_graded": 3,
+   "pending": [
+    {
+     "game_id": "2026_12_DEN_PIT",
+     "reason": "final score in but player stats not loaded yet (player rows 0)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_12_ATL_MIN",
+     "reason": "not played yet (kickoff Sun 11-29 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_12_BAL_HOU",
+     "reason": "not played yet (kickoff Sun 11-29 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_12_NO_CIN",
+     "reason": "not played yet (kickoff Sun 11-29 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_12_NYG_IND",
+     "reason": "not played yet (kickoff Sun 11-29 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_12_NYJ_MIA",
+     "reason": "not played yet (kickoff Sun 11-29 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_12_TEN_JAX",
+     "reason": "not played yet (kickoff Sun 11-29 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_12_NE_LAC",
+     "reason": "not played yet (kickoff Sun 11-29 16:05 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_12_SEA_SF",
+     "reason": "not played yet (kickoff Sun 11-29 16:25 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_12_WAS_ARI",
+     "reason": "not played yet (kickoff Sun 11-29 16:25 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_12_LV_CLE",
+     "reason": "not played yet (kickoff Sun 11-29 20:20 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_12_CAR_TB",
+     "reason": "not played yet (kickoff Mon 11-30 20:15 ET)",
+     "stale": false
+    }
+   ],
+   "gaps": [
+    {
+     "game_id": "2026_12_GB_LA",
+     "reason": "final game with no pre-kickoff frozen row and no pre-kickoff published projection found"
+    }
+   ],
+   "rec_yds": {
+    "old": {
+     "n": 26,
+     "floor_hit": 0.7308,
+     "ci90": [
+      0.571,
+      0.847
+     ],
+     "verdict": "BELOW ~80% but small n=26 (< 30), watch",
+     "games": [
+      "2026_12_CHI_DET",
+      "2026_12_KC_BUF",
+      "2026_12_PHI_DAL"
+     ]
+    },
+    "A2": {
+     "n": 0,
+     "floor_hit": null,
+     "ci90": [
+      null,
+      null
+     ],
+     "verdict": "NO DATA: no graded game this week was published with the A2 floor",
+     "games": []
+    }
+   },
+   "baseline_rec_yds": 0.8,
+   "graded_game_ids": [
+    "2026_12_CHI_DET",
+    "2026_12_KC_BUF",
+    "2026_12_PHI_DAL"
+   ],
+   "totals": {
+    "winner_right": "1/3",
+    "margin_mae": 9.23,
+    "total_mae": 27.67,
+    "floor_hit": [
+     0.7952755905511811,
+     127
+    ],
+    "pred_hit": [
+     0.6062992125984252,
+     127
+    ],
+    "within_range": [
+     0.6614173228346457,
+     127
+    ],
+    "above_ceiling": [
+     0.13385826771653545,
+     127
+    ],
+    "td_hit": [
+     0.6666666666666666,
+     6
+    ]
+   },
+   "rec_yds_flag": "NO DATA: no graded game this week was published with the A2 floor"
+  }
+ ],
+ "gaps": [
+  {
+   "game_id": "2026_12_GB_LA",
+   "reason": "final game with no pre-kickoff frozen row and no pre-kickoff published projection found"
+  }
+ ],
+ "errors": []
+}
