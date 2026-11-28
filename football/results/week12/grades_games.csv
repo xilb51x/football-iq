@@ -1,0 +1,4 @@
+game_id,model_version,variant,pred_winner,actual_winner,winner_right,pred_home_margin,actual_home_margin,margin_abs_err,pred_total,actual_total,total_abs_err,cause_summary
+2026_12_CHI_DET,published-45868067811,old,DET,CHI,False,9.9,-4.0,13.9,50.0,74.0,24.0,winner wrong in a close projected game
+2026_12_PHI_DAL,published-45872947281,old,DAL,PHI,False,11.0,-1.0,12.0,49.0,77.0,28.0,winner wrong in a close projected game
+2026_12_KC_BUF,published-45872947281,old,BUF,BUF,True,1.2,3.0,1.8,54.0,23.0,31.0,

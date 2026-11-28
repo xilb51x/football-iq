@@ -1,0 +1,140 @@
+game_id,team,player,stat,floor,prediction,ceiling,actual,status,floor_hit,pred_hit,within_range,above_ceiling,td_hit,wide_miss,tags,cause_summary,variant,model_version
+2026_12_CHI_DET,CHI,D'Andre Swift,rush att,4.0,8.0,13.0,9.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,CHI,D'Andre Swift,rush yds,15.0,30.0,60.0,65.0,ok,True,True,False,True,,False,,,old,published-45868067811
+2026_12_CHI_DET,CHI,D'Andre Swift,receptions,1.0,3.0,6.0,7.0,ok,True,True,False,True,,False,,,old,published-45868067811
+2026_12_CHI_DET,CHI,D'Andre Swift,rec yds,10.0,20.0,60.0,97.0,ok,True,True,False,True,,True,efficiency,,old,published-45868067811
+2026_12_CHI_DET,CHI,D'Andre Swift,rush+rec yds,30.0,40.0,75.0,162.0,ok,True,True,False,True,,True,randomness,,old,published-45868067811
+2026_12_CHI_DET,CHI,Kyle Monangai,receptions,1.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,CHI,Kyle Monangai,rec yds,5.0,10.0,35.0,14.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,CHI,,team points,10.0,19.0,28.0,39.0,ok,True,True,False,True,,False,,,old,published-45868067811
+2026_12_CHI_DET,CHI,,team FGs,0.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,CHI,,team sacks,1.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,CHI,,team total yards,235.0,365.0,470.0,460.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Jared Goff,pass att,23.0,32.0,41.0,36.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Jared Goff,completions,14.0,21.0,27.0,25.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Jared Goff,pass yds,160.0,270.0,395.0,313.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Jared Goff,pass TD,1.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Jared Goff,INT,0.0,0.0,1.0,1.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Jahmyr Gibbs,rush att,10.0,21.0,29.0,21.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Jahmyr Gibbs,rush yds,50.0,95.0,150.0,205.0,ok,True,True,False,True,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Jahmyr Gibbs,receptions,1.0,4.0,7.0,5.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Jahmyr Gibbs,rec yds,15.0,35.0,85.0,47.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Jahmyr Gibbs,rush+rec yds,90.0,130.0,195.0,252.0,ok,True,True,False,True,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Sione Vaki,receptions,1.0,1.0,2.0,2.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Sione Vaki,rec yds,0.0,5.0,25.0,-4.0,ok,False,False,False,False,,False,efficiency,no football cause flagged (variance / projection level),old,published-45868067811
+2026_12_CHI_DET,DET,Amon-Ra St. Brown,receptions,3.0,6.0,10.0,7.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Amon-Ra St. Brown,rec yds,40.0,80.0,155.0,146.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Amon-Ra St. Brown,rush+rec yds,55.0,80.0,155.0,146.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Jameson Williams,receptions,1.0,3.0,6.0,6.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Sam LaPorta,receptions,1.0,3.0,6.0,4.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Sam LaPorta,rec yds,20.0,45.0,100.0,44.0,ok,True,False,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Sam LaPorta,rush+rec yds,30.0,45.0,100.0,44.0,ok,True,False,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Isaac TeSlaa,receptions,1.0,1.0,2.0,0.0,ok,False,False,False,False,,True,volume,no football cause flagged (variance / projection level),old,published-45868067811
+2026_12_CHI_DET,DET,Isaac TeSlaa,rec yds,10.0,25.0,70.0,0.0,ok,False,False,False,False,,True,volume,no football cause flagged (variance / projection level),old,published-45868067811
+2026_12_CHI_DET,DET,,team points,15.0,30.0,42.0,35.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,,team FGs,1.0,1.0,3.0,2.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,,team sacks,1.0,2.0,4.0,4.0,ok,True,True,True,False,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,,team total yards,255.0,390.0,500.0,534.0,ok,True,True,False,True,,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Jahmyr Gibbs,anytime TD,,1.0,,1.0,ok,,,,,True,False,,,old,published-45868067811
+2026_12_CHI_DET,DET,Amon-Ra St. Brown,anytime TD,,1.0,,0.0,ok,,,,,False,False,,,old,published-45868067811
+2026_12_PHI_DAL,PHI,Saquon Barkley,receptions,1.0,1.0,2.0,0.0,ok,False,False,False,False,,True,stale_role|game_script|volume,"role: snaps 17% vs 42% prior avg; injury: left early / limited snaps; script: led (+1 vs -11.0 projected), clock-killing",old,published-45872947281
+2026_12_PHI_DAL,PHI,Saquon Barkley,rec yds,0.0,5.0,25.0,0.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,PHI,Will Shipley,receptions,1.0,1.0,2.0,0.0,ok,False,False,False,False,,True,game_script|volume,"injury: practice Limited Participation in Practice (?); script: led (+1 vs -11.0 projected), clock-killing",old,published-45872947281
+2026_12_PHI_DAL,PHI,Will Shipley,rec yds,0.0,5.0,25.0,0.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,PHI,DeVonta Smith,receptions,3.0,6.0,10.0,11.0,ok,True,True,False,True,,False,,,old,published-45872947281
+2026_12_PHI_DAL,PHI,DeVonta Smith,rec yds,30.0,60.0,125.0,200.0,ok,True,True,False,True,,True,efficiency,,old,published-45872947281
+2026_12_PHI_DAL,PHI,DeVonta Smith,rush+rec yds,40.0,60.0,125.0,200.0,ok,True,True,False,True,,True,randomness,,old,published-45872947281
+2026_12_PHI_DAL,PHI,Dallas Goedert,receptions,1.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,PHI,Dallas Goedert,rec yds,10.0,20.0,60.0,9.0,ok,False,False,False,False,,False,stale_role|game_script|volume,"role: snaps 15% vs 81% prior avg; injury: left early / limited snaps; script: led (+1 vs -11.0 projected), clock-killing",old,published-45872947281
+2026_12_PHI_DAL,PHI,Dallas Goedert,rush+rec yds,15.0,20.0,60.0,9.0,ok,False,False,False,False,,True,stale_role,role: snaps 15% vs 81% prior avg; injury: left early / limited snaps,old,published-45872947281
+2026_12_PHI_DAL,PHI,Makai Lemon,receptions,1.0,2.0,4.0,5.0,ok,True,True,False,True,,False,,,old,published-45872947281
+2026_12_PHI_DAL,PHI,Makai Lemon,rec yds,5.0,15.0,50.0,51.0,ok,True,True,False,True,,False,,,old,published-45872947281
+2026_12_PHI_DAL,PHI,Makai Lemon,rush+rec yds,10.0,15.0,50.0,51.0,ok,True,True,False,True,,False,,,old,published-45872947281
+2026_12_PHI_DAL,PHI,Darius Cooper,receptions,1.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,PHI,Darius Cooper,rec yds,5.0,15.0,50.0,14.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,PHI,,team points,9.0,18.0,27.0,39.0,ok,True,True,False,True,,False,,,old,published-45872947281
+2026_12_PHI_DAL,PHI,,team FGs,1.0,1.0,2.0,2.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,PHI,,team sacks,1.0,1.0,3.0,3.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,PHI,,team total yards,180.0,280.0,375.0,370.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Dak Prescott,pass att,26.0,36.0,45.0,28.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Dak Prescott,completions,15.0,23.0,29.0,19.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Dak Prescott,pass yds,155.0,265.0,390.0,291.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Dak Prescott,pass TD,1.0,2.0,3.0,2.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Dak Prescott,INT,0.0,0.0,1.0,1.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Javonte Williams,rush att,10.0,21.0,29.0,29.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Javonte Williams,rush yds,40.0,85.0,135.0,101.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Javonte Williams,receptions,1.0,2.0,4.0,3.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Javonte Williams,rec yds,5.0,10.0,35.0,22.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Javonte Williams,rush+rec yds,65.0,95.0,150.0,123.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,CeeDee Lamb,receptions,4.0,7.0,11.0,7.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,CeeDee Lamb,rec yds,40.0,85.0,165.0,134.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,CeeDee Lamb,rush+rec yds,60.0,85.0,165.0,134.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,George Pickens,receptions,2.0,5.0,8.0,5.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,George Pickens,rec yds,35.0,70.0,140.0,67.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,George Pickens,rush+rec yds,50.0,70.0,140.0,67.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Ryan Flournoy,receptions,1.0,3.0,6.0,,dnp_or_unmatched,,,,,,False,missed_inactive|volume,did not play / no stat row,old,published-45872947281
+2026_12_PHI_DAL,DAL,Ryan Flournoy,rec yds,15.0,35.0,85.0,,dnp_or_unmatched,,,,,,False,missed_inactive,did not play / no stat row,old,published-45872947281
+2026_12_PHI_DAL,DAL,Ryan Flournoy,rush+rec yds,25.0,35.0,85.0,,dnp_or_unmatched,,,,,,False,missed_inactive,did not play / no stat row,old,published-45872947281
+2026_12_PHI_DAL,DAL,Brevyn Spann-Ford,receptions,1.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Brevyn Spann-Ford,rec yds,5.0,15.0,50.0,15.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Brevyn Spann-Ford,rush+rec yds,10.0,15.0,50.0,15.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,,receptions,1.0,2.0,4.0,,unknown_stat,,,,,,False,,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_PHI_DAL,DAL,,rec yds,10.0,20.0,60.0,,unknown_stat,,,,,,False,,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_PHI_DAL,DAL,,rush+rec yds,15.0,20.0,60.0,,unknown_stat,,,,,,False,,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_PHI_DAL,DAL,,team points,15.0,30.0,42.0,38.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,,team FGs,1.0,2.0,3.0,1.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,,team sacks,2.0,4.0,7.0,5.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,,team total yards,245.0,380.0,490.0,416.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,Javonte Williams,anytime TD,,1.0,,1.0,ok,,,,,True,False,,,old,published-45872947281
+2026_12_PHI_DAL,DAL,CeeDee Lamb,anytime TD,,1.0,,0.0,ok,,,,,False,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,Patrick Mahomes,pass att,27.0,37.0,46.0,29.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,Patrick Mahomes,completions,16.0,24.0,30.0,16.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,Patrick Mahomes,pass yds,180.0,305.0,440.0,174.0,ok,False,False,False,False,,False,volume,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,KC,Patrick Mahomes,pass TD,1.0,2.0,3.0,0.0,ok,False,False,False,False,,True,randomness,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,KC,Patrick Mahomes,INT,0.0,0.0,1.0,0.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,Emmett Johnson,receptions,1.0,2.0,4.0,4.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,Rashee Rice,receptions,2.0,5.0,8.0,2.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,Rashee Rice,rec yds,30.0,65.0,135.0,19.0,ok,False,False,False,False,,True,volume,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,KC,Rashee Rice,rush+rec yds,45.0,65.0,135.0,19.0,ok,False,False,False,False,,True,randomness,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,KC,Travis Kelce,receptions,1.0,4.0,7.0,4.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,Travis Kelce,rec yds,25.0,50.0,110.0,71.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,Travis Kelce,rush+rec yds,35.0,50.0,110.0,71.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,Xavier Worthy,receptions,1.0,3.0,6.0,0.0,ok,False,False,False,False,,True,volume,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,KC,Xavier Worthy,rec yds,15.0,35.0,85.0,0.0,ok,False,False,False,False,,True,volume,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,KC,Xavier Worthy,rush+rec yds,25.0,35.0,85.0,0.0,ok,False,False,False,False,,True,randomness,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,KC,Cyrus Allen,receptions,1.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,Cyrus Allen,rec yds,10.0,25.0,70.0,19.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,Cyrus Allen,rush+rec yds,15.0,25.0,70.0,19.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,,team points,13.0,26.0,37.0,10.0,ok,False,False,False,False,,False,randomness,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,KC,,team FGs,1.0,1.0,3.0,1.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,,team sacks,1.0,2.0,4.0,2.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,KC,,team total yards,255.0,395.0,505.0,241.0,ok,False,False,False,False,,False,randomness,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,KC,Emmett Johnson,anytime TD,,1.0,,1.0,ok,,,,,True,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,Josh Allen,pass att,21.0,29.0,37.0,21.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,Josh Allen,completions,12.0,18.0,24.0,10.0,ok,False,False,False,False,,False,volume,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,BUF,Josh Allen,pass yds,130.0,220.0,335.0,81.0,ok,False,False,False,False,,True,volume,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,BUF,Josh Allen,pass TD,1.0,1.0,2.0,0.0,ok,False,False,False,False,,True,randomness,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,BUF,Josh Allen,INT,0.0,1.0,1.0,2.0,ok,True,True,False,True,,True,randomness,,old,published-45872947281
+2026_12_KC_BUF,BUF,Josh Allen,rush att,3.0,7.0,12.0,7.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,Josh Allen,rush yds,15.0,30.0,60.0,43.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,James Cook,rush att,9.0,19.0,27.0,32.0,ok,True,True,False,True,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,James Cook,rush yds,45.0,90.0,140.0,117.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,James Cook,receptions,1.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,James Cook,rec yds,5.0,10.0,35.0,8.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,James Cook,rush+rec yds,70.0,100.0,155.0,125.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,DJ Moore,receptions,1.0,3.0,6.0,2.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,DJ Moore,rec yds,20.0,45.0,100.0,15.0,ok,False,False,False,False,,False,volume,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,BUF,Khalil Shakir,receptions,1.0,3.0,6.0,3.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,Khalil Shakir,rec yds,20.0,40.0,95.0,33.0,ok,True,False,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,Keon Coleman,receptions,1.0,2.0,4.0,0.0,ok,False,False,False,False,,True,stale_role|volume,role: snaps 49% vs 68% prior avg,old,published-45872947281
+2026_12_KC_BUF,BUF,Dawson Knox,receptions,1.0,2.0,4.0,0.0,ok,False,False,False,False,,True,volume,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,BUF,Dawson Knox,rec yds,5.0,15.0,50.0,0.0,ok,False,False,False,False,,True,volume,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,BUF,Dawson Knox,rush+rec yds,10.0,15.0,50.0,0.0,ok,False,False,False,False,,True,randomness,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,BUF,Ty Johnson,receptions,1.0,2.0,4.0,2.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,Ray Davis,receptions,0.0,0.0,1.0,0.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,Ray Davis,rec yds,0.0,0.0,10.0,0.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,,team points,14.0,27.0,38.0,13.0,ok,False,False,False,False,,False,randomness,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,BUF,,team FGs,1.0,2.0,4.0,2.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,,team sacks,1.0,1.0,3.0,1.0,ok,True,True,True,False,,False,,,old,published-45872947281
+2026_12_KC_BUF,BUF,,team total yards,235.0,360.0,465.0,230.0,ok,False,False,False,False,,False,randomness,no football cause flagged (variance / projection level),old,published-45872947281
+2026_12_KC_BUF,BUF,James Cook,anytime TD,,1.0,,1.0,ok,,,,,True,False,,,old,published-45872947281

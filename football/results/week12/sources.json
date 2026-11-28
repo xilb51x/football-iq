@@ -1,0 +1,38 @@
+{
+ "2026_12_CHI_DET": {
+  "source": "football-publish artifact",
+  "run": 45868067811,
+  "artifact": "football-publish-full--45868067811",
+  "kind": "full",
+  "variant": "old",
+  "asof_et": "2026-11-26 12:32",
+  "kickoff_et": "2026-11-26 13:00",
+  "model_version": "published-45868067811",
+  "lines": 38,
+  "sha": "2ca7dee"
+ },
+ "2026_12_PHI_DAL": {
+  "source": "football-publish artifact",
+  "run": 45872947281,
+  "artifact": "football-publish-full--45872947281",
+  "kind": "full",
+  "variant": "old",
+  "asof_et": "2026-11-26 13:07",
+  "kickoff_et": "2026-11-26 16:30",
+  "model_version": "published-45872947281",
+  "lines": 50,
+  "sha": "d5f5101"
+ },
+ "2026_12_KC_BUF": {
+  "source": "football-publish artifact",
+  "run": 45872947281,
+  "artifact": "football-publish-full--45872947281",
+  "kind": "full",
+  "variant": "old",
+  "asof_et": "2026-11-26 13:07",
+  "kickoff_et": "2026-11-26 20:20",
+  "model_version": "published-45872947281",
+  "lines": 51,
+  "sha": "d5f5101"
+ }
+}
