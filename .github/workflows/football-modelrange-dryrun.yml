@@ -33,6 +33,9 @@ jobs:
           cd /workspace/football && source .venv/bin/activate
           python3 week_check.py --fix; python refresh.py; python order.py; python data_refresh.py; python wx.py
           python injury_fresh.py || true; python stale_qb_check.py --strict || true
+          # window-only build like postinactives.py: order.json cut to the not-final games (tonight's MNF), GAME_COUNT_RELAX=1 (no gate changed)
+          python3 -c "import json;o=json.load(open('order.json'));o['events']=[e for e in o['events'] if not e['final']];json.dump(o,open('order.json','w'),indent=1);print('order.json cut to',[(e['a'],e['h']) for e in o['events']])"
+          export GAME_COUNT_RELAX=1
           mkdir -p week12; export OUT=dry_new; rm -rf $OUT; mkdir -p $OUT
           python gate.py; python gen.py; python volume.py > /dev/null; python user_stats.py; python thresholds.py 2>&1 | tee /tmp/thr_new.log | tail -5
           ls -la VPS.pkl VP.pkl; python input_audit.py || true; cp -f dry_new/INPUT_AUDIT.md /tmp/INPUT_AUDIT_new.md 2>/dev/null || true
