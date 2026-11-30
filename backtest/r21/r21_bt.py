@@ -172,7 +172,7 @@ def asof_cum(ev, key, cols, q, qkey):
     e = ev.groupby([key, 'gkey'])[cols].sum().reset_index().sort_values('gkey')
     e[cols] = e.groupby(key)[cols].cumsum()
     qq = q[[qkey, 'gkey']].reset_index().rename(columns={qkey: key}).sort_values('gkey')
-    qq[key] = qq[key].astype(str); e[key] = e[key].astype(str)
+    qq[key] = qq[key].astype(str); e[key] = e[key].astype(str); qq['gkey'] = qq.gkey.astype('int64'); e['gkey'] = e.gkey.astype('int64')
     m = pd.merge_asof(qq, e, on='gkey', by=key, allow_exact_matches=False).set_index('index').reindex(q.index)
     return m[cols].fillna(0)
 
@@ -308,8 +308,8 @@ A['pred_targets'] = gbA['targets'].transform(lambda x: x.shift().rolling(8, min_
 SN['pg'] = SN.position.map({'WR': 'WR', 'TE': 'TE', 'RB': 'RB', 'FB': 'RB'})
 pp = SN[SN.pg.notna()].groupby(['team', 'gkey', 'pg']).offense_pct.sum().reset_index()
 pp['offense_pct'] = pp.offense_pct.where(pp.offense_pct <= 6, pp.offense_pct / 100)  # pct may be 0-1 or 0-100
-pp = pp.sort_values('gkey'); pp['key'] = pp.team + '|' + pp.pg
-pp['dev'] = prior_dev(pp, 'key', 'offense_pct', win=4, k=1)
+pp = pp.sort_values('gkey', kind='stable'); pp['key'] = pp.team + '|' + pp.pg
+pp['dev'] = pd.concat([prior_dev(g_, 'key', 'offense_pct', win=4, k=1) for _, g_ in pp.groupby('pg')])  # per position group (WR vs WR league)
 pp2 = pp.set_index(['team', 'gkey', 'pg']).dev
 A['pg'] = A.position.map({'WR': 'WR', 'TE': 'TE', 'RB': 'RB', 'FB': 'RB'})
 # for upcoming rows (no snap entry yet) use the team's latest value
@@ -340,8 +340,8 @@ print('player rows', len(A), f'{time.time()-t0:.0f}s', flush=True)
 # h2h per stat (ratio to the pre-game proxy, prior games vs this opponent)
 def h2h(c):
     ev = A[A['pred_' + c].notna() & A[c].notna()][['gsis', 'opp', 'gkey', c, 'pred_' + c]].copy()
-    ev['key'] = ev.gsis + '|' + ev.opp; ev['r'] = (ev[c] / ev['pred_' + c].clip(lower=.5) - 1).clip(-1, 3); ev['one'] = 1.0
-    q = A[['gsis', 'opp', 'gkey']].copy(); q['key'] = q.gsis + '|' + q.opp.astype(str)
+    ev['key'] = ev.gsis.astype(str) + '|' + ev.opp.astype(str); ev['r'] = (ev[c] / ev['pred_' + c].clip(lower=.5) - 1).clip(-1, 3); ev['one'] = 1.0
+    q = A[['gsis', 'opp', 'gkey']].copy(); q['key'] = q.gsis.astype(str) + '|' + q.opp.astype(str)
     hc = asof_cum(ev, 'key', ['r', 'one'], q, 'key'); return hc.r / (hc.one + 4)
 H2H = {st: h2h(ML.COL[st]) for st in STATS[:-1]}
 
