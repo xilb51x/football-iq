@@ -1,82 +1,78 @@
-# Round 21: every audit metric wired (summary for CTO review)
+# Round 21: every audit metric wired (summary for CTO re-review)
 
-James, Nov 30 2026 (t233u): "wire all metrics thats the whole point". Ran on GitHub Actions only, never on the box: [run 46504866243](https://github.com/xilb51x/football-iq/actions/runs/46504866243), about 35 seconds of compute after downloads.
-Data: public nflverse play-by-play, games.csv (referee, coaches, stadium, starting QB ids), snap counts, players and NGS passing, 2021-2026 regular season (2021 warm-up). No betting, line, odds or Kalshi column is read; the BAN regex is asserted on every frame.
-Walk-forward: every week's weights, shrink flags and band quantiles are fit on earlier weeks only. Held-out seasons for OOS effects: 2023, 2024, 2025, 2026 W1-12 (MNF pending).
-Prediction proxy: trailing mean of the player's last 8 active games (same as R13/R14/R20). **Before** = the live rules on that proxy (k fit through week 7, Poisson for receptions/TDs/INTs, A2 rec yds, sqrt ceiling). **After** = proxy x metric-layer multiplier, floors and ceilings from per-player bands.
+James, Nov 30 2026 (t233u): "wire all metrics thats the whole point". CTO review 6119991902 failed the first version (run 46504866243). This is the fixed version, re-run on GitHub Actions only, never on the box: [run 46507605013](https://github.com/xilb51x/football-iq/actions/runs/46507605013) (read-only runner on the throwaway branch `backtest/r21-run`, not part of the PR).
+Data: public nflverse play-by-play, games.csv (referee, coaches, stadium, starting QB ids), snap counts, players, injury reports and NGS passing, 2021-2026 regular season (2021 warm-up). No betting, line, odds or Kalshi column is read. The BAN regex is asserted on every input frame, every derived frame (team-game, feature, player-game and team-total frames) and the output keys.
+Walk-forward: every week's weights, shrink flags and band quantiles are fit on earlier weeks only. Held-out seasons: 2023, 2024, 2025 and 2026 W1-12 (W12 MNF is tonight and not in the data).
+Prediction proxy: trailing mean of the player's last 8 active games. **Before** = the live rules on that proxy (k fit through week 7, Poisson for receptions/TDs/INTs, A2 rec yds, sqrt ceiling). **After** = proxy x metric-layer multiplier, with floors and ceilings from per-player bands.
 
-## What changed in the code
+## What changed since the failed review
 
-- `football/metric_layer.py`: registry of the 25 audit items (the audit's 8 partial + 14 not-wired rows, with multi-metric rows split), 32 features, the combine rule (ridge weight per SD, shrink x0.25 when OOS hurt, total move capped +-25% per rule 11.4) and per-player bands. Live code only reads `metric_state.json`.
-- `backtest/r21/r21_bt.py`: builds every feature pre-kickoff, fits weights weekly, backtests, and writes `metric_state.json` for the upcoming week.
-- `.github/workflows/football-metrics-r21.yml`: unit tests + refit. After merge it runs Tue/Thu/Sun 6 AM ET and pushes `metric_state.json` to the data branch `football-metrics` (never main).
-- `football/thresholds.py`: for every player stat line and team points (plus pass TDs and INTs), the metric layer replaces the k / Poisson / A2 floor and the z ceiling when a fresh state row exists. Otherwise the old rules run unchanged. OFF SWITCH: `rules/flags_override.json` `metric_layer.enabled=false`.
-- `football/explain.py`: every write-up lists every metric with its input, fitted weight, shrink flag, OOS effect and the change it made to that line (including 0). When the layer is off for a build, the old gap list says why.
+**Blocker 3, double counting.**
+- I did not refit against the volume model's output. That needs walk-forward volume predictions for every backtest week, and those are archived for only a few graded weeks, which is too few to fit 32 weights. So the fit target stays the trailing-mean proxy, and the overlap is removed instead.
+- Every feature the volume or team-points model already uses is now **fit as a control only and never applied**. Its delta is always 0, and the write-up shows it as "control only (covered by …)" with the fitted value that was not added again.
+  - Player stats (8 features): pace, PROE, lead/trail split, wind split, precipitation, opponent pressure, line health, OL out.
+  - Team points (3 more): opponent points allowed, EPA matchup, explosive plays.
+- The layer's own move is capped at **±10%**, down from ±25%.
+- Live, the layer also sits **inside the shared ±25% 11.4 cap**: `volume.py` now records each line's volume/core ratio (`VPC.pkl`), and layer x volume is clipped to 0.75-1.25 of the core median. Most stacking is now 1.25x; it was about 1.56x.
+- Applied per-feature deltas are scaled so they add up to the clipped move.
+
+**Blocker 4, workflow.**
+- `refit` job: `contents: read`, `persist-credentials: false`. It runs pip, the tests and the fit with no write token anywhere.
+- `publish` job: `needs: refit`, runs on main only (schedule, or dispatch with commit=true), and is the only job with `contents: write`. It runs no pip and no repo code. It downloads the artifact and pushes three files to the `football-metrics` data branch.
+- No push trigger. Workflow-level permissions are `{}`.
+
+**Other fixes.**
+- **OL out:** comes from the nflverse pre-kickoff injury report (Out/Doubtful) for the team's usual top-5 OL by snaps over the prior 4 games. It is no longer taken from the game's own snaps.
+- **Coach tenure:** uses each game's own coach and prior seasons only.
+- **Weather:** flagged as the observed-weather stand-in in the results meta and header. Both weather features are controls only.
+- **Fail closed:** when week.json is missing, the layer is off (stale check). When the flags file is unreadable, the layer defaults OFF.
+- **TD and INT floors:** never above the live Poisson floor (min of the band floor and the old floor). This removes the 1-INT floors from the first version.
+- **Tests:** `tests/test_metric_layer.py` now covers controls-only overlap, the shared cap, the TD/INT floor and fail-closed week.json (12 tests). With test_explain that is 23 tests, all passing. The two `test_r19_review` failures also fail on main and need an origin/main checkout.
 
 ## Hit rates and MAE, before -> after (held-out 2023-2026 pooled)
 
-| stat | n | MAE | floor hit | floor / prediction | prediction hit (actual >= pred) | ceiling coverage | ceiling / prediction |
-|---|---|---|---|---|---|---|---|
-| pass att | 1944 | 7.55 -> 7.56 | 84.3% -> 90.6% | 0.72 -> 0.58 | 50.3% -> 50.4% | 86.1% -> 85.0% | 1.28 -> 1.28 |
-| completions | 1944 | 5.28 -> 5.29 | 86.1% -> 91.6% | 0.66 -> 0.56 | 52.9% -> 52.4% | 85.3% -> 85.4% | 1.29 -> 1.31 |
-| pass yds | 1944 | 64.89 -> 64.78 | 86.0% -> 92.1% | 0.59 -> 0.44 | 49.2% -> 49.1% | 93.3% -> 88.4% | 1.52 -> 1.43 |
-| pass TDs | 1944 | 0.92 -> 0.92 | 91.7% -> 91.7% | 0.33 -> 0.32 | 61.3% -> 62.0% | 87.0% -> 89.4% | 1.61 -> 1.70 |
-| INTs | 1944 | 0.69 -> 0.69 | 99.4% -> 93.4% | 0.02 -> 0.22 | 68.5% -> 65.6% | 87.7% -> 93.3% | 1.87 -> 2.52 |
-| rush att | 3263 | 4.33 -> 4.31 | 87.7% -> 92.1% | 0.47 -> 0.42 | 47.8% -> 48.9% | 88.8% -> 91.3% | 1.54 -> 1.64 |
-| rush yds | 3263 | 25.67 -> 25.51 | 73.6% -> 91.3% | 0.50 -> 0.25 | 42.3% -> 42.2% | 88.5% -> 89.9% | 1.77 -> 1.92 |
-| receptions | 9748 | 1.69 -> 1.68 | 87.4% -> 89.3% | 0.39 -> 0.30 | 51.4% -> 51.8% | 92.6% -> 85.7% | 1.80 -> 1.49 |
-| rec yds | 9748 | 23.27 -> 23.18 | 82.8% -> 92.0% | 0.34 -> 0.17 | 40.7% -> 41.2% | 94.0% -> 85.6% | 2.32 -> 1.83 |
-| rush+rec yds | 3263 | 29.65 -> 29.43 | 64.8% -> 91.2% | 0.69 -> 0.30 | 43.3% -> 43.1% | 88.2% -> 86.6% | 1.67 -> 1.66 |
-| team points | 1988 | 7.86 -> 7.77 | 88.9% -> 90.9% | 0.50 -> 0.46 | 51.4% -> 53.0% | 85.0% -> 86.5% | 1.45 -> 1.50 |
+| stat | n | MAE | floor hit | floor / pred | zero floors | 85% target option: hit, floor/pred | ceiling coverage | ceiling / pred |
+|---|---|---|---|---|---|---|---|---|
+| pass att | 1944 | 7.55 -> 7.58 | 84.3% -> 91.6% | 0.72 -> 0.55 | 0% -> 0% | 85.0%, 0.70 | 86.1% -> 85.1% | 1.28 -> 1.28 |
+| completions | 1944 | 5.28 -> 5.28 | 86.1% -> 91.5% | 0.66 -> 0.56 | 0% -> 0% | 85.9%, 0.65 | 85.3% -> 84.9% | 1.29 -> 1.30 |
+| pass yds | 1944 | 64.89 -> 65.03 | 86.0% -> 91.9% | 0.59 -> 0.45 | 0% -> 0% | 84.6%, 0.60 | 93.3% -> 88.7% | 1.52 -> 1.43 |
+| pass TDs | 1944 | 0.92 -> 0.92 | 91.7% -> 94.1% | 0.33 -> 0.25 | 54.7% -> 65.1% | 92.4%, 0.30 | 87.0% -> 89.1% | 1.61 -> 1.69 |
+| INTs | 1944 | 0.69 -> 0.69 | 99.4% -> 99.7% | 0.02 -> 0.01 | 98.8% -> 99.2% | 99.6%, 0.01 | 87.7% -> 93.3% | 1.87 -> 2.52 |
+| rush att | 3263 | 4.33 -> 4.31 | 87.7% -> 92.3% | 0.47 -> 0.41 | 0% -> 0% | 86.9%, 0.51 | 88.8% -> 90.8% | 1.54 -> 1.64 |
+| rush yds | 3263 | 25.67 -> 25.51 | 73.6% -> 91.1% | 0.50 -> 0.25 | 0% -> 8.9% | 86.7%, 0.32 | 88.5% -> 90.0% | 1.77 -> 1.92 |
+| receptions | 9748 | 1.69 -> 1.68 | 87.4% -> 89.3% | 0.39 -> 0.30 | 0.3% -> 0.4% | 85.7%, 0.44 | 92.6% -> 85.7% | 1.80 -> 1.49 |
+| rec yds | 9748 | 23.27 -> 23.21 | 82.8% -> 91.9% | 0.34 -> 0.17 | 27.6% -> 40.1% | 87.5%, 0.25 | 94.0% -> 85.8% | 2.32 -> 1.83 |
+| rush+rec yds | 3263 | 29.65 -> 29.43 | 64.8% -> 92.1% | 0.69 -> 0.29 | 0% -> 2.2% | 86.8%, 0.39 | 88.2% -> 86.0% | 1.67 -> 1.65 |
+| team points | 1988 | 7.86 -> 7.76 | 88.9% -> 91.0% | 0.50 -> 0.44 | 0% -> 0% | 87.2%, 0.55 | 85.0% -> 87.6% | 1.45 -> 1.52 |
 
-2026 only is in R21_RESULTS.md. Reading the table:
-- **Floors now reach the 90% target for every stat except receptions (89.3%).** The live k floors, frozen at week 7, were landing at 65-89% (rush+rec yds 64.8%, rush yds 73.6%, rec yds 82.8%).
-- **The cost is lower floors.** Hitting 90% honestly needs floors further below the prediction, for example rec yds 0.34 -> 0.17 of the prediction and rush yds 0.50 -> 0.25. INT floors go the other way (0.02 -> 0.22): some QBs now get a real 1-INT floor at 93%.
-- **Receptions cannot reach 90%.** Its quantile is already at 0. The 'a 1+ count never publishes as 0' rule caps the hit rate at about 89%.
-- **MAE improves for 7 of 11 stats**, mostly a little (pass TDs and INTs flat): team points 7.86 -> 7.77 (2026: 8.03 -> 7.66), rush yds 25.67 -> 25.51 and rush+rec yds 29.65 -> 29.43. Pass att and completions are flat to slightly worse (+0.01).
-- **Ceilings are tighter where coverage was above target** (pass yds 93% -> 88%, rec yds 94% -> 86%) and wider for rush stats and INTs.
+2026-only rows are in R21_RESULTS.md.
+
+## Honest reading
+
+- **The floor gains come mostly from lowering floors, not from better prediction.** The live k floors, frozen at week 7, hit 65-89%. Reaching 90% takes floors further below the prediction:
+  - rec yds 0.34 -> 0.17 of the prediction, with 40% of rec-yds floors at 0 (was 28%)
+  - rush yds 0.50 -> 0.25
+  - rush+rec yds 0.69 -> 0.29
+  - pass TDs: 65% zero floors (was 55%)
+
+  That is a calibration choice, and the same floor/prediction trade-off as before.
+- **Are floors that low useful?** For rec yds, rush yds and rush+rec yds, a 0.17-0.30x floor says little beyond "he plays". The **85% option** keeps the calibration fix and is still well above today's live hit rates (rush+rec 64.8%, rush yds 73.6%):
+  - rec yds 0.25x, rush yds 0.32x, rush+rec 0.39x
+  - pass yds 0.60x (about the same as today's 0.59x, but calibrated at 85%)
+
+  My recommendation is 90% for count stats (attempts, completions, receptions, team points) and 85% for yardage. **That is James's call.** Today it is one constant, `FLOOR_TARGET` in metric_layer.py. Making it per stat is a one-line change.
+- **INT floors no longer move up.** The first version raised INT floor/pred from 0.02 to 0.22, giving 1-INT floors at 93%. TD and INT floors are now capped at the live Poisson floor, so INTs stay at 0.02 -> 0.01 with a 99.7% hit rate.
+- **MAE:** better for 6 of 11, flat for 3 (completions, pass TDs, INTs), and slightly worse for 2 (pass att +0.03, pass yds +0.14).
+  - Better: team points 7.86 -> 7.76, rush yds 25.67 -> 25.51, rush+rec yds 29.65 -> 29.43, rush att, receptions, rec yds.
+  - With the overlap features removed and the cap at ±10%, the prediction changes are small. Most of the value is the per-player bands.
+- **Ceilings:** tighter where coverage was above the .85 target (pass yds 93% -> 89%, rec yds 94% -> 86%, receptions 93% -> 86%). Wider for rush stats and INTs.
+- **Which applied features help out of sample** (sum of held-out MAE gain across the 11 stats, raw units; full table in R21_RESULTS.md):
+  - Helps: opponent run defense (+0.15, mostly rush yds), opponent HC tenure (+0.09), OL continuity (+0.08), blitz proxy (+0.07), QB-receiver chemistry (+0.04), head-to-head (+0.03).
+  - Slightly hurts, so shrunk x0.25 by the walk-forward rule but kept wired: situational spots, red-zone share, personnel proxy, special-teams penalties, rush-EPA, explosive plays.
 
 ## Per-metric table
 
-Weight = ridge coefficient per 1 SD of the input, as a fraction of the prediction, from the latest fit; the table shows the stat where it matters most. OOS = change in MAE on held-out seasons when the feature is included, as % of MAE (positive = it helps). 'Shrunk on' = stats where the weight is x0.25 because the feature hurt out of sample on earlier weeks. Nothing is dropped: every feature stays wired and shows in every write-up.
-
-| audit item | metric | source | wired | strongest weight (stat) | OOS effect (helps / hurts, best and worst) | shrunk on |
-|---|---|---|---|---|---|---|
-| Depth charts | OL starters out (depth chart) (ol_out) | pbp: nflverse snap counts: the team's top-5 OL by snaps over its last 4 games who are not on this game's snap list (inactive proxy; live = 0 until inactives) | yes | +0.028 (INTs) | 4 / 4; best team points +0.13%; worst pass att -0.06% | 10 of 11 |
-| Line health | Line health (pressure allowed) (line_health) | pbp: nflverse pbp: (sacks + QB hits) per dropback allowed by this offense, last 10 games, shrunk to league | yes | -0.017 (INTs) | 0 / 9; worst rush+rec yds -0.05% | 10 of 11 |
-| Career weather splits | QB career wind split (wind_split) | pbp: nflverse pbp + schedule wind: starting QB's EPA/dropback in 15+ mph outdoor games minus calm, shrunk (n/(n+150)); applies only when the game is windy | yes | -0.010 (rush+rec yds) | 2 / 4; best completions +0.02%; worst team points -0.01% | 10 of 11 |
-| Explosive-play rates | Explosive-play matchup (explosive) | pbp: nflverse pbp: offense 20+ yard play rate plus opponent 20+ yard rate allowed, each vs league | yes | -0.021 (rush yds) | 4 / 5; best completions +0.07%; worst rush yds -0.05% | 6 of 11 |
-| Game-state role splits (5.5) | Lead/trail role split (state_split) | pbp: nflverse pbp: player's share when trailing by 8+ minus share when leading by 8+, times our expected margin from prior point differential (no lines) | yes | +0.019 (rush yds) | 5 / 4; best INTs +0.24%; worst rec yds -0.07% | 8 of 11 |
-| People / place / matchup write-ups | Unit matchup (EPA) (matchup) | pbp: nflverse pbp: offense EPA/play vs league plus opponent defense EPA/play allowed vs league | yes | -0.098 (team points) | 4 / 7; best team points +0.39%; worst INTs -0.61% | 7 of 11 |
-| Anytime-TD model | Red-zone opportunity share (rz_share) | pbp: nflverse pbp: player's share of team targets+carries inside the 20 minus his overall share (anytime-TD model input) | yes | -0.017 (INTs) | 1 / 4; best rush att +0.02%; worst pass yds -0.03% | 8 of 11 |
-| Per-player distribution floors | Per-player floor/ceiling band | player's own last <=16 active games, quantile ratio shrunk to the position ratio; quantile refit weekly to the 90% floor target | yes (floors/ceilings, all 11 stats) | quantile refit weekly | floor hit at 90% target, see table above | - |
-| Officials / referee crews | Referee crew tendencies (ref_pen) | pbp: nflverse games.csv referee + pbp: crew's accepted penalties and total offensive plays per game, prior games, shrunk (k=8) | yes | +0.013 (receptions) | 3 / 4; best rush+rec yds +0.06%; worst INTs -0.04% | 9 of 11 |
-| Officials / referee crews | Referee crew tendencies (ref_plays) | pbp: nflverse games.csv referee + pbp: crew's accepted penalties and total offensive plays per game, prior games, shrunk (k=8) | yes | -0.045 (INTs) | 4 / 5; best team points +0.09%; worst rush yds -0.03% | 9 of 11 |
-| Seconds per play | Seconds per play (pace) (pace) | pbp: nflverse pbp: game-clock seconds between snaps on the same drive in neutral states (|score diff| <= 8, Q1-3), both teams, vs league | yes | +0.012 (rush+rec yds) | 2 / 7; best team points +0.05%; worst rush+rec yds -0.10% | 11 of 11 |
-| OL continuity | OL continuity (ol_cont) | pbp: nflverse snap counts: overlap of the last two games' top-5 OL by snaps | yes | +0.027 (rush+rec yds) | 4 / 5; best rush att +0.30%; worst pass TDs -0.03% | 6 of 11 |
-| ST penalties | Special-teams penalty yards (st_pen) | pbp: nflverse pbp: penalty yards charged to this team on special-teams plays per game, shrunk | yes | +0.016 (rush yds) | 3 / 8; best rec yds +0.07%; worst completions -0.04% | 10 of 11 |
-| PROE | Pass rate over expected (PROE) (proe) | pbp: nflverse pbp pass_oe (nflfastR expected pass model; football state only) | yes | +0.042 (rush yds) | 8 / 2; best pass att +0.32%; worst team points -0.22% | 3 of 11 |
-| Opponent pass/run defense quality | Opponent pass/run defense (opp_pass) | pbp: nflverse pbp: opponent net yards per dropback allowed and yards per carry allowed, last 10 games, shrunk k=4 (re-built shrunk after R17/R19-03) | yes | +0.029 (rec yds) | 6 / 5; best team points +0.53%; worst rec yds -0.04% | 5 of 11 |
-| Opponent pass/run defense quality | Opponent pass/run defense (opp_run) | pbp: nflverse pbp: opponent net yards per dropback allowed and yards per carry allowed, last 10 games, shrunk k=4 (re-built shrunk after R17/R19-03) | yes | +0.043 (rush yds) | 6 / 5; best rush yds +0.41%; worst completions -0.07% | 7 of 11 |
-| Opponent points allowed | Opponent points allowed (opp_pts) | pbp: nflverse games.csv scores: opponent points allowed per game, last 10, shrunk | yes | -0.077 (INTs) | 7 / 2; best team points +1.56%; worst pass TDs -0.04% | 6 of 11 |
-| Play-caller identity / DC tenure (F2) | Play-caller and coordinator tenure (hc_ten) | proxy: nflverse games.csv coach names 1999+: head-coach seasons with the team (play-caller proxy) for both teams. Coordinator (OC/DC) names are not in free structured data; stage 2 adds PFR team pages | yes | +0.033 (rush+rec yds) | 2 / 8; best team points +0.01%; worst rush att -0.01% | 10 of 11 |
-| Play-caller identity / DC tenure (F2) | Play-caller and coordinator tenure (opp_hc_ten) | proxy: nflverse games.csv coach names 1999+: head-coach seasons with the team (play-caller proxy) for both teams. Coordinator (OC/DC) names are not in free structured data; stage 2 adds PFR team pages | yes | -0.034 (team points) | 6 / 3; best team points +0.32%; worst INTs -0.05% | 6 of 11 |
-| Personnel grouping matchups (5.3) | Personnel usage (same-position players on field) (personnel) | proxy: nflverse snap counts: summed offense snap % of the player's position group (WR / TE / RB) = average count on the field, last 4 games, vs league (participation/FTN 2026 404) | yes | -0.006 (rush+rec yds) | 0 / 2; worst rush att -0.02% | 5 of 11 |
-| NGS / FTN / PFF pressure, blitz, coverage | Pressure, coverage and time to throw (opp_pressure) | partial-data: pbp proxies: opponent (sacks + QB hits)/dropback and completion % over expected allowed; NGS avg time to throw when nflverse has the season (neutral when 404) | yes | -0.033 (pass TDs) | 3 / 3; best team points +0.36%; worst rush yds -0.07% | 8 of 11 |
-| NGS / FTN / PFF pressure, blitz, coverage | Pressure, coverage and time to throw (opp_cov) | partial-data: pbp proxies: opponent (sacks + QB hits)/dropback and completion % over expected allowed; NGS avg time to throw when nflverse has the season (neutral when 404) | yes | +0.052 (pass TDs) | 6 / 4; best INTs +0.12%; worst pass att -0.11% | 6 of 11 |
-| NGS / FTN / PFF pressure, blitz, coverage | Pressure, coverage and time to throw (qb_ttt) | partial-data: pbp proxies: opponent (sacks + QB hits)/dropback and completion % over expected allowed; NGS avg time to throw when nflverse has the season (neutral when 404) | yes | -0.062 (INTs) | 4 / 5; best receptions +0.09%; worst rush+rec yds -0.02% | 7 of 11 |
-| Head-to-head, same personnel | Head-to-head vs this opponent (h2h) | pbp: nflverse pbp: player's prior games vs this opponent, actual / his prior trailing mean, shrunk n/(n+4) | yes | -0.037 (pass TDs) | 2 / 4; best rush+rec yds +0.15%; worst pass TDs -0.03% | 8 of 11 |
-| Situational 8.6 | Situational spots (letdown) | pbp: nflverse games.csv: let-down (won last game by 17+), look-ahead (next game is a division game), revenge (lost the last meeting by 14+), hot seat (HC 2+ seasons, win% < .30 after 5+ games) | yes | -0.012 (INTs) | 1 / 6; best pass att +0.01%; worst team points -0.11% | 11 of 11 |
-| Situational 8.6 | Situational spots (lookahead) | pbp: nflverse games.csv: let-down (won last game by 17+), look-ahead (next game is a division game), revenge (lost the last meeting by 14+), hot seat (HC 2+ seasons, win% < .30 after 5+ games) | yes | -0.010 (rush att) | 0 / 7; worst team points -0.08% | 10 of 11 |
-| Situational 8.6 | Situational spots (revenge) | pbp: nflverse games.csv: let-down (won last game by 17+), look-ahead (next game is a division game), revenge (lost the last meeting by 14+), hot seat (HC 2+ seasons, win% < .30 after 5+ games) | yes | -0.021 (pass TDs) | 0 / 5; worst completions -0.06% | 11 of 11 |
-| Situational 8.6 | Situational spots (hotseat) | pbp: nflverse games.csv: let-down (won last game by 17+), look-ahead (next game is a division game), revenge (lost the last meeting by 14+), hot seat (HC 2+ seasons, win% < .30 after 5+ games) | yes | -0.010 (team points) | 3 / 4; best rush yds +0.02%; worst INTs -0.01% | 10 of 11 |
-| Stadium kicker adjustment | Stadium kicking factor (kick_stadium) | pbp: nflverse pbp: FG makes minus distance-expected makes at this stadium (prior seasons' league rate by 5-yd bin), shrunk k=40 kicks | yes | +0.033 (pass TDs) | 2 / 6; best team points +0.14%; worst INTs -0.03% | 8 of 11 |
-| QB chemistry / years-together | QB-receiver chemistry (chem) | pbp: nflverse pbp + games.csv starting QB id: receiver's completion over expected on prior targets from this game's starting QB, shrunk k=30 | yes | -0.038 (rec yds) | 2 / 0; best rec yds +0.18% | 3 of 11 |
-| 3.8 blitz rate | Blitz rate (3.8) (opp_blitz) | proxy: nflverse pbp: share of the opponent's sacks/QB hits credited to defensive backs (blitz proxy; FTN blitz data 2026 404) | yes | -0.020 (pass TDs) | 5 / 4; best rush att +0.25%; worst INTs -0.01% | 8 of 11 |
-| 3.9 rush-EPA matchup notch | Rush-EPA matchup (3.9) (rush_epa) | pbp: nflverse pbp: offense rush EPA/carry vs league plus opponent rush EPA allowed vs league | yes | -0.036 (INTs) | 7 / 2; best INTs +0.13%; worst rush yds -0.04% | 6 of 11 |
-| Weather 8.1 precipitation effect size | Precipitation (precip) | pbp: backtest: nflverse pbp game weather text (rain/snow/showers) outdoors; live: the hourly forecast line (weather.gov / Open-Meteo) | yes | -0.030 (rec yds) | 5 / 6; best pass yds +0.20%; worst completions -0.06% | 8 of 11 |
-
-**Plain reading:** the big, consistent gains come from opponent points allowed (team points +1.6% MAE), opponent pass/run defense (rush yds +0.4%, team points +0.5%), PROE (pass att +0.3%, rush yds +0.3%), OL continuity (rush att +0.3%), QB-receiver chemistry (receptions/rec yds +0.2%) and the blitz proxy (rush att +0.25%). Situational spots, line health, seconds per play, own head-coach tenure and personnel mostly hurt out of sample, so their weights are shrunk toward 0 and the write-up says so. Opponent head-coach tenure helps on 6 of 9 stats. Opponent defense quality, the feature R17 and R19-03 rejected, now helps team points and rushing once it is shrunk (k=4) and fit jointly. It still slightly hurts pass yds and rec yds, where it is shrunk.
+The full per-metric, per-stat weights (c = control only, s = shrunk) and OOS effects are in [R21_RESULTS.md](R21_RESULTS.md). Every write-up lists every metric with its input, weight, shrink flag, OOS effect and the change it made to that line, including 0 and control-only.
 
 ## Data still missing (what it would take)
 
@@ -87,11 +83,15 @@ Source probes from this run (all free nflverse release assets):
 - **Participation 2026: still 404.** True personnel groupings (11/12/21) and coverage shells need it. Until then personnel is the snap-count proxy (average WR/TE/RB on the field). Paid alternatives: PFF or FTN premium; not bought.
 - **Coordinators (OC/DC names, play-caller).** These are not in free structured data. Stage 2 scrapes Pro-Football-Reference team pages (free, 1 page per team-season), or James keeps a 32-row CSV. Today it is head-coach tenure for both teams.
 - **Historical precipitation.** The backtest uses the NFL game-book weather text inside pbp (rain/snow/showers). Stage 2 can use the Open-Meteo archive (free, no key) for hourly mm at kickoff by stadium.
-- **OL starters out in live.** This is known only after inactives. Live uses 0 until the post-inactives window; wiring it to the gate's Out list is a small follow-up.
+- **Injury reports: AVAILABLE** (nflverse injuries 2021-2026). The backtest OL-out feature now comes from the official pre-kickoff report (Out/Doubtful), not the game's snaps. Live, OL-out is a control only (IQ factor F1 already covers it).
+- **Archived forecasts.** There is no free archive of pre-kickoff forecasts, so the backtest uses observed game weather. Wind and precipitation are controls only (8.1 covers them), so this cannot inflate the applied gains.
 
 ## Caveats for review
 
-- The weights are fit against the trailing-mean proxy. Live, they multiply the volume model's prediction, which already carries pace, script, weather and injuries. Some double counting is possible. Recommended: one shadow week (state on, compare F/P/C vs the old rules) before relying on it.
-- In the backtest, the starting QB (chemistry, wind split) and OL out come from the game itself, standing in for the confirmed starter and inactives. Weather is the observed game weather, standing in for the forecast.
-- With 32 correlated features, individual signs can look odd (for example chemistry is negative per SD but helps OOS). The joint ridge fit and the per-feature ablation are what count.
-- Pass TD and INT floors at 90% are often 0, and the existing zero-floor rule then blanks them.
+- The fit target is the trailing-mean proxy, not the volume output (see blocker 3 above). The controls-only overlap list and the shared 25% cap are the mitigation. If James wants more certainty, run a shadow week on the archived graded weeks: state on vs the old rules.
+- Backtest stand-ins:
+  - The starting QB comes from games.csv qb ids, which nflverse pre-fills with projected starters.
+  - OL out comes from the pre-kickoff injury report.
+  - Weather is observed, not forecast. It is flagged, and it only feeds control features.
+- With 32 correlated features, individual signs can look odd. The joint ridge fit and the per-feature ablation are what count.
+- Rollback: `football/rules/flags_override.json` `metric_layer.enabled=false`. An unreadable flags file or a missing week.json also turns the layer off.
