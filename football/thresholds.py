@@ -98,6 +98,36 @@ if _RYF_ON:
     try: _GLOG=pickle.load(open('VPG.pkl','rb'))
     except Exception as _e: print('VPG.pkl read failed, rec yds floor falls back to the k formula:',_e);_RYF_ON=False
 _RYF_N=[0,0]  # [player floors used, fell back to k formula]
+# ---- ROUND 21 (Nov 30 2026, James t233u "wire all metrics"): metric layer. Every audit metric feeds the prediction through a weight fitted
+# walk-forward out of sample (backtest/r21, GitHub Actions), and floors/ceilings come from each player's own band calibrated to 90% at-or-above.
+# Reads metric_state.json (football-metrics data branch, refit Tue/Thu/Sun by football-metrics-r21.yml). Fail-soft: no state / stale state /
+# unknown player -> the previous rules below run unchanged and the why-record says why. Football data only (no lines/odds/Kalshi).
+# OFF SWITCH: football/rules/flags_override.json -> {"metric_layer": {"enabled": false}} (merge to main; the next run uses the old rules).
+_MLF={'enabled':False}  # CTO PR #56: default OFF; only an explicit, readable enabled=true turns it on
+for _ff in ('model_flags.json','rules/flags_override.json'):
+    try:
+        if os.path.exists(_ff): _MLF.update(json.load(open(_ff)).get('metric_layer') or {})
+    except Exception as _e: print('flags read failed -> metric layer OFF',_ff,_e);_MLF['enabled']=False;break
+_MLL=None;_MLCTX={}
+_MLS={'pass att','completions','pass yds','pass TDs','INTs','rush att','rush yds','receptions','rec yds','rush+rec yds','team points'}
+if _MLF.get('enabled'):
+    try:
+        import metric_layer as _MLm
+        _wkj=json.load(open('week.json')) if os.path.exists('week.json') else {}  # missing -> Live() fails closed (layer off)
+        _MLL=_MLm.Live(_MLm.load_state(),_wkj.get('season'),_wkj.get('week'))
+        print('metric layer:', 'ON' if _MLL.ok else f'off ({_MLL.reason})')
+    except Exception as _e: print('metric layer unavailable:',_e);_MLL=None
+# (team, volume name, stat) -> volume modifiers / core median after volume.py's 11.4 cap (shared +-25% cap).
+# CTO 6120213011: VPC.pkl missing/unreadable or a name miss -> None -> metric_layer.bounds fixes volume-stat mult at 1.0.
+_VPC=_MLm.load_vpc('VPC.pkl') if _MLL is not None else {}
+def _vratio(team,name,cat):
+    try: return _MLm.vol_ratio_lookup(_VPC,team,name,cat)
+    except Exception as _e: print('VPC lookup failed -> mult 1.0',team,name,cat,_e);return None
+def _ml_apply(team,name,cat,v,game,old_floor=None):
+    if _MLL is None or not _MLL.ok or cat not in _MLS or team is None: return None
+    try: return _MLL.apply(team,name,cat,float(v),ctx=dict(_MLCTX,vol_ratio=_vratio(team,name,cat),old_floor=old_floor),game=game)
+    except Exception as _e: print('metric layer apply failed',team,name,cat,_e);return None
+_RTN={v:k for k,v in TN.items()}
 def _ryf_floor(team,name,v):
     """per-player rec-yds floor for a published prediction v (already rounded to 5), or None when the player has too few games"""
     if not _RYF_ON or team is None: return None
@@ -123,6 +153,14 @@ def _cons_lines(L,i0,game,team=None):
         c=_CLAB[m.group(3)];k=_CK.get(c);_v0=int(m.group(2))
         _trip(game,L[i],m.group(1),c,_v0,_v0,raw=_RAW.get(L[i]))  # unchanged line: floor = prediction
         _spt=float(_CP.get('sack_poisson_tau') or 0) if c=='team sacks' else (float(_CP.get('receptions_poisson_tau') or 0) if c=='receptions' else 0)  # ROUND 14 (Oct 27 2026, R14-01): receptions use the same Poisson-quantile floor at receptions_poisson_tau. ROUND 13 (Oct 27 2026, R13-02): team sack floor = largest n with Poisson P(X>=n) >= tau, lambda = model median (replaces x k)
+        _mlx=_ml_apply(team,(team if c=='team points' else m.group(1)),c,_v0,game) if (c in _MLS and (c!='team points' or _RTN.get(m.group(1))==team)) else None  # R21 metric layer
+        if _mlx:
+            nv=int(_mlx['floor']);lab=m.group(3)
+            if c=='receptions': lab='reception' if nv==1 else 'receptions'
+            _old=L[i];TRIP.pop((game,_old),None);L[i]=f"- {m.group(1)} {nv} {lab}"
+            MEDS.append((game,L[i],f"{_v0} {m.group(3)} (metric layer prediction {_mlx['pred']})",c,'ML'))
+            if _TL.ON: TRIP[(game,L[i])]=(m.group(1),c,nv,int(_mlx['pred']),int(_mlx['ceiling']))
+            continue
         _pf=_ryf_floor(team,m.group(1),int(m.group(2))) if c=='rec yds' else None  # R20 per-player floor (None -> k formula)
         if (k is None or k>=1) and not _spt and _pf is None: continue
         v=int(m.group(2))
@@ -168,6 +206,7 @@ ORD=ko_games(VP.keys());OM={(g['a'],g['h']):g for g in ORD};BLK={};PUBK={}
 for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo stream identical regardless of kickoff order/Final games); emit in kickoff order below
     G_=OM.get((a,h),dict(header=f'## FINAL {a} @ {h}'));rows=VP[(a,h)];PUB=PUBK.setdefault((a,h),[])
     r=R[(a,h)];T=US['T'];L=[G_['header'],""];gs=len(L)
+    _MLCTX.clear();_MLCTX.update(windy=bool(r.get('windy')),precip=bool(re.search(r'\b(rain|snow|showers?|drizzle|sleet|thunderstorms?|flurries)\b',str(r.get('weather_line') or ''),re.I)),indoor=bool(re.search(r'dome|indoor|closed',str(r.get('weather_line') or ''),re.I)))
     # Weather is display-only: never appended to L, so it cannot enter graded game-item lines or game_props.
     _wxline=r.get('weather_line')
     if _wxline and not str(_wxline).startswith('- '):
@@ -244,10 +283,17 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
             rel=lambda s_:(v[s_][1]-v[s_][0])/max(v[s_][1],.01)
             if isqb:
                 L+=[f"- {fn} {round(g('pass att'))} pass att",f"- {fn} {round(g('completions'))} completions",f"- {fn} {r5(g('pass yds'))} pass yds"]
-                ptl=US['tdsplit'][t][0];pm0=int(__import__('scipy.stats',fromlist=['poisson']).poisson.median(ptl));pm=_pq(ptl,pm0);L.append(f"- {fn} {pm} pass TD{'s' if pm!=1 else ''}");_trip(G_['header'][3:],L[-1],fn,'pass TDs',pm,pm0,lam=ptl)
+                ptl=US['tdsplit'][t][0];pm0=int(__import__('scipy.stats',fromlist=['poisson']).poisson.median(ptl));pm=_pq(ptl,pm0)
+                _mlx=_ml_apply(t,fn,'pass TDs',ptl,G_['header'][3:],old_floor=pm)  # R21 metric layer (None -> Poisson rule)
+                if _mlx: pm=int(_mlx['floor'])
+                L.append(f"- {fn} {pm} pass TD{'s' if pm!=1 else ''}");_trip(G_['header'][3:],L[-1],fn,'pass TDs',pm,pm0,lam=ptl)
+                if _mlx and _TL.ON: TRIP[(G_['header'][3:],L[-1])]=(fn,'pass TDs',pm,int(_mlx['pred']),int(_mlx['ceiling']))
                 if pm!=pm0: MEDS.append((G_['header'][3:],L[-1],f"{pm0} pass TDs (Poisson median, λ {ptl:.2f})",'pass TDs',None))
                 if it:
-                    _ip=_pq(it[2],it[1]);L.append(f"- {fn} {_ip} INT{'s' if _ip!=1 else ''}");_trip(G_['header'][3:],L[-1],fn,'INTs',_ip,it[1],lam=it[2])
+                    _ip=_pq(it[2],it[1]);_mli=_ml_apply(t,fn,'INTs',it[2],G_['header'][3:],old_floor=_ip)  # R21 metric layer (None -> Poisson rule)
+                    if _mli: _ip=int(_mli['floor'])
+                    L.append(f"- {fn} {_ip} INT{'s' if _ip!=1 else ''}");_trip(G_['header'][3:],L[-1],fn,'INTs',_ip,it[1],lam=it[2])
+                    if _mli and _TL.ON: TRIP[(G_['header'][3:],L[-1])]=(fn,'INTs',_ip,int(_mli['pred']),int(_mli['ceiling']))
                     if _ip!=it[1]: MEDS.append((G_['header'][3:],L[-1],f"{it[1]} INTs (Poisson median, λ {it[2]:.2f})",'INT',None))
                 if g('rush yds') and g('rush yds')>=10:
                     if g('rush att'): L.append(f"- {fn} {round(g('rush att'))} rush att")  # AUDIT2: QB rush attempts were computed but never published
@@ -358,7 +404,7 @@ for k in OM: H+=BLK[k]
 PUB=[x for k in OM for x in PUBK[k]]
 open(f'{OUT}/THRESHOLDS.md','w').write('\n'.join(H))
 print(f"R20 rec yds per-player floor: enabled={_RYF_ON} used={_RYF_N[0]} fell_back_to_k={_RYF_N[1]} q={_RYF.get('q')}")
-if MEDS: open(f'{OUT}/PUBLISHED_MEDIANS.md','w').write('# Model medians behind the conservative published numbers (round 3, Oct 25 2026)\n\nHit = actual >= published. Each line: published line | model number before the conservative factor | category factor.\n\n'+'\n'.join(f"- {g} | {l[2:]} | model {m}"+(' | per-player game-log floor (R20)' if k=='A2' else (f" | x{k:.2f}" if k else ' | Poisson rule')) for g,l,m,c,k in MEDS)+'\n')
+if MEDS: open(f'{OUT}/PUBLISHED_MEDIANS.md','w').write('# Model medians behind the conservative published numbers (round 3, Oct 25 2026)\n\nHit = actual >= published. Each line: published line | model number before the conservative factor | category factor.\n\n'+'\n'.join(f"- {g} | {l[2:]} | model {m}"+(' | per-player game-log floor (R20)' if k=='A2' else ' | metric layer + per-player band (R21)' if k=='ML' else (f" | x{k:.2f}" if k else ' | Poisson rule')) for g,l,m,c,k in MEDS)+'\n')
 def _ord(g):
     d=dict(header=g['header'],a=g['a'],h=g['h'],ko=g['ko'],away=g['away'],home=g['home'])
     w=(R.get((g['a'],g['h'])) or {}).get('weather_line')
@@ -374,6 +420,10 @@ if _TL.R13_ON: _JD['display_r13']=dict(td_model=[dict(game=g_,team=t_,name=f_,p=
 json.dump(_JD,open(f'{OUT}/PUBLISHED.json','w'),indent=1)
 print('THRESHOLDS written')
 
+# R21 metric layer record (every metric, input, fitted weight, delta) for the why-records. Fail-soft.
+try:
+    if _MLL is not None: _MLL.dump(f'{OUT}/METRICS_APPLIED.json');print(f"metric layer: {len(_MLL.why)} lines adjusted" if _MLL.ok else f"metric layer off: {_MLL.reason}")
+except Exception as _e: print('metric layer dump failed:',_e)
 # WHY records (Nov 30 2026): deterministic per-line write-ups for the dashboard. Fail-soft: never fail the publish.
 try:
     import explain as _EX

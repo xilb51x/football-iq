@@ -1,5 +1,12 @@
 # Football IQ metric audit (Nov 30, 2026)
 
+> **Round 21 update (PR feat/wire-all-metrics, not merged):** every row below marked **no** or **partial** now has a real input path in
+> `football/metric_layer.py`. Each one has a weight fitted walk-forward out of sample (`backtest/r21`, GitHub Actions) and a line in every
+> why-record showing its input, weight and delta. Metrics that hurt out of sample are shrunk to x0.25, not dropped. Per-player floors and
+> ceilings replace k x prediction, with the quantile refit weekly to a 90% floor target. Results and the per-metric table are in
+> `backtest/r21/SUMMARY.md`. Until that PR merges and the weekly refit has written `metric_state.json`, the table below still
+> describes what is live.
+
 James asked for a way to verify the model and said he does not trust the scripts. This is a code-and-docs audit of every football metric we have created or scored, and whether it actually moves a published floor (F), prediction (P), or ceiling (C). Betting and Kalshi data are out of scope (hard rule).
 
 Line numbers are for `football-iq` `main` at `f6d9e77` (post-game grader), plus this PR's explanation layer. "Backtested" means a keep/fail result is recorded in `backtest/` or `model_flags.json`.

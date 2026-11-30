@@ -265,6 +265,7 @@ def player_rows(a,h):
         V['mods']=[x for x in V['adj'] if not x.startswith('core')]+(['8.2 circadian efficiency x0.93 (YPA/YPC/yds per tgt)'] if CF<1 else [])+(['§10 IQ fade (QB yds -10%, RB lead-cut -8%)'] if iq>=2 else [])+(['3.3/§10 QB yds median pulled to floor band; comp -2%; 3.7 check-down'] if (p33 or iq>=2) else [])+(['8.1 wind'] if windy else [])+([f'script {lead} (RB yds x{1.03 if lead=="LEAD" else 0.97})'])
         out.append((t,o,V,rows,lead,iq,p33,qbn))
     return out
+VCR={}
 CAP=0.25  # R2: two notches (~12.5% each) of total modifier movement vs the core (unmodified) median, rulebook 11.4
 VP={}
 def capped(a,h):
@@ -282,6 +283,7 @@ def capped(a,h):
                     tgt=c0*(1+CAP*np.sign(r_-1));K=K*(tgt/K[1])
                     drv+=f"; 11.4 TWO-NOTCH CAP: modifiers moved median {r_-1:+.0%} vs core {c0:.1f}, trimmed to {CAP*np.sign(r_-1):+.0%} (modifiers in play: {', '.join(V['mods'])})"
                     lab+=' + cap'
+            if c0 and c0>0.5 and K[1]>0: VCR[(t,nm,st)]=float(K[1]/c0)  # after the 11.4 cap, before reconciliation/calibration
             nr.append([nm,st,(A_,B_,K,lab),n,drv])
         ry={x[0]:x[2][2] for x in nr if x[1]=='rush yds'}
         for x in nr:
@@ -374,6 +376,8 @@ if __name__=='__main__':
     pickle.dump(vpb,open('VPB.pkl','wb'))
     pickle.dump({(t,nm):l for bl in VP.values() for t,o,V,*_ in bl for nm,l in (V.get('rec_log') or {}).items()},open('VPG.pkl','wb'))  # R20: per-player rec-yds game logs
     pickle.dump({(t,nm,st):n for bl in VP.values() for t,o,V,rows,*_ in bl for nm,st,_x,n,drv in rows},open('VPN.pkl','wb'))
+    try: pickle.dump(VCR,open('VPC.pkl','wb'))  # R21 (CTO PR #56): volume modifier ratio vs core median, for the shared 11.4 cap in thresholds.py
+    except Exception as _e: print('VPC.pkl not written:',_e)
 
     try:
         import explain as _EX
