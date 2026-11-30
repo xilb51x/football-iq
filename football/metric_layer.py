@@ -159,17 +159,64 @@ def ceil_fix(c, p, stat):
     return np.maximum(c, pr)
 
 
-def bounds(vol_ratio=None):
-    """Allowed metric multiplier range. vol_ratio = volume model median / core median (after its own 11.4 cap)."""
+VOL_STATS = {"pass att", "completions", "pass yds", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds"}  # volume.py rows (11.4 cap)
+
+
+def _valid_ratio(v):
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return v if np.isfinite(v) and v > 0 else None
+
+
+def load_vpc(path="VPC.pkl"):
+    """volume.py's {(team, name, stat): volume/core ratio}. Missing or unreadable -> {} (volume stats then get mult 1.0)."""
+    import os
+    import pickle
+    if not os.path.exists(path):
+        print(f"{path} missing -> metric layer multiplier 1.0 on volume stats (bands only)")
+        return {}
+    try:
+        with open(path, "rb") as fh:
+            d = pickle.load(fh)
+        if not isinstance(d, dict):
+            raise ValueError("not a dict")
+        return d
+    except Exception as e:
+        print(f"{path} read failed -> metric layer multiplier 1.0 on volume stats (bands only): {e}")
+        return {}
+
+
+def vol_ratio_lookup(vpc, team, name, stat):
+    """Exact (team, name, stat) key, else a unique normalized-name match; anything else -> None (mult 1.0 on volume stats)."""
+    if not vpc:
+        return None
+    r = vpc.get((team, name, stat))
+    if r is None:
+        k = _norm_name(name)
+        c = [v for (t_, n_, s_), v in vpc.items() if t_ == team and s_ == stat and _norm_name(n_) == k]
+        r = c[0] if len(c) == 1 else None
+    return _valid_ratio(r)
+
+
+def bounds(vol_ratio=None, stat=None):
+    """Allowed metric multiplier range. vol_ratio = volume model median / core median (after its own 11.4 cap).
+    CTO review 6120213011: for a volume stat (VOL_STATS) the volume ratio is required. When VPC.pkl is missing or
+    unreadable, or the player's name lookup misses, the multiplier is fixed at 1.0, so layer x volume can never pass +-25%.
+    Pass TDs, INTs and team points come from the game model, not volume.py modifiers, so only the layer's own +-10% applies."""
     lo, hi = 1.0 - CAP, 1.0 + CAP
-    if vol_ratio and vol_ratio > 0:
-        lo, hi = max(lo, (1.0 - SHARED_CAP) / vol_ratio), min(hi, (1.0 + SHARED_CAP) / vol_ratio)
+    vr = _valid_ratio(vol_ratio)
+    if stat in VOL_STATS and vr is None:
+        return 1.0, 1.0
+    if vr is not None:
+        lo, hi = max(lo, (1.0 - SHARED_CAP) / vr), min(hi, (1.0 + SHARED_CAP) / vr)
         if lo > hi:
             lo = hi = 1.0
     return lo, hi
 
 
-def combine(x, beta, mu, sd, shrink, feats=None, mask=None, vol_ratio=None):
+def combine(x, beta, mu, sd, shrink, feats=None, mask=None, vol_ratio=None, stat=None):
     """x: dict or array of raw features. Returns (mult, {feature: applied fraction}, {feature: fitted fraction}).
     Only features in `mask` (default: all) are applied; the applied total is clipped to bounds(vol_ratio) and the applied
     fractions are scaled so they add up to the real change."""
@@ -185,7 +232,7 @@ def combine(x, beta, mu, sd, shrink, feats=None, mask=None, vol_ratio=None):
         raw[f] = c
         contrib[f] = c if mask[j] else 0.0
         tot += contrib[f]
-    lo, hi = bounds(vol_ratio)
+    lo, hi = bounds(vol_ratio, stat)
     m = float(np.clip(1.0 + tot, lo, hi))
     if tot and abs((m - 1.0) - tot) > 1e-12:
         k = (m - 1.0) / tot
@@ -287,7 +334,7 @@ class Live:
         x["wind_split"] = windy * float(r.get("wind_split_raw") or 0.0)   # display only (overlap: 8.1)
         x["precip"] = 1.0 if (ctx.get("precip") and not ctx.get("indoor")) else 0.0   # display only (overlap: 8.1)
         vr = ctx.get("vol_ratio")
-        mult, contrib, raw = combine(x, W["beta"], W["mu"], W["sd"], W["shrink"], mask=applied_mask(stat), vol_ratio=vr)
+        mult, contrib, raw = combine(x, W["beta"], W["mu"], W["sd"], W["shrink"], mask=applied_mask(stat), vol_ratio=vr, stat=stat)
         pred = float(value) * mult
         b = (r.get("band") or {}).get(stat) or {}
         lo, hi = b.get("lo"), b.get("hi")
@@ -306,9 +353,9 @@ class Live:
                              weight=round(float(W["beta"][j]), 5), shrink=float(W["shrink"][j]), applied=ov is None, covered_by=ov,
                              delta=round(float(value) * contrib[f], 2), fitted_delta=round(float(value) * raw[f], 2),
                              oos=(W.get("oos") or {}).get(f), status=m["status"]))
-        lo_b, hi_b = bounds(vr)
+        lo_b, hi_b = bounds(vr, stat)
         out = dict(game=game, team=team, name=name, stat=stat, pred_in=float(value), mult=round(mult, 4), pred=pr, floor=fl, ceiling=ce,
-                   cap=dict(layer=CAP, shared=SHARED_CAP, vol_ratio=vr, lo=round(lo_b, 4), hi=round(hi_b, 4)),
+                   cap=dict(layer=CAP, shared=SHARED_CAP, vol_ratio=vr, no_vol_ratio=(stat in VOL_STATS and _valid_ratio(vr) is None), lo=round(lo_b, 4), hi=round(hi_b, 4)),
                    band=dict(lo=lo, hi=hi, n=b.get("n"), q=b.get("q"), qh=b.get("qh"), pos_lo=b.get("pos_lo"), pos_hi=b.get("pos_hi")),
                    metrics=mets, asof=self.state.get("built"), weights_through=self.state.get("fit_through"))
         self.why.append(out)

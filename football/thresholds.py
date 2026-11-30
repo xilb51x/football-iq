@@ -117,17 +117,12 @@ if _MLF.get('enabled'):
         _MLL=_MLm.Live(_MLm.load_state(),_wkj.get('season'),_wkj.get('week'))
         print('metric layer:', 'ON' if _MLL.ok else f'off ({_MLL.reason})')
     except Exception as _e: print('metric layer unavailable:',_e);_MLL=None
-_VPC={}  # (team, volume name, stat) -> volume modifiers / core median after volume.py's 11.4 cap (shared +-25% cap)
-try:
-    if os.path.exists('VPC.pkl'): _VPC=pickle.load(open('VPC.pkl','rb'))
-except Exception as _e: print('VPC.pkl read failed (metric layer uses its own +-10% cap only):',_e)
+# (team, volume name, stat) -> volume modifiers / core median after volume.py's 11.4 cap (shared +-25% cap).
+# CTO 6120213011: VPC.pkl missing/unreadable or a name miss -> None -> metric_layer.bounds fixes volume-stat mult at 1.0.
+_VPC=_MLm.load_vpc('VPC.pkl') if _MLL is not None else {}
 def _vratio(team,name,cat):
-    if not _VPC: return None
-    r=_VPC.get((team,name,cat))
-    if r is None:
-        _k=_MLm._norm_name(name);c=[v for (t_,n_,s_),v in _VPC.items() if t_==team and s_==cat and _MLm._norm_name(n_)==_k]
-        r=c[0] if len(c)==1 else None
-    return r
+    try: return _MLm.vol_ratio_lookup(_VPC,team,name,cat)
+    except Exception as _e: print('VPC lookup failed -> mult 1.0',team,name,cat,_e);return None
 def _ml_apply(team,name,cat,v,game,old_floor=None):
     if _MLL is None or not _MLL.ok or cat not in _MLS or team is None: return None
     try: return _MLL.apply(team,name,cat,float(v),ctx=dict(_MLCTX,vol_ratio=_vratio(team,name,cat),old_floor=old_floor),game=game)

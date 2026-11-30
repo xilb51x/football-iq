@@ -98,7 +98,7 @@ def _state():
 
 def test_live_apply_and_dump(tmp_path):
     L = ML.Live(_state(), 2026, 13)
-    out = L.apply("CAR", "B.Young", "pass yds", 200, ctx={"precip": True})
+    out = L.apply("CAR", "B.Young", "pass yds", 200, ctx={"precip": True, "vol_ratio": 1.0})
     assert out and abs(out["mult"] - 1.05) < 1e-9          # precip is an 8.1 overlap: fitted, shown, NOT applied
     assert out["pred"] == 210 and out["floor"] == 125 and out["ceiling"] == 295
     assert len(out["metrics"]) == len(ML.FEATS)
@@ -143,7 +143,7 @@ def test_load_state_from_path(tmp_path):
 def test_explain_lists_every_metric_with_delta():
     import explain as EX
     L = ML.Live(_state(), 2026, 13)
-    L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"precip": True})
+    L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"precip": True, "vol_ratio": 1.0})
     ml = dict(ok=True, lines=L.why)
     pub = dict(away="CAR", home="TB", team="CAR", player="Bryce Young", player_short="B.Young", stat="pass yds", floor=125, prediction=205, ceiling=290)
     rec = EX.build_records([], [pub], metric_layer=ml)[0]
@@ -155,3 +155,35 @@ def test_explain_lists_every_metric_with_delta():
     assert "control only, not applied" in rec["text"] and "8.1 weather rule" in rec["text"]
     off = EX.build_records([], [pub], metric_layer=dict(ok=False, reason="stale state"))[0]
     assert any("stale state" in g["reason"] for g in off["checked_not_applied"])
+
+
+def test_missing_vpc_fixes_volume_mult_at_one(tmp_path):
+    """CTO 6120213011: VPC.pkl missing or unreadable -> no ratio -> volume-stat multiplier 1.0 (combined move <= 25%)."""
+    assert ML.load_vpc(str(tmp_path / "VPC.pkl")) == {}
+    bad = tmp_path / "bad.pkl"
+    bad.write_bytes(b"not a pickle")
+    assert ML.load_vpc(str(bad)) == {}
+    assert ML.vol_ratio_lookup({}, "CAR", "Bryce Young", "pass yds") is None
+    for st in ML.VOL_STATS:
+        assert ML.bounds(None, st) == (1.0, 1.0)
+        assert ML.bounds(float("nan"), st) == (1.0, 1.0) and ML.bounds(0, st) == (1.0, 1.0)
+    assert ML.bounds(None, "team points") == (1 - ML.CAP, 1 + ML.CAP)  # game-model stat: no volume modifiers
+    L = ML.Live(_state(), 2026, 13)
+    out = L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"vol_ratio": None})
+    assert out["mult"] == 1.0 and out["pred"] == 200 and out["cap"]["no_vol_ratio"]
+    assert all(m["delta"] == 0 for m in out["metrics"])
+    assert out["floor"] == 120  # the per-player band still applies
+
+
+def test_vpc_name_miss_fixes_volume_mult_at_one():
+    vpc = {("CAR", "Bryce Young", "pass yds"): 1.10, ("CAR", "Chuba Hubbard", "rush yds"): 0.95}
+    assert ML.vol_ratio_lookup(vpc, "CAR", "Bryce Young", "pass yds") == 1.10
+    assert ML.vol_ratio_lookup(vpc, "CAR", "Andy Dalton", "pass yds") is None       # name miss
+    assert ML.vol_ratio_lookup(vpc, "NYG", "Bryce Young", "pass yds") is None       # team miss
+    assert ML.vol_ratio_lookup(vpc, "CAR", "Bryce Young", "rush yds") is None       # stat miss
+    vr = ML.vol_ratio_lookup(vpc, "CAR", "Andy Dalton", "pass yds")
+    L = ML.Live(_state(), 2026, 13)
+    out = L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"vol_ratio": vr})
+    assert out["mult"] == 1.0 and out["pred"] == 200
+    ok = L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"vol_ratio": ML.vol_ratio_lookup(vpc, "CAR", "Bryce Young", "pass yds")})
+    assert abs(ok["mult"] - 1.05) < 1e-9 and ok["mult"] * 1.10 <= 1.25 + 1e-9
