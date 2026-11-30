@@ -956,12 +956,9 @@ def attach_to_slate(slate, records):
             # The write-up was built from a different build than the numbers on the page: show nothing rather than a wrong story.
             rec = None
         if rec:
-            line["why"] = {"text": rec.get("text"), "stat": rec.get("stat"),
-                           "baseline": rec.get("baseline"), "adjustments": rec.get("adjustments"),
-                           "floor": rec.get("floor"), "ceiling": rec.get("ceiling"),
-                           "hit_rate": rec.get("hit_rate"),
-                           "checked_not_applied": rec.get("checked_not_applied"),
-                           "asof": rec.get("asof")}
+            # Slate copy is text only and drops the generic "checked but not applied" list (it is on the Game tab).
+            # Full structured records stay in WHY.json. Keeps a full-week slate well under the 6 MB function limit.
+            line["why"] = {"text": slim_text(rec), "asof": rec.get("asof")}
     for g in slate.get("games") or []:
         if g.get("game_id") in by_game:
             g["why"] = by_game[g["game_id"]]
@@ -974,6 +971,19 @@ def attach_to_slate(slate, records):
                                 "confidence": rec.get("confidence"), "asof": rec.get("asof")}
                     break
     return slate
+
+
+_GENERIC = {g["metric"] for g in GAPS}
+
+
+def slim_text(rec):
+    """Player write-up without the generic gap list (shown once on the Game tab); line-specific checks stay."""
+    r = dict(rec)
+    keep = [g for g in rec.get("checked_not_applied") or [] if g.get("metric") not in _GENERIC]
+    r["checked_not_applied"] = keep
+    t = render_player(r).rstrip("\n")
+    t += "\n\nOther metrics that were checked and do not change any line (opponent defense quality, referees, personnel, NGS/FTN/PFF, QB chemistry and more) are listed on the Game tab.\n"
+    return t
 
 
 def _numbers_match(rec, line):
