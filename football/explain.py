@@ -46,7 +46,7 @@ LABEL = {
 # Documented football metrics that the model checks, with the default "not applied" reason.
 # If a record already applied the metric, it is omitted from checked_not_applied.
 GAPS = [
-    {"metric": "opponent pass/run defense quality", "reason": "Removed in backtest R17 (it hurt MAE on both splits). A later retry, R19-03, failed the keep rule. Not used in player stats or team points."},
+    {"metric": "opponent pass/run defense quality", "reason": "Continuous opponent yards-per-attempt, yards-per-carry and points-allowed terms were removed in backtest R17 (they hurt MAE on both splits); a later retry, R19-03, failed the keep rule. The one piece still used: the opponent's pass-rush hit/sack rate is one of the conditions that can switch on the 3.3 pressure trigger (and IQ F1). Opponent pace is used separately."},
     {"metric": "referee crew tendencies", "reason": "The crew is listed when the ESPN game summary has it. Crew tendencies are not sourced, so there is no adjustment."},
     {"metric": "play-caller identity and defensive-coordinator tenure (F2)", "reason": "Not in the pulled sources. IQ factor F2 is scored 0."},
     {"metric": "personnel grouping matchups (rule 5.3)", "reason": "2026 participation and FTN files are not available (nflverse 404)."},
@@ -225,10 +225,11 @@ def parse_volume_driver(stat, drv, team=None, opp=None):
         return baseline, adjustments
 
     # pass yds
-    m = re.search(r"att x YPA\s+([\d.]+)\s+\((75/25 season/L2 per backtest R13, shrunk)\)", drv)
+    m = re.search(r"att x YPA\s+([\d.]+)\s+\(([^)]*season/L2[^)]*)\)", drv)
     if m and stat == "pass yds":
         baseline.update({
-            "source": "pass-attempt prediction x yards per attempt (75% season / 25% last 2, shrunk toward league; backtest R13)",
+            # volume.py:115 blends 50% season / 50% last 2 (Refine R2). Its driver label still says "75/25 ... R13", which is stale.
+            "source": "pass-attempt prediction x yards per attempt (50% season / 50% last 2 games, shrunk toward the league rate with a 100-attempt prior)",
             "ypa": float(m.group(1)),
         })
         if "IQ fade -10%" in drv:
@@ -240,6 +241,13 @@ def parse_volume_driver(stat, drv, team=None, opp=None):
             adjustments.append(adj("7.3/7.4 official inactives", f"efficiency x{ie.group(1)}"))
         if "3.3 median pulled to floor band" in drv:
             adjustments.append(adj("3.3 pressure trigger", "prediction pulled halfway toward the model floor band"))
+        dc = re.search(r"3\.3 via 4\.2 decline only: fixed -(\d+)%", drv)
+        if dc:
+            adjustments.append(adj("3.3 pressure trigger (via 4.2 QB decline)", f"pass yards -{dc.group(1)}%"))
+        cap = re.search(r"IQ\+3\.3 stacked cut capped at -(\d+)%", drv)
+        if cap:
+            adjustments.append(adj("IQ + 3.3 stacked-cut cap", f"total cut limited to -{cap.group(1)}%",
+                                   note="the IQ fade and 3.3 pull together may not cut more than this"))
         if "wind -5%" in drv or "8.1" in drv and "wind" in drv:
             adjustments.append(adj("8.1 weather", "pass yards x0.95"))
         return baseline, adjustments
@@ -543,6 +551,27 @@ def floor_ceiling_record(stat, prediction, flags=None, floor=None, ceiling=None,
     else:
         floor_rec["method"] = "published number"
 
+    # Honesty check (CTO review Nov 30 2026): never describe a formula that does not reproduce the published floor.
+    if floor_rec.get("method") == "k x prediction" and floor is not None and prediction is not None:
+        kf = _k_floor(stat, prediction, k, cons)
+        floor_rec["k_formula_value"] = kf
+        if kf != floor:
+            ry = flags.get("rec_yds_player_floor") or {}
+            if stat == "rec yds" and ry.get("enabled", True):
+                floor_rec.update({
+                    "method": "A2_game_log_quantile",
+                    "q": ry.get("q", 0.14),
+                    "sample": f"the player's own last {int(ry.get('max_games', 16))} or fewer active-game receiving-yard totals (minimum {ry.get('min_games', 3)} games)",
+                    "note": f"floor = round-to-5(prediction x the {float(ry.get('q', 0.14))*100:.0f}th percentile of his own log / the mean of that log), never above the prediction. The plain k formula would have given {kf}.",
+                })
+                for x in ("k", "tau", "fit_through_week"):
+                    floor_rec.pop(x, None)
+            else:
+                floor_rec.update({
+                    "method": "published number",
+                    "note": f"The published floor {floor} does not match the k formula ({k} x {prediction} = {kf}); the write-up does not know which rule set it.",
+                })
+
     ceil_rec = {"value": ceiling, "applied_to": "ceiling"}
     if trip.get("family") == "sqrt" and z is not None:
         ceil_rec.update({
@@ -556,7 +585,41 @@ def floor_ceiling_record(stat, prediction, flags=None, floor=None, ceiling=None,
         ceil_rec.update({"method": "Poisson quantile", "tau": trip.get("poisson_tau", 0.80)})
     else:
         ceil_rec["method"] = "published ceiling"
+    if ceil_rec.get("method", "").startswith("prediction + z") and ceiling is not None and prediction is not None:
+        cf = _z_ceiling(stat, prediction, z, trip)
+        ceil_rec["formula_value"] = cf
+        if cf != ceiling:
+            if stat in YARD and int(round(float(prediction))) == 0 and ceiling >= 5:
+                ceil_rec["note"] = ("The prediction rounds to 0, so the ceiling is built from the unrounded model number "
+                                    "(minimum 5 yards) with the same formula.")
+            elif stat == "rush+rec yds" and ceiling > cf:
+                ceil_rec["note"] = (f"The formula gives {cf}; the published ceiling is raised to {ceiling} because a rush + receiving "
+                                    "ceiling is never set below the same player's rushing-yards or receiving-yards ceiling.")
+            else:
+                ceil_rec.update({"method": "published ceiling",
+                                 "note": f"The published ceiling {ceiling} does not match the z formula ({cf}); the write-up does not know which rule set it."})
     return floor_rec, ceil_rec
+
+
+def _k_floor(stat, pred, k, cons):
+    """Same arithmetic as thresholds.py _cons_lines for the k path."""
+    v = int(round(float(pred)))
+    if k is None or float(k) >= 1:
+        return v
+    nv = r5(float(k) * v) if stat in YARD else int(round(float(k) * v))
+    if stat not in YARD and v >= 1 and (cons or {}).get("count_floor_1"):
+        nv = max(nv, 1)
+    return nv
+
+
+def _z_ceiling(stat, pred, z, trip):
+    """Same arithmetic as triplet_lib.ceiling for the sqrt family (no raw-median fallback)."""
+    med = int(round(float(pred)))
+    v = med + float(z) * (max(med, 0) * (10.0 if stat in YARD else 1.0)) ** 0.5
+    c = r5(v) if stat in YARD else int(round(v))
+    if stat not in YARD and (trip or {}).get("count_plus1", True):
+        c = max(c, med + 1)
+    return max(c, med)
 
 
 def hit_rate(stat, flags=None, calibration=None):
@@ -710,11 +773,11 @@ def _render_floor(stat, fl, pred):
                 + ". "
                 + (fl.get("note") or ""))
     if method == "A2_game_log_quantile":
-        return (f"Floor {val} is the A2 per-player receiving-yards floor: it uses the 14th percentile of this player's own recent receiving-yard games, scaled to this prediction "
+        return (f"Floor {val} is the A2 per-player receiving-yards floor: it uses the {float(fl.get('q') or 0.14)*100:.0f}th percentile of this player's own recent receiving-yard games, scaled to this prediction "
                 f"({fl.get('sample') or ''}). {fl.get('note') or ''}").strip()
     if method == "Poisson quantile":
         return f"Floor {val} is a Poisson count: {fl.get('sample') or 'the highest count whose Poisson chance stays at or above the target tau'}."
-    return f"Floor {val} ({method or 'published conservative number'})."
+    return f"Floor {val} ({method or 'published conservative number'})." + (f" {fl['note']}" if fl.get("note") else "")
 
 
 def _render_ceiling(stat, ce, pred):
@@ -724,10 +787,11 @@ def _render_ceiling(stat, ce, pred):
         s = ce.get("s") or (10 if stat in YARD else 1)
         return (f"Ceiling {val} is the published high number: prediction"
                 + (f" ({_fmt(pred, stat)})" if pred is not None else "")
-                + f" + {ce['z']} × √(prediction × {s}), a walk-forward 2026 fit aimed at covering about {ce.get('tau', 0.85):.0%} of actuals (actual ≤ ceiling).")
+                + f" + {ce['z']} × √(prediction × {s}), a walk-forward 2026 fit aimed at covering about {ce.get('tau', 0.85):.0%} of actuals (actual ≤ ceiling)."
+                + (f" {ce['note']}" if ce.get("note") else ""))
     if method == "Poisson quantile":
         return f"Ceiling {val} is a Poisson high quantile of the model rate."
-    return f"Ceiling {val} ({method or 'published high number'})."
+    return f"Ceiling {val} ({method or 'published high number'})." + (f" {ce['note']}" if ce.get("note") else "")
 
 
 def render_game(rec):
@@ -759,7 +823,7 @@ def render_game(rec):
         lines.append("Adjustments that moved the team totals:")
         for a in adjs:
             inp = (a.get("input") or "").strip()
-            bit = f"- {a['metric']}" if (not inp or inp == a['metric']) else f"- {a['metric']}: {inp}"
+            bit = f"- {a['metric']}" if (not inp or inp == a['metric'] or a['metric'].endswith(inp)) else f"- {a['metric']}: {inp}"
             if a.get("delta") is not None:
                 bit += f" ({a['delta']:+.1f} points)"
             lines.append(bit)
@@ -888,6 +952,9 @@ def attach_to_slate(slate, records):
             if same_player(rec0.get("player"), line.get("player")) or same_player(rec0.get("player_short"), line.get("player")):
                 rec = rec0
                 break
+        if rec and not _numbers_match(rec, line):
+            # The write-up was built from a different build than the numbers on the page: show nothing rather than a wrong story.
+            rec = None
         if rec:
             line["why"] = {"text": rec.get("text"), "stat": rec.get("stat"),
                            "baseline": rec.get("baseline"), "adjustments": rec.get("adjustments"),
@@ -907,6 +974,22 @@ def attach_to_slate(slate, records):
                                 "confidence": rec.get("confidence"), "asof": rec.get("asof")}
                     break
     return slate
+
+
+def _numbers_match(rec, line):
+    """True when the record's floor / prediction / ceiling equal the slate line's (missing values are not compared)."""
+    pairs = ((rec.get("prediction"), line.get("prediction")),
+             ((rec.get("floor") or {}).get("value"), line.get("floor")),
+             ((rec.get("ceiling") or {}).get("value"), line.get("ceiling")))
+    for a, b in pairs:
+        if a is None or b is None:
+            continue
+        try:
+            if abs(float(a) - float(b)) > 0.5:
+                return False
+        except (TypeError, ValueError):
+            return False
+    return True
 
 
 def _last(name):

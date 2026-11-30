@@ -33,7 +33,7 @@ Historical hit rate for pass attempts: the floor has been reached 92% of the tim
 Metrics that were checked but did not change this line:
 - 8.1 weather: This build had no usable hourly forecast for the kickoff window, so the weather flag was not set and no wind or precipitation adjustment was applied.
 - 3.3 pressure trigger: The 3.3 trigger is on for this quarterback, but it does not change this attempt line. It can pull passing yards toward the floor band and trim the completion rate by 2%.
-- opponent pass/run defense quality: Removed in backtest R17 (it hurt MAE on both splits). A later retry, R19-03, failed the keep rule. Not used in player stats or team points.
+- opponent pass/run defense quality: Continuous opponent yards-per-attempt, yards-per-carry and points-allowed terms were removed in backtest R17 (they hurt MAE on both splits); a later retry, R19-03, failed the keep rule. The one piece still used: the opponent's pass-rush hit/sack rate is one of the conditions that can switch on the 3.3 pressure trigger (and IQ F1). Opponent pace is used separately.
 - referee crew tendencies: The crew is listed when the ESPN game summary has it. Crew tendencies are not sourced, so there is no adjustment.
 - play-caller identity and defensive-coordinator tenure (F2): Not in the pulled sources. IQ factor F2 is scored 0.
 - personnel grouping matchups (rule 5.3): 2026 participation and FTN files are not available (nflverse 404).
@@ -64,20 +64,20 @@ How each team's points were built:
 Weather: Raymond James Stadium: weather.gov hourly forecast was not found. ESPN report: 68F, gust 8 mph, precip chance 43%.
 
 Adjustments that moved the team totals:
-- CAR: 4.2 QB form (L2 vs season, 50/50): 4.2 QB form (L2 vs season, 50/50) (-1.3 points)
-- CAR: 9.2 TO diff regressed 50% (x1.5 pts/TO, cap ±2) x0.9 (IMPROVE R2): 9.2 TO diff regressed 50% (x1.5 pts/TO, cap ±2) x0.9 (IMPROVE R2) (+0.4 points)
-- CAR: F14.64 rest diff 8-8 days x0.25 (cap ±1.5; BACKTEST R17 kept): F14.64 rest diff 8-8 days x0.25 (cap ±1.5; BACKTEST R17 kept) (+0.0 points)
-- CAR: R13-01 Elo total blend: game total 0.75x model 46.2 + 0.25x Elo 46.8 = 46.4, split by model share: R13-01 Elo total blend: game total 0.75x model 46.2 + 0.25x Elo 46.8 = 46.4, split by model share (+0.1 points)
-- TB: 4.2 QB form (L2 vs season, 50/50): 4.2 QB form (L2 vs season, 50/50) (+1.4 points)
-- TB: 9.2 TO diff regressed 50% (x1.5 pts/TO, cap ±2) x0.9 (IMPROVE R2): 9.2 TO diff regressed 50% (x1.5 pts/TO, cap ±2) x0.9 (IMPROVE R2) (+0.3 points)
-- TB: F14.64 rest diff 8-8 days x0.25 (cap ±1.5; BACKTEST R17 kept): F14.64 rest diff 8-8 days x0.25 (cap ±1.5; BACKTEST R17 kept) (+0.0 points)
-- TB: home field (JUDGMENT, rulebook silent; +1.5 per backtest W6 review K1; division game -0.5 (REFINE R1, 8.6 division familiarity, schedule-sourced)): home field (JUDGMENT, rulebook silent; +1.5 per backtest W6 review K1; division game -0.5 (REFINE R1, 8.6 division familiarity, schedule-sourced)) (+1.0 points)
-- TB: R13-01 Elo total blend: game total 0.75x model 46.2 + 0.25x Elo 46.8 = 46.4, split by model share: R13-01 Elo total blend: game total 0.75x model 46.2 + 0.25x Elo 46.8 = 46.4, split by model share (+0.1 points)
+- CAR: 4.2 QB form (L2 vs season, 50/50) (-1.3 points)
+- CAR: 9.2 TO diff regressed 50% (x1.5 pts/TO, cap ±2) x0.9 (IMPROVE R2) (+0.4 points)
+- CAR: F14.64 rest diff 8-8 days x0.25 (cap ±1.5; BACKTEST R17 kept) (+0.0 points)
+- CAR: R13-01 Elo total blend: game total 0.75x model 46.2 + 0.25x Elo 46.8 = 46.4, split by model share (+0.1 points)
+- TB: 4.2 QB form (L2 vs season, 50/50) (+1.4 points)
+- TB: 9.2 TO diff regressed 50% (x1.5 pts/TO, cap ±2) x0.9 (IMPROVE R2) (+0.3 points)
+- TB: F14.64 rest diff 8-8 days x0.25 (cap ±1.5; BACKTEST R17 kept) (+0.0 points)
+- TB: home field (JUDGMENT, rulebook silent; +1.5 per backtest W6 review K1; division game -0.5 (REFINE R1, 8.6 division familiarity, schedule-sourced)) (+1.0 points)
+- TB: R13-01 Elo total blend: game total 0.75x model 46.2 + 0.25x Elo 46.8 = 46.4, split by model share (+0.1 points)
 
 Metrics that were checked but did not change the score:
 - referee crew tendencies: No crew assignment was pulled, so there was no adjustment.
 - 8.1 weather: This build had no usable hourly forecast for the kickoff window, so the weather flag was not set and no wind or precipitation adjustment was applied.
-- opponent pass/run defense quality: Removed in backtest R17 (it hurt MAE on both splits). A later retry, R19-03, failed the keep rule. Not used in player stats or team points.
+- opponent pass/run defense quality: Continuous opponent yards-per-attempt, yards-per-carry and points-allowed terms were removed in backtest R17 (they hurt MAE on both splits); a later retry, R19-03, failed the keep rule. The one piece still used: the opponent's pass-rush hit/sack rate is one of the conditions that can switch on the 3.3 pressure trigger (and IQ F1). Opponent pace is used separately.
 - play-caller identity and defensive-coordinator tenure (F2): Not in the pulled sources. IQ factor F2 is scored 0.
 - personnel grouping matchups (rule 5.3): 2026 participation and FTN files are not available (nflverse 404).
 - NGS / FTN / PFF pressure, blitz rate, and coverage: 2026 NGS, FTN, participation and PFR advanced stats are still 404 on nflverse.

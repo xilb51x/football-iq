@@ -103,6 +103,35 @@ def test_write_why_fail_soft_path(tmp_path=None):
     assert any(r.get("stat") == "pass att" for r in data["records"])
 
 
+def test_floor_honesty_a2_and_mismatch():
+    # rec yds floor that the k formula cannot produce -> labelled A2, with the k value shown for comparison
+    fl, _ = E.floor_ceiling_record("rec yds", 40, floor=10, ceiling=95)
+    assert fl["method"] == "A2_game_log_quantile" and fl["value"] == 10 and "k" not in fl
+    assert "20" in fl["note"]  # k formula 0.49 x 40 -> 20
+    # rec yds floor that matches the k formula stays k
+    fl, _ = E.floor_ceiling_record("rec yds", 40, floor=20, ceiling=95)
+    assert fl["method"] == "k x prediction"
+    # a non-rec-yds mismatch is reported, not explained away
+    fl, _ = E.floor_ceiling_record("pass yds", 200, floor=60, ceiling=250)
+    assert fl["method"] == "published number" and "does not match" in fl["note"]
+
+
+def test_ceiling_rush_rec_raise_note():
+    _, ce = E.floor_ceiling_record("rush+rec yds", 40, floor=30, ceiling=95)
+    assert ce["formula_value"] == 75 and "never set below" in ce["note"]
+    _, ce = E.floor_ceiling_record("pass att", 35, floor=25, ceiling=44)
+    assert "note" not in ce
+
+
+def test_attach_skips_when_numbers_differ():
+    recs = _recs()
+    slate = {"season": 2026, "week": 12, "games": [{"game_id": "2026_12_CAR_TB", "away": "CAR", "home": "TB"}],
+             "lines": [{"line_id": "x", "game_id": "2026_12_CAR_TB", "team": "CAR", "player": "Bryce Young",
+                        "stat": "pass att", "floor": 27, "prediction": 38, "ceiling": 48}]}
+    E.attach_to_slate(slate, recs)
+    assert "why" not in slate["lines"][0]
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
