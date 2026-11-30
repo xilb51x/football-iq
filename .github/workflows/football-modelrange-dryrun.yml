@@ -28,8 +28,10 @@ jobs:
           PYB=$(command -v python3); sudo ln -sf "$PYB" /usr/bin/python3
           python3 -m venv --system-site-packages /workspace/football/.venv
           mkdir -p /tmp/main_code && git archive origin/main football | tar -x -C /tmp/main_code
+          git show origin/football-metrics:metric_state.json > /tmp/metric_state.json && echo "METRIC_STATE=/tmp/metric_state.json" >> "$GITHUB_ENV" || echo 'no metric_state (layer off)'
       - name: Build NEW (model range), then OLD (main) through thresholds.py
         run: |
+          set -o pipefail
           cd /workspace/football && source .venv/bin/activate
           python3 week_check.py --fix; python refresh.py; python order.py; python data_refresh.py; python wx.py
           python injury_fresh.py || true; python stale_qb_check.py --strict || true
@@ -40,7 +42,7 @@ jobs:
           python gate.py; python gen.py; python volume.py > /dev/null; python user_stats.py; python thresholds.py 2>&1 | tee /tmp/thr_new.log | tail -5
           ls -la VPS.pkl VP.pkl; python input_audit.py || true; cp -f dry_new/INPUT_AUDIT.md /tmp/INPUT_AUDIT_new.md 2>/dev/null || true
           for f in /tmp/main_code/football/*.py; do cp -f "$f" ./; done; cp -rf /tmp/main_code/football/rules ./
-          export OUT=dry_old; rm -rf $OUT; mkdir -p $OUT; python thresholds.py 2>&1 | tee /tmp/thr_old.log | tail -5
+          export OUT=dry_old; rm -rf $OUT; cp -r dry_new $OUT; rm -f $OUT/PUBLISHED* $OUT/THRESHOLDS.md $OUT/WHY*.json $OUT/METRICS_APPLIED.json $OUT/*_at_*.md; python thresholds.py 2>&1 | tee /tmp/thr_old.log | tail -5
           mkdir -p /tmp/dry && cp -r dry_new dry_old /tmp/dry/ && cp /tmp/thr_*.log /tmp/dry/ && cp -f /tmp/INPUT_AUDIT_new.md /tmp/dry/ 2>/dev/null || true
       - name: Per-stat summary (NEW vs OLD)
         run: |
