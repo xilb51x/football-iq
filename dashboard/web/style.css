@@ -248,3 +248,7 @@ a[href*="netlify.com"], .netlify-badge, #netlify-badge, [data-nf-badge] { displa
 .badge.role-uncertain { background: #5c4a1f; color: #f3e6b3; }
 .line.display-only { opacity: 0.85; }
 .line.display-only .pick { cursor: not-allowed; }
+
+.line.no-market { opacity: 0.55; }
+.line .no-mkt { font-size: 13px; font-weight: 700; color: var(--muted, #6b7280); padding: 6px 0 2px; }
+.st-dropped { background: #3a3a3a; color: #ddd; }
