@@ -15,7 +15,7 @@ Usage (box):
   /usr/bin/python3 dashboard/export_slate.py                       # latest week with frozen lines, default DB ($FDB)
   /usr/bin/python3 dashboard/export_slate.py --week 11 --season 2026 --out dashboard/data/slate.json
 Exit: 0 ok, 1 error (no lines, banned key, DB missing)."""
-import argparse, datetime as dt, json, os, sys
+import argparse, datetime as dt, glob, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "football-db"))
@@ -224,6 +224,34 @@ def main():
         "games": sorted(games.values(), key=lambda g: (g["kickoff_et"] or "", g["game_id"])),
         "lines": lines,
     }
+    # Deterministic why-records (templates, no LLM). Fail-soft: a missing WHY.json never fails the export.
+    try:
+        sys.path.insert(0, os.path.join(HERE, "..", "football"))
+        import explain as _EX
+        roots = [os.environ.get("FOOTBALL_ROOT") or "", "/workspace/football",
+                 os.path.join(HERE, "..", "football"), os.path.dirname(a.published or "") if a.published else ""]
+        # Prefer the WHY.json written next to the PUBLISHED.json this export read, so text and numbers come from one build.
+        side = [os.path.join(os.path.dirname(p_), "WHY.json") for p_ in sorted(glob.glob(a.published))] if a.published else []
+        side = [p_ for p_ in side if os.path.exists(p_)]
+        wp = os.environ.get("WHY_JSON") or (max(side, key=os.path.getmtime) if side else None) or _EX.find_why(a.week, [r for r in roots if r])
+        if wp:
+            recs = json.load(open(wp)).get("records") or []
+            trial = json.loads(json.dumps(out))  # attach on a copy; adopt only if clean
+            _EX.attach_to_slate(trial, recs)
+            bad = sorted({k for o in (trial["lines"] + trial["games"]) if o.get("why") for k in keys(o["why"]) if banned(k)})
+            if bad:
+                print(f"EXPLAIN SKIPPED (export continues): banned keys in why records {bad}")
+            else:
+                for src, dst in zip(trial["lines"], out["lines"]):
+                    if src.get("why"):
+                        dst["why"] = src["why"]
+                for src, dst in zip(trial["games"], out["games"]):
+                    if src.get("why"):
+                        dst["why"] = src["why"]
+                print(f"EXPLAIN: attached why on {sum(1 for l in out['lines'] if l.get('why'))}/{len(out['lines'])} lines and {sum(1 for g in out['games'] if g.get('why'))} games from {wp}")
+    except Exception as e:
+        print(f"EXPLAIN SKIPPED (export continues): {e}")
+
     hit = sorted({k for k in keys(out) if banned(k)})
     if hit:
         print(f"EXPORT ERROR: banned keys {hit}", file=sys.stderr)

@@ -361,7 +361,10 @@ function renderBoard() {
     if (over) h.firstChild.append(el("span", { class: "badge final", text: "FINAL" }));
     if (inSlip) h.firstChild.append(el("span", { class: "badge inslip", text: "leg in slip" }));
     const winTxt = g.winner ? `Model: ${g.winner} by ${fmtNum(g.margin)} · total ${fmtNum(g.total_pts)}` : "";
-    h.append(el("div", { class: "game-sub" }, el("span", { text: over ? "Final" : live ? `Live${statusDetail(g)} · legs open until final` : fmtKick(g) }), el("span", { text: winTxt })));
+    const sub = el("div", { class: "game-sub" }, el("span", { text: over ? "Final" : live ? `Live${statusDetail(g)} · legs open until final` : fmtKick(g) }), el("span", { text: winTxt }));
+    if (g.why && g.why.text) sub.append(el("button", { type: "button", class: "why-btn", text: "Why these numbers",
+      onclick: ev => { ev.stopPropagation(); openWhy(g, null, null, []); } }));
+    h.append(sub);
     card.append(h);
     const gb = showGb ? renderGameBets(g, !canAddLeg(g, isCombo()), wantGame ? F.stat : "") : null;
     if (gb) card.append(gb);
@@ -370,7 +373,12 @@ function renderBoard() {
     }
     for (const [k, ls] of byPlayer) {
       const [team, player] = k.split("|");
-      const p = el("div", { class: "player" }, el("div", { class: "player-name" }, el("b", { text: player }), el("span", { class: "team", text: team })));
+      const nameRow = el("div", { class: "player-name" }, el("b", { text: player }), el("span", { class: "team", text: team }));
+      if (ls.some(l => l.why && l.why.text) || (g.why && g.why.text)) {
+        nameRow.append(el("button", { type: "button", class: "why-btn", text: "Why these numbers",
+          onclick: ev => { ev.stopPropagation(); openWhy(g, player, team, ls); } }));
+      }
+      const p = el("div", { class: "player" }, nameRow);
       ls.sort((a, b) => STAT_ORDER.indexOf(a.stat) - STAT_ORDER.indexOf(b.stat));
       for (const l of ls) p.append(renderLine(l, !canAddLeg(g, isCombo())));
       card.append(p);
@@ -491,6 +499,54 @@ function renderLine(l, locked) {
     row.append(r);
   }
   return row;
+}
+
+
+// ---------- why these numbers (deterministic write-ups from the model; no betting data) ----------
+function openWhy(g, player, team, lines) {
+  closeWhy();
+  const tabs = [];
+  if (g && g.why && g.why.text) tabs.push({ id: "game", label: "Game totals / margin", text: g.why.text });
+  for (const l of lines || []) {
+    if (!(l.why && l.why.text)) continue;
+    const fl = l.floor, pr = l.prediction, ce = l.ceiling;
+    const nums = l.stat === "anytime TD" ? "" : ` F/P/C ${fmtNum(fl)}/${fmtNum(pr)}/${fmtNum(ce)}`;
+    tabs.push({ id: l.line_id, label: `${STAT_LABEL[l.stat] || l.stat}${nums}`, text: l.why.text });
+  }
+  if (!tabs.length) return;
+  let on = player ? (tabs.find(t => t.id !== "game") || tabs[0]).id : tabs[0].id;
+  const overlay = el("div", { class: "why-overlay", role: "presentation", onclick: ev => { if (ev.target === overlay) closeWhy(); } });
+  const dlg = el("div", { class: "why-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "whyTitle" });
+  const title = player ? `Why these numbers — ${player}` : `Why these numbers — ${g.away} @ ${g.home}`;
+  dlg.append(el("header", { class: "why-head" },
+    el("h2", { id: "whyTitle", text: title }),
+    el("button", { type: "button", class: "why-close", "aria-label": "Close", text: "Close", onclick: closeWhy })));
+  const tabbar = el("div", { class: "why-tabs", role: "tablist" });
+  const body = el("pre", { class: "why-body", id: "whyBody", tabindex: "0" });
+  const paint = () => {
+    for (const b of tabbar.querySelectorAll("button")) b.classList.toggle("on", b.dataset.id === on);
+    const tab = tabs.find(t => t.id === on) || tabs[0];
+    body.textContent = tab.text;
+    body.scrollTop = 0;
+  };
+  for (const tab of tabs) {
+    tabbar.append(el("button", { type: "button", class: "why-tab", role: "tab", "data-id": tab.id, text: tab.label,
+      onclick: () => { on = tab.id; paint(); } }));
+  }
+  dlg.append(tabbar, body);
+  overlay.append(dlg);
+  document.body.append(overlay);
+  paint();
+  const onKey = ev => { if (ev.key === "Escape") closeWhy(); };
+  overlay._onKey = onKey;
+  document.addEventListener("keydown", onKey);
+  tabbar.querySelector("button.on, button")?.focus();
+}
+function closeWhy() {
+  const overlay = document.querySelector(".why-overlay");
+  if (!overlay) return;
+  if (overlay._onKey) document.removeEventListener("keydown", overlay._onKey);
+  overlay.remove();
 }
 
 // ---------- playbook rules (client side; the trade bot and combo_check.py still run their own price-side checks) ----------
