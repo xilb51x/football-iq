@@ -1,9 +1,9 @@
 # Throwaway backtest runner for the PR #56 re-review (not part of the PR; branch backtest/r21-run is deleted after review).
 # Read-only: contents: read, persist-credentials: false, no publish step, no write token anywhere. Football data only.
 name: r21-backtest-run
+# DISABLED after CTO re-review 6120213011: no push trigger; manual dispatch only. Branch kept for the record.
 on:
-  push:
-    branches: [backtest/r21-run]
+  workflow_dispatch:
 permissions: {contents: read}
 jobs:
   refit:
