@@ -5,6 +5,17 @@
   CTO approved it post-deploy. box-data-mirror PR #1 merged 6:29:50 PM ET Nov 29 as `adc28f0b`.
 - Rollback: redeploy Notte fn `0446f45f` to `v20261127_214742`.
 
+## Nov 27 2026: post-game grader `football-grade` (James t225u "Make sure you have a script running to Check predictions vs actual results after games")
+- GitHub Actions only (never the box): `.github/workflows/football-grade.yml` + `tools/football_grade.py`. Cron Fri/Sat/Sun/Mon 3 AM ET, Tue 3 AM + 10 AM ET, Wed 10 AM ET
+  (UTC crons, EST); `workflow_dispatch` inputs week, games, ncb_sync (apply|dry|off), commit_results. Scheduled runs only fire after the file is on main.
+- Grades only FINAL games (nflverse score + player stats loaded); others stay pending. Projections = rows frozen before kickoff, else the newest
+  football-publish artifact (PUBLISHED.json) as-of BEFORE kickoff (a source as-of at/after kickoff is never used). Scratch DB copy, state never saved back,
+  nothing frozen or marked late. Results: branch `football-results` -> `football/results/weekNN/` (REPORT.md, summary.json, grades_*.csv, sources.json), run artifact,
+  NCB `prediction_grades` + load_log `gh:grade-done`. Failures/coverage gaps: red run + load_log `gh:grade-alert` ("FOOTBALL ALERT: football-grade ...").
+- Receiving-yards floor report: A2 per-player floor vs old k-formula by the build that produced the published numbers (code at the run's commit), baseline ~80%, verdict flags SLIPPING when n >= 30 and below 80%.
+- Known gap (found while building this): week-12 post-inactives window runs failed GATE VERIFY on Nov 26 (weather bullet differs), so nothing was frozen; pregame `predict.py` on the football-db runner cannot see week12/PUBLISHED.json (it lives on the football-publish runner).
+
+
 ## Nov 22 2026, 3:10 PM ET (bridge 103b; James 2:56 PM ET "Just push it live")
 - LIVE publisher: Notte `football-publish-dispatch` -> GitHub Actions `football-publish.yml`, repo variable
   `FOOTBALL_PUBLISH_LIVE=true` (set 3:01 PM ET; SHADOW-expression fix in PR #11, 6dde180). Verified: run 45064596097
