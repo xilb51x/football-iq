@@ -52,7 +52,8 @@ for _f in ('THRESHOLDS.md','USER_STATS.md','SLATE_SUMMARY.md','INDEX.md','MESSAG
     _hs=[l.rstrip('\n') for l in open(f'{OUT}/{_f}') if re.match(r'^## (?!Biggest data gaps)',l)]
     if _hs!=_EXP: bad.append((_f,'-',f'game headers not in kickoff order/format: {_hs[:3]}... expected {_EXP[:3]}...'))
 _J,_PL,_TEAM,_GAME=_pl(OUT)
-_tl=[l.rstrip('\n') for l in open(f'{OUT}/THRESHOLDS.md') if l.startswith('- ')]
+_WX=lambda l: l.startswith('- Weather:')  # display-only; thresholds.py puts it in THRESHOLDS.md, not graded item lines
+_tl=[l.rstrip('\n') for l in open(f'{OUT}/THRESHOLDS.md') if l.startswith('- ') and not _WX(l)]
 _pl_lines=[x for it in _J['items'] for x in it.get('display',it['lines'])+it.get('td_display',it.get('td',[]))]  # ROUND 13: anytime-TD display labels
 # TRIPLET Oct 26 2026: display lines must keep the graded floor exactly (floor == the floor-form published number), prediction >= floor, ceiling >= prediction
 from triplet_lib import TRE as _TRE,strip as _lps,TAG as _LPTAG,LP_ON as _LPON,lp_tag as _lptag,lp_winner as _lpwin,lp_legend as _lpleg,LP_RATE as _LPR
@@ -82,7 +83,7 @@ if _LPON and any(_LPTAG in l for l in _tl_all if l.startswith('- ')) and sum(l==
 if not _LPON and any(_LPTAG in l for l in _tl_all): bad.append(('LOWER PROBABILITY','-','tag in THRESHOLDS.md while lower_probability is off'))
 _graded={x for it in _J['items'] for x in it['lines']+it.get('td',[])}
 for l in _tl_all:
-    if not l.startswith('- '): continue
+    if not l.startswith('- ') or _WX(l): continue
     _g=_GRD.floor_form(l)
     if _g!=l: n+=1
     if _g not in _graded: bad.append(('GRADED FLOOR',l[2:40],f'grader reads {_g!r}, not a published floor-form line'))

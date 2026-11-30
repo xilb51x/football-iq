@@ -1,5 +1,10 @@
 # Football IQ publisher status
 
+## Nov 29 2026, 6:21:43 PM ET: trade-bot intake hotfix (CTO approved post-deploy)
+- Notte fn `0446f45f` now reads store `site:trade-slips`, deployed 6:21:43 PM ET Nov 29 as `v20261129_232142`.
+  CTO approved it post-deploy. box-data-mirror PR #1 merged 6:29:50 PM ET Nov 29 as `adc28f0b`.
+- Rollback: redeploy Notte fn `0446f45f` to `v20261127_214742`.
+
 ## Nov 27 2026: post-game grader `football-grade` (James t225u "Make sure you have a script running to Check predictions vs actual results after games")
 - GitHub Actions only (never the box): `.github/workflows/football-grade.yml` + `tools/football_grade.py`. Cron Fri/Sat/Sun/Mon 3 AM ET, Tue 3 AM + 10 AM ET, Wed 10 AM ET
   (UTC crons, EST); `workflow_dispatch` inputs week, games, ncb_sync (apply|dry|off), commit_results. Scheduled runs only fire after the file is on main.

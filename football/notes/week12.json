@@ -1,13 +1,13 @@
 {
- "_note": "WEEK 12 QB/starter notes (INJURY-FIRST rule). Written Thu Nov 26 2026 ~12:15 PM ET for the Week 12 pre-inactives full-week publish. Window re-runs (postinactives.py) re-confirm against official inactives.",
- "checked_iso": "2026-11-26T12:05:22-05:00",
- "checked_by": "Grok Bot Thu Nov 26 2026 ~12:15 PM ET: web check of team sites, NFL.com/ESPN/NBC Sports injury reports and depth charts for the 10 teams flagged by stale_qb_check.",
+ "_note": "WEEK 12 QB/starter notes (INJURY-FIRST rule). Entry = [short, full, dated sources, is_new_starter, role]. Originally written Thu Nov 26 2026 ~12:15 PM ET for the Week 12 pre-inactives full-week publish. Re-confirmed Sun Nov 29 2026 late afternoon ET against official Week 12 inactives for the three teams the stale-QB gate failed (ARI, NE, SEA). No starter changes. Window re-runs (postinactives.py) still re-confirm against official inactives.",
+ "checked_iso": "2026-11-29T18:39:43-05:00",
+ "checked_by": "Grok Bot Sun Nov 29 2026 ~6:40 PM ET re-confirm of ARI, NE and SEA from official team inactives and NFL.com/ESPN/NBC reporting dated Nov 29 2026 (and Friday Nov 27 confirmations). Starters unchanged: ARI Josh Johnson, NE Tommy DeVito, SEA Sam Darnold. Other QB entries left as written Nov 26.",
  "ROOF": {},
  "QB": {
   "ARI": [
    "J.Johnson",
    "Josh Johnson",
-   "Josh Johnson expected to start Sun Nov 29 2026 vs WAS: HC Mike LaFleur Wed Nov 25 2026 said Johnson is preparing to start as Carson Beck (back spasms) did not practice Wed (CBS Sports/RotoWire Nov 25 2026; azcardinals.com injury report Nov 25 2026 03:46 PM: Beck DNP). Beck Questionable; Johnson started Wk 11 at KC (18/31 155 yds). Re-check Fri report and at the post-inactives window.",
+   "Josh Johnson starts Sun Nov 29 2026 vs WAS (second straight start): official Cardinals inactives Nov 29, 12:56 PM ET list QB Carson Beck (back) and QB Joey Aguilar (emergency 3rd QB) inactive; Kedon Slovis is the active backup (https://www.azcardinals.com/news/kedon-slovis-debuts-as-cardinals-qb2-as-inactives-announced). ESPN Nov 27 2026: HC Mike LaFleur said Beck will miss a second straight game with back spasms and Johnson will start (https://www.espn.com/nfl/story/_/id/50612845/cardinals-start-qb-johnson-again-beck-back-spasms-out). Also NBC Sports Nov 29 2026 and NFL.com Week 12 inactives (https://www.nfl.com/news/nfl-week-12-inactives-players-ruled-out-sunday-2026-season).",
    true
   ],
   "BAL": [
@@ -20,7 +20,7 @@
   "LV": [
    "F.Mendoza",
    "Fernando Mendoza",
-   "Fernando Mendoza starts Sun Nov 29 2026 at CLE: Raiders QB1 on Week 12 depth chart (lineupfield.com Nov 26 2026; NBC Insider starting QB list Nov 25 2026); threw 66 passes in weeks 10-11 after Kirk Cousins was traded to MIN.",
+   "Fernando Mendoza starts Sun Nov 29 2026 at CLE (SNF 8:20 PM ET): ESPN game-roster starter flag true for Mendoza (jersey 15, event 401873086) pulled Sun Nov 29 2026 ~5:24 PM ET; backup Aidan O'Connell starter=false. Official raiders.com unofficial Week 12 depth chart Nov 24 2026 4:00 PM lists Mendoza QB1. Official NFL.com Week 12 injury report (LV@CLE 8:20 PM EST, pulled Sun Nov 29 2026) and raiders.com Week 12 injury report Nov 27 2026 1:45 PM do not list Mendoza. ESPN depth chart QB1 Mendoza (pulled Sun Nov 29 2026). Re-check official inactives ~6:50 PM ET before the SNF freeze.",
    false,
    "returning"
   ],
@@ -55,7 +55,7 @@
   "SEA": [
    "S.Darnold",
    "Sam Darnold",
-   "Sam Darnold expected to start Sun Nov 29 2026 at SF: HC Mike Macdonald 'The plan is for Sam to start' (Newsweek Nov 23 2026); practicing full (NBC Sports injury report Nov 25 2026); listed Questionable (NBC Insider Nov 25 2026). Drew Lock (3-0 as starter, Wks 9-10) backup. Re-check Fri report and at the post-inactives window.",
+   "Sam Darnold starts Sun Nov 29 2026 at SF (returns after missing Weeks 9-10): official Seahawks inactives Nov 29, 11:55 AM PT list QB Jalen Milroe (emergency third QB) inactive; Darnold, Leonard Williams and Charles Cross are active as expected (https://www.seahawks.com/news/seahawks-at-49ers-week-12-inactives). ESPN Nov 27 2026: HC Mike Macdonald confirmed Friday that Darnold will start (https://www.espn.com/nfl/story/_/id/50616624). NBC Sports Nov 29 2026 12:17 PM: Darnold returns to the starting lineup; Drew Lock is the backup (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/report-seahawks-have-no-intention-to-bench-sam-darnold-for-drew-lock). Also NFL.com Week 12 inactives (https://www.nfl.com/news/nfl-week-12-inactives-players-ruled-out-sunday-2026-season).",
    false,
    "returning"
   ],
@@ -74,8 +74,29 @@
   "NE": [
    "T.DeVito",
    "Tommy DeVito",
-   "Tommy DeVito starts Sun Nov 29 2026 at LAC: HC Mike Vrabel 'Tommy's our starter' (Mon Nov 23 2026 press conference, patriots.com; AP Nov 2026; NFL.com roundup Mon Nov 23 2026). Drake Maye out (fractured right fibula, expected to miss the rest of the season; DNP on patriots.com Week 12 report Nov 2026).",
+   "Tommy DeVito starts Sun Nov 29 2026 at LAC (first Patriots start): official Patriots inactives Nov 29 2026 list QB Drake Maye inactive (https://www.patriots.com/news/week-12-inactives-patriots-at-chargers). Patriots.com inactives analysis Nov 29 2026 names DeVito as the starter with Maye (fibula) inactive (https://www.patriots.com/news/inactives-analysis-dt-christian-barmore-g-alijah-vera-tucker-officially-active-for-sunday-s-week-12-matchup-vs-the-chargers). NBC Sports Boston live updates Nov 29 2026: DeVito starts in place of Maye (https://www.nbcsportsboston.com/nfl/new-england-patriots/live-updates-tommy-devito-chargers-highlights-score/816199/). Also NFL.com Week 12 inactives (https://www.nfl.com/news/nfl-week-12-inactives-players-ruled-out-sunday-2026-season).",
    true
+  ],
+  "CLE": [
+   "D.Watson",
+   "Deshaun Watson",
+   "Deshaun Watson starts Sun Nov 29 2026 vs LV (SNF 8:20 PM ET): ESPN game-roster starter flag true for Watson (jersey 4, event 401873086) pulled Sun Nov 29 2026 ~5:24 PM ET; Dillon Gabriel and Taylen Green marked didNotPlay, Shedeur Sanders backup starter=false. Official clevelandbrowns.com unofficial Week 12 depth chart Nov 24 2026 3:21 PM lists Watson QB1. Official NFL.com Week 12 injury report (LV@CLE, pulled Sun Nov 29 2026) and the Browns section of the raiders.com Week 12 injury report Nov 27 2026 do not list Watson. ESPN depth chart QB1 Watson (pulled Sun Nov 29 2026). Re-check official inactives ~6:50 PM ET before the SNF freeze.",
+   false,
+   "returning"
+  ],
+  "CAR": [
+   "B.Young",
+   "Bryce Young",
+   "Bryce Young starts Mon Nov 30 2026 at TB (MNF 8:15 PM ET): official NFL.com Week 12 injury report (CAR@TB 8:15 PM EST, pulled Sun Nov 29 2026) lists Bryce Young QB Full Participation in Practice with no game-status designation. Official buccaneers.com Buccaneers-Panthers injury report Nov 28 2026 1:11 PM lists Young (foot) FP Thursday, Friday, and Saturday, no game status. ESPN depth chart QB1 Bryce Young (pulled Sun Nov 29 2026). Official Buccaneers Week 12 gamebook lists QB 9 Bryce Young. ESPN game roster for event 401873094 was not posted as of Sun Nov 29 2026 ~5:24 PM ET; re-check the ESPN starter flag after Monday inactives (~6:50 PM ET Nov 30) before the MNF freeze.",
+   false,
+   "returning"
+  ],
+  "TB": [
+   "B.Mayfield",
+   "Baker Mayfield",
+   "Baker Mayfield starts Mon Nov 30 2026 vs CAR (MNF 8:15 PM ET): official NFL.com Week 12 injury report (CAR@TB 8:15 PM EST, pulled Sun Nov 29 2026) lists Baker Mayfield QB Full Participation in Practice with no game-status designation. Official buccaneers.com Buccaneers-Panthers injury report Nov 28 2026 1:11 PM lists Mayfield (foot/right thumb) FP Thursday, Friday, and Saturday, no game status. ESPN depth chart QB1 Baker Mayfield (pulled Sun Nov 29 2026). Official Buccaneers Week 12 gamebook lists QB 6 Baker Mayfield. CBS Sports Nov 29 2026 2:22 PM ET: Mayfield expected to play. ESPN game roster for event 401873094 was not posted as of Sun Nov 29 2026 ~5:24 PM ET; re-check the ESPN starter flag after Monday inactives (~6:50 PM ET Nov 30) before the MNF freeze.",
+   false,
+   "returning"
   ]
  }
 }
