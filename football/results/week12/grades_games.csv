@@ -2,3 +2,14 @@ game_id,model_version,variant,pred_winner,actual_winner,winner_right,pred_home_m
 2026_12_CHI_DET,published-45868067811,old,DET,CHI,False,9.9,-4.0,13.9,50.0,74.0,24.0,winner wrong in a close projected game
 2026_12_PHI_DAL,published-45872947281,old,DAL,PHI,False,11.0,-1.0,12.0,49.0,77.0,28.0,winner wrong in a close projected game
 2026_12_KC_BUF,published-45872947281,old,BUF,BUF,True,1.2,3.0,1.8,54.0,23.0,31.0,
+2026_12_DEN_PIT,published-45872947281,old,DEN,PIT,False,-2.1,22.0,24.1,43.0,32.0,11.0,turnovers: DEN gave it away 3x; script: margin off by 24.1
+2026_12_ATL_MIN,published-45872947281,old,MIN,MIN,True,0.0,14.0,14.0,40.0,42.0,2.0,turnovers: ATL gave it away 4x; script: margin off by 14.0
+2026_12_BAL_HOU,published-45872947281,old,HOU,HOU,True,5.6,3.0,2.5999999999999996,47.0,49.0,2.0,
+2026_12_NO_CIN,published-45872947281,old,CIN,CIN,True,9.0,10.0,1.0,48.0,28.0,20.0,
+2026_12_NYG_IND,published-45872947281,old,NYG,NYG,True,-2.6,-4.0,1.4,42.0,64.0,22.0,
+2026_12_NYJ_MIA,published-45872947281,old,NYJ,NYJ,True,-2.3,-11.0,8.7,40.0,35.0,5.0,
+2026_12_TEN_JAX,published-45872947281,old,JAX,JAX,True,5.9,17.0,11.1,47.0,57.0,10.0,
+2026_12_NE_LAC,published-45872947281,old,LAC,NE,False,0.2,-25.0,25.2,41.0,45.0,4.0,turnovers: LAC gave it away 3x; script: margin off by 25.2
+2026_12_SEA_SF,published-45872947281,old,SF,SF,True,5.2,3.0,2.2,50.0,37.0,13.0,
+2026_12_WAS_ARI,published-45872947281,old,WAS,WAS,True,-1.8,-10.0,8.2,41.0,44.0,3.0,
+2026_12_LV_CLE,published-46327656361_post_inactives,A2,LV,LV,True,-0.4,-3.0,2.6,46.0,29.0,17.0,
