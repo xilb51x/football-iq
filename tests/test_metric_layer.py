@@ -6,6 +6,9 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "football"))
 import metric_layer as ML  # noqa: E402
+import model_range as MR  # noqa: E402
+
+RNG = dict(kind="normal", p20=160.0, p50=200.0, p80=240.0)  # volume band for the test QB's pass yds
 
 AUDIT_ITEMS = ["Depth charts", "Line health", "Career weather splits", "Explosive-play rates", "Game-state role splits (5.5)",
                "People / place / matchup write-ups", "Anytime-TD model", "Per-player distribution floors",
@@ -71,7 +74,7 @@ def test_shared_cap_with_volume_modifiers():
 
 def test_floor_fix_rules():
     assert ML.floor_fix(np.array([22.0]), np.array([40.0]), "rec yds")[0] == 20
-    assert ML.floor_fix(np.array([0.2]), np.array([2.0]), "receptions")[0] == 1   # count 1+ never publishes 0
+    assert ML.floor_fix(np.array([0.2]), np.array([2.0]), "receptions")[0] == 0   # count_floor_1 (hit-rate override) retired: rounding only
     assert ML.floor_fix(np.array([50.0]), np.array([40.0]), "pass yds")[0] == 40  # never above the prediction
     assert ML.ceil_fix(np.array([3.0]), np.array([3.0]), "receptions")[0] == 4
 
@@ -98,14 +101,16 @@ def _state():
 
 def test_live_apply_and_dump(tmp_path):
     L = ML.Live(_state(), 2026, 13)
-    out = L.apply("CAR", "B.Young", "pass yds", 200, ctx={"precip": True, "vol_ratio": 1.0})
+    out = L.apply("CAR", "B.Young", "pass yds", 200, ctx={"precip": True, "vol_ratio": 1.0, "range": RNG})
     assert out and abs(out["mult"] - 1.05) < 1e-9          # precip is an 8.1 overlap: fitted, shown, NOT applied
-    assert out["pred"] == 210 and out["floor"] == 125 and out["ceiling"] == 295
+    # MODEL RANGE: floor / ceiling = the model's own 10th / 90th percentile around the adjusted prediction (no band ratio, no target)
+    assert out["pred"] == 210 and (out["floor"], out["ceiling"]) == MR.band("pass yds", 210.0, RNG, scale=1.05)
+    assert (out["floor"], out["ceiling"]) == (145, 275) and out["range"]["method"] == MR.METHOD
     assert len(out["metrics"]) == len(ML.FEATS)
     d = {m["feature"]: m for m in out["metrics"]}
     assert d["opp_pass"]["delta"] == 10.0 and d["opp_pass"]["applied"]
     assert d["precip"]["delta"] == 0.0 and d["precip"]["fitted_delta"] == -4.0 and not d["precip"]["applied"]
-    capped = L.apply("CAR", "B.Young", "pass yds", 200, ctx={"vol_ratio": 1.22})
+    capped = L.apply("CAR", "B.Young", "pass yds", 200, ctx={"vol_ratio": 1.22, "range": RNG})
     assert abs(capped["mult"] - 1.25 / 1.22) < 1e-4
     p = tmp_path / "M.json"
     L.dump(str(p))
@@ -113,6 +118,7 @@ def test_live_apply_and_dump(tmp_path):
     assert j["ok"] and len(j["lines"]) == 2 and len(j["registry"]) == len(ML.METRICS)
     assert L.apply("CAR", "Nobody Here", "pass yds", 200) is None
     assert L.apply("CAR", "Bryce Young", "rush yds", 20) is None
+    assert L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"vol_ratio": 1.0}) is None   # no model range -> fail closed
 
 
 def test_live_stale_state_is_off():
@@ -130,7 +136,7 @@ def test_td_int_floor_never_raised():
     st["rows"]["CAR|00-1"]["x_by_stat"]["INTs"] = st["rows"]["CAR|00-1"]["x_by_stat"]["pass yds"]
     st["rows"]["CAR|00-1"]["band"]["INTs"] = dict(lo=0.9, hi=2.0, n=10, q=0.4, qh=0.9)
     L = ML.Live(st, 2026, 13)
-    assert L.apply("CAR", "Bryce Young", "INTs", 1.4, ctx={"old_floor": 0})["floor"] == 0
+    assert L.apply("CAR", "Bryce Young", "INTs", 1.4, ctx={"old_floor": 0, "range": dict(kind="poisson", lam=1.4)})["floor"] == 0
 
 
 def test_load_state_from_path(tmp_path):
@@ -143,15 +149,17 @@ def test_load_state_from_path(tmp_path):
 def test_explain_lists_every_metric_with_delta():
     import explain as EX
     L = ML.Live(_state(), 2026, 13)
-    L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"precip": True, "vol_ratio": 1.0})
+    L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"precip": True, "vol_ratio": 1.0, "range": RNG})
     ml = dict(ok=True, lines=L.why)
-    pub = dict(away="CAR", home="TB", team="CAR", player="Bryce Young", player_short="B.Young", stat="pass yds", floor=125, prediction=205, ceiling=290)
+    pub = dict(away="CAR", home="TB", team="CAR", player="Bryce Young", player_short="B.Young", stat="pass yds", floor=145, prediction=210, ceiling=275)
     rec = EX.build_records([], [pub], metric_layer=ml)[0]
-    assert rec["floor"]["method"] == "per-player band (R21)" and rec["checked_not_applied"] == []
+    assert rec["floor"]["method"] == "model range" and rec["floor"]["quantile"] == 0.10 and rec["checked_not_applied"] == []
     for m in ML.METRICS:
         if m["feats"]:
             assert m["label"] in rec["text"], m["label"]
-    assert "Moved this line +10.0" in rec["text"] and "prediction × 0.600" in rec["text"]
+    assert "Moved this line +10.0" in rec["text"] and "10% point" in rec["text"] and "moves only the prediction" in rec["text"]
+    for bad in ("hit rate (actual", "targeted a", "refit weekly", "at-or-above target"):
+        assert bad not in rec["text"], bad
     assert "control only, not applied" in rec["text"] and "8.1 weather rule" in rec["text"]
     off = EX.build_records([], [pub], metric_layer=dict(ok=False, reason="stale state"))[0]
     assert any("stale state" in g["reason"] for g in off["checked_not_applied"])
@@ -169,10 +177,10 @@ def test_missing_vpc_fixes_volume_mult_at_one(tmp_path):
         assert ML.bounds(float("nan"), st) == (1.0, 1.0) and ML.bounds(0, st) == (1.0, 1.0)
     assert ML.bounds(None, "team points") == (1 - ML.CAP, 1 + ML.CAP)  # game-model stat: no volume modifiers
     L = ML.Live(_state(), 2026, 13)
-    out = L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"vol_ratio": None})
+    out = L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"vol_ratio": None, "range": RNG})
     assert out["mult"] == 1.0 and out["pred"] == 200 and out["cap"]["no_vol_ratio"]
     assert all(m["delta"] == 0 for m in out["metrics"])
-    assert out["floor"] == 120  # the per-player band still applies
+    assert (out["floor"], out["ceiling"]) == MR.band("pass yds", 200.0, RNG)  # the model range still applies
 
 
 def test_vpc_name_miss_fixes_volume_mult_at_one():
@@ -183,7 +191,7 @@ def test_vpc_name_miss_fixes_volume_mult_at_one():
     assert ML.vol_ratio_lookup(vpc, "CAR", "Bryce Young", "rush yds") is None       # stat miss
     vr = ML.vol_ratio_lookup(vpc, "CAR", "Andy Dalton", "pass yds")
     L = ML.Live(_state(), 2026, 13)
-    out = L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"vol_ratio": vr})
+    out = L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"vol_ratio": vr, "range": RNG})
     assert out["mult"] == 1.0 and out["pred"] == 200
-    ok = L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"vol_ratio": ML.vol_ratio_lookup(vpc, "CAR", "Bryce Young", "pass yds")})
+    ok = L.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"vol_ratio": ML.vol_ratio_lookup(vpc, "CAR", "Bryce Young", "pass yds"), "range": RNG})
     assert abs(ok["mult"] - 1.05) < 1e-9 and ok["mult"] * 1.10 <= 1.25 + 1e-9

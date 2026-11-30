@@ -92,7 +92,7 @@ for _ff in ('model_flags.json','rules/flags_override.json'):
     try:
         if os.path.exists(_ff): _RYF.update(json.load(open(_ff)).get('rec_yds_player_floor') or {})
     except Exception as _e: print('flags read failed',_ff,_e)
-_RYF_ON=bool(_RYF.get('enabled')) and os.path.exists('VPG.pkl')
+_RYF_ON=False  # MODEL RANGE: R20 hit-rate-fit q floor retired (model range covers rec yds)
 _GLOG={}
 if _RYF_ON:
     try: _GLOG=pickle.load(open('VPG.pkl','rb'))
@@ -123,10 +123,14 @@ _VPC=_MLm.load_vpc('VPC.pkl') if _MLL is not None else {}
 def _vratio(team,name,cat):
     try: return _MLm.vol_ratio_lookup(_VPC,team,name,cat)
     except Exception as _e: print('VPC lookup failed -> mult 1.0',team,name,cat,_e);return None
-def _ml_apply(team,name,cat,v,game,old_floor=None):
+def _ml_apply(team,name,cat,v,game,old_floor=None,rng=None):
     if _MLL is None or not _MLL.ok or cat not in _MLS or team is None: return None
-    try: return _MLL.apply(team,name,cat,float(v),ctx=dict(_MLCTX,vol_ratio=_vratio(team,name,cat),old_floor=old_floor),game=game)
+    try: return _MLL.apply(team,name,cat,float(v),ctx=dict(_MLCTX,vol_ratio=_vratio(team,name,cat),old_floor=old_floor,range=rng),game=game)
     except Exception as _e: print('metric layer apply failed',team,name,cat,_e);return None
+_VPS={}  # MODEL RANGE: (team, volume name, stat) -> volume band (p20, p50, p80); missing -> p20/p50 from VP.pkl
+try:
+    if os.path.exists('VPS.pkl'): _VPS=pickle.load(open('VPS.pkl','rb'))
+except Exception as _e: print('VPS.pkl read failed -> model range uses the VP.pkl p20/p50 spread:',_e);_VPS={}
 _RTN={v:k for k,v in TN.items()}
 def _ryf_floor(team,name,v):
     """per-player rec-yds floor for a published prediction v (already rounded to 5), or None when the player has too few games"""
@@ -138,61 +142,50 @@ def _ryf_floor(team,name,v):
     import triplet_lib as _T;f=_T.player_floor(lg,v,float(_RYF['q']),int(_RYF['min_games']),int(_RYF['max_games']))
     if f is None: _RYF_N[1]+=1;return None
     _RYF_N[0]+=1;return f
-_CK={k:float(v) for k,v in (_CP.get('k') or {}).items()};_CPT=float(_CP.get('poisson_tau') or 0) if _CP else 0
+# MODEL RANGE (James t236u, Nov 30 2026: "No hit rates"): floors/ceilings are the model's own 10th/90th percentiles (football/model_range.py).
+# The hit-rate-fit publish_conservative k / tau / poisson_tau / receptions_poisson_tau / sack_poisson_tau / count_floor_1 and the
+# R20 rec-yds q are NOT read for publishing any more (kept in model_flags.json for the record only).
+import model_range as _MR
+_CK={};_CPT=0
 _CLAB={'pass att':'pass att','completions':'completions','pass yds':'pass yds','rush att':'rush att','rush yds':'rush yds','reception':'receptions','receptions':'receptions','rec yds':'rec yds','rush+rec yds':'rush+rec yds','team points':'team points','team sack':'team sacks','team sacks':'team sacks','team total yards':'team total yards'}
 _CYD={'pass yds','rush yds','rec yds','rush+rec yds','team total yards'}
 _CRE=re.compile(r'^- (.+?) (\d+) (pass att|completions|pass yds|rush att|rush yds|receptions?|rec yds|rush\+rec yds|team points|team sacks?|team total yards)$')
 MEDS=[]
 import triplet_lib as _TL;TRIP={};_RAW={};_SKL={}  # TRIPLET Oct 26 2026: (game, floor line) -> (name, cat, floor, prediction, ceiling); display only, floor lines untouched
-def _trip(game,ln,name,cat,fl,med,lam=None,raw=None):
-    if _TL.ON: TRIP[(game,ln)]=(name,cat,int(fl),int(med),_TL.ceiling(cat,int(med),lam,raw))
-def _cons_lines(L,i0,game,team=None):
+def _trip(game,ln,name,cat,fl,med,lam=None,raw=None,ce=None):
+    if not _TL.ON: return
+    if ce is None and lam is not None:
+        _b=_MR.poisson_band(lam);ce=max(int(med),_b[1]) if _b else None
+    if ce is None: return  # MODEL RANGE: no model range -> no triplet (never a hit-rate-fit ceiling)
+    TRIP[(game,ln)]=(name,cat,int(fl),int(med),int(max(ce,med)))
+def _cons_lines(L,i0,game,team=None,rng=None):
+    """MODEL RANGE (James t236u, Nov 30 2026): every numeric stat line -> floor = the model's 10th percentile, ceiling = its 90th
+    (football/model_range.py), around the prediction (model median, or the metric-layer prediction). No hit-rate target, no k factor.
+    rng: {(full name or team name, cat): model range record}. No record -> blank with the reason (fail closed)."""
     for i in range(i0,len(L)):
         m=_CRE.match(L[i])
         if not m: continue
-        c=_CLAB[m.group(3)];k=_CK.get(c);_v0=int(m.group(2))
-        _trip(game,L[i],m.group(1),c,_v0,_v0,raw=_RAW.get(L[i]))  # unchanged line: floor = prediction
-        _spt=float(_CP.get('sack_poisson_tau') or 0) if c=='team sacks' else (float(_CP.get('receptions_poisson_tau') or 0) if c=='receptions' else 0)  # ROUND 14 (Oct 27 2026, R14-01): receptions use the same Poisson-quantile floor at receptions_poisson_tau. ROUND 13 (Oct 27 2026, R13-02): team sack floor = largest n with Poisson P(X>=n) >= tau, lambda = model median (replaces x k)
-        _mlx=_ml_apply(team,(team if c=='team points' else m.group(1)),c,_v0,game) if (c in _MLS and (c!='team points' or _RTN.get(m.group(1))==team)) else None  # R21 metric layer
-        if _mlx:
-            nv=int(_mlx['floor']);lab=m.group(3)
-            if c=='receptions': lab='reception' if nv==1 else 'receptions'
-            _old=L[i];TRIP.pop((game,_old),None);L[i]=f"- {m.group(1)} {nv} {lab}"
-            MEDS.append((game,L[i],f"{_v0} {m.group(3)} (metric layer prediction {_mlx['pred']})",c,'ML'))
-            if _TL.ON: TRIP[(game,L[i])]=(m.group(1),c,nv,int(_mlx['pred']),int(_mlx['ceiling']))
-            continue
-        _pf=_ryf_floor(team,m.group(1),int(m.group(2))) if c=='rec yds' else None  # R20 per-player floor (None -> k formula)
-        if (k is None or k>=1) and not _spt and _pf is None: continue
-        v=int(m.group(2))
-        if _spt:
-            from scipy.stats import poisson as _p13
-            nv=0
-            while nv<v and _p13.sf(nv,v)>=_spt: nv+=1
-            k=None  # PUBLISHED_MEDIANS shows 'Poisson rule'
-        elif _pf is not None: nv=_pf;k='A2'
-        else: nv=int(5*round(k*v/5)) if c in _CYD else int(round(k*v))
-        if c not in _CYD and v>=1 and _CP.get('count_floor_1'): nv=max(nv,1)  # a model 1+ count never publishes as 0 (median-1 receptions hit 86% in backtest)
-        if nv==v: continue
+        c=_CLAB[m.group(3)];_v0=int(m.group(2));nm_=m.group(1)
+        _mlx=_ml_apply(team,(team if c=='team points' else nm_),c,_v0,game,rng=(rng or {}).get((nm_,c))) if (c in _MLS and (c!='team points' or _RTN.get(nm_)==team)) else None  # R21 metric layer (prediction only)
+        _sc=float(_mlx['mult']) if _mlx else 1.0
+        _pr=int(_mlx['pred']) if _mlx else _v0
+        _b=_MR.band(c,_v0*_sc,(rng or {}).get((nm_,c)),scale=_sc)
+        if _b is None:
+            TRIP.pop((game,L[i]),None);L[i]=f"- {nm_} {c}: blank, no model range for this line (the model has no spread to set a floor from)";continue
+        nv,ce=_b;nv=min(nv,_pr);ce=max(ce,_pr)
         lab=m.group(3)
         if c=='receptions': lab='reception' if nv==1 else 'receptions'
         if c=='team sacks': lab='team sack' if nv==1 else 'team sacks'
-        _rw=_RAW.get(L[i]);TRIP.pop((game,L[i]),None)
-        L[i]=f"- {m.group(1)} {nv} {lab}";MEDS.append((game,L[i],f"{v} {m.group(3)}",c,k));_trip(game,L[i],m.group(1),c,nv,v,raw=_rw)
-    for i in range(i0,len(L)):  # QA Nov 26 2026: floor-form lines that read 0 (incl. Poisson pass TDs / team FGs and unchanged 0 lines) -> blank
-        _zb=_TL.zero_floor_blank(L[i])
-        if _zb: TRIP.pop((game,L[i]),None);L[i]=_zb
+        TRIP.pop((game,L[i]),None);L[i]=f"- {nm_} {nv} {lab}"
+        MEDS.append((game,L[i],f"{_v0} {m.group(3)}"+(f" (metric layer prediction {_pr})" if _mlx else ""),c,'ML' if _mlx else 'MR'))
+        if _TL.ON: TRIP[(game,L[i])]=(nm_,c,nv,_pr,ce)
 def _pq(lam,med):
-    """conservative Poisson count: largest n with P(X>=n) >= poisson_tau (never above the median)."""
-    if not _CPT: return int(med)
-    from scipy.stats import poisson as _p
-    n=0
-    while n<int(med) and _p.sf(n,lam)>=_CPT: n+=1
-    return n
+    """MODEL RANGE: the model's own 10th-percentile Poisson count (largest n with P(X>=n) >= 0.90), never above the median."""
+    _b=_MR.poisson_band(lam)
+    return min(int(med),_b[0]) if _b else 0
 import elo_pick as _EP  # ROUND 8 (Oct 26 2026)
-if _CK or _CPT: H[:]=[x.replace('Median projections (most likely outcome), rounded:','Projections, rounded (stat numbers are conservative "at least" numbers, see below; picks are model picks):',1) for x in H]
-if _CK or _CPT: H.insert(2,"CONSERVATIVE PUBLISHING (round 3 Oct 25 2026; k refit round 4 through week 7): stat numbers are now set so the actual reaches or beats them most of the time (hit = actual >= published), not the most-likely value. Published = model number x "+", ".join(f"{k} {v:.2f}" for k,v in _CK.items())+(f"; INTs, pass TDs and team FGs = the highest count with at least {_CPT:.0%} chance" if _CPT else "")+". Fit walk-forward on 2026 weeks before this one. Model medians for every changed line are in PUBLISHED_MEDIANS.md (and the game files). Winner, margin, total, leaders, first-TD and yes/no picks are unchanged model picks."+(f" ROUND 8 (Oct 26 2026): the projected winner and winning margin blend {1-_EP.W:.0%} model margin with {_EP.W:.0%} walk-forward team-rating (Elo) margin, which raised winner accuracy 56/89 -> 60/89 in backtest; the projected score, player stats and game script still use the model margin, so the winner can occasionally differ from the projected-score leader." if _EP.ON else ""))
-if (_CK or _CPT) and _CP.get('sack_poisson_tau'): H[2]+=f" ROUND 13 (Oct 27 2026): team sacks now use the highest count with at least {float(_CP['sack_poisson_tau']):.0%} Poisson chance at the model median (minimum 1), replacing the x{_CK.get('team sacks',1):.2f} factor."
-if (_CK or _CPT) and _CP.get('receptions_poisson_tau'): H[2]+=f" ROUND 14 (Oct 27 2026): receptions now use the highest count with at least {float(_CP['receptions_poisson_tau']):.0%} Poisson chance at the model median (minimum 1 when the median is 1 or more), replacing the x{_CK.get('receptions',1):.2f} factor."
+H[:]=[x.replace('Median projections (most likely outcome), rounded:','Projections, rounded (each stat line is floor / prediction / ceiling from the model\'s own range, see below; picks are model picks):',1) for x in H]
+H.insert(2,"MODEL RANGE (Nov 30 2026): "+_MR.NOTE+" Floors are not tuned to any hit rate, and no line is blanked or dropped because of past hit rates. Model medians for every line are in PUBLISHED_MEDIANS.md."+(f" ROUND 8 (Oct 26 2026): the projected winner and winning margin blend {1-_EP.W:.0%} model margin with {_EP.W:.0%} walk-forward team-rating (Elo) margin; the projected score, player stats and game script still use the model margin, so the winner can occasionally differ from the projected-score leader." if _EP.ON else ""))
 # ---- ROUND 13 display labels (Oct 27 2026, model_flags display_r13; display only, numbers unchanged)
 _ELP={};_QAF=set();_TDP={};_TDMP={}  # game -> Elo win prob of the published winner; (game, full name) Questionable-then-active; (team, gsis) -> TD model p
 QA={t:{n for g,(n,f) in v['flags'].items() if any('was QUESTIONABLE' in str(x) for x in f)} for t,v in G['teams'].items()}
@@ -284,13 +277,13 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
             if isqb:
                 L+=[f"- {fn} {round(g('pass att'))} pass att",f"- {fn} {round(g('completions'))} completions",f"- {fn} {r5(g('pass yds'))} pass yds"]
                 ptl=US['tdsplit'][t][0];pm0=int(__import__('scipy.stats',fromlist=['poisson']).poisson.median(ptl));pm=_pq(ptl,pm0)
-                _mlx=_ml_apply(t,fn,'pass TDs',ptl,G_['header'][3:],old_floor=pm)  # R21 metric layer (None -> Poisson rule)
+                _mlx=_ml_apply(t,fn,'pass TDs',ptl,G_['header'][3:],old_floor=pm,rng=dict(kind='poisson',lam=ptl))  # R21 metric layer (None -> Poisson rule)
                 if _mlx: pm=int(_mlx['floor'])
                 L.append(f"- {fn} {pm} pass TD{'s' if pm!=1 else ''}");_trip(G_['header'][3:],L[-1],fn,'pass TDs',pm,pm0,lam=ptl)
                 if _mlx and _TL.ON: TRIP[(G_['header'][3:],L[-1])]=(fn,'pass TDs',pm,int(_mlx['pred']),int(_mlx['ceiling']))
                 if pm!=pm0: MEDS.append((G_['header'][3:],L[-1],f"{pm0} pass TDs (Poisson median, λ {ptl:.2f})",'pass TDs',None))
                 if it:
-                    _ip=_pq(it[2],it[1]);_mli=_ml_apply(t,fn,'INTs',it[2],G_['header'][3:],old_floor=_ip)  # R21 metric layer (None -> Poisson rule)
+                    _ip=_pq(it[2],it[1]);_mli=_ml_apply(t,fn,'INTs',it[2],G_['header'][3:],old_floor=_ip,rng=dict(kind='poisson',lam=it[2]))  # R21 metric layer (None -> Poisson rule)
                     if _mli: _ip=int(_mli['floor'])
                     L.append(f"- {fn} {_ip} INT{'s' if _ip!=1 else ''}");_trip(G_['header'][3:],L[-1],fn,'INTs',_ip,it[1],lam=it[2])
                     if _mli and _TL.ON: TRIP[(G_['header'][3:],L[-1])]=(fn,'INTs',_ip,int(_mli['pred']),int(_mli['ceiling']))
@@ -349,7 +342,18 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
                 if _n in Q[t]: L.append(f"- {_n}: blank, Questionable — wait for inactives")  # PROCESS Oct 20: pending players never show projected numbers, even in minor-role lines
                 elif _n in PD[t]: L.append(f"- {_n}: blank, did not practice all week with no game designation, pending official inactives")
                 else: L.append(f"- {_n}: blank, minor role (about {_rec:.1f} catches, {_ry:.0f} yds projected), too thin to call")
-        _cons_lines(L,_i0c,G_['header'][3:],t)  # IMPROVE ROUND 3 conservative publishing (this team's block only)
+        # MODEL RANGE records for this team's lines: volume band (p20/p50/p80, VPS.pkl; p20/p50 from VP.pkl when VPS is missing),
+        # team points = simulated points, team total yards = user_stats band, team sacks = Poisson rate.
+        _rg={}
+        for (tt_,nm_),v_ in pl.items():
+            if tt_!=t: continue
+            for st_,(fl_,md_) in v_.items():
+                _k3=_VPS.get((t,nm_,st_))
+                _rg[(full(t,nm_),st_)]=dict(kind='normal',p20=_k3[0],p50=_k3[1],p80=_k3[2]) if _k3 else dict(kind='normal',p20=fl_,p50=md_)
+        _rg[(TN[t],'team points')]=dict(kind='samples',x=(fa if t==a else fh))
+        _rg[(TN[t],'team total yards')]=dict(kind='normal',p20=T[t]['yds'][0],p50=T[t]['yds'][1])
+        if sk: _rg[(TN[t],'team sacks')]=dict(kind='poisson',lam=sk[2])
+        _cons_lines(L,_i0c,G_['header'][3:],t,rng=_rg)  # MODEL RANGE floors/ceilings (this team's block only)
         MK.append((len(L),None,None,None))
         for p_td,fn in sorted(tds,reverse=True): L.append(f"- {fn} anytime TD ({_TL.pct_num(p_td)})")
         for (i0,tt,nm,fn),(i1,*_) in zip(MK[:-1],MK[1:]): PUB.append(dict(game=G_['header'][3:],a=a,h=h,team=tt,name=nm,full=fn,lines=L[i0:i1]))
@@ -376,8 +380,8 @@ if _TL.ON:  # a player's rush+rec yds ceiling is never below his rush yds / rec 
         if x[1] in ('rush yds','rec yds'): _mx[(gm_,x[0])]=max(_mx.get((gm_,x[0]),0),x[4])
     for key_,x in list(TRIP.items()):
         if x[1]=='rush+rec yds' and _mx.get((key_[0],x[0]),0)>x[4]: TRIP[key_]=x[:4]+(_mx[(key_[0],x[0])],)
-    H.insert(3 if (_CK or _CPT) else 2,_TL.note(float(_TL.CFG.get('tau') or .85)))
-    if _TL.LP_ON: H.insert(4 if (_CK or _CPT) else 3,_TL.lp_legend())  # LOWER PROBABILITY legend, one line right under the THREE NUMBERS note
+    H.insert(3,_TL.note(None))
+    if _TL.LP_ON and _TL.lp_legend(): H.insert(4,_TL.lp_legend())  # LOWER PROBABILITY legend, one line right under the THREE NUMBERS note
     for (a,h),B in BLK.items():
         gm=OM.get((a,h),dict(header=f'## FINAL {a} @ {h}'))['header'][3:];BLK[(a,h)]=[_disp(gm,x) for x in B]
     for k_,its in PUBK.items():
@@ -403,16 +407,15 @@ if _TL.ON:  # a player's rush+rec yds ceiling is never below his rush yds / rec 
 for k in OM: H+=BLK[k]
 PUB=[x for k in OM for x in PUBK[k]]
 open(f'{OUT}/THRESHOLDS.md','w').write('\n'.join(H))
-print(f"R20 rec yds per-player floor: enabled={_RYF_ON} used={_RYF_N[0]} fell_back_to_k={_RYF_N[1]} q={_RYF.get('q')}")
-if MEDS: open(f'{OUT}/PUBLISHED_MEDIANS.md','w').write('# Model medians behind the conservative published numbers (round 3, Oct 25 2026)\n\nHit = actual >= published. Each line: published line | model number before the conservative factor | category factor.\n\n'+'\n'.join(f"- {g} | {l[2:]} | model {m}"+(' | per-player game-log floor (R20)' if k=='A2' else ' | metric layer + per-player band (R21)' if k=='ML' else (f" | x{k:.2f}" if k else ' | Poisson rule')) for g,l,m,c,k in MEDS)+'\n')
+if MEDS: open(f'{OUT}/PUBLISHED_MEDIANS.md','w').write('# Model medians behind the published floors (model range, Nov 30 2026)\n\nEach line: published floor line | model median | method. Floor = the model\'s own 10th percentile for the line (football/model_range.py); never fit to a hit rate.\n\n'+'\n'.join(f"- {g} | {l[2:]} | model {m}"+(' | metric layer prediction + model range 10th percentile' if k=='ML' else ' | model range 10th percentile' if k=='MR' else ' | Poisson 10th percentile') for g,l,m,c,k in MEDS)+'\n')
 def _ord(g):
     d=dict(header=g['header'],a=g['a'],h=g['h'],ko=g['ko'],away=g['away'],home=g['home'])
     w=(R.get((g['a'],g['h'])) or {}).get('weather_line')
     if w: d['weather']=w if str(w).startswith('- ') else f'- {w}'
     return d
 _JD=dict(order=[_ord(g) for g in ORD],items=PUB)
-if _TL.ON: _JD['triplet']=dict(include_stats=[c for c in _TL.CATS if c in _TL.INCLUDE],tau=_TL.CFG.get('tau'),poisson_tau=_TL.PT,k=_TL.K,note='item lines = floor form (graded); item display = floor / prediction / ceiling as shown in THRESHOLDS.md')
-if _TL.ON and _TL.LP_ON: _JD['lower_probability']=dict(rates=_TL.LP_RATE,cut=_TL.LP_CUT,winner=_TL.lp_winner().strip(),note='display-only tag; item lines (graded floor form) never carry it; strip with text.split(" \u25bd")[0]')
+if _TL.ON: _JD['triplet']=dict(include_stats=[c for c in _TL.CATS if c in _TL.INCLUDE],method=_MR.METHOD,floor_q=_MR.FLOOR_Q,ceil_q=_MR.CEIL_Q,note=_MR.NOTE+' '+'item lines = floor form (graded); item display = floor / prediction / ceiling as shown in THRESHOLDS.md')
+if _TL.ON and _TL.LP_ON: _JD['lower_probability']=dict(rates=_TL.LP_RATE,cut=None,winner=_TL.lp_winner().strip(),note='display-only tag; item lines (graded floor form) never carry it; strip with text.split(" \u25bd")[0]')
 _OMG={g['header'][3:] for g in ORD}  # emitted (not Final) games only
 if _TL.R13_ON: _JD['display_r13']=dict(td_model=[dict(game=g_,team=t_,name=f_,p=round(p_,3)) for (g_,t_,f_),p_ in sorted(_TDMP.items()) if g_ in _OMG and p_>=float(_TL.TDM.get('cut',.5))] if _TL.TDM else [],
     questionable_active=sorted(f_ for g_,f_ in _QAF if g_ in _OMG) if _TL.QTG else [],star_games=sorted(g_ for g_,p_ in _ELP.items() if g_ in _OMG and p_>=float(_TL.WST.get('cut',.75))) if _TL.WST else [],

@@ -54,8 +54,8 @@
   },
   "poisson_tau": 0.75,
   "count_floor_1": true,
-  "drop_zero_floor": true,
-  "_note_drop_zero_floor": "QA Nov 26 2026: a graded line that reads 0 (e.g. '0 rec yds', '0 pass TDs', '0 team FGs') is an automatic hit with no information; publish it as a blank with the reason. INTs excluded. Week 12 slate had 34 such lines. Code default true; set false to restore.",
+  "drop_zero_floor": false,
+  "_note_drop_zero_floor": "QA Nov 26 2026: a graded line that reads 0 (e.g. '0 rec yds', '0 pass TDs', '0 team FGs') is an automatic hit with no information; publish it as a blank with the reason. INTs excluded. Week 12 slate had 34 such lines. Code default true; set false to restore. MODEL RANGE Nov 30 2026: set false. The rule blanked a line only to protect the measured hit rate; a 0 floor is now the model's own 10th percentile and the line is published with its prediction and ceiling.",
   "alt_k_tau90_not_live": {
    "_note": "Round 4: k that would reach a 90% target in the flagged categories (fit through wk7). NOT used by thresholds.py; swap into k only if James accepts these numbers (rec yds 0.18x median with 28% zero lines; rush yds 0.27x; rush+rec 0.38x; receptions OOS .86 with count floor; team sacks 0.25 -> 74% zero lines).",
    "rush yds": 0.29,
@@ -67,7 +67,8 @@
   "sack_poisson_tau": 0.85,
   "_note_r13": "ROUND 13 (Oct 27 2026, R13-02, backtest/improve_round13_20261027, WEEK7_MNF_SELF_ANALYSIS.md): team sacks floor = largest n with Poisson P(X>=n) >= sack_poisson_tau at lambda = model median (count_floor_1 kept), replacing k['team sacks']. 2026 walk-forward W2-W7 MNF hit .767 -> .826 (every test set >=, MNF 0/2 -> 1/2), ratio .473 vs matched-hit frontier .458; history 2022-26 higher hit every season. Set sack_poisson_tau to 0 or null to go back to k 0.74.",
   "receptions_poisson_tau": 0.91,
-  "_note_r14": "ROUND 14 (Oct 27 2026, R14-01, backtest/improve_round14_20261027, IMPROVE_ROUND14_20261027.md): receptions floor = largest n with Poisson P(X>=n) >= receptions_poisson_tau at lambda = model median (never above the median; count_floor_1 kept), replacing k['receptions']. 2026 walk-forward W5-W7 MNF hit .843 -> .881 (every test set >=), ratio .388 vs matched-hit live frontier .329; history 2022-25 (rounded trailing-8 means) hit .874 -> .892, higher every season, ratio .446 vs frontier .438. Set receptions_poisson_tau to 0 or null to go back to k 0.50."
+  "_note_r14": "ROUND 14 (Oct 27 2026, R14-01, backtest/improve_round14_20261027, IMPROVE_ROUND14_20261027.md): receptions floor = largest n with Poisson P(X>=n) >= receptions_poisson_tau at lambda = model median (never above the median; count_floor_1 kept), replacing k['receptions']. 2026 walk-forward W5-W7 MNF hit .843 -> .881 (every test set >=), ratio .388 vs matched-hit live frontier .329; history 2022-25 (rounded trailing-8 means) hit .874 -> .892, higher every season, ratio .446 vs frontier .438. Set receptions_poisson_tau to 0 or null to go back to k 0.50.",
+  "_note_model_range": "MODEL RANGE (James t236u, Nov 30 2026: 'No hit rates'): thresholds.py no longer reads k, tau, poisson_tau, receptions_poisson_tau, sack_poisson_tau or count_floor_1 for publishing. Every floor is the model's own 10th percentile (football/model_range.py). Values kept for the record only."
  },
  "publish_triplet": {
   "_note": "TRIPLET FORMAT Oct 26 2026 (James 8:40 AM ET; backtest/TRIPLET_FORMAT_20261026.md). Display only: every numeric stat line shown as floor / prediction / ceiling. Floor = publish_conservative number (grading unchanged), prediction = model median, ceiling (family sqrt) = prediction + z x sqrt(prediction x s), s 10 yards / 1 counts, yards to 5s, counts >= prediction+1; INT/pass TD/team FG = Poisson poisson_tau quantile. z = walk-forward fit tau .85 through week 7 (OOS pooled coverage .870, n 1457). family 'mult' (ceiling = k x prediction, OOS .874) kept as alternative: it over-covers big projections (rec yds top-third coverage .97, ceiling ~3x). Which categories: output_flags.json include_stats. Default OFF until James confirms the stat list.",
@@ -112,7 +113,8 @@
    "team sacks": 0.88,
    "_default": 0.85
   },
-  "z_change_20261026": "Triplet backtest Oct 26 2026 (backtest/TRIPLET_BACKTEST_20261026.md): walk-forward z fit at tau .85 under-covered OOS for these cats (ceiling hit pass yds .87, rush att .79, rush yds .81, team points .85, team sacks .82). Fit tau raised per tau_by_cat; z refit on the same pool (through W7 1PM). old z {'pass yds': 2.3, 'rush att': 1.4, 'rush yds': 1.5, 'team points': 1.95} -> new {'pass yds': 2.45, 'rush att': 1.85, 'rush yds': 1.75, 'team points': 2.15}; team sacks z unchanged (1.55 already reaches .88 on the full pool). OOS ceiling hit pooled .872 -> .888, no OOS set lower (HOLD .878->.896, W6 .901->.905, TNF .84->.84, PIT@NO .824->.863, W7 1PM .808->.842, W7 4PM+SNF .889->.901). Floors and predictions unchanged. Backup audit_bak/pre_triplet_backtest_20261026/."
+  "z_change_20261026": "Triplet backtest Oct 26 2026 (backtest/TRIPLET_BACKTEST_20261026.md): walk-forward z fit at tau .85 under-covered OOS for these cats (ceiling hit pass yds .87, rush att .79, rush yds .81, team points .85, team sacks .82). Fit tau raised per tau_by_cat; z refit on the same pool (through W7 1PM). old z {'pass yds': 2.3, 'rush att': 1.4, 'rush yds': 1.5, 'team points': 1.95} -> new {'pass yds': 2.45, 'rush att': 1.85, 'rush yds': 1.75, 'team points': 2.15}; team sacks z unchanged (1.55 already reaches .88 on the full pool). OOS ceiling hit pooled .872 -> .888, no OOS set lower (HOLD .878->.896, W6 .901->.905, TNF .84->.84, PIT@NO .824->.863, W7 1PM .808->.842, W7 4PM+SNF .889->.901). Floors and predictions unchanged. Backup audit_bak/pre_triplet_backtest_20261026/.",
+  "_note_model_range": "MODEL RANGE (James t236u, Nov 30 2026: 'No hit rates'): thresholds.py no longer reads z, k, tau, tau_by_cat or poisson_tau: ceiling = the model's own 90th percentile (football/model_range.py). enabled / include_stats still apply."
  },
  "lower_probability": {
   "_note": "LOWER PROBABILITY flag (James rule Oct 26 2026): after ~100 hypotheses (119 tested, backtest/HYPOTHESES.md) metrics whose floor still hits < 90% keep the best rule and their lines are shown with a tag + the measured 2026 rate. DISPLAY ONLY: PUBLISHED.json item 'lines' (graded floor form) never carry the tag; item 'display', THRESHOLDS.md and MESSAGE.md do. Rates refit with each backtest (backtest/CATEGORY_HIT_RATES.md, round8_prepared/catcmp.py). Set enabled false to remove every tag.",
@@ -141,7 +143,8 @@
     "n": 89
    }
   },
-  "_note_r14": "Oct 27 2026 R14-01: receptions rate 0.84 -> 0.88 = 2026 walk-forward hit of the Poisson tau .91 receptions floor (W5-W7 MNF, 416 of 472). Other rates unchanged."
+  "_note_r14": "Oct 27 2026 R14-01: receptions rate 0.84 -> 0.88 = 2026 walk-forward hit of the Poisson tau .91 receptions floor (W5-W7 MNF, 416 of 472). Other rates unchanged.",
+  "_note_model_range": "MODEL RANGE Nov 30 2026: the per-stat 'floor reached NN%' tags are off (triplet_lib LP_RATE = {}); they measured the retired hit-rate-fit floors. enabled stays true only so the display-only winner record and anytime-TD model labels keep showing. rates kept for the record."
  },
  "winner_elo_blend": {
   "w": 0.15,
@@ -158,8 +161,9 @@
    "text": "model p 50%+ tier scored: 53% hist / 63% 2026"
   },
   "questionable_tag": {
-   "enabled": true,
-   "text": "Questionable this week, now active: lines hit 72% in 2026"
+   "enabled": false,
+   "text": "Questionable this week, now active: lines hit 72% in 2026",
+   "_note_model_range": "Off Nov 30 2026: the text quotes the hit rate of the retired floors."
   },
   "winner_star": {
    "enabled": true,
@@ -220,10 +224,11 @@
  },
  "rec_yds_player_floor": {
   "_note": "R20 Nov 26 2026. Mirror of football/rules/flags_override.json (the file that actually reaches the Actions runner; code default is the same). Edit the override file to switch off.",
-  "enabled": true,
+  "enabled": false,
   "method": "A2_game_log_quantile",
   "q": 0.14,
   "min_games": 3,
-  "max_games": 16
+  "max_games": 16,
+  "_note_model_range": "Off Nov 30 2026 (James t236u): q was fit walk-forward to a hit rate; rec yds floors now come from the model range."
  }
 }

@@ -39,10 +39,13 @@ def test_pass_att_parser():
     assert "expected sacks and scrambles" in metrics
 
 
-def test_floor_ceiling_k_and_z():
-    fl, ce = E.floor_ceiling_record("pass att", 35, floor=25, ceiling=44)
-    assert fl["method"] == "k x prediction" and fl["k"] == 0.72 and fl["value"] == 25
-    assert ce["method"].startswith("prediction + z") and ce["z"] == 1.55 and ce["s"] == 1
+def test_floor_ceiling_model_range():
+    fl, ce = E.floor_ceiling_record("pass att", 35, floor=25, ceiling=44, vol=dict(model_floor=30.0, model_prediction=35.0, model_ceiling=40.0))
+    assert fl["method"] == "model range" and fl["quantile"] == 0.10 and fl["value"] == 25 and "k" not in fl and "tau" not in fl
+    assert ce["method"] == "model range" and ce["quantile"] == 0.90 and "z" not in ce
+    assert "30 / 35 / 40" in fl["sample"]
+    fl, _ = E.floor_ceiling_record("INTs", 1, floor=0, ceiling=2)
+    assert "Poisson" in fl["source"]
 
 
 def test_young_writeup():
@@ -53,7 +56,8 @@ def test_young_writeup():
     assert "Floor 25 / Prediction 35 / Ceiling 44" in t
     assert "63.0 offensive plays" in t
     assert "58.3%" in t and "53.1%" in t and "58.8%" in t
-    assert "0.72" in t and "1.55" in t
+    assert "model's own range" in t and "10% point" in t and "90% point" in t   # MODEL RANGE floor/ceiling text
+    assert "0.72" not in t and "targeted" not in t
     assert "8.1 weather" in t and "3.3 pressure trigger" in t
     assert "betting line" in t.lower()
     assert "kalshi" not in t.lower() and "spread_line" not in t
@@ -103,24 +107,21 @@ def test_write_why_fail_soft_path(tmp_path=None):
     assert any(r.get("stat") == "pass att" for r in data["records"])
 
 
-def test_floor_honesty_a2_and_mismatch():
-    # rec yds floor that the k formula cannot produce -> labelled A2, with the k value shown for comparison
-    fl, _ = E.floor_ceiling_record("rec yds", 40, floor=10, ceiling=95)
-    assert fl["method"] == "A2_game_log_quantile" and fl["value"] == 10 and "k" not in fl
-    assert "20" in fl["note"]  # k formula 0.49 x 40 -> 20
-    # rec yds floor that matches the k formula stays k
-    fl, _ = E.floor_ceiling_record("rec yds", 40, floor=20, ceiling=95)
-    assert fl["method"] == "k x prediction"
-    # a non-rec-yds mismatch is reported, not explained away
-    fl, _ = E.floor_ceiling_record("pass yds", 200, floor=60, ceiling=250)
-    assert fl["method"] == "published number" and "does not match" in fl["note"]
+def test_no_hit_rate_reasons_in_writeups():
+    """James t236u (Nov 30 2026): no write-up gives a hit rate as the reason for a floor."""
+    for r in _recs():
+        t = r.get("text") or ""
+        for bad in ("targeted a", "hit rate (actual", "refit weekly", "at-or-above target", "conservative published number", "design target"):
+            assert bad not in t, (bad, r.get("player"), r.get("stat"))
+        if r.get("kind") != "game" and r.get("floor", {}).get("value") is not None:
+            assert "model's own range" in t
 
 
-def test_ceiling_rush_rec_raise_note():
+def test_ceiling_rush_rec_note():
     _, ce = E.floor_ceiling_record("rush+rec yds", 40, floor=30, ceiling=95)
-    assert ce["formula_value"] == 75 and "never set below" in ce["note"]
+    assert ce["method"] == "model range" and "never below" in E._render_ceiling("rush+rec yds", ce, 40)
     _, ce = E.floor_ceiling_record("pass att", 35, floor=25, ceiling=44)
-    assert "note" not in ce
+    assert "never below" not in E._render_ceiling("pass att", ce, 35)
 
 
 def test_attach_skips_when_numbers_differ():

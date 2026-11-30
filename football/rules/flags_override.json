@@ -1,15 +1,16 @@
 {
  "_note": "Git-tracked flag overrides, overlaid on the Actions runner every run (the runner copies football/rules/ from git; the bundle's model_flags.json is NOT overlaid). Precedence: code default < model_flags.json < this file. OFF SWITCH for the R20 per-player receiving-yards floor: set enabled to false and merge to main; the next window run reverts to the old k-formula floor.",
  "rec_yds_player_floor": {
-  "enabled": true,
+  "enabled": false,
   "method": "A2_game_log_quantile",
   "q": 0.14,
   "min_games": 3,
   "max_games": 16,
-  "fit": "backtest/r20 run 45881621556: weekly walk-forward q = 0.14 in every 2026 week; keep rule passed 2023-26 (backtest/r20/SUMMARY.md)"
+  "fit": "backtest/r20 run 45881621556: weekly walk-forward q = 0.14 in every 2026 week; keep rule passed 2023-26 (backtest/r20/SUMMARY.md)",
+  "_note_model_range": "Off Nov 30 2026 (James t236u 'No hit rates'): q was fit to a hit-rate target; rec yds floors now come from the model range (football/model_range.py)."
  },
  "metric_layer": {
   "enabled": true,
-  "_note": "ROUND 21 (PR, Nov 30 2026): every audit metric feeds the prediction via walk-forward fitted weights and floors/ceilings come from per-player bands (90% floor target). Reads metric_state.json from the football-metrics data branch (football-metrics-r21.yml). OFF SWITCH: set enabled to false and merge to main; the next run uses the previous k / Poisson / A2 rules."
+  "_note": "ROUND 21 + MODEL RANGE (Nov 30 2026): the metric layer moves the PREDICTION only (walk-forward fitted weights, metric_state.json from the football-metrics data branch). Floors / ceilings are the model's own 10th / 90th percentiles (football/model_range.py), never tuned to a hit rate. OFF SWITCH: set enabled to false and merge to main."
  }
 }

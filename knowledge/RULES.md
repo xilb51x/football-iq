@@ -15,7 +15,7 @@
 2. **Keep rule for model changes.** A change goes live only if a walk-forward backtest improves every test set, does not
    lower winner accuracy, and uses no look-ahead. Live changes go through `football/config/model_flags.json` off switches
    with a backup (audit_bak/ on the box, not in git).
-3. **Targets.** Floor hit rate >= 90% on every metric; winners >= 75% (90% stretch).
+3. **Floors.** (James t236u, Nov 30 2026: "No hit rates it's flawed and you block things that may not be true".) Floor = the model's own 10th percentile, ceiling = its 90th percentile, fixed and documented; never tuned to a hit-rate target, and no leg, line, pick or bet is blocked or demoted because of hit-rate history. Hit rates may be shown for information only. Winners >= 75% (90% stretch).
 4. **Freezes.** Predictions are frozen before kickoff (`football-db/predict.py`); post-inactives re-freezes use a new
    `<model>_post_inactives` model version and never `--force-late`. Frozen rows are never overwritten.
 5. **No automation on James's own computer.** Everything runs in the cloud: the shared box, Notte, GitHub Actions, Oracle

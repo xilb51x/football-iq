@@ -102,15 +102,15 @@ if J:
         stats[st] = {'n': len(v), 'floor_over_prediction_median': round(r[len(r) // 2], 2) if r else None, 'distinct_triplets': len(c),
                      'most_common': [f"{a:g}/{b:g}/{cc:g} x{n}" for (a, b, cc), n in c.most_common(3)]}
     rep['lines'] = {'triplet_lines': len(trip), 'blank_lines': sum(blanks.values()), 'blank_reasons': blanks.most_common(10), 'zero_floor_lines': zero, 'zero_floor_blanked': sum(n for r_, n in blanks.items() if r_.startswith('floor rounds to 0')), 'by_stat': stats,
-                    'how_made': 'floor = round(k x prediction) per stat (publish_conservative.k) or Poisson quantile at the rounded prediction (receptions, team sacks, pass TDs, team FGs); ceiling = prediction + z x sqrt(prediction x s) (publish_triplet.z). Only the prediction is player-specific.'}
+                    'how_made': 'MODEL RANGE (Nov 30 2026): floor = the 10th percentile and ceiling = the 90th percentile of the model\'s own range for the line (volume band read as a normal, drive-simulation spread for team points, Poisson at the prediction for pass TDs / INTs / team FGs / team sacks). Fixed quantiles, never tuned to a hit rate; no range -> line blanked.'}
 else:
     rep['warnings'].append(f'{OUT}/PUBLISHED.json not found')
-for key, sub in (('publish_conservative', 'fit_through_week'), ('publish_triplet', 'fit_through_week'), ('publish_calibration', 'fit_through_week')):
+for key, sub in (('publish_calibration', 'fit_through_week'),):  # publish_conservative / publish_triplet are retired (model range, Nov 30 2026)
     f = (MF.get(key) or {}).get(sub)
     if f is not None and WEEK and WEEK - int(f) > 3:
         rep['stale_fits'].append(f'{key} fitted through week {f}, now week {WEEK} ({WEEK - int(f)} weeks old)')
 lp = MF.get('lower_probability') or {}
-if lp.get('enabled'):
+if lp.get('enabled') and lp.get('rates'):  # per-stat hit-rate tags are retired (Nov 30 2026); rates stay only for the record
     rep['stale_fits'].append(f"▽ 'floor reached NN%' tags are one fixed rate per stat ({', '.join(f'{k} {v:.0%}' for k, v in (lp.get('rates') or {}).items())}), fit {lp.get('fit_through')}; the same number is shown for every player")
 # ---- write
 json.dump(rep, open(f'{OUT}/INPUT_AUDIT.json', 'w'), indent=1, default=str)
@@ -129,7 +129,7 @@ if rep['lines']:
     L += ['', '## Published floors and ceilings', '', f"- {l_['triplet_lines']} floor/prediction/ceiling lines, {l_['blank_lines']} blanks. {l_['how_made']}", '',
           '| Stat | Lines | Floor / prediction (median) | Distinct triplets | Most common |', '|---|---|---|---|---|']
     L += [f"| {st} | {v['n']} | {v['floor_over_prediction_median']} | {v['distinct_triplets']} | {'; '.join(v['most_common'])} |" for st, v in sorted(l_['by_stat'].items())]
-    L += ['', f"- Zero-floor graded lines still published (automatic hits): {len(l_['zero_floor_lines'])}; zero-floor lines blanked by drop_zero_floor: {l_.get('zero_floor_blanked', 0)}"] + [f"  - {z}" for z in l_['zero_floor_lines'][:20]]
+    L += ['', f"- Zero-floor lines published (model 10th percentile is 0; information only): {len(l_['zero_floor_lines'])}; zero-floor lines blanked by drop_zero_floor: {l_.get('zero_floor_blanked', 0)}"] + [f"  - {z}" for z in l_['zero_floor_lines'][:20]]
 L += ['', '## Stale fits', ''] + ([f'- {x}' for x in rep['stale_fits']] or ['- none'])
 L += ['', '## Warnings', ''] + ([f'- {x}' for x in rep['warnings']] or ['- none'])
 open(f'{OUT}/INPUT_AUDIT.md', 'w').write('\n'.join(L) + '\n')

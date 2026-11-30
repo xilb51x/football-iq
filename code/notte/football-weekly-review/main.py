@@ -4,7 +4,7 @@ Football weekly review — Notte function (Mondays 12:00 PM ET; DISABLED until J
 Deterministic (no LLM) version of the numbers part of football-db/review.py, read from NCB
 `prediction_grades` (live rows only, is_test = 0):
   - by week: games, winner right, margin MAE vs the 10.62 baseline, total MAE vs 10.82
-  - by stat: floor hit rate and prediction hit rate (goal: 90% floor on every metric)
+  - by stat: floor hit rate and prediction hit rate (information only: no target, never a gate; James t236u Nov 30 2026)
   - by model_version: the same headline numbers
   - worst game misses (margin error) and the floor misses count by stat
 Output: markdown returned in the run result AND stored in NCB `load_log`
@@ -15,7 +15,7 @@ judgment work and stay with the bot (see docs/ROUTINES.md).
 Modes: auto, dry (no writes).  Keys are run inputs; never printed.
 """
 
-VERSION = "football-weekly-review v1.1 2026-11-12"
+VERSION = "football-weekly-review v1.2 2026-11-30"
 BASE_MARGIN_MAE, BASE_TOTAL_MAE = 10.62, 10.82
 
 # ---------------- shared helpers (pasted into every main.py by code/notte/_shared/build.py; edit HERE, then rebuild) ----------------
@@ -303,7 +303,7 @@ def render(rows: list, season: int, n: datetime) -> str:
         wr = sum(int(float(r.get("winner_right") or 0)) for r in g)
         o.append(f"| {wk} | {len(g)} | {wr}/{len(g)} | {_fmt(mm, BASE_MARGIN_MAE)} | {_fmt(tm, BASE_TOTAL_MAE)} | "
                  f"{_rate([r.get('floor_hit') for r in ln])} | {_rate([r.get('pred_hit') for r in ln])} |")
-    o += ["", "## By stat (floor goal 90%)", "| stat | floor hit | prediction hit | floor misses |", "|---|---|---|---|"]
+    o += ["", "## By stat (information only, no target)", "| stat | floor hit | prediction hit | floor misses |", "|---|---|---|---|"]
     for st, ln in sorted(_group(lines, "stat").items()):
         miss = sum(1 for r in ln if str(r.get("floor_hit")) in ("0", "False", "false"))
         o.append(f"| {st} | {_rate([r.get('floor_hit') for r in ln])} | {_rate([r.get('pred_hit') for r in ln])} | {miss} |")

@@ -11,8 +11,10 @@ walk-forward out of sample (backtest/r21/r21_bt.py, GitHub Actions only), and a 
   * Prediction adjustment: mult = 1 + clip(sum_j s_j * b_j * (x_j - mu_j) / sd_j, -cap, +cap); b fitted by ridge on the
     ratio residual actual/prediction - 1, refit every week on earlier weeks only; s_j = 1, or SHRINK (0.25) when the
     feature's own out-of-sample ablation on earlier weeks says it hurt. Nothing is dropped.
-  * Floors/ceilings: per-player band = prediction x (n * own quantile ratio + n0 * position ratio) / (n + n0), with the
-    quantile refit weekly so prior weeks hit the target (floor: actual >= floor 90%).
+  * Floors/ceilings (James t236u, Nov 30 2026, "No hit rates"): the metric layer only moves the PREDICTION. Floors and
+    ceilings are the model's own fixed 10th / 90th percentiles around that prediction (football/model_range.py); nothing is
+    fit to a hit-rate target. The per-player band (own last <=16 games shrunk to the position prior) is kept at the same
+    FIXED quantiles for the backtest comparison only.
 
 Live use (thresholds.py) only reads metric_state.json built by the weekly Actions refit; this module never fetches data
 in the publish path. Fail-soft: callers wrap everything in try/except.
@@ -48,7 +50,7 @@ METRICS = [
     dict(id="redzone_share", audit="Anytime-TD model", label="Red-zone opportunity share", feats=["rz_share"], status="pbp",
          source="nflverse pbp: player's share of team targets+carries inside the 20 minus his overall share (anytime-TD model input)"),
     dict(id="player_bands", audit="Per-player distribution floors", label="Per-player floor/ceiling band", feats=[], status="pbp",
-         source="player's own last <=16 active games, quantile ratio shrunk to the position ratio; quantile refit weekly to the 90% floor target"),
+         source="player's own last <=16 active games, fixed 10th/90th quantile ratio shrunk to the position ratio (backtest comparison only; live floors/ceilings = the model range, football/model_range.py)"),
     # not wired in the audit
     dict(id="referee_crew", audit="Officials / referee crews", label="Referee crew tendencies", feats=["ref_pen", "ref_plays"], status="pbp",
          source="nflverse games.csv referee + pbp: crew's accepted penalties and total offensive plays per game, prior games, shrunk (k=8)"),
@@ -126,16 +128,16 @@ COL = {"pass att": "pass_att", "completions": "completions", "pass yds": "pass_y
        "rush+rec yds": "rush_rec_yds", "team points": "pts"}
 YD = {"pass yds", "rush yds", "rec yds", "rush+rec yds"}
 COUNT_POIS = {"pass TDs", "INTs"}
-FLOOR_TARGET = 0.90
-CEIL_TARGET = {"pass yds": .88, "rush att": .90, "rush yds": .88}  # live publish_triplet tau_by_cat (default .85)
+try:
+    from model_range import FLOOR_Q, CEIL_Q   # fixed quantiles of the model's own range (no hit-rate target anywhere)
+    import model_range as MR
+except ImportError:  # imported as football.metric_layer
+    from football.model_range import FLOOR_Q, CEIL_Q
+    from football import model_range as MR
 CAP = 0.10           # metric layer's own budget (CTO: the layer must not stack a second +-25% on top of volume.py's 11.4 cap)
 SHARED_CAP = 0.25    # rule 11.4: volume modifiers x metric layer together stay within +-25% of the core (unmodified) median
 SHRINK = 0.25        # weight multiplier for a feature whose out-of-sample ablation on earlier weeks hurt
 N0 = 8.0             # pseudo-games for the position prior in the per-player band
-
-
-def ceil_target(stat):
-    return CEIL_TARGET.get(stat, 0.85)
 
 
 def rnd(x, stat):
@@ -144,10 +146,9 @@ def rnd(x, stat):
 
 
 def floor_fix(f, p, stat):
-    """Published-floor rounding (same as thresholds.py): yards to 5s, counts whole (min 1 when the prediction is 1+), never above the prediction."""
+    """Floor rounding (backtest comparison only): yards to 5s, counts whole, never above the prediction. The old "count 1+ never
+    publishes 0" override (count_floor_1) was a hit-rate rule and is retired (James t236u, Nov 30 2026)."""
     f = rnd(np.maximum(f, 0), stat)
-    if stat not in YD and stat not in COUNT_POIS:
-        f = np.where(np.asarray(p) >= 1, np.maximum(f, 1), f)
     return np.minimum(f, rnd(p, stat))
 
 
@@ -336,15 +337,15 @@ class Live:
         vr = ctx.get("vol_ratio")
         mult, contrib, raw = combine(x, W["beta"], W["mu"], W["sd"], W["shrink"], mask=applied_mask(stat), vol_ratio=vr, stat=stat)
         pred = float(value) * mult
-        b = (r.get("band") or {}).get(stat) or {}
-        lo, hi = b.get("lo"), b.get("hi")
-        if lo is None or hi is None:
+        # MODEL RANGE (James t236u): floor / ceiling = the model's own 10th / 90th percentile around this prediction (whole band
+        # scaled by the multiplier). No model range for the line -> None (caller fails closed to a blank, never a tuned floor).
+        bnd = MR.band(stat, pred, ctx.get("range"), scale=mult)
+        if bnd is None:
             return None
-        fl = int(floor_fix(pred * lo, pred, stat))
-        if stat in COUNT_POIS and ctx.get("old_floor") is not None:  # CTO: never raise a TD/INT floor above the live Poisson rule
-            fl = min(fl, int(ctx["old_floor"]))
-        ce = int(ceil_fix(pred * hi, pred, stat))
         pr = int(rnd(pred, stat))
+        fl, ce = min(int(bnd[0]), pr), max(int(bnd[1]), pr)
+        if stat in COUNT_POIS and ctx.get("old_floor") is not None:  # CTO PR #56: a TD/INT floor is never raised above the unadjusted model floor
+            fl = min(fl, int(ctx["old_floor"]))
         mets = []
         for j, f in enumerate(FEATS):
             m = METRIC_BY_ID[FEAT_METRIC[f]]
@@ -356,7 +357,7 @@ class Live:
         lo_b, hi_b = bounds(vr, stat)
         out = dict(game=game, team=team, name=name, stat=stat, pred_in=float(value), mult=round(mult, 4), pred=pr, floor=fl, ceiling=ce,
                    cap=dict(layer=CAP, shared=SHARED_CAP, vol_ratio=vr, no_vol_ratio=(stat in VOL_STATS and _valid_ratio(vr) is None), lo=round(lo_b, 4), hi=round(hi_b, 4)),
-                   band=dict(lo=lo, hi=hi, n=b.get("n"), q=b.get("q"), qh=b.get("qh"), pos_lo=b.get("pos_lo"), pos_hi=b.get("pos_hi")),
+                   range=dict(method=MR.METHOD, floor_q=FLOOR_Q, ceil_q=CEIL_Q, kind=(ctx.get("range") or {}).get("kind")),
                    metrics=mets, asof=self.state.get("built"), weights_through=self.state.get("fit_through"))
         self.why.append(out)
         return out
