@@ -1,7 +1,8 @@
 // Football IQ dashboard. Static page: loads data/slate.json (our frozen projections, plus published numbers for games
 // not frozen yet, + graded calibration),
 // lets you pick Over / Under on player lines, and sends the slip to the trade bot's intake (config.json intake_url).
-// Football metrics only: nothing here reads or shows prices. The trade bot does market matching on its side.
+// Football metrics only on the slate. Listed Kalshi strikes are fetched separately (GET /api/kalshi-strikes) for the
+// picker only: no prices, and they never enter the slate, model files or backtests. The trade bot still matches on its side.
 "use strict";
 
 const STAT_LABEL = {
@@ -22,6 +23,8 @@ const S = {
   slate: null, sample: false,
   games: new Map(), lines: new Map(),
   status: new Map(),     // game_id -> { state: pre|in|post, final, detail } from data/game-status.json (display only)
+  markets: null,         // GET /api/kalshi-strikes: games[game_id][stat][normName] -> [thresholds]. Execution only.
+  marketsState: "idle",  // idle | loading | ready | error
   slip: new Map(),       // line_id -> { side, threshold, tier, key }
   history: [],
 };
@@ -151,6 +154,19 @@ function picksFor(l) {
   }
   return out;
 }
+function normPlayerName(s) {
+  return String(s || "").toLowerCase().replace(/[.'`’]/g, "").replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
+    .replace(/[^a-z ]/g, " ").trim().replace(/\s+/g, " ");
+}
+// undefined = markets not applied (still loading, error, or a game/ATD line). [] = loaded and no market.
+function liveStrikesFor(l) {
+  if (!l || isGameLine(l) || l.stat === "anytime TD") return undefined;
+  if (S.marketsState !== "ready" || !S.markets) return undefined;
+  const g = S.markets.games && S.markets.games[l.game_id];
+  const rec = g && g[l.stat] && g[l.stat][normPlayerName(l.player)];
+  return Array.isArray(rec) ? rec : [];
+}
+
 function pickText(l, pk) {
   if (pk.tier === "td_yes") return "Yes, scores a TD";
   if (pk.tier === "td_no") return "No TD";
@@ -468,7 +484,14 @@ function renderLine(l, locked) {
     row.append(box);
     return row;
   }
-  for (const thr of standardThresholds(l)) {
+  const live = liveStrikesFor(l);
+  if (Array.isArray(live) && !live.length) {
+    row.classList.add("no-market");
+    row.append(el("div", { class: "no-mkt", text: "No Kalshi market" }));
+    return row;
+  }
+  const thrs = (live && live.length) ? live : standardThresholds(l);
+  for (const thr of thrs) {
     const r = el("div", { class: "ou-row" }, el("span", { class: "ou-thr num", text: String(thr) }));
     r.append(pickButton(l, { tier: "over", side: "over", t: thr }, rowLocked));
     r.append(pickButton(l, { tier: "under", side: "under", t: thr }, rowLocked));
@@ -782,6 +805,7 @@ function betBadge(slip) {
   const st = String(slip && slip.status || "received");
   if (st === "needs_review") return { cls: "st-review", label: "Needs review" };
   if (st === "rejected") return { cls: "st-rejected", label: "Rejected" };
+  if (st === "dropped") return { cls: "st-dropped", label: "Dropped" };
   if (st === "partially_placed" || st === "paper_partial") return { cls: "st-partial", label: "Partially placed" };
   if (st === "placed" || st === "paper_filled") return { cls: "st-placed", label: "Placed" };
   if (st === "settled") {
@@ -916,7 +940,10 @@ function $elLegs(legs) {
   const ol = el("ol", { class: "bet-legs" });
   for (const l of legs) {
     const side = l.side === "under" ? "under" : "over";
-    const line = `${STAT_LABEL[l.stat] || l.stat} · ${side === "under" ? "Under" : "Over"} ${l.threshold}`;
+    let line = `${STAT_LABEL[l.stat] || l.stat} · ${side === "under" ? "Under" : "Over"} ${l.threshold}`;
+    if (l.snap) line = `${STAT_LABEL[l.stat] || l.stat} · ${l.snap}`;
+    else if (l.matched_threshold != null && Number(l.matched_threshold) !== Number(l.threshold))
+      line = `${STAT_LABEL[l.stat] || l.stat} · ${side === "under" ? "Under" : "Over"} ${l.threshold} → ${side === "under" ? "Under" : "Over"} ${l.matched_threshold}`;
     const lb = betBadge({ status: l.status, pnl_usd: null });
     const li = el("li", { class: "bet-leg " + side },
       el("div", { class: "who", text: l.player || "" }),
@@ -992,6 +1019,7 @@ async function boot() {
   $("submit").addEventListener("click", submit);
   $("slipToggle").addEventListener("click", () => { const s = $("slip"); const o = s.classList.toggle("open"); $("slipToggle").setAttribute("aria-expanded", String(o)); });
   loadStatus(); setInterval(loadStatus, 60000);
+  loadStrikes(); setInterval(loadStrikes, 60000);
   let lockSig = lockSignature();
   setInterval(() => { // re-check kickoff locks each minute; redraw only when a game has kicked off
     const s = lockSignature();
@@ -1011,9 +1039,26 @@ async function loadStatus() {
   } catch { if (S.status.size) { S.status.clear(); renderFilters(); renderBoard(); } /* no status: kickoff + 4.5 h */ }
 }
 
+async function loadStrikes() {
+  // Execution-layer only. On sample preview or a fetch miss, the board keeps model floor/proj/ceil buttons.
+  if (S.sample || !S.slate) return;
+  if (S.marketsState === "idle") S.marketsState = "loading";
+  try {
+    const headers = {};
+    try { const c = localStorage.getItem(LS_PASS); if (c) headers["X-Slip-Passcode"] = c; } catch { /* private mode */ }
+    const r = await fetch("/api/kalshi-strikes", { cache: "no-store", credentials: "same-origin", headers });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    S.markets = await r.json();
+    S.marketsState = "ready";
+    renderBoard();
+  } catch {
+    if (S.marketsState !== "ready") S.marketsState = "error";
+  }
+}
+
 // Test hook for ui_sweep / unit checks. Not used by the page itself.
 globalThis.__FIQ = {
-  legP, isGameLine, clamp,
+  legP, isGameLine, clamp, liveStrikesFor, normPlayerName,
   injectMissingGameP() {
     const g = [...S.games.values()].find(x => x && (x.bets || []).length && !isOver(x))
       || [...S.games.values()].find(x => x && (x.bets || []).length);

@@ -224,8 +224,10 @@ export function publicSlip(row) {
   const legsRes = new Map(((res.legs) || []).map(x => [x.line_id, x]));
   const legs = ((row.slip_json && row.slip_json.legs) || []).map(l => {
     const r = legsRes.get(l.line_id) || {};
-    return { line_id: l.line_id, player: l.player, stat: l.stat, side: l.side, threshold: l.threshold,
+    const out = { line_id: l.line_id, player: l.player, stat: l.stat, side: l.side, threshold: l.threshold,
       status: r.status || "received", reason: r.reason || null };
+    for (const k of ["requested_threshold", "matched_threshold", "snap_dist", "snap"]) if (r[k] != null) out[k] = r[k];
+    return out;
   });
   const out = { slip_id: row.slip_id, status: row.status, mode: row.mode, paper: row.paper, stake_usd: row.stake_usd,
     created_at: row.created_at, legs };

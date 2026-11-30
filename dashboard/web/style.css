@@ -249,6 +249,9 @@ a[href*="netlify.com"], .netlify-badge, #netlify-badge, [data-nf-badge] { displa
 .line.display-only { opacity: 0.85; }
 .line.display-only .pick { cursor: not-allowed; }
 
+.line.no-market { opacity: 0.55; }
+.line .no-mkt { font-size: 13px; font-weight: 700; color: var(--muted, #6b7280); padding: 6px 0 2px; }
+.st-dropped { background: #3a3a3a; color: #ddd; }
 
 .player-name { flex-wrap: wrap; align-items: center; gap: 8px; }
 .why-btn { margin-left: auto; min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
