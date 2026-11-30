@@ -132,6 +132,19 @@ def test_attach_skips_when_numbers_differ():
     assert "why" not in slate["lines"][0]
 
 
+def test_slate_copy_is_slim():
+    recs = _recs()
+    slate = {"season": 2026, "week": 12, "games": [{"game_id": "2026_12_CAR_TB", "away": "CAR", "home": "TB"}],
+             "lines": [{"line_id": "x", "game_id": "2026_12_CAR_TB", "team": "CAR", "player": "Bryce Young",
+                        "stat": "pass att", "floor": 25, "prediction": 35, "ceiling": 44}]}
+    E.attach_to_slate(slate, recs)
+    w = slate["lines"][0]["why"]
+    assert set(w) == {"text", "asof"}
+    assert "referee crew tendencies" not in w["text"] and "Game tab" in w["text"]
+    assert "3.3 pressure trigger" in w["text"] and "8.1 weather" in w["text"]
+    assert "referee crew tendencies" in slate["games"][0]["why"]["text"]
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
