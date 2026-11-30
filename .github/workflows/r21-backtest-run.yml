@@ -1,0 +1,24 @@
+# Throwaway backtest runner for the PR #56 re-review (not part of the PR; branch backtest/r21-run is deleted after review).
+# Read-only: contents: read, persist-credentials: false, no publish step, no write token anywhere. Football data only.
+name: r21-backtest-run
+on:
+  push:
+    branches: [backtest/r21-run]
+permissions: {contents: read}
+jobs:
+  refit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas==2.2.3 numpy==2.1.3 scipy==1.14.1 pyarrow==18.1.0 pytest==8.3.3
+      - run: python -m pytest -q tests/test_metric_layer.py tests/test_explain.py
+      - run: python backtest/r21/r21_bt.py /tmp/r21 --years 2021-2026 2>&1 | tee /tmp/r21_log.txt; test -f /tmp/r21/metric_state.json
+      - if: always()
+        run: cp /tmp/r21_log.txt /tmp/r21/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r21-metrics, path: /tmp/r21/}
