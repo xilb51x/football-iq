@@ -14,6 +14,11 @@ gen.py also calls run() itself and stops on any FAIL, so a projection cannot be 
 import json,os,sys,re,datetime as dt,pandas as pd
 from zoneinfo import ZoneInfo
 DATE=re.compile(r'(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2}|\d{4}-\d{2}-\d{2}')
+def note_checked_iso(t,NJ):
+    """Per-team QB_CHECKED timestamp if present, else the file-level checked_iso."""
+    qbc=NJ.get('QB_CHECKED') or {}
+    if t in qbc and qbc[t]: return qbc[t]
+    return NJ.get('checked_iso')
 def run(write=True):
     W=json.load(open('week.json'));WK=W['week'];now=dt.datetime.now(ZoneInfo('America/New_York'))
     A=pd.read_pickle('all.pkl');A=A[(A.season==W['season'])&(A.pass_attempt==1)&A.passer_player_name.notna()];P=A[A.sack!=1]  # P = real throws; A = qbname() basis (sacks coded pass_attempt=1)
@@ -23,8 +28,6 @@ def run(write=True):
     SQ={**dict(zip(s.away_team,s.away_qb_name)),**dict(zip(s.home_team,s.home_qb_name))}
     teams=sorted({t for e in json.load(open('order.json'))['events'] if not e['final'] for t in (e['a'],e['h'])})
     nf=f'notes/week{WK}.json';NJ=json.load(open(nf)) if os.path.exists(nf) else {};NOTE=NJ.get('QB',{})
-    nage=None
-    if NJ.get('checked_iso'): nage=(now-dt.datetime.fromisoformat(NJ['checked_iso'])).total_seconds()/3600
     mx=float(os.environ.get('QB_NOTE_MAX_AGE_H',48));out={}
     for t in teams:
         g=P[P.posteam==t];wks=sorted(g.week.unique())[-2:];l2=g[g.week.isin(wks)]
@@ -37,8 +40,11 @@ def run(write=True):
         stale=q1att==0;drift=proj!=l2qb;sched=str(SQ.get(t))!=l2full;why=[]
         if t in NOTE:
             if not DATE.search(str(NOTE[t][2] if len(NOTE[t])>2 else '')): why.append('QB note has no dated source')
-            if nage is None: why.append(f'{nf} has no checked_iso timestamp')
-            elif nage>mx: why.append(f'{nf} checked {nage:.0f} h ago (> {mx:g} h) - re-confirm starters')
+            iso=note_checked_iso(t,NJ);nage=None
+            if iso:
+                nage=(now-dt.datetime.fromisoformat(iso)).total_seconds()/3600
+            if nage is None: why.append(f'{nf} has no checked_iso timestamp' + (f' for {t}' if (NJ.get('QB_CHECKED') or {}) else ''))
+            elif nage>mx: why.append(f'{nf} {t} checked {nage:.0f} h ago (> {mx:g} h) - re-confirm starters')
         elif stale or drift: why.append('STALE/DRIFT with no QB note')
         st='FAIL' if why else ('FLAG' if (stale or drift or sched) else 'ok')
         out[t]=dict(status=st,why=why,depth_qb1=q1n,depth_dt=str(ddt),qb1_att_l2=q1att,l2_weeks=[int(w) for w in wks],l2_passers={k:int(v) for k,v in top.items()},

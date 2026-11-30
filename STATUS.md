@@ -1,5 +1,10 @@
 # Football IQ publisher status
 
+## Nov 29 2026, 6:21:43 PM ET: trade-bot intake hotfix (CTO approved post-deploy)
+- Notte fn `0446f45f` now reads store `site:trade-slips`, deployed 6:21:43 PM ET Nov 29 as `v20261129_232142`.
+  CTO approved it post-deploy. box-data-mirror PR #1 merged 6:29:50 PM ET Nov 29 as `adc28f0b`.
+- Rollback: redeploy Notte fn `0446f45f` to `v20261127_214742`.
+
 ## Nov 22 2026, 3:10 PM ET (bridge 103b; James 2:56 PM ET "Just push it live")
 - LIVE publisher: Notte `football-publish-dispatch` -> GitHub Actions `football-publish.yml`, repo variable
   `FOOTBALL_PUBLISH_LIVE=true` (set 3:01 PM ET; SHADOW-expression fix in PR #11, 6dde180). Verified: run 45064596097
