@@ -350,6 +350,8 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
             for st_,(fl_,md_) in v_.items():
                 _k3=_VPS.get((t,nm_,st_))
                 _rg[(full(t,nm_),st_)]=dict(kind='normal',p20=_k3[0],p50=_k3[1],p80=_k3[2]) if _k3 else dict(kind='normal',p20=fl_,p50=md_)
+        for (_n2,_s2),_r2 in list(_rg.items()):  # pass-catchers with no carries publish rush+rec yds = rec yds (AUDIT2 rule above): same model range
+            if _s2=='rec yds' and (_n2,'rush+rec yds') not in _rg: _rg[(_n2,'rush+rec yds')]=_r2
         _rg[(TN[t],'team points')]=dict(kind='samples',x=(fa if t==a else fh))
         _rg[(TN[t],'team total yards')]=dict(kind='normal',p20=T[t]['yds'][0],p50=T[t]['yds'][1])
         if sk: _rg[(TN[t],'team sacks')]=dict(kind='poisson',lam=sk[2])
