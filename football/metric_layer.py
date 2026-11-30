@@ -192,7 +192,7 @@ def load_state(paths=None, git_ref="origin/football-metrics", git_dir=None, time
         return None
 
 
-WX_PRECIP = re.compile(r"\b(rain|snow|showers?|drizzle|sleet|thunderstorms?|flurries)\b", re.I)
+WX_PRECIP = re.compile(r"\b(?:rain|snow|showers?|drizzle|sleet|thunderstorms?|flurries)\b", re.I)
 
 
 class Live:

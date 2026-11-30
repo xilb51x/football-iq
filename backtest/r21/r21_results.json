@@ -1,0 +1,4009 @@
+{
+ "meta": {
+  "built": "2026-11-30 20:20 UTC",
+  "years": [
+   2021,
+   2022,
+   2023,
+   2024,
+   2025,
+   2026
+  ],
+  "held_out": [
+   2023,
+   2024,
+   2025,
+   2026
+  ],
+  "next": [
+   2026,
+   12
+  ],
+  "lam": 0.05,
+  "shrink": 0.25,
+  "cap": 0.25,
+  "n0": 8.0,
+  "floor_target": 0.9,
+  "proxy": "trailing 8-game mean, >=3 prior active games",
+  "note": "weights, shrink and band quantiles for week w use weeks < w only"
+ },
+ "sources": {
+  "ngs_passing": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/nextgen_stats/ngs_passing.parquet",
+   "ok": true,
+   "bytes": 771104,
+   "seasons": [
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "ftn_charting_2026": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/ftn_charting/ftn_charting_2026.parquet",
+   "ok": true,
+   "bytes": 346364
+  },
+  "pbp_participation_2026": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/pbp_participation/pbp_participation_2026.parquet",
+   "ok": false,
+   "error": "HTTP Error 404: Not Found"
+  },
+  "pfr_advstats_pass_2026": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_pass_2026.parquet",
+   "ok": true,
+   "bytes": 22564
+  }
+ },
+ "stats": {
+  "pass att": {
+   "rows": 2519,
+   "by_season": {
+    "2022": {
+     "n": 493,
+     "mae_before": 6.880097556263886,
+     "mae_after": 7.013287171270077,
+     "floor_hit_before": 0.8600405679513184,
+     "floor_hit_after": 0.9046653144016227,
+     "floor_ratio_before": 0.7195280517811227,
+     "floor_ratio_after": 0.6335974526375101,
+     "pred_hit_before": 0.5091277890466531,
+     "pred_hit_after": 0.5172413793103449,
+     "ceil_cov_before": 0.8843813387423936,
+     "ceil_cov_after": 0.8661257606490872,
+     "ceil_ratio_before": 1.2696965238818212,
+     "ceil_ratio_after": 1.2598151303849574
+    },
+    "2023": {
+     "n": 517,
+     "mae_before": 7.4365962052132275,
+     "mae_after": 7.465029967464475,
+     "floor_hit_before": 0.8491295938104448,
+     "floor_hit_after": 0.8955512572533849,
+     "floor_ratio_before": 0.7172004544854256,
+     "floor_ratio_after": 0.5988955803997468,
+     "pred_hit_before": 0.5009671179883946,
+     "pred_hit_after": 0.4990328820116054,
+     "ceil_cov_before": 0.8897485493230174,
+     "ceil_cov_after": 0.8433268858800773,
+     "ceil_ratio_before": 1.2725998041451236,
+     "ceil_ratio_after": 1.255176944212835
+    },
+    "2024": {
+     "n": 548,
+     "mae_before": 7.619195342370524,
+     "mae_after": 7.657381404242264,
+     "floor_hit_before": 0.8357664233576643,
+     "floor_hit_after": 0.9105839416058394,
+     "floor_ratio_before": 0.7194117785766991,
+     "floor_ratio_after": 0.5611327328577762,
+     "pred_hit_before": 0.5328467153284672,
+     "pred_hit_after": 0.5255474452554745,
+     "ceil_cov_before": 0.8394160583941606,
+     "ceil_cov_after": 0.8375912408759124,
+     "ceil_ratio_before": 1.28000101223132,
+     "ceil_ratio_after": 1.2891801098846112
+    },
+    "2025": {
+     "n": 530,
+     "mae_before": 7.596464510332435,
+     "mae_after": 7.575932738076412,
+     "floor_hit_before": 0.8339622641509434,
+     "floor_hit_after": 0.9018867924528302,
+     "floor_ratio_before": 0.7190032470616922,
+     "floor_ratio_after": 0.5772434499015726,
+     "pred_hit_before": 0.47547169811320755,
+     "pred_hit_after": 0.4849056603773585,
+     "ceil_cov_before": 0.8622641509433963,
+     "ceil_cov_after": 0.8584905660377359,
+     "ceil_ratio_before": 1.2758381744410752,
+     "ceil_ratio_after": 1.2935581490860901
+    },
+    "2026": {
+     "n": 349,
+     "mae_before": 7.518696275071632,
+     "mae_after": 7.518879209540113,
+     "floor_hit_before": 0.8567335243553008,
+     "floor_hit_after": 0.9197707736389685,
+     "floor_ratio_before": 0.7194347232863726,
+     "floor_ratio_after": 0.5829473630927318,
+     "pred_hit_before": 0.498567335243553,
+     "pred_hit_after": 0.504297994269341,
+     "ceil_cov_before": 0.8510028653295129,
+     "ceil_cov_after": 0.8681948424068768,
+     "ceil_ratio_before": 1.275600008283117,
+     "ceil_ratio_after": 1.3043148136643818
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": 0.0027580279984981203,
+     "shrink": 0.25
+    },
+    "line_health": {
+     "beta": 0.0028221912526985287,
+     "shrink": 0.25
+    },
+    "wind_split": {
+     "beta": 0.0047832993380224256,
+     "shrink": 1.0
+    },
+    "explosive": {
+     "beta": 0.009132907718604139,
+     "shrink": 0.25
+    },
+    "state_split": {
+     "beta": 0.004246044026756966,
+     "shrink": 0.25
+    },
+    "matchup": {
+     "beta": 0.004681730239630351,
+     "shrink": 1.0
+    },
+    "rz_share": {
+     "beta": 0.0014757353955363634,
+     "shrink": 1.0
+    },
+    "ref_pen": {
+     "beta": 0.005244086018859866,
+     "shrink": 0.25
+    },
+    "ref_plays": {
+     "beta": 0.0013642977915098243,
+     "shrink": 0.25
+    },
+    "pace": {
+     "beta": 0.0015249591115497865,
+     "shrink": 0.25
+    },
+    "ol_cont": {
+     "beta": -0.00288786845849943,
+     "shrink": 0.25
+    },
+    "st_pen": {
+     "beta": -0.003127098605193583,
+     "shrink": 0.25
+    },
+    "proe": {
+     "beta": -0.019258621134368888,
+     "shrink": 1.0
+    },
+    "opp_pass": {
+     "beta": -0.00613932562049568,
+     "shrink": 0.25
+    },
+    "opp_run": {
+     "beta": 0.00505200614082991,
+     "shrink": 0.25
+    },
+    "opp_pts": {
+     "beta": -0.008366682839826913,
+     "shrink": 1.0
+    },
+    "hc_ten": {
+     "beta": 0.0007795528900742525,
+     "shrink": 0.25
+    },
+    "opp_hc_ten": {
+     "beta": 0.015814394699200842,
+     "shrink": 0.25
+    },
+    "personnel": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "opp_pressure": {
+     "beta": -0.000677070848952012,
+     "shrink": 0.25
+    },
+    "opp_cov": {
+     "beta": 0.01961629643374118,
+     "shrink": 0.25
+    },
+    "qb_ttt": {
+     "beta": -0.007586565814566362,
+     "shrink": 0.25
+    },
+    "h2h": {
+     "beta": 0.00019167443357385238,
+     "shrink": 0.25
+    },
+    "letdown": {
+     "beta": 0.0017506075088331845,
+     "shrink": 0.25
+    },
+    "lookahead": {
+     "beta": -0.0013499644151138662,
+     "shrink": 0.25
+    },
+    "revenge": {
+     "beta": -0.006665075385228031,
+     "shrink": 0.25
+    },
+    "hotseat": {
+     "beta": -0.005538603779165969,
+     "shrink": 0.25
+    },
+    "kick_stadium": {
+     "beta": 0.004064548380424588,
+     "shrink": 0.25
+    },
+    "chem": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "opp_blitz": {
+     "beta": 0.008649115967930578,
+     "shrink": 0.25
+    },
+    "rush_epa": {
+     "beta": -0.016409019218887034,
+     "shrink": 0.25
+    },
+    "precip": {
+     "beta": -0.0007962395219072268,
+     "shrink": 0.25
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": -0.004540681106105739,
+     "n": 1944
+    },
+    "line_health": {
+     "mae_gain": -0.0003501760590038214,
+     "n": 1944
+    },
+    "wind_split": {
+     "mae_gain": -0.0004229021831676797,
+     "n": 1944
+    },
+    "explosive": {
+     "mae_gain": -1.734265512770538e-05,
+     "n": 1944
+    },
+    "state_split": {
+     "mae_gain": 0.0002625670434006587,
+     "n": 1944
+    },
+    "matchup": {
+     "mae_gain": -0.013095762157380713,
+     "n": 1944
+    },
+    "rz_share": {
+     "mae_gain": -0.001650253130524972,
+     "n": 1944
+    },
+    "ref_pen": {
+     "mae_gain": 0.0005720401310263599,
+     "n": 1944
+    },
+    "ref_plays": {
+     "mae_gain": -0.00022931896062028983,
+     "n": 1944
+    },
+    "pace": {
+     "mae_gain": -0.0006609655679821968,
+     "n": 1944
+    },
+    "ol_cont": {
+     "mae_gain": -0.0007498908486096624,
+     "n": 1944
+    },
+    "st_pen": {
+     "mae_gain": -0.0010398960995159814,
+     "n": 1944
+    },
+    "proe": {
+     "mae_gain": 0.02441250349728157,
+     "n": 1944
+    },
+    "opp_pass": {
+     "mae_gain": 0.0006828388525941501,
+     "n": 1944
+    },
+    "opp_run": {
+     "mae_gain": -0.0005805997132904136,
+     "n": 1944
+    },
+    "opp_pts": {
+     "mae_gain": 0.014900471238476876,
+     "n": 1944
+    },
+    "hc_ten": {
+     "mae_gain": -0.0007525089902985957,
+     "n": 1944
+    },
+    "opp_hc_ten": {
+     "mae_gain": 0.0019125245499903279,
+     "n": 1944
+    },
+    "personnel": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pressure": {
+     "mae_gain": 4.8206456842956353e-05,
+     "n": 1944
+    },
+    "opp_cov": {
+     "mae_gain": -0.00803179217105396,
+     "n": 1944
+    },
+    "qb_ttt": {
+     "mae_gain": -0.0015193810936910612,
+     "n": 1944
+    },
+    "h2h": {
+     "mae_gain": -0.0014765397611808896,
+     "n": 1944
+    },
+    "letdown": {
+     "mae_gain": 0.00038482270820192646,
+     "n": 1944
+    },
+    "lookahead": {
+     "mae_gain": -0.0005484077189209728,
+     "n": 1944
+    },
+    "revenge": {
+     "mae_gain": -0.0011234828120109132,
+     "n": 1944
+    },
+    "hotseat": {
+     "mae_gain": 0.0003727686673312312,
+     "n": 1944
+    },
+    "kick_stadium": {
+     "mae_gain": -0.0007254593575987818,
+     "n": 1944
+    },
+    "chem": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_blitz": {
+     "mae_gain": 0.0023524898843252685,
+     "n": 1944
+    },
+    "rush_epa": {
+     "mae_gain": 0.0016047392997954758,
+     "n": 1944
+    },
+    "precip": {
+     "mae_gain": -0.0005586361088013485,
+     "n": 1944
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.06,
+    "qh_last": 0.88,
+    "q_2026": [
+     0.04,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   }
+  },
+  "completions": {
+   "rows": 2519,
+   "by_season": {
+    "2022": {
+     "n": 493,
+     "mae_before": 4.876632377088767,
+     "mae_after": 4.9945695151338185,
+     "floor_hit_before": 0.8823529411764706,
+     "floor_hit_after": 0.9168356997971603,
+     "floor_ratio_before": 0.6626330975616245,
+     "floor_ratio_after": 0.5915647627384715,
+     "pred_hit_before": 0.4969574036511156,
+     "pred_hit_after": 0.5050709939148073,
+     "ceil_cov_before": 0.8661257606490872,
+     "ceil_cov_after": 0.8701825557809331,
+     "ceil_ratio_before": 1.2846968218031494,
+     "ceil_ratio_after": 1.287190447586418
+    },
+    "2023": {
+     "n": 517,
+     "mae_before": 5.219809800128949,
+     "mae_after": 5.242379165694682,
+     "floor_hit_before": 0.8588007736943907,
+     "floor_hit_after": 0.9013539651837524,
+     "floor_ratio_before": 0.6635169949743643,
+     "floor_ratio_after": 0.5665913809020915,
+     "pred_hit_before": 0.5473887814313346,
+     "pred_hit_after": 0.5377176015473888,
+     "ceil_cov_before": 0.8646034816247582,
+     "ceil_cov_after": 0.8646034816247582,
+     "ceil_ratio_before": 1.2868522062508059,
+     "ceil_ratio_after": 1.3023791250099563
+    },
+    "2024": {
+     "n": 548,
+     "mae_before": 5.2892140250260695,
+     "mae_after": 5.295621326601487,
+     "floor_hit_before": 0.8667883211678832,
+     "floor_hit_after": 0.9197080291970803,
+     "floor_ratio_before": 0.6636784520891781,
+     "floor_ratio_after": 0.5504665153849626,
+     "pred_hit_before": 0.5346715328467153,
+     "pred_hit_after": 0.5291970802919708,
+     "ceil_cov_before": 0.822992700729927,
+     "ceil_cov_after": 0.8211678832116789,
+     "ceil_ratio_before": 1.2943252225645752,
+     "ceil_ratio_after": 1.3057663636821977
+    },
+    "2025": {
+     "n": 530,
+     "mae_before": 5.374734950584007,
+     "mae_after": 5.3747574844448875,
+     "floor_hit_before": 0.8433962264150944,
+     "floor_hit_after": 0.9132075471698113,
+     "floor_ratio_before": 0.6633734150567961,
+     "floor_ratio_after": 0.556395802028184,
+     "pred_hit_before": 0.5075471698113208,
+     "pred_hit_after": 0.5094339622641509,
+     "ceil_cov_before": 0.8754716981132076,
+     "ceil_cov_after": 0.8716981132075472,
+     "ceil_ratio_before": 1.29139933210239,
+     "ceil_ratio_after": 1.3201074852490544
+    },
+    "2026": {
+     "n": 349,
+     "mae_before": 5.235161686451084,
+     "mae_after": 5.236110568979882,
+     "floor_hit_before": 0.8796561604584527,
+     "floor_hit_after": 0.9340974212034384,
+     "floor_ratio_before": 0.6652650283323104,
+     "floor_ratio_after": 0.5479072070208516,
+     "pred_hit_before": 0.5243553008595988,
+     "pred_hit_after": 0.5157593123209169,
+     "ceil_cov_before": 0.8510028653295129,
+     "ceil_cov_after": 0.8653295128939829,
+     "ceil_ratio_before": 1.29364210069415,
+     "ceil_ratio_after": 1.3226967069411617
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": 0.001283845225934023,
+     "shrink": 0.25
+    },
+    "line_health": {
+     "beta": 0.0050018129551628165,
+     "shrink": 0.25
+    },
+    "wind_split": {
+     "beta": 0.008029723095772868,
+     "shrink": 0.25
+    },
+    "explosive": {
+     "beta": 0.011394662520850831,
+     "shrink": 1.0
+    },
+    "state_split": {
+     "beta": 0.0025658749571764836,
+     "shrink": 1.0
+    },
+    "matchup": {
+     "beta": -0.007761517175474872,
+     "shrink": 0.25
+    },
+    "rz_share": {
+     "beta": 0.00015994468501414415,
+     "shrink": 0.25
+    },
+    "ref_pen": {
+     "beta": 0.00970838977234803,
+     "shrink": 0.25
+    },
+    "ref_plays": {
+     "beta": -3.463217793403101e-05,
+     "shrink": 0.25
+    },
+    "pace": {
+     "beta": -0.0050220261236359415,
+     "shrink": 0.25
+    },
+    "ol_cont": {
+     "beta": -0.008641756762108103,
+     "shrink": 0.25
+    },
+    "st_pen": {
+     "beta": -0.0015830629047259295,
+     "shrink": 0.25
+    },
+    "proe": {
+     "beta": -0.020854831720009525,
+     "shrink": 0.25
+    },
+    "opp_pass": {
+     "beta": -0.0039924119297932836,
+     "shrink": 0.25
+    },
+    "opp_run": {
+     "beta": -0.002716636792814908,
+     "shrink": 0.25
+    },
+    "opp_pts": {
+     "beta": -0.0029037919397495978,
+     "shrink": 0.25
+    },
+    "hc_ten": {
+     "beta": 0.0033309091836999354,
+     "shrink": 0.25
+    },
+    "opp_hc_ten": {
+     "beta": 0.01032613335941664,
+     "shrink": 0.25
+    },
+    "personnel": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "opp_pressure": {
+     "beta": -0.006759595090192118,
+     "shrink": 0.25
+    },
+    "opp_cov": {
+     "beta": 0.034545692734514355,
+     "shrink": 0.25
+    },
+    "qb_ttt": {
+     "beta": -0.003793071567789416,
+     "shrink": 0.25
+    },
+    "h2h": {
+     "beta": 0.005730710988533434,
+     "shrink": 0.25
+    },
+    "letdown": {
+     "beta": -0.004150270939765985,
+     "shrink": 0.25
+    },
+    "lookahead": {
+     "beta": -0.005226611207739185,
+     "shrink": 0.25
+    },
+    "revenge": {
+     "beta": -0.007955002170556665,
+     "shrink": 0.25
+    },
+    "hotseat": {
+     "beta": -0.0018486564146903376,
+     "shrink": 0.25
+    },
+    "kick_stadium": {
+     "beta": 0.007071354769708181,
+     "shrink": 1.0
+    },
+    "chem": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "opp_blitz": {
+     "beta": 0.00500465248461399,
+     "shrink": 0.25
+    },
+    "rush_epa": {
+     "beta": -0.0092540159673544,
+     "shrink": 1.0
+    },
+    "precip": {
+     "beta": -0.013353079422143936,
+     "shrink": 0.25
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": -0.0006319463147608695,
+     "n": 1944
+    },
+    "line_health": {
+     "mae_gain": -0.0004914564466496988,
+     "n": 1944
+    },
+    "wind_split": {
+     "mae_gain": 0.001078232603526283,
+     "n": 1944
+    },
+    "explosive": {
+     "mae_gain": 0.0038720150452898386,
+     "n": 1944
+    },
+    "state_split": {
+     "mae_gain": 0.0019633774211288584,
+     "n": 1944
+    },
+    "matchup": {
+     "mae_gain": -0.004796723199308746,
+     "n": 1944
+    },
+    "rz_share": {
+     "mae_gain": -0.00042817753303345284,
+     "n": 1944
+    },
+    "ref_pen": {
+     "mae_gain": 0.0011703893510745455,
+     "n": 1944
+    },
+    "ref_plays": {
+     "mae_gain": 0.0005573428419847021,
+     "n": 1944
+    },
+    "pace": {
+     "mae_gain": -6.382924431940711e-06,
+     "n": 1944
+    },
+    "ol_cont": {
+     "mae_gain": -0.0006065970821709032,
+     "n": 1944
+    },
+    "st_pen": {
+     "mae_gain": -0.002271627797405556,
+     "n": 1944
+    },
+    "proe": {
+     "mae_gain": 0.004985566693273779,
+     "n": 1944
+    },
+    "opp_pass": {
+     "mae_gain": -0.0008083065367416107,
+     "n": 1944
+    },
+    "opp_run": {
+     "mae_gain": -0.0036143651593974774,
+     "n": 1944
+    },
+    "opp_pts": {
+     "mae_gain": 0.0002768758589643847,
+     "n": 1944
+    },
+    "hc_ten": {
+     "mae_gain": -0.0006463006591614533,
+     "n": 1944
+    },
+    "opp_hc_ten": {
+     "mae_gain": -0.0009579150026673607,
+     "n": 1944
+    },
+    "personnel": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pressure": {
+     "mae_gain": -0.0008385894804240853,
+     "n": 1944
+    },
+    "opp_cov": {
+     "mae_gain": 0.002894611771019373,
+     "n": 1944
+    },
+    "qb_ttt": {
+     "mae_gain": -0.00032100524322568007,
+     "n": 1944
+    },
+    "h2h": {
+     "mae_gain": -0.00013748305922761135,
+     "n": 1944
+    },
+    "letdown": {
+     "mae_gain": -0.0004012712497949671,
+     "n": 1944
+    },
+    "lookahead": {
+     "mae_gain": 6.208936748413636e-05,
+     "n": 1944
+    },
+    "revenge": {
+     "mae_gain": -0.003291190666564901,
+     "n": 1944
+    },
+    "hotseat": {
+     "mae_gain": 0.0001538616675713763,
+     "n": 1944
+    },
+    "kick_stadium": {
+     "mae_gain": -0.00020547397199133826,
+     "n": 1944
+    },
+    "chem": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_blitz": {
+     "mae_gain": -3.438440603649731e-05,
+     "n": 1944
+    },
+    "rush_epa": {
+     "mae_gain": 0.002067112521720009,
+     "n": 1944
+    },
+    "precip": {
+     "mae_gain": -0.003121304106593951,
+     "n": 1944
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.06,
+    "qh_last": 0.88,
+    "q_2026": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   }
+  },
+  "pass yds": {
+   "rows": 2519,
+   "by_season": {
+    "2022": {
+     "n": 493,
+     "mae_before": 58.130058920119765,
+     "mae_after": 59.09986639735379,
+     "floor_hit_before": 0.922920892494929,
+     "floor_hit_after": 0.9350912778904665,
+     "floor_ratio_before": 0.5900203058460644,
+     "floor_ratio_after": 0.5135695710374579,
+     "pred_hit_before": 0.4746450304259635,
+     "pred_hit_after": 0.4766734279918864,
+     "ceil_cov_before": 0.920892494929006,
+     "ceil_cov_after": 0.8681541582150102,
+     "ceil_ratio_before": 1.5063740242765364,
+     "ceil_ratio_after": 1.3634520352812636
+    },
+    "2023": {
+     "n": 517,
+     "mae_before": 65.02966979828683,
+     "mae_after": 64.127293236602,
+     "floor_hit_before": 0.8549323017408124,
+     "floor_hit_after": 0.8916827852998066,
+     "floor_ratio_before": 0.5903688889322193,
+     "floor_ratio_after": 0.47117174235428555,
+     "pred_hit_before": 0.4912959381044487,
+     "pred_hit_after": 0.4990328820116054,
+     "ceil_cov_before": 0.941972920696325,
+     "ceil_cov_after": 0.8781431334622823,
+     "ceil_ratio_before": 1.5115312979539202,
+     "ceil_ratio_after": 1.3997089388621031
+    },
+    "2024": {
+     "n": 548,
+     "mae_before": 65.48435001737921,
+     "mae_after": 65.75626038534249,
+     "floor_hit_before": 0.864963503649635,
+     "floor_hit_after": 0.9306569343065694,
+     "floor_ratio_before": 0.5901987547635245,
+     "floor_ratio_after": 0.45004689715119756,
+     "pred_hit_before": 0.49635036496350365,
+     "pred_hit_after": 0.48175182481751827,
+     "ceil_cov_before": 0.9251824817518248,
+     "ceil_cov_after": 0.8777372262773723,
+     "ceil_ratio_before": 1.5192160860895476,
+     "ceil_ratio_after": 1.4413353933246273
+    },
+    "2025": {
+     "n": 530,
+     "mae_before": 65.23560646900269,
+     "mae_after": 65.59023847019074,
+     "floor_hit_before": 0.8528301886792453,
+     "floor_hit_after": 0.9226415094339623,
+     "floor_ratio_before": 0.5911120338256763,
+     "floor_ratio_after": 0.42809542290188757,
+     "pred_hit_before": 0.47735849056603774,
+     "pred_hit_after": 0.4811320754716981,
+     "ceil_cov_before": 0.9358490566037736,
+     "ceil_cov_after": 0.8962264150943396,
+     "ceil_ratio_before": 1.5194022589546716,
+     "ceil_ratio_after": 1.443573601388492
+    },
+    "2026": {
+     "n": 349,
+     "mae_before": 63.20935325419567,
+     "mae_after": 62.97144864104813,
+     "floor_hit_before": 0.8710601719197708,
+     "floor_hit_after": 0.9484240687679083,
+     "floor_ratio_before": 0.5912595780663978,
+     "floor_ratio_after": 0.4184426850089089,
+     "pred_hit_before": 0.5071633237822349,
+     "pred_hit_after": 0.5071633237822349,
+     "ceil_cov_before": 0.9255014326647565,
+     "ceil_cov_after": 0.8825214899713467,
+     "ceil_ratio_before": 1.515579775566531,
+     "ceil_ratio_after": 1.432635364756088
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": -0.008772566897030534,
+     "shrink": 0.25
+    },
+    "line_health": {
+     "beta": 0.0010431261453722623,
+     "shrink": 0.25
+    },
+    "wind_split": {
+     "beta": 0.007596903713027348,
+     "shrink": 0.25
+    },
+    "explosive": {
+     "beta": -0.007772265502738836,
+     "shrink": 0.25
+    },
+    "state_split": {
+     "beta": -0.003325450106430309,
+     "shrink": 0.25
+    },
+    "matchup": {
+     "beta": -0.021964361279595515,
+     "shrink": 0.25
+    },
+    "rz_share": {
+     "beta": -0.003285089036020131,
+     "shrink": 0.25
+    },
+    "ref_pen": {
+     "beta": 0.0066813828039457065,
+     "shrink": 0.25
+    },
+    "ref_plays": {
+     "beta": -0.007156242026585368,
+     "shrink": 0.25
+    },
+    "pace": {
+     "beta": 0.0002526814802473314,
+     "shrink": 0.25
+    },
+    "ol_cont": {
+     "beta": -0.011622177184230142,
+     "shrink": 0.25
+    },
+    "st_pen": {
+     "beta": -0.0024832283000324447,
+     "shrink": 0.25
+    },
+    "proe": {
+     "beta": -0.021849066692413766,
+     "shrink": 1.0
+    },
+    "opp_pass": {
+     "beta": 0.02191975331202374,
+     "shrink": 0.25
+    },
+    "opp_run": {
+     "beta": 0.007576606704299472,
+     "shrink": 0.25
+    },
+    "opp_pts": {
+     "beta": 0.0003334423847189306,
+     "shrink": 0.25
+    },
+    "hc_ten": {
+     "beta": 0.000559781937812134,
+     "shrink": 0.25
+    },
+    "opp_hc_ten": {
+     "beta": 0.01012626869121995,
+     "shrink": 0.25
+    },
+    "personnel": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "opp_pressure": {
+     "beta": -0.0019956198045725125,
+     "shrink": 0.25
+    },
+    "opp_cov": {
+     "beta": 0.019419360490763888,
+     "shrink": 0.25
+    },
+    "qb_ttt": {
+     "beta": -0.0038743592596357165,
+     "shrink": 0.25
+    },
+    "h2h": {
+     "beta": 0.006114161638654077,
+     "shrink": 0.25
+    },
+    "letdown": {
+     "beta": 0.0055681315305466505,
+     "shrink": 0.25
+    },
+    "lookahead": {
+     "beta": -0.003768195431862124,
+     "shrink": 0.25
+    },
+    "revenge": {
+     "beta": -0.011878742487201995,
+     "shrink": 0.25
+    },
+    "hotseat": {
+     "beta": -0.004037434239303018,
+     "shrink": 0.25
+    },
+    "kick_stadium": {
+     "beta": 0.015093401038705712,
+     "shrink": 1.0
+    },
+    "chem": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "opp_blitz": {
+     "beta": 0.005607966110694598,
+     "shrink": 0.25
+    },
+    "rush_epa": {
+     "beta": -0.0002486524126181034,
+     "shrink": 1.0
+    },
+    "precip": {
+     "beta": -0.019802719465894382,
+     "shrink": 1.0
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": -0.0018903008025803717,
+     "n": 1944
+    },
+    "line_health": {
+     "mae_gain": -0.0016097260180302398,
+     "n": 1944
+    },
+    "wind_split": {
+     "mae_gain": -0.005505115742353758,
+     "n": 1944
+    },
+    "explosive": {
+     "mae_gain": -0.0001935874631118126,
+     "n": 1944
+    },
+    "state_split": {
+     "mae_gain": -0.003516160514910518,
+     "n": 1944
+    },
+    "matchup": {
+     "mae_gain": 0.00636099254792606,
+     "n": 1944
+    },
+    "rz_share": {
+     "mae_gain": -0.019950299653642027,
+     "n": 1944
+    },
+    "ref_pen": {
+     "mae_gain": -0.004864148306830399,
+     "n": 1944
+    },
+    "ref_plays": {
+     "mae_gain": -0.0025702686567921503,
+     "n": 1944
+    },
+    "pace": {
+     "mae_gain": -0.010635643460366415,
+     "n": 1944
+    },
+    "ol_cont": {
+     "mae_gain": 0.011620541470547113,
+     "n": 1944
+    },
+    "st_pen": {
+     "mae_gain": -0.013189889773281036,
+     "n": 1944
+    },
+    "proe": {
+     "mae_gain": 0.1415928134212066,
+     "n": 1944
+    },
+    "opp_pass": {
+     "mae_gain": -0.028108724884264812,
+     "n": 1944
+    },
+    "opp_run": {
+     "mae_gain": -0.003613617264860645,
+     "n": 1944
+    },
+    "opp_pts": {
+     "mae_gain": 0.0008372651845361458,
+     "n": 1944
+    },
+    "hc_ten": {
+     "mae_gain": -0.005176562033449839,
+     "n": 1944
+    },
+    "opp_hc_ten": {
+     "mae_gain": -0.0075163928429990545,
+     "n": 1944
+    },
+    "personnel": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pressure": {
+     "mae_gain": -0.0014741400390590404,
+     "n": 1944
+    },
+    "opp_cov": {
+     "mae_gain": 0.00592151304283527,
+     "n": 1944
+    },
+    "qb_ttt": {
+     "mae_gain": -0.0030446865948281134,
+     "n": 1944
+    },
+    "h2h": {
+     "mae_gain": 0.0004498567715440186,
+     "n": 1944
+    },
+    "letdown": {
+     "mae_gain": -0.0003993818899428994,
+     "n": 1944
+    },
+    "lookahead": {
+     "mae_gain": -0.009302136440811133,
+     "n": 1944
+    },
+    "revenge": {
+     "mae_gain": -0.014096939641686967,
+     "n": 1944
+    },
+    "hotseat": {
+     "mae_gain": 0.011605349092877562,
+     "n": 1944
+    },
+    "kick_stadium": {
+     "mae_gain": 0.05499534729175039,
+     "n": 1944
+    },
+    "chem": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_blitz": {
+     "mae_gain": 0.016074810587280875,
+     "n": 1944
+    },
+    "rush_epa": {
+     "mae_gain": -0.0013018501342599667,
+     "n": 1944
+    },
+    "precip": {
+     "mae_gain": 0.13060785328018068,
+     "n": 1944
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.04,
+    "qh_last": 0.92,
+    "q_2026": [
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04
+    ]
+   }
+  },
+  "pass TDs": {
+   "rows": 2519,
+   "by_season": {
+    "2022": {
+     "n": 493,
+     "mae_before": 0.9029218583985318,
+     "mae_after": 0.9251800349462337,
+     "floor_hit_before": 0.9148073022312373,
+     "floor_hit_after": 0.9350912778904665,
+     "floor_ratio_before": 0.3312067419152861,
+     "floor_ratio_after": 0.3027769786607551,
+     "pred_hit_before": 0.6186612576064908,
+     "pred_hit_after": 0.6206896551724138,
+     "ceil_cov_before": 0.8864097363083164,
+     "ceil_cov_after": 0.9066937119675457,
+     "ceil_ratio_before": 1.62333948183372,
+     "ceil_ratio_after": 1.6901494254818676
+    },
+    "2023": {
+     "n": 517,
+     "mae_before": 0.8529105646126922,
+     "mae_after": 0.8570739217457602,
+     "floor_hit_before": 0.9303675048355899,
+     "floor_hit_after": 0.9381044487427466,
+     "floor_ratio_before": 0.32103517464477294,
+     "floor_ratio_after": 0.308136439949224,
+     "pred_hit_before": 0.6131528046421664,
+     "pred_hit_after": 0.6131528046421664,
+     "ceil_cov_before": 0.8878143133462283,
+     "ceil_cov_after": 0.9032882011605415,
+     "ceil_ratio_before": 1.6180746079194137,
+     "ceil_ratio_after": 1.7513615331067525
+    },
+    "2024": {
+     "n": 548,
+     "mae_before": 0.9188694820994091,
+     "mae_after": 0.9213439412749121,
+     "floor_hit_before": 0.9306569343065694,
+     "floor_hit_after": 0.9142335766423357,
+     "floor_ratio_before": 0.3054750078952657,
+     "floor_ratio_after": 0.3443292852152776,
+     "pred_hit_before": 0.6459854014598541,
+     "pred_hit_after": 0.6478102189781022,
+     "ceil_cov_before": 0.8594890510948905,
+     "ceil_cov_after": 0.8978102189781022,
+     "ceil_ratio_before": 1.6198214234446329,
+     "ceil_ratio_after": 1.7229862287425952
+    },
+    "2025": {
+     "n": 530,
+     "mae_before": 0.9876617250673855,
+     "mae_after": 0.98943640160598,
+     "floor_hit_before": 0.8886792452830189,
+     "floor_hit_after": 0.9037735849056604,
+     "floor_ratio_before": 0.3689824850657469,
+     "floor_ratio_after": 0.3184369391663295,
+     "pred_hit_before": 0.5735849056603773,
+     "pred_hit_after": 0.5849056603773585,
+     "ceil_cov_before": 0.8641509433962264,
+     "ceil_cov_after": 0.8849056603773585,
+     "ceil_ratio_before": 1.6073483596014726,
+     "ceil_ratio_after": 1.6616848214433464
+    },
+    "2026": {
+     "n": 349,
+     "mae_before": 0.9102299085823442,
+     "mae_after": 0.9053401531864549,
+     "floor_hit_before": 0.9169054441260746,
+     "floor_hit_after": 0.9111747851002865,
+     "floor_ratio_before": 0.34139721528626116,
+     "floor_ratio_after": 0.3021561560579553,
+     "pred_hit_before": 0.6189111747851003,
+     "pred_hit_after": 0.6418338108882522,
+     "ceil_cov_before": 0.8681948424068768,
+     "ceil_cov_after": 0.8853868194842407,
+     "ceil_ratio_before": 1.6069213753991258,
+     "ceil_ratio_after": 1.6657829642415847
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": -0.008737740168730097,
+     "shrink": 0.25
+    },
+    "line_health": {
+     "beta": -0.008112286734613701,
+     "shrink": 0.25
+    },
+    "wind_split": {
+     "beta": 0.007504450944002415,
+     "shrink": 0.25
+    },
+    "explosive": {
+     "beta": 0.011512624674215599,
+     "shrink": 0.25
+    },
+    "state_split": {
+     "beta": 0.01477950072929662,
+     "shrink": 0.25
+    },
+    "matchup": {
+     "beta": -0.08458268582231454,
+     "shrink": 0.25
+    },
+    "rz_share": {
+     "beta": 0.012693883588332379,
+     "shrink": 0.25
+    },
+    "ref_pen": {
+     "beta": -0.010504925896291517,
+     "shrink": 1.0
+    },
+    "ref_plays": {
+     "beta": -0.010120783772591247,
+     "shrink": 0.25
+    },
+    "pace": {
+     "beta": 0.003077008305749429,
+     "shrink": 0.25
+    },
+    "ol_cont": {
+     "beta": -0.0035652047243116044,
+     "shrink": 0.25
+    },
+    "st_pen": {
+     "beta": 0.0071188611584283,
+     "shrink": 0.25
+    },
+    "proe": {
+     "beta": -0.016384499988347546,
+     "shrink": 0.25
+    },
+    "opp_pass": {
+     "beta": 0.0070366910570121375,
+     "shrink": 1.0
+    },
+    "opp_run": {
+     "beta": 0.023732297194877034,
+     "shrink": 0.25
+    },
+    "opp_pts": {
+     "beta": 0.018905438993651106,
+     "shrink": 0.25
+    },
+    "hc_ten": {
+     "beta": 0.002770611631384017,
+     "shrink": 0.25
+    },
+    "opp_hc_ten": {
+     "beta": -0.02579872067645833,
+     "shrink": 0.25
+    },
+    "personnel": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "opp_pressure": {
+     "beta": -0.0328023420317207,
+     "shrink": 1.0
+    },
+    "opp_cov": {
+     "beta": 0.05171351016875232,
+     "shrink": 1.0
+    },
+    "qb_ttt": {
+     "beta": -0.00821175022572248,
+     "shrink": 0.25
+    },
+    "h2h": {
+     "beta": -0.0371375734748204,
+     "shrink": 0.25
+    },
+    "letdown": {
+     "beta": -0.01028386412557648,
+     "shrink": 0.25
+    },
+    "lookahead": {
+     "beta": -0.006613817944174465,
+     "shrink": 0.25
+    },
+    "revenge": {
+     "beta": -0.02077682865198128,
+     "shrink": 0.25
+    },
+    "hotseat": {
+     "beta": -0.006100419239795054,
+     "shrink": 1.0
+    },
+    "kick_stadium": {
+     "beta": 0.03271837676515553,
+     "shrink": 0.25
+    },
+    "chem": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "opp_blitz": {
+     "beta": -0.020215916043966754,
+     "shrink": 0.25
+    },
+    "rush_epa": {
+     "beta": 0.03348854117065956,
+     "shrink": 0.25
+    },
+    "precip": {
+     "beta": -0.02980376635664952,
+     "shrink": 0.25
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": -0.00031472868345179815,
+     "n": 1944
+    },
+    "line_health": {
+     "mae_gain": -0.00015278105122075724,
+     "n": 1944
+    },
+    "wind_split": {
+     "mae_gain": -8.806060888962528e-05,
+     "n": 1944
+    },
+    "explosive": {
+     "mae_gain": -0.00019056476394389813,
+     "n": 1944
+    },
+    "state_split": {
+     "mae_gain": -0.00011244842924844807,
+     "n": 1944
+    },
+    "matchup": {
+     "mae_gain": 0.00011934267234514291,
+     "n": 1944
+    },
+    "rz_share": {
+     "mae_gain": -5.157213111156594e-05,
+     "n": 1944
+    },
+    "ref_pen": {
+     "mae_gain": -9.50357215741717e-05,
+     "n": 1944
+    },
+    "ref_plays": {
+     "mae_gain": -5.482806777818972e-05,
+     "n": 1944
+    },
+    "pace": {
+     "mae_gain": -0.0002472318285142694,
+     "n": 1944
+    },
+    "ol_cont": {
+     "mae_gain": -0.0002646504300468011,
+     "n": 1944
+    },
+    "st_pen": {
+     "mae_gain": -0.0001541949388041234,
+     "n": 1944
+    },
+    "proe": {
+     "mae_gain": 7.308218323490468e-06,
+     "n": 1944
+    },
+    "opp_pass": {
+     "mae_gain": 0.0003537721780416805,
+     "n": 1944
+    },
+    "opp_run": {
+     "mae_gain": 0.00011099720931255994,
+     "n": 1944
+    },
+    "opp_pts": {
+     "mae_gain": -0.000328645475356402,
+     "n": 1944
+    },
+    "hc_ten": {
+     "mae_gain": -0.00011906307330628305,
+     "n": 1944
+    },
+    "opp_hc_ten": {
+     "mae_gain": 0.0006652437294396759,
+     "n": 1944
+    },
+    "personnel": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pressure": {
+     "mae_gain": 0.00042074877703028997,
+     "n": 1944
+    },
+    "opp_cov": {
+     "mae_gain": 0.0006867032920031053,
+     "n": 1944
+    },
+    "qb_ttt": {
+     "mae_gain": -0.00016689746421513947,
+     "n": 1944
+    },
+    "h2h": {
+     "mae_gain": -0.00023235213452862442,
+     "n": 1944
+    },
+    "letdown": {
+     "mae_gain": 4.1709719521524493e-07,
+     "n": 1944
+    },
+    "lookahead": {
+     "mae_gain": -0.00022319564709423267,
+     "n": 1944
+    },
+    "revenge": {
+     "mae_gain": -0.00021119101499176386,
+     "n": 1944
+    },
+    "hotseat": {
+     "mae_gain": -2.8946370532658142e-05,
+     "n": 1944
+    },
+    "kick_stadium": {
+     "mae_gain": -6.736231860035662e-05,
+     "n": 1944
+    },
+    "chem": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_blitz": {
+     "mae_gain": -6.228110075829897e-05,
+     "n": 1944
+    },
+    "rush_epa": {
+     "mae_gain": 4.8349261914516626e-05,
+     "n": 1944
+    },
+    "precip": {
+     "mae_gain": 0.000303269435069866,
+     "n": 1944
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.22,
+    "qh_last": 0.5,
+    "q_2026": [
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22
+    ]
+   }
+  },
+  "INTs": {
+   "rows": 2519,
+   "by_season": {
+    "2022": {
+     "n": 493,
+     "mae_before": 0.7319617502173282,
+     "mae_after": 0.7373777785832816,
+     "floor_hit_before": 0.9878296146044625,
+     "floor_hit_after": 0.9411764705882353,
+     "floor_ratio_before": 0.043395602578938666,
+     "floor_ratio_after": 0.1562241692841792,
+     "pred_hit_before": 0.6531440162271805,
+     "pred_hit_after": 0.640973630831643,
+     "ceil_cov_before": 0.8580121703853956,
+     "ceil_cov_after": 0.9168356997971603,
+     "ceil_ratio_before": 1.8486526698627872,
+     "ceil_ratio_after": 2.4532980657959995
+    },
+    "2023": {
+     "n": 517,
+     "mae_before": 0.7140738693930183,
+     "mae_after": 0.7258653023421741,
+     "floor_hit_before": 0.9941972920696325,
+     "floor_hit_after": 0.9497098646034816,
+     "floor_ratio_before": 0.0163197637519914,
+     "floor_ratio_after": 0.1577577162692502,
+     "pred_hit_before": 0.6576402321083172,
+     "pred_hit_after": 0.6421663442940039,
+     "ceil_cov_before": 0.8684719535783365,
+     "ceil_cov_after": 0.9303675048355899,
+     "ceil_ratio_before": 1.8577331071016876,
+     "ceil_ratio_after": 2.4425246415480464
+    },
+    "2024": {
+     "n": 548,
+     "mae_before": 0.7139381299965242,
+     "mae_after": 0.7171832643440772,
+     "floor_hit_before": 0.9963503649635036,
+     "floor_hit_after": 0.9251824817518248,
+     "floor_ratio_before": 0.00831353919239905,
+     "floor_ratio_after": 0.22446555819477437,
+     "pred_hit_before": 0.6861313868613139,
+     "pred_hit_after": 0.6405109489051095,
+     "ceil_cov_before": 0.8667883211678832,
+     "ceil_cov_after": 0.9288321167883211,
+     "ceil_ratio_before": 1.9065716547901823,
+     "ceil_ratio_after": 2.5439429928741095
+    },
+    "2025": {
+     "n": 530,
+     "mae_before": 0.6830166217430369,
+     "mae_after": 0.6793045748792957,
+     "floor_hit_before": 0.9924528301886792,
+     "floor_hit_after": 0.930188679245283,
+     "floor_ratio_before": 0.029118641130080596,
+     "floor_ratio_after": 0.22712540081462865,
+     "pred_hit_before": 0.6886792452830188,
+     "pred_hit_after": 0.6490566037735849,
+     "ceil_cov_before": 0.8754716981132076,
+     "ceil_cov_after": 0.9339622641509434,
+     "ceil_ratio_before": 1.84612184764711,
+     "ceil_ratio_after": 2.571176011786117
+    },
+    "2026": {
+     "n": 349,
+     "mae_before": 0.6423864101514531,
+     "mae_after": 0.6349876874307702,
+     "floor_hit_before": 0.994269340974212,
+     "floor_hit_after": 0.9312320916905444,
+     "floor_ratio_before": 0.017526655121330354,
+     "floor_ratio_after": 0.2716631543806205,
+     "pred_hit_before": 0.7163323782234957,
+     "pred_hit_after": 0.7106017191977078,
+     "ceil_cov_before": 0.9054441260744985,
+     "ceil_cov_after": 0.9426934097421203,
+     "ceil_ratio_before": 1.888497089323346,
+     "ceil_ratio_after": 2.506311682350241
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": 0.028373186820338438,
+     "shrink": 0.25
+    },
+    "line_health": {
+     "beta": -0.01703869636367339,
+     "shrink": 0.25
+    },
+    "wind_split": {
+     "beta": 0.009045733881350345,
+     "shrink": 0.25
+    },
+    "explosive": {
+     "beta": 0.017975692549150803,
+     "shrink": 1.0
+    },
+    "state_split": {
+     "beta": 0.017318276422237346,
+     "shrink": 1.0
+    },
+    "matchup": {
+     "beta": 0.052274151552403385,
+     "shrink": 0.25
+    },
+    "rz_share": {
+     "beta": -0.017088719875068666,
+     "shrink": 0.25
+    },
+    "ref_pen": {
+     "beta": 0.009494300437497915,
+     "shrink": 0.25
+    },
+    "ref_plays": {
+     "beta": -0.04518203269057423,
+     "shrink": 0.25
+    },
+    "pace": {
+     "beta": -0.0015939320234842605,
+     "shrink": 0.25
+    },
+    "ol_cont": {
+     "beta": 0.0128854667537767,
+     "shrink": 0.25
+    },
+    "st_pen": {
+     "beta": -0.009400867012033838,
+     "shrink": 0.25
+    },
+    "proe": {
+     "beta": 0.008244062321653594,
+     "shrink": 0.25
+    },
+    "opp_pass": {
+     "beta": 0.005859238751342477,
+     "shrink": 1.0
+    },
+    "opp_run": {
+     "beta": -0.007868750622288798,
+     "shrink": 0.25
+    },
+    "opp_pts": {
+     "beta": -0.07708064864026154,
+     "shrink": 1.0
+    },
+    "hc_ten": {
+     "beta": -0.027010656897296342,
+     "shrink": 0.25
+    },
+    "opp_hc_ten": {
+     "beta": 0.017441843999041227,
+     "shrink": 1.0
+    },
+    "personnel": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "opp_pressure": {
+     "beta": 0.0035730471385978404,
+     "shrink": 1.0
+    },
+    "opp_cov": {
+     "beta": -0.030431045129820103,
+     "shrink": 1.0
+    },
+    "qb_ttt": {
+     "beta": -0.06244173378398853,
+     "shrink": 1.0
+    },
+    "h2h": {
+     "beta": -0.004502835317503975,
+     "shrink": 0.25
+    },
+    "letdown": {
+     "beta": -0.012182373937365936,
+     "shrink": 0.25
+    },
+    "lookahead": {
+     "beta": -0.006598423725972274,
+     "shrink": 1.0
+    },
+    "revenge": {
+     "beta": 0.014429240677759617,
+     "shrink": 0.25
+    },
+    "hotseat": {
+     "beta": -0.003596743625536498,
+     "shrink": 0.25
+    },
+    "kick_stadium": {
+     "beta": -0.002885659097520017,
+     "shrink": 0.25
+    },
+    "chem": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "opp_blitz": {
+     "beta": 0.013205265830005716,
+     "shrink": 0.25
+    },
+    "rush_epa": {
+     "beta": -0.03648917006719715,
+     "shrink": 1.0
+    },
+    "precip": {
+     "beta": -0.0024047469549048233,
+     "shrink": 0.25
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": -3.7966575820066517e-05,
+     "n": 1944
+    },
+    "line_health": {
+     "mae_gain": -0.00010444192145516953,
+     "n": 1944
+    },
+    "wind_split": {
+     "mae_gain": -1.3444150702672415e-05,
+     "n": 1944
+    },
+    "explosive": {
+     "mae_gain": -0.00024702164467365614,
+     "n": 1944
+    },
+    "state_split": {
+     "mae_gain": 0.0016863878819803608,
+     "n": 1944
+    },
+    "matchup": {
+     "mae_gain": -0.004197651636129222,
+     "n": 1944
+    },
+    "rz_share": {
+     "mae_gain": 2.981798446403356e-05,
+     "n": 1944
+    },
+    "ref_pen": {
+     "mae_gain": -0.00030905378167929524,
+     "n": 1944
+    },
+    "ref_plays": {
+     "mae_gain": -0.0001543886633720655,
+     "n": 1944
+    },
+    "pace": {
+     "mae_gain": -0.00025260461199827717,
+     "n": 1944
+    },
+    "ol_cont": {
+     "mae_gain": -1.864937178157112e-05,
+     "n": 1944
+    },
+    "st_pen": {
+     "mae_gain": 8.375742128043178e-05,
+     "n": 1944
+    },
+    "proe": {
+     "mae_gain": -4.732815445306433e-05,
+     "n": 1944
+    },
+    "opp_pass": {
+     "mae_gain": -8.687366532999565e-05,
+     "n": 1944
+    },
+    "opp_run": {
+     "mae_gain": 8.693784936933962e-05,
+     "n": 1944
+    },
+    "opp_pts": {
+     "mae_gain": 0.003362047663144784,
+     "n": 1944
+    },
+    "hc_ten": {
+     "mae_gain": -5.237223231570387e-05,
+     "n": 1944
+    },
+    "opp_hc_ten": {
+     "mae_gain": -0.00037352923801852757,
+     "n": 1944
+    },
+    "personnel": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pressure": {
+     "mae_gain": -0.00028574773123481504,
+     "n": 1944
+    },
+    "opp_cov": {
+     "mae_gain": 0.0008343931894309081,
+     "n": 1944
+    },
+    "qb_ttt": {
+     "mae_gain": 0.0005178397866881023,
+     "n": 1944
+    },
+    "h2h": {
+     "mae_gain": -7.160975581988573e-05,
+     "n": 1944
+    },
+    "letdown": {
+     "mae_gain": -0.00012993952890950656,
+     "n": 1944
+    },
+    "lookahead": {
+     "mae_gain": -0.00047693321515864906,
+     "n": 1944
+    },
+    "revenge": {
+     "mae_gain": 1.447515311858793e-05,
+     "n": 1944
+    },
+    "hotseat": {
+     "mae_gain": -4.504510408646554e-05,
+     "n": 1944
+    },
+    "kick_stadium": {
+     "mae_gain": -0.0002265558049516696,
+     "n": 1944
+    },
+    "chem": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_blitz": {
+     "mae_gain": -8.672029652744149e-05,
+     "n": 1944
+    },
+    "rush_epa": {
+     "mae_gain": 0.0008872845107179302,
+     "n": 1944
+    },
+    "precip": {
+     "mae_gain": -0.00020584674032016938,
+     "n": 1944
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.44,
+    "qh_last": 0.5,
+    "q_2026": [
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44
+    ]
+   }
+  },
+  "rush att": {
+   "rows": 4459,
+   "by_season": {
+    "2022": {
+     "n": 860,
+     "mae_before": 4.4073574197120715,
+     "mae_after": 4.4065526874594045,
+     "floor_hit_before": 0.8837209302325582,
+     "floor_hit_after": 0.9313953488372093,
+     "floor_ratio_before": 0.47602496995947235,
+     "floor_ratio_after": 0.37170788326054305,
+     "pred_hit_before": 0.4662790697674419,
+     "pred_hit_after": 0.48023255813953486,
+     "ceil_cov_before": 0.9,
+     "ceil_cov_after": 0.9406976744186046,
+     "ceil_ratio_before": 1.5253604662643068,
+     "ceil_ratio_after": 1.7770507225379006
+    },
+    "2023": {
+     "n": 896,
+     "mae_before": 4.43312606292517,
+     "mae_after": 4.380078729159978,
+     "floor_hit_before": 0.8627232142857143,
+     "floor_hit_after": 0.9196428571428571,
+     "floor_ratio_before": 0.47676568594878893,
+     "floor_ratio_after": 0.39074728144508347,
+     "pred_hit_before": 0.46763392857142855,
+     "pred_hit_after": 0.4799107142857143,
+     "ceil_cov_before": 0.8850446428571429,
+     "ceil_cov_after": 0.9185267857142857,
+     "ceil_ratio_before": 1.536759298398038,
+     "ceil_ratio_after": 1.6724407951880758
+    },
+    "2024": {
+     "n": 903,
+     "mae_before": 4.286175710594316,
+     "mae_after": 4.265941193450592,
+     "floor_hit_before": 0.8682170542635659,
+     "floor_hit_after": 0.9180509413067552,
+     "floor_ratio_before": 0.47466836603332424,
+     "floor_ratio_after": 0.41639729921228147,
+     "pred_hit_before": 0.4883720930232558,
+     "pred_hit_after": 0.49723145071982283,
+     "ceil_cov_before": 0.8970099667774086,
+     "ceil_cov_after": 0.9213732004429679,
+     "ceil_ratio_before": 1.5353528902912361,
+     "ceil_ratio_after": 1.6399008173105138
+    },
+    "2025": {
+     "n": 876,
+     "mae_before": 4.2311467166775385,
+     "mae_after": 4.246578571392813,
+     "floor_hit_before": 0.8835616438356164,
+     "floor_hit_after": 0.9292237442922374,
+     "floor_ratio_before": 0.47439019108737296,
+     "floor_ratio_after": 0.41752968915399746,
+     "pred_hit_before": 0.4726027397260274,
+     "pred_hit_after": 0.4794520547945205,
+     "ceil_cov_before": 0.8949771689497716,
+     "ceil_cov_after": 0.9098173515981736,
+     "ceil_ratio_before": 1.5341607125420182,
+     "ceil_ratio_after": 1.6330570229372887
+    },
+    "2026": {
+     "n": 588,
+     "mae_before": 4.411030126336249,
+     "mae_after": 4.388163451269016,
+     "floor_hit_before": 0.9030612244897959,
+     "floor_hit_after": 0.9132653061224489,
+     "floor_ratio_before": 0.4734832202294617,
+     "floor_ratio_after": 0.448440442283746,
+     "pred_hit_before": 0.4880952380952381,
+     "pred_hit_after": 0.5017006802721088,
+     "ceil_cov_before": 0.8707482993197279,
+     "ceil_cov_after": 0.8945578231292517,
+     "ceil_ratio_before": 1.5332877589903018,
+     "ceil_ratio_after": 1.6170063480530141
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": -0.0027709347116131613,
+     "shrink": 0.25
+    },
+    "line_health": {
+     "beta": 0.00549142823560708,
+     "shrink": 0.25
+    },
+    "wind_split": {
+     "beta": -0.006487604692238922,
+     "shrink": 0.25
+    },
+    "explosive": {
+     "beta": -0.012455256911247848,
+     "shrink": 0.25
+    },
+    "state_split": {
+     "beta": 0.01096846268994828,
+     "shrink": 0.25
+    },
+    "matchup": {
+     "beta": -0.008496158949285407,
+     "shrink": 0.25
+    },
+    "rz_share": {
+     "beta": -0.004733892692588924,
+     "shrink": 0.25
+    },
+    "ref_pen": {
+     "beta": -0.002807137276258466,
+     "shrink": 0.25
+    },
+    "ref_plays": {
+     "beta": -0.010789841901188122,
+     "shrink": 0.25
+    },
+    "pace": {
+     "beta": 0.007289019304584412,
+     "shrink": 0.25
+    },
+    "ol_cont": {
+     "beta": 0.023335806176363875,
+     "shrink": 1.0
+    },
+    "st_pen": {
+     "beta": 0.010414377160007786,
+     "shrink": 0.25
+    },
+    "proe": {
+     "beta": 0.029116143375472258,
+     "shrink": 1.0
+    },
+    "opp_pass": {
+     "beta": -0.008579896401737853,
+     "shrink": 1.0
+    },
+    "opp_run": {
+     "beta": 0.014786714020713583,
+     "shrink": 1.0
+    },
+    "opp_pts": {
+     "beta": 0.020181215056940125,
+     "shrink": 0.25
+    },
+    "hc_ten": {
+     "beta": 0.010013189592901265,
+     "shrink": 0.25
+    },
+    "opp_hc_ten": {
+     "beta": -0.013653698914476455,
+     "shrink": 1.0
+    },
+    "personnel": {
+     "beta": -0.005303662779935224,
+     "shrink": 0.25
+    },
+    "opp_pressure": {
+     "beta": -0.011270280273263877,
+     "shrink": 0.25
+    },
+    "opp_cov": {
+     "beta": 0.0013297703515421314,
+     "shrink": 0.25
+    },
+    "qb_ttt": {
+     "beta": -0.010122630297841736,
+     "shrink": 0.25
+    },
+    "h2h": {
+     "beta": -0.004577777386581744,
+     "shrink": 0.25
+    },
+    "letdown": {
+     "beta": -0.004356849325597734,
+     "shrink": 0.25
+    },
+    "lookahead": {
+     "beta": -0.010164915116830202,
+     "shrink": 0.25
+    },
+    "revenge": {
+     "beta": -0.0022004372456423853,
+     "shrink": 0.25
+    },
+    "hotseat": {
+     "beta": 0.0038053314610153664,
+     "shrink": 0.25
+    },
+    "kick_stadium": {
+     "beta": -0.013650480265635725,
+     "shrink": 0.25
+    },
+    "chem": {
+     "beta": -0.0018876803811346287,
+     "shrink": 0.25
+    },
+    "opp_blitz": {
+     "beta": -0.01645794971237662,
+     "shrink": 1.0
+    },
+    "rush_epa": {
+     "beta": 0.0039099875499097585,
+     "shrink": 0.25
+    },
+    "precip": {
+     "beta": 0.00389013425439745,
+     "shrink": 0.25
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.00020262670543709082,
+     "n": 3263
+    },
+    "line_health": {
+     "mae_gain": -0.0005822168538266123,
+     "n": 3263
+    },
+    "wind_split": {
+     "mae_gain": -7.493642105798308e-05,
+     "n": 3263
+    },
+    "explosive": {
+     "mae_gain": -0.0015215122865328832,
+     "n": 3263
+    },
+    "state_split": {
+     "mae_gain": 0.0006882531884776771,
+     "n": 3263
+    },
+    "matchup": {
+     "mae_gain": -0.004479088253711793,
+     "n": 3263
+    },
+    "rz_share": {
+     "mae_gain": 0.0006537439675841154,
+     "n": 3263
+    },
+    "ref_pen": {
+     "mae_gain": 2.198873942347766e-05,
+     "n": 3263
+    },
+    "ref_plays": {
+     "mae_gain": -0.0006917492253947269,
+     "n": 3263
+    },
+    "pace": {
+     "mae_gain": -0.0011387403842935085,
+     "n": 3263
+    },
+    "ol_cont": {
+     "mae_gain": 0.012983308105540473,
+     "n": 3263
+    },
+    "st_pen": {
+     "mae_gain": -0.0004355493671247448,
+     "n": 3263
+    },
+    "proe": {
+     "mae_gain": 0.0047246030941394315,
+     "n": 3263
+    },
+    "opp_pass": {
+     "mae_gain": 0.0018027386258236248,
+     "n": 3263
+    },
+    "opp_run": {
+     "mae_gain": 0.00717548664712308,
+     "n": 3263
+    },
+    "opp_pts": {
+     "mae_gain": 2.8602381178604995e-05,
+     "n": 3263
+    },
+    "hc_ten": {
+     "mae_gain": -0.0005762415982909126,
+     "n": 3263
+    },
+    "opp_hc_ten": {
+     "mae_gain": 0.00043567071967456244,
+     "n": 3263
+    },
+    "personnel": {
+     "mae_gain": -0.0008180236713083994,
+     "n": 3263
+    },
+    "opp_pressure": {
+     "mae_gain": -0.00011192391819632433,
+     "n": 3263
+    },
+    "opp_cov": {
+     "mae_gain": -0.002154032778311018,
+     "n": 3263
+    },
+    "qb_ttt": {
+     "mae_gain": 0.0005537544207217369,
+     "n": 3263
+    },
+    "h2h": {
+     "mae_gain": -0.0006925740971280722,
+     "n": 3263
+    },
+    "letdown": {
+     "mae_gain": -0.0011094978370457614,
+     "n": 3263
+    },
+    "lookahead": {
+     "mae_gain": -0.00021577826263692715,
+     "n": 3263
+    },
+    "revenge": {
+     "mae_gain": -3.1482870843860485e-05,
+     "n": 3263
+    },
+    "hotseat": {
+     "mae_gain": -0.00027914414962202906,
+     "n": 3263
+    },
+    "kick_stadium": {
+     "mae_gain": -0.0006503829900418707,
+     "n": 3263
+    },
+    "chem": {
+     "mae_gain": -0.00020568611539694792,
+     "n": 3263
+    },
+    "opp_blitz": {
+     "mae_gain": 0.011008015334668117,
+     "n": 3263
+    },
+    "rush_epa": {
+     "mae_gain": 6.518435041966607e-05,
+     "n": 3263
+    },
+    "precip": {
+     "mae_gain": -0.0014748000152811946,
+     "n": 3263
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.08,
+    "qh_last": 0.92,
+    "q_2026": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ]
+   }
+  },
+  "rush yds": {
+   "rows": 4459,
+   "by_season": {
+    "2022": {
+     "n": 860,
+     "mae_before": 27.454357696566994,
+     "mae_after": 27.65214551191774,
+     "floor_hit_before": 0.7313953488372092,
+     "floor_hit_after": 0.9279069767441861,
+     "floor_ratio_before": 0.4982036997477834,
+     "floor_ratio_after": 0.20734867328671422,
+     "pred_hit_before": 0.4046511627906977,
+     "pred_hit_after": 0.4127906976744186,
+     "ceil_cov_before": 0.8662790697674418,
+     "ceil_cov_after": 0.9116279069767442,
+     "ceil_ratio_before": 1.7432768846098041,
+     "ceil_ratio_after": 2.035004040085749
+    },
+    "2023": {
+     "n": 896,
+     "mae_before": 24.879930644132653,
+     "mae_after": 24.626746930151636,
+     "floor_hit_before": 0.734375,
+     "floor_hit_after": 0.9174107142857143,
+     "floor_ratio_before": 0.5000059190482106,
+     "floor_ratio_after": 0.21661311420045937,
+     "pred_hit_before": 0.4017857142857143,
+     "pred_hit_after": 0.40736607142857145,
+     "ceil_cov_before": 0.8962053571428571,
+     "ceil_cov_after": 0.9040178571428571,
+     "ceil_ratio_before": 1.7757785973469782,
+     "ceil_ratio_after": 1.940651480642561
+    },
+    "2024": {
+     "n": 903,
+     "mae_before": 25.73203079681485,
+     "mae_after": 25.56116496953143,
+     "floor_hit_before": 0.7286821705426356,
+     "floor_hit_after": 0.9003322259136213,
+     "floor_ratio_before": 0.49897375501088376,
+     "floor_ratio_after": 0.2528779612773605,
+     "pred_hit_before": 0.44629014396456257,
+     "pred_hit_after": 0.43853820598006643,
+     "ceil_cov_before": 0.8892580287929125,
+     "ceil_cov_after": 0.9091915836101883,
+     "ceil_ratio_before": 1.7612104923361507,
+     "ceil_ratio_after": 1.9052508125528846
+    },
+    "2025": {
+     "n": 876,
+     "mae_before": 26.265641987388562,
+     "mae_after": 26.357095219330542,
+     "floor_hit_before": 0.7568493150684932,
+     "floor_hit_after": 0.9235159817351598,
+     "floor_ratio_before": 0.5005161587760556,
+     "floor_ratio_after": 0.2558662591124988,
+     "pred_hit_before": 0.4269406392694064,
+     "pred_hit_after": 0.4200913242009132,
+     "ceil_cov_before": 0.8698630136986302,
+     "ceil_cov_after": 0.8835616438356164,
+     "ceil_ratio_before": 1.7589694783345784,
+     "ceil_ratio_after": 1.9025610898938061
+    },
+    "2026": {
+     "n": 588,
+     "mae_before": 25.91418650793651,
+     "mae_after": 25.49321274089522,
+     "floor_hit_before": 0.7193877551020408,
+     "floor_hit_after": 0.9081632653061225,
+     "floor_ratio_before": 0.5025141205284288,
+     "floor_ratio_after": 0.26917983845264426,
+     "pred_hit_before": 0.41496598639455784,
+     "pred_hit_after": 0.4217687074829932,
+     "ceil_cov_before": 0.8826530612244898,
+     "ceil_cov_after": 0.9013605442176871,
+     "ceil_ratio_before": 1.7709733843925854,
+     "ceil_ratio_after": 1.9148628583393192
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": -0.010314293535864289,
+     "shrink": 0.25
+    },
+    "line_health": {
+     "beta": 0.0072370577207750445,
+     "shrink": 0.25
+    },
+    "wind_split": {
+     "beta": -0.008949831958520598,
+     "shrink": 0.25
+    },
+    "explosive": {
+     "beta": -0.021285478890539552,
+     "shrink": 1.0
+    },
+    "state_split": {
+     "beta": 0.018816818878159683,
+     "shrink": 0.25
+    },
+    "matchup": {
+     "beta": -0.019481313948089617,
+     "shrink": 1.0
+    },
+    "rz_share": {
+     "beta": -0.00363196495583036,
+     "shrink": 0.25
+    },
+    "ref_pen": {
+     "beta": -0.001786996581754365,
+     "shrink": 0.25
+    },
+    "ref_plays": {
+     "beta": -0.02043518082505325,
+     "shrink": 0.25
+    },
+    "pace": {
+     "beta": 0.009307509110133725,
+     "shrink": 0.25
+    },
+    "ol_cont": {
+     "beta": 0.0265620109800859,
+     "shrink": 1.0
+    },
+    "st_pen": {
+     "beta": 0.0156793831610017,
+     "shrink": 0.25
+    },
+    "proe": {
+     "beta": 0.041731671877815936,
+     "shrink": 1.0
+    },
+    "opp_pass": {
+     "beta": 0.01060163441791357,
+     "shrink": 1.0
+    },
+    "opp_run": {
+     "beta": 0.043481891452768505,
+     "shrink": 1.0
+    },
+    "opp_pts": {
+     "beta": 0.025866432297589934,
+     "shrink": 0.25
+    },
+    "hc_ten": {
+     "beta": 0.022835222238545515,
+     "shrink": 0.25
+    },
+    "opp_hc_ten": {
+     "beta": -0.03241842067673757,
+     "shrink": 1.0
+    },
+    "personnel": {
+     "beta": 0.0008850644868203454,
+     "shrink": 0.25
+    },
+    "opp_pressure": {
+     "beta": -0.02435571174166116,
+     "shrink": 0.25
+    },
+    "opp_cov": {
+     "beta": -0.0015169523891000356,
+     "shrink": 0.25
+    },
+    "qb_ttt": {
+     "beta": -0.012360256000397474,
+     "shrink": 1.0
+    },
+    "h2h": {
+     "beta": -0.025490781456305674,
+     "shrink": 0.25
+    },
+    "letdown": {
+     "beta": -0.006574796189432847,
+     "shrink": 0.25
+    },
+    "lookahead": {
+     "beta": -0.0033864129583866345,
+     "shrink": 0.25
+    },
+    "revenge": {
+     "beta": 0.008369295694379502,
+     "shrink": 0.25
+    },
+    "hotseat": {
+     "beta": -0.002091410885275453,
+     "shrink": 0.25
+    },
+    "kick_stadium": {
+     "beta": -0.01173785765410804,
+     "shrink": 0.25
+    },
+    "chem": {
+     "beta": 0.007098282836734153,
+     "shrink": 0.25
+    },
+    "opp_blitz": {
+     "beta": -0.014262869994317414,
+     "shrink": 1.0
+    },
+    "rush_epa": {
+     "beta": -0.028583580365148076,
+     "shrink": 0.25
+    },
+    "precip": {
+     "beta": 0.0021328273996372824,
+     "shrink": 0.25
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.009768992289944944,
+     "n": 3263
+    },
+    "line_health": {
+     "mae_gain": -0.010235190300151579,
+     "n": 3263
+    },
+    "wind_split": {
+     "mae_gain": 0.0005375331957351426,
+     "n": 3263
+    },
+    "explosive": {
+     "mae_gain": -0.012048592932582964,
+     "n": 3263
+    },
+    "state_split": {
+     "mae_gain": 0.00278060723274633,
+     "n": 3263
+    },
+    "matchup": {
+     "mae_gain": -0.004363083137610653,
+     "n": 3263
+    },
+    "rz_share": {
+     "mae_gain": 0.0005753283622008854,
+     "n": 3263
+    },
+    "ref_pen": {
+     "mae_gain": 0.0008975348021353413,
+     "n": 3263
+    },
+    "ref_plays": {
+     "mae_gain": -0.008561509571729964,
+     "n": 3263
+    },
+    "pace": {
+     "mae_gain": -0.010506827348544906,
+     "n": 3263
+    },
+    "ol_cont": {
+     "mae_gain": 0.008690864721502461,
+     "n": 3263
+    },
+    "st_pen": {
+     "mae_gain": -0.0022467804535034205,
+     "n": 3263
+    },
+    "proe": {
+     "mae_gain": 0.07251084847629931,
+     "n": 3263
+    },
+    "opp_pass": {
+     "mae_gain": 0.001698581963325729,
+     "n": 3263
+    },
+    "opp_run": {
+     "mae_gain": 0.10616986445286111,
+     "n": 3263
+    },
+    "opp_pts": {
+     "mae_gain": -0.00512144878995157,
+     "n": 3263
+    },
+    "hc_ten": {
+     "mae_gain": 0.0021927156454981827,
+     "n": 3263
+    },
+    "opp_hc_ten": {
+     "mae_gain": 0.03253751669929758,
+     "n": 3263
+    },
+    "personnel": {
+     "mae_gain": -0.001641521696275558,
+     "n": 3263
+    },
+    "opp_pressure": {
+     "mae_gain": -0.017815897391059172,
+     "n": 3263
+    },
+    "opp_cov": {
+     "mae_gain": -0.01941922284494615,
+     "n": 3263
+    },
+    "qb_ttt": {
+     "mae_gain": 0.02090775118009005,
+     "n": 3263
+    },
+    "h2h": {
+     "mae_gain": 0.008060044965942087,
+     "n": 3263
+    },
+    "letdown": {
+     "mae_gain": -0.004842511825867883,
+     "n": 3263
+    },
+    "lookahead": {
+     "mae_gain": -0.003403762536172603,
+     "n": 3263
+    },
+    "revenge": {
+     "mae_gain": -0.0005307127246494662,
+     "n": 3263
+    },
+    "hotseat": {
+     "mae_gain": 0.0063326272722464775,
+     "n": 3263
+    },
+    "kick_stadium": {
+     "mae_gain": -0.002211999658634141,
+     "n": 3263
+    },
+    "chem": {
+     "mae_gain": -0.0006297835956305728,
+     "n": 3263
+    },
+    "opp_blitz": {
+     "mae_gain": 0.03880844856129853,
+     "n": 3263
+    },
+    "rush_epa": {
+     "mae_gain": -0.011517000606493088,
+     "n": 3263
+    },
+    "precip": {
+     "mae_gain": -0.002163392545397743,
+     "n": 3263
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.06,
+    "qh_last": 0.92,
+    "q_2026": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   }
+  },
+  "receptions": {
+   "rows": 14334,
+   "by_season": {
+    "2022": {
+     "n": 2753,
+     "mae_before": 1.7387520972791586,
+     "mae_after": 1.74133557869173,
+     "floor_hit_before": 0.8554304395205231,
+     "floor_hit_after": 0.8808572466400291,
+     "floor_ratio_before": 0.3992085691615578,
+     "floor_ratio_after": 0.3043388145553411,
+     "pred_hit_before": 0.5154377043225572,
+     "pred_hit_after": 0.5099891027969488,
+     "ceil_cov_before": 0.9175444969124591,
+     "ceil_cov_after": 0.8561569197239375,
+     "ceil_ratio_before": 1.7904567293547156,
+     "ceil_ratio_after": 1.5100452422885529
+    },
+    "2023": {
+     "n": 2738,
+     "mae_before": 1.685720372882535,
+     "mae_after": 1.6807305446869476,
+     "floor_hit_before": 0.8692476260043828,
+     "floor_hit_after": 0.8911614317019723,
+     "floor_ratio_before": 0.39373825363205156,
+     "floor_ratio_after": 0.30342173562841207,
+     "pred_hit_before": 0.5164353542731921,
+     "pred_hit_after": 0.5215485756026297,
+     "ceil_cov_before": 0.9313367421475529,
+     "ceil_cov_after": 0.8637691745799854,
+     "ceil_ratio_before": 1.7938009009277767,
+     "ceil_ratio_after": 1.4957041854359954
+    },
+    "2024": {
+     "n": 2725,
+     "mae_before": 1.7028296199213628,
+     "mae_after": 1.7006980031404118,
+     "floor_hit_before": 0.8741284403669725,
+     "floor_hit_after": 0.8913761467889908,
+     "floor_ratio_before": 0.39324433125300373,
+     "floor_ratio_after": 0.30486148073263875,
+     "pred_hit_before": 0.5229357798165137,
+     "pred_hit_after": 0.5240366972477064,
+     "ceil_cov_before": 0.9104587155963303,
+     "ceil_cov_after": 0.8480733944954129,
+     "ceil_ratio_before": 1.8079095174208484,
+     "ceil_ratio_after": 1.5076884061294498
+    },
+    "2025": {
+     "n": 2564,
+     "mae_before": 1.6813674689844735,
+     "mae_after": 1.6747170479892044,
+     "floor_hit_before": 0.8810452418096724,
+     "floor_hit_after": 0.9013260530421217,
+     "floor_ratio_before": 0.3923118415635733,
+     "floor_ratio_after": 0.29689949119170955,
+     "pred_hit_before": 0.4910296411856474,
+     "pred_hit_after": 0.4984399375975039,
+     "ceil_cov_before": 0.9422776911076443,
+     "ceil_cov_after": 0.8693447737909517,
+     "ceil_ratio_before": 1.7875525826581196,
+     "ceil_ratio_after": 1.472625873193385
+    },
+    "2026": {
+     "n": 1721,
+     "mae_before": 1.6851263108381063,
+     "mae_after": 1.675925551854382,
+     "floor_hit_before": 0.8686809994189425,
+     "floor_hit_after": 0.8872748402091807,
+     "floor_ratio_before": 0.3865791213236382,
+     "floor_ratio_after": 0.30767485225490093,
+     "pred_hit_before": 0.5281812899477049,
+     "pred_hit_after": 0.5345729227193492,
+     "ceil_cov_before": 0.9192330040674027,
+     "ceil_cov_after": 0.8431144683323649,
+     "ceil_ratio_before": 1.7994317116726026,
+     "ceil_ratio_after": 1.4732825557188944
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": -0.0065868877674370675,
+     "shrink": 0.25
+    },
+    "line_health": {
+     "beta": -0.0015367634143443024,
+     "shrink": 0.25
+    },
+    "wind_split": {
+     "beta": 0.00854922633963979,
+     "shrink": 0.25
+    },
+    "explosive": {
+     "beta": 0.017313985487180876,
+     "shrink": 1.0
+    },
+    "state_split": {
+     "beta": -0.005029933871042614,
+     "shrink": 0.25
+    },
+    "matchup": {
+     "beta": 0.01766171769691901,
+     "shrink": 0.25
+    },
+    "rz_share": {
+     "beta": -0.0026204255128068022,
+     "shrink": 0.25
+    },
+    "ref_pen": {
+     "beta": 0.012796474924130202,
+     "shrink": 0.25
+    },
+    "ref_plays": {
+     "beta": 0.004656141755319882,
+     "shrink": 0.25
+    },
+    "pace": {
+     "beta": -0.007815306448418931,
+     "shrink": 0.25
+    },
+    "ol_cont": {
+     "beta": 0.0012880429570257693,
+     "shrink": 1.0
+    },
+    "st_pen": {
+     "beta": -0.0042823350422786614,
+     "shrink": 0.25
+    },
+    "proe": {
+     "beta": -0.016904286733975055,
+     "shrink": 1.0
+    },
+    "opp_pass": {
+     "beta": 0.0068342880076763856,
+     "shrink": 0.25
+    },
+    "opp_run": {
+     "beta": -0.009092165154070575,
+     "shrink": 0.25
+    },
+    "opp_pts": {
+     "beta": -0.014822299745274338,
+     "shrink": 1.0
+    },
+    "hc_ten": {
+     "beta": -0.0005011778261937828,
+     "shrink": 0.25
+    },
+    "opp_hc_ten": {
+     "beta": 0.00772579949233315,
+     "shrink": 0.25
+    },
+    "personnel": {
+     "beta": 0.0033409387703382605,
+     "shrink": 0.25
+    },
+    "opp_pressure": {
+     "beta": 0.0027448369908988023,
+     "shrink": 0.25
+    },
+    "opp_cov": {
+     "beta": 0.021326935355435134,
+     "shrink": 1.0
+    },
+    "qb_ttt": {
+     "beta": -0.014743350975740801,
+     "shrink": 1.0
+    },
+    "h2h": {
+     "beta": -0.006896433671105695,
+     "shrink": 0.25
+    },
+    "letdown": {
+     "beta": 0.0012845715846210054,
+     "shrink": 0.25
+    },
+    "lookahead": {
+     "beta": -0.0060629939339169395,
+     "shrink": 0.25
+    },
+    "revenge": {
+     "beta": 0.0033064012113310374,
+     "shrink": 0.25
+    },
+    "hotseat": {
+     "beta": -0.0005659076903770078,
+     "shrink": 0.25
+    },
+    "kick_stadium": {
+     "beta": 0.0021156395235964,
+     "shrink": 0.25
+    },
+    "chem": {
+     "beta": -0.030533830235690958,
+     "shrink": 1.0
+    },
+    "opp_blitz": {
+     "beta": 0.006149009763443697,
+     "shrink": 0.25
+    },
+    "rush_epa": {
+     "beta": -0.012582497684939863,
+     "shrink": 1.0
+    },
+    "precip": {
+     "beta": -0.024179713868385872,
+     "shrink": 1.0
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": -2.702034395939619e-05,
+     "n": 9748
+    },
+    "line_health": {
+     "mae_gain": -0.00011092439286333752,
+     "n": 9748
+    },
+    "wind_split": {
+     "mae_gain": 7.025749916130273e-05,
+     "n": 9748
+    },
+    "explosive": {
+     "mae_gain": 0.0009571089134772659,
+     "n": 9748
+    },
+    "state_split": {
+     "mae_gain": -0.00068816926668598,
+     "n": 9748
+    },
+    "matchup": {
+     "mae_gain": -0.0004154880236758965,
+     "n": 9748
+    },
+    "rz_share": {
+     "mae_gain": -4.995776479720451e-05,
+     "n": 9748
+    },
+    "ref_pen": {
+     "mae_gain": -9.549987842492084e-05,
+     "n": 9748
+    },
+    "ref_plays": {
+     "mae_gain": 0.00017447807480442412,
+     "n": 9748
+    },
+    "pace": {
+     "mae_gain": 0.00014661024246394436,
+     "n": 9748
+    },
+    "ol_cont": {
+     "mae_gain": -9.528386095780474e-05,
+     "n": 9748
+    },
+    "st_pen": {
+     "mae_gain": 0.00013642292788940683,
+     "n": 9748
+    },
+    "proe": {
+     "mae_gain": 0.0007387968219278522,
+     "n": 9748
+    },
+    "opp_pass": {
+     "mae_gain": -0.00015572006307018794,
+     "n": 9748
+    },
+    "opp_run": {
+     "mae_gain": -0.0005494795386948566,
+     "n": 9748
+    },
+    "opp_pts": {
+     "mae_gain": 0.0004987113301416474,
+     "n": 9748
+    },
+    "hc_ten": {
+     "mae_gain": -9.062208476145255e-05,
+     "n": 9748
+    },
+    "opp_hc_ten": {
+     "mae_gain": -1.3184514454777243e-05,
+     "n": 9748
+    },
+    "personnel": {
+     "mae_gain": -4.112987478212833e-05,
+     "n": 9748
+    },
+    "opp_pressure": {
+     "mae_gain": 1.3896513619532133e-05,
+     "n": 9748
+    },
+    "opp_cov": {
+     "mae_gain": -5.172294656570313e-05,
+     "n": 9748
+    },
+    "qb_ttt": {
+     "mae_gain": 0.0014380404626370901,
+     "n": 9748
+    },
+    "h2h": {
+     "mae_gain": 3.486530762502615e-05,
+     "n": 9748
+    },
+    "letdown": {
+     "mae_gain": -4.551975335535497e-05,
+     "n": 9748
+    },
+    "lookahead": {
+     "mae_gain": -4.4904879105926634e-05,
+     "n": 9748
+    },
+    "revenge": {
+     "mae_gain": -3.148664572206355e-05,
+     "n": 9748
+    },
+    "hotseat": {
+     "mae_gain": -9.876925978189866e-05,
+     "n": 9748
+    },
+    "kick_stadium": {
+     "mae_gain": -3.917939171875432e-05,
+     "n": 9748
+    },
+    "chem": {
+     "mae_gain": 0.002926101728678519,
+     "n": 9748
+    },
+    "opp_blitz": {
+     "mae_gain": -0.00014905135085848358,
+     "n": 9748
+    },
+    "rush_epa": {
+     "mae_gain": 0.0006983665154134782,
+     "n": 9748
+    },
+    "precip": {
+     "mae_gain": 0.0014340833352757848,
+     "n": 9748
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.0,
+    "qh_last": 0.82,
+    "q_2026": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "rec yds": {
+   "rows": 14334,
+   "by_season": {
+    "2022": {
+     "n": 2753,
+     "mae_before": 23.196169114213067,
+     "mae_after": 23.05402782580088,
+     "floor_hit_before": 0.8296403922993099,
+     "floor_hit_after": 0.9331638212858699,
+     "floor_ratio_before": 0.32609224943773785,
+     "floor_ratio_after": 0.1422634520625055,
+     "pred_hit_before": 0.4064656738103887,
+     "pred_hit_after": 0.41627315655648384,
+     "ceil_cov_before": 0.9400653832183073,
+     "ceil_cov_after": 0.8685070831819833,
+     "ceil_ratio_before": 2.3241644934561374,
+     "ceil_ratio_after": 1.8451378681031874
+    },
+    "2023": {
+     "n": 2738,
+     "mae_before": 23.413207415910115,
+     "mae_after": 23.320567895020176,
+     "floor_hit_before": 0.8181154127100073,
+     "floor_hit_after": 0.9174579985390796,
+     "floor_ratio_before": 0.35950723950923186,
+     "floor_ratio_after": 0.17973022956336615,
+     "pred_hit_before": 0.40467494521548575,
+     "pred_hit_after": 0.4123447772096421,
+     "ceil_cov_before": 0.9393718042366691,
+     "ceil_cov_after": 0.8476990504017531,
+     "ceil_ratio_before": 2.32437686525637,
+     "ceil_ratio_after": 1.8168564955184838
+    },
+    "2024": {
+     "n": 2725,
+     "mae_before": 23.084011358671912,
+     "mae_after": 23.026884664377622,
+     "floor_hit_before": 0.8458715596330275,
+     "floor_hit_after": 0.9258715596330275,
+     "floor_ratio_before": 0.31305630863225997,
+     "floor_ratio_after": 0.16000025914251764,
+     "pred_hit_before": 0.42311926605504585,
+     "pred_hit_after": 0.42311926605504585,
+     "ceil_cov_before": 0.9412844036697248,
+     "ceil_cov_after": 0.8664220183486239,
+     "ceil_ratio_before": 2.3295697606596146,
+     "ceil_ratio_after": 1.875314522420923
+    },
+    "2025": {
+     "n": 2564,
+     "mae_before": 23.122004773048065,
+     "mae_after": 23.00026496515421,
+     "floor_hit_before": 0.8194227769110765,
+     "floor_hit_after": 0.9204368174726989,
+     "floor_ratio_before": 0.3476668228088509,
+     "floor_ratio_after": 0.18209257545484658,
+     "pred_hit_before": 0.38923556942277693,
+     "pred_hit_after": 0.39781591263650545,
+     "ceil_cov_before": 0.9450078003120125,
+     "ceil_cov_after": 0.8631045241809673,
+     "ceil_ratio_before": 2.3129569004634942,
+     "ceil_ratio_after": 1.8151590009511303
+    },
+    "2026": {
+     "n": 1721,
+     "mae_before": 23.535488088320744,
+     "mae_after": 23.45783152643508,
+     "floor_hit_before": 0.8256827425915165,
+     "floor_hit_after": 0.9145845438698431,
+     "floor_ratio_before": 0.33727018122292657,
+     "floor_ratio_after": 0.17210432771706585,
+     "pred_hit_before": 0.41022661243463104,
+     "pred_hit_after": 0.4177803602556653,
+     "ceil_cov_before": 0.9291109819872168,
+     "ceil_cov_after": 0.8431144683323649,
+     "ceil_ratio_before": 2.330723989381333,
+     "ceil_ratio_after": 1.8281371182566504
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": -0.01680671477359625,
+     "shrink": 0.25
+    },
+    "line_health": {
+     "beta": 0.0017195320550774133,
+     "shrink": 1.0
+    },
+    "wind_split": {
+     "beta": 0.009532727923880198,
+     "shrink": 0.25
+    },
+    "explosive": {
+     "beta": -0.005026478365003988,
+     "shrink": 1.0
+    },
+    "state_split": {
+     "beta": -0.007928320286039917,
+     "shrink": 0.25
+    },
+    "matchup": {
+     "beta": 0.01048613533213632,
+     "shrink": 0.25
+    },
+    "rz_share": {
+     "beta": 0.001543835156613944,
+     "shrink": 1.0
+    },
+    "ref_pen": {
+     "beta": 0.0019142084223665457,
+     "shrink": 0.25
+    },
+    "ref_plays": {
+     "beta": 0.004678003737250677,
+     "shrink": 1.0
+    },
+    "pace": {
+     "beta": -0.0029869952897595745,
+     "shrink": 0.25
+    },
+    "ol_cont": {
+     "beta": 0.00041498912130874305,
+     "shrink": 1.0
+    },
+    "st_pen": {
+     "beta": -0.00888682369694076,
+     "shrink": 1.0
+    },
+    "proe": {
+     "beta": -0.015092933846709781,
+     "shrink": 1.0
+    },
+    "opp_pass": {
+     "beta": 0.029188903926659845,
+     "shrink": 0.25
+    },
+    "opp_run": {
+     "beta": -0.005285778507159031,
+     "shrink": 0.25
+    },
+    "opp_pts": {
+     "beta": -0.005639944997825711,
+     "shrink": 0.25
+    },
+    "hc_ten": {
+     "beta": 0.003343518819792,
+     "shrink": 0.25
+    },
+    "opp_hc_ten": {
+     "beta": 0.00877544261332507,
+     "shrink": 0.25
+    },
+    "personnel": {
+     "beta": 0.000294767407530433,
+     "shrink": 0.25
+    },
+    "opp_pressure": {
+     "beta": 0.004345821661506581,
+     "shrink": 0.25
+    },
+    "opp_cov": {
+     "beta": 0.007280276794589757,
+     "shrink": 1.0
+    },
+    "qb_ttt": {
+     "beta": -0.00989651332290502,
+     "shrink": 1.0
+    },
+    "h2h": {
+     "beta": -0.006963728502621689,
+     "shrink": 1.0
+    },
+    "letdown": {
+     "beta": 0.009650879428169785,
+     "shrink": 0.25
+    },
+    "lookahead": {
+     "beta": 0.0003705416186785004,
+     "shrink": 0.25
+    },
+    "revenge": {
+     "beta": -0.002265946796383196,
+     "shrink": 0.25
+    },
+    "hotseat": {
+     "beta": -0.0007401631491816506,
+     "shrink": 0.25
+    },
+    "kick_stadium": {
+     "beta": 0.012182050428977263,
+     "shrink": 0.25
+    },
+    "chem": {
+     "beta": -0.03775690296775157,
+     "shrink": 1.0
+    },
+    "opp_blitz": {
+     "beta": 0.005695785169857763,
+     "shrink": 0.25
+    },
+    "rush_epa": {
+     "beta": -0.00796094624467777,
+     "shrink": 1.0
+    },
+    "precip": {
+     "beta": -0.02999120602680538,
+     "shrink": 1.0
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.0028356044486764222,
+     "n": 9748
+    },
+    "line_health": {
+     "mae_gain": -0.0019209069038833213,
+     "n": 9748
+    },
+    "wind_split": {
+     "mae_gain": 0.0005903352018719856,
+     "n": 9748
+    },
+    "explosive": {
+     "mae_gain": 0.0031731067921135477,
+     "n": 9748
+    },
+    "state_split": {
+     "mae_gain": -0.015220217114556811,
+     "n": 9748
+    },
+    "matchup": {
+     "mae_gain": -0.006445920538812093,
+     "n": 9748
+    },
+    "rz_share": {
+     "mae_gain": -0.0008929340306591973,
+     "n": 9748
+    },
+    "ref_pen": {
+     "mae_gain": 0.0007193068191824663,
+     "n": 9748
+    },
+    "ref_plays": {
+     "mae_gain": 0.009391368611808892,
+     "n": 9748
+    },
+    "pace": {
+     "mae_gain": 6.780620617863318e-06,
+     "n": 9748
+    },
+    "ol_cont": {
+     "mae_gain": -0.0006182507542368167,
+     "n": 9748
+    },
+    "st_pen": {
+     "mae_gain": 0.017297942946512688,
+     "n": 9748
+    },
+    "proe": {
+     "mae_gain": 0.005928640459545015,
+     "n": 9748
+    },
+    "opp_pass": {
+     "mae_gain": -0.010458891055441708,
+     "n": 9748
+    },
+    "opp_run": {
+     "mae_gain": -0.0033920974314298803,
+     "n": 9748
+    },
+    "opp_pts": {
+     "mae_gain": 0.0014893580043417762,
+     "n": 9748
+    },
+    "hc_ten": {
+     "mae_gain": -0.0021917056129846057,
+     "n": 9748
+    },
+    "opp_hc_ten": {
+     "mae_gain": -0.00037301267564315203,
+     "n": 9748
+    },
+    "personnel": {
+     "mae_gain": -0.0009958161496435587,
+     "n": 9748
+    },
+    "opp_pressure": {
+     "mae_gain": -0.000593854659973861,
+     "n": 9748
+    },
+    "opp_cov": {
+     "mae_gain": 0.0032362409685650446,
+     "n": 9748
+    },
+    "qb_ttt": {
+     "mae_gain": 0.0007144489341087204,
+     "n": 9748
+    },
+    "h2h": {
+     "mae_gain": -0.00018756593407599507,
+     "n": 9748
+    },
+    "letdown": {
+     "mae_gain": 0.0004449885670874957,
+     "n": 9748
+    },
+    "lookahead": {
+     "mae_gain": -0.0005732803833747845,
+     "n": 9748
+    },
+    "revenge": {
+     "mae_gain": -0.0011094587310755252,
+     "n": 9748
+    },
+    "hotseat": {
+     "mae_gain": 0.0006144377263366571,
+     "n": 9748
+    },
+    "kick_stadium": {
+     "mae_gain": -0.0010388608643336454,
+     "n": 9748
+    },
+    "chem": {
+     "mae_gain": 0.0408843396453841,
+     "n": 9748
+    },
+    "opp_blitz": {
+     "mae_gain": -0.0010228006244799696,
+     "n": 9748
+    },
+    "rush_epa": {
+     "mae_gain": 0.004330649532479608,
+     "n": 9748
+    },
+    "precip": {
+     "mae_gain": 0.032220710943560334,
+     "n": 9748
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.1,
+    "qh_last": 0.88,
+    "q_2026": [
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1
+    ]
+   }
+  },
+  "rush+rec yds": {
+   "rows": 4459,
+   "by_season": {
+    "2022": {
+     "n": 860,
+     "mae_before": 31.84521594684385,
+     "mae_after": 31.987679293396507,
+     "floor_hit_before": 0.641860465116279,
+     "floor_hit_after": 0.9197674418604651,
+     "floor_ratio_before": 0.6907285415797739,
+     "floor_ratio_after": 0.26142243916846436,
+     "pred_hit_before": 0.43372093023255814,
+     "pred_hit_after": 0.4255813953488372,
+     "ceil_cov_before": 0.877906976744186,
+     "ceil_cov_after": 0.8906976744186047,
+     "ceil_ratio_before": 1.65285363911578,
+     "ceil_ratio_after": 1.8038064486516583
+    },
+    "2023": {
+     "n": 896,
+     "mae_before": 29.570022852891157,
+     "mae_after": 29.252197651665465,
+     "floor_hit_before": 0.6339285714285714,
+     "floor_hit_after": 0.9296875,
+     "floor_ratio_before": 0.6908249273805643,
+     "floor_ratio_after": 0.26855489419288775,
+     "pred_hit_before": 0.42299107142857145,
+     "pred_hit_after": 0.421875,
+     "ceil_cov_before": 0.890625,
+     "ceil_cov_after": 0.8805803571428571,
+     "ceil_ratio_before": 1.671981769198989,
+     "ceil_ratio_after": 1.7059232968464273
+    },
+    "2024": {
+     "n": 903,
+     "mae_before": 29.090331171228183,
+     "mae_after": 29.030840528768504,
+     "floor_hit_before": 0.6522702104097453,
+     "floor_hit_after": 0.8981173864894795,
+     "floor_ratio_before": 0.6885140898931881,
+     "floor_ratio_after": 0.31029649704740236,
+     "pred_hit_before": 0.44518272425249167,
+     "pred_hit_after": 0.4374307862679956,
+     "ceil_cov_before": 0.8903654485049833,
+     "ceil_cov_after": 0.8826135105204873,
+     "ceil_ratio_before": 1.659826924110554,
+     "ceil_ratio_after": 1.6735758004721664
+    },
+    "2025": {
+     "n": 876,
+     "mae_before": 30.347002065666445,
+     "mae_after": 30.203627411630478,
+     "floor_hit_before": 0.6541095890410958,
+     "floor_hit_after": 0.910958904109589,
+     "floor_ratio_before": 0.6931504525643117,
+     "floor_ratio_after": 0.3220819758652687,
+     "pred_hit_before": 0.4200913242009132,
+     "pred_hit_after": 0.4178082191780822,
+     "ceil_cov_before": 0.8721461187214612,
+     "ceil_cov_after": 0.8527397260273972,
+     "ceil_ratio_before": 1.6619566502385381,
+     "ceil_ratio_after": 1.621248355991656
+    },
+    "2026": {
+     "n": 588,
+     "mae_before": 29.61791990605766,
+     "mae_after": 29.18113747511444,
+     "floor_hit_before": 0.6547619047619048,
+     "floor_hit_after": 0.9081632653061225,
+     "floor_ratio_before": 0.6926850249874028,
+     "floor_ratio_after": 0.3203160166655735,
+     "pred_hit_before": 0.44727891156462585,
+     "pred_hit_after": 0.45408163265306123,
+     "ceil_cov_before": 0.8707482993197279,
+     "ceil_cov_after": 0.8384353741496599,
+     "ceil_ratio_before": 1.6721204095522142,
+     "ceil_ratio_after": 1.633834581936026
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": -0.008187658672688725,
+     "shrink": 0.25
+    },
+    "line_health": {
+     "beta": 0.006375770896606998,
+     "shrink": 0.25
+    },
+    "wind_split": {
+     "beta": -0.01030900321166647,
+     "shrink": 0.25
+    },
+    "explosive": {
+     "beta": -0.013904972259648546,
+     "shrink": 0.25
+    },
+    "state_split": {
+     "beta": 0.01682417569794646,
+     "shrink": 0.25
+    },
+    "matchup": {
+     "beta": -0.01106650439061674,
+     "shrink": 1.0
+    },
+    "rz_share": {
+     "beta": -0.002432188492327446,
+     "shrink": 0.25
+    },
+    "ref_pen": {
+     "beta": -0.0027762056770136113,
+     "shrink": 1.0
+    },
+    "ref_plays": {
+     "beta": -0.012571581882664799,
+     "shrink": 0.25
+    },
+    "pace": {
+     "beta": 0.012232178356779129,
+     "shrink": 0.25
+    },
+    "ol_cont": {
+     "beta": 0.02710086604909429,
+     "shrink": 1.0
+    },
+    "st_pen": {
+     "beta": 0.01346099679805871,
+     "shrink": 0.25
+    },
+    "proe": {
+     "beta": 0.023505391401093506,
+     "shrink": 1.0
+    },
+    "opp_pass": {
+     "beta": 0.015320502175045683,
+     "shrink": 1.0
+    },
+    "opp_run": {
+     "beta": 0.03279415373826018,
+     "shrink": 1.0
+    },
+    "opp_pts": {
+     "beta": 0.01610676748074376,
+     "shrink": 1.0
+    },
+    "hc_ten": {
+     "beta": 0.032930772594167455,
+     "shrink": 1.0
+    },
+    "opp_hc_ten": {
+     "beta": -0.015395835464893882,
+     "shrink": 1.0
+    },
+    "personnel": {
+     "beta": -0.006154440458107744,
+     "shrink": 0.25
+    },
+    "opp_pressure": {
+     "beta": -0.02416655415207775,
+     "shrink": 0.25
+    },
+    "opp_cov": {
+     "beta": -0.000513991044696418,
+     "shrink": 0.25
+    },
+    "qb_ttt": {
+     "beta": -0.008355975264719663,
+     "shrink": 0.25
+    },
+    "h2h": {
+     "beta": -0.02621961204904539,
+     "shrink": 1.0
+    },
+    "letdown": {
+     "beta": -0.008237665961269482,
+     "shrink": 0.25
+    },
+    "lookahead": {
+     "beta": -0.0013049100593725716,
+     "shrink": 0.25
+    },
+    "revenge": {
+     "beta": 0.003788170500346123,
+     "shrink": 0.25
+    },
+    "hotseat": {
+     "beta": -0.00045930804127195896,
+     "shrink": 0.25
+    },
+    "kick_stadium": {
+     "beta": -0.0073211549611761515,
+     "shrink": 0.25
+    },
+    "chem": {
+     "beta": -0.014401867646338327,
+     "shrink": 0.25
+    },
+    "opp_blitz": {
+     "beta": -0.008586064440251909,
+     "shrink": 1.0
+    },
+    "rush_epa": {
+     "beta": -0.02591372087035036,
+     "shrink": 0.25
+    },
+    "precip": {
+     "beta": -0.0006035770545474283,
+     "shrink": 0.25
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.005500051445602801,
+     "n": 3263
+    },
+    "line_health": {
+     "mae_gain": -0.013708709849579693,
+     "n": 3263
+    },
+    "wind_split": {
+     "mae_gain": 0.0019759786929772092,
+     "n": 3263
+    },
+    "explosive": {
+     "mae_gain": -0.0060961818412754425,
+     "n": 3263
+    },
+    "state_split": {
+     "mae_gain": 0.003173098297282627,
+     "n": 3263
+    },
+    "matchup": {
+     "mae_gain": 0.0398458291610728,
+     "n": 3263
+    },
+    "rz_share": {
+     "mae_gain": -0.0005997582905218152,
+     "n": 3263
+    },
+    "ref_pen": {
+     "mae_gain": 0.01676036746958373,
+     "n": 3263
+    },
+    "ref_plays": {
+     "mae_gain": -0.00923470114446898,
+     "n": 3263
+    },
+    "pace": {
+     "mae_gain": -0.029028140048495264,
+     "n": 3263
+    },
+    "ol_cont": {
+     "mae_gain": 0.04367859082500904,
+     "n": 3263
+    },
+    "st_pen": {
+     "mae_gain": -0.01072849451917379,
+     "n": 3263
+    },
+    "proe": {
+     "mae_gain": 0.005288992489218543,
+     "n": 3263
+    },
+    "opp_pass": {
+     "mae_gain": 0.0026055429078528113,
+     "n": 3263
+    },
+    "opp_run": {
+     "mae_gain": 0.09435102739518061,
+     "n": 3263
+    },
+    "opp_pts": {
+     "mae_gain": 0.014624806693718946,
+     "n": 3263
+    },
+    "hc_ten": {
+     "mae_gain": 0.0004952554682248444,
+     "n": 3263
+    },
+    "opp_hc_ten": {
+     "mae_gain": 0.01580252599450084,
+     "n": 3263
+    },
+    "personnel": {
+     "mae_gain": -0.0013724224560297197,
+     "n": 3263
+    },
+    "opp_pressure": {
+     "mae_gain": 0.010106367082254947,
+     "n": 3263
+    },
+    "opp_cov": {
+     "mae_gain": -0.007102266975760775,
+     "n": 3263
+    },
+    "qb_ttt": {
+     "mae_gain": -0.0064268116330112686,
+     "n": 3263
+    },
+    "h2h": {
+     "mae_gain": 0.043965401275886204,
+     "n": 3263
+    },
+    "letdown": {
+     "mae_gain": -0.010386596451606694,
+     "n": 3263
+    },
+    "lookahead": {
+     "mae_gain": -0.0022295047988028986,
+     "n": 3263
+    },
+    "revenge": {
+     "mae_gain": -0.00040904753681853803,
+     "n": 3263
+    },
+    "hotseat": {
+     "mae_gain": 0.0052175634750455556,
+     "n": 3263
+    },
+    "kick_stadium": {
+     "mae_gain": -0.008588798979154643,
+     "n": 3263
+    },
+    "chem": {
+     "mae_gain": 0.0004488228708495066,
+     "n": 3263
+    },
+    "opp_blitz": {
+     "mae_gain": 0.036919360094330694,
+     "n": 3263
+    },
+    "rush_epa": {
+     "mae_gain": -0.0021515936745787234,
+     "n": 3263
+    },
+    "precip": {
+     "mae_gain": -0.010949990716961672,
+     "n": 3263
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.06,
+    "qh_last": 0.88,
+    "q_2026": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   }
+  },
+  "team points": {
+   "rows": 2658,
+   "by_season": {
+    "2022": {
+     "n": 542,
+     "mae_before": 7.427121771217712,
+     "mae_after": 7.324046138311609,
+     "floor_hit_before": 0.9003690036900369,
+     "floor_hit_after": 0.9317343173431735,
+     "floor_ratio_before": 0.49987563220296827,
+     "floor_ratio_after": 0.4140618522510571,
+     "pred_hit_before": 0.492619926199262,
+     "pred_hit_after": 0.511070110701107,
+     "ceil_cov_before": 0.8726937269372693,
+     "ceil_cov_after": 0.8892988929889298,
+     "ceil_ratio_before": 1.4550203134068485,
+     "ceil_ratio_after": 1.5230080424508747
+    },
+    "2023": {
+     "n": 544,
+     "mae_before": 7.824908088235294,
+     "mae_after": 7.776633462282575,
+     "floor_hit_before": 0.8841911764705882,
+     "floor_hit_after": 0.8933823529411765,
+     "floor_ratio_before": 0.4998839148145803,
+     "floor_ratio_after": 0.47666687773064015,
+     "pred_hit_before": 0.5091911764705882,
+     "pred_hit_after": 0.49816176470588236,
+     "ceil_cov_before": 0.8455882352941176,
+     "ceil_cov_after": 0.8713235294117647,
+     "ceil_ratio_before": 1.4602249941957408,
+     "ceil_ratio_after": 1.526414656282319
+    },
+    "2024": {
+     "n": 544,
+     "mae_before": 7.766544117647059,
+     "mae_after": 7.845242116864455,
+     "floor_hit_before": 0.8952205882352942,
+     "floor_hit_after": 0.9136029411764706,
+     "floor_ratio_before": 0.49963166080052385,
+     "floor_ratio_after": 0.45698616681673077,
+     "pred_hit_before": 0.5055147058823529,
+     "pred_hit_after": 0.53125,
+     "ceil_cov_before": 0.8511029411764706,
+     "ceil_cov_after": 0.8400735294117647,
+     "ceil_ratio_before": 1.4532209216665302,
+     "ceil_ratio_after": 1.4890726037488746
+    },
+    "2025": {
+     "n": 544,
+     "mae_before": 7.864889705882353,
+     "mae_after": 7.777103796068547,
+     "floor_hit_before": 0.8860294117647058,
+     "floor_hit_after": 0.9117647058823529,
+     "floor_ratio_before": 0.5007515228225615,
+     "floor_ratio_after": 0.45558104580333836,
+     "pred_hit_before": 0.5128676470588235,
+     "pred_hit_after": 0.5514705882352942,
+     "ceil_cov_before": 0.8566176470588235,
+     "ceil_cov_after": 0.8639705882352942,
+     "ceil_ratio_before": 1.4459299106083379,
+     "ceil_ratio_after": 1.4698204255992406
+    },
+    "2026": {
+     "n": 356,
+     "mae_before": 8.034058988764045,
+     "mae_after": 7.660631939919342,
+     "floor_hit_before": 0.8932584269662921,
+     "floor_hit_after": 0.9213483146067416,
+     "floor_ratio_before": 0.5005452060264464,
+     "floor_ratio_after": 0.4559458172715126,
+     "pred_hit_before": 0.5337078651685393,
+     "pred_hit_after": 0.5449438202247191,
+     "ceil_cov_before": 0.8426966292134831,
+     "ceil_cov_after": 0.8932584269662921,
+     "ceil_ratio_before": 1.4488043862208775,
+     "ceil_ratio_after": 1.4977039915224302
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": -0.018785072270095682,
+     "shrink": 1.0
+    },
+    "line_health": {
+     "beta": -0.00042047385782044937,
+     "shrink": 0.25
+    },
+    "wind_split": {
+     "beta": 0.0016593480628986884,
+     "shrink": 0.25
+    },
+    "explosive": {
+     "beta": -0.0022550110315164794,
+     "shrink": 0.25
+    },
+    "state_split": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "matchup": {
+     "beta": -0.09785456268506738,
+     "shrink": 1.0
+    },
+    "rz_share": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "ref_pen": {
+     "beta": -0.00685152821073865,
+     "shrink": 0.25
+    },
+    "ref_plays": {
+     "beta": -0.014943467573833195,
+     "shrink": 1.0
+    },
+    "pace": {
+     "beta": 0.006692188019455368,
+     "shrink": 0.25
+    },
+    "ol_cont": {
+     "beta": -0.0006097582225533074,
+     "shrink": 0.25
+    },
+    "st_pen": {
+     "beta": 0.0012029426006542295,
+     "shrink": 0.25
+    },
+    "proe": {
+     "beta": 0.007141412173676065,
+     "shrink": 1.0
+    },
+    "opp_pass": {
+     "beta": 0.027640764767995606,
+     "shrink": 1.0
+    },
+    "opp_run": {
+     "beta": 0.019314179294041656,
+     "shrink": 1.0
+    },
+    "opp_pts": {
+     "beta": 0.047447103214649525,
+     "shrink": 1.0
+    },
+    "hc_ten": {
+     "beta": 0.009014366964374923,
+     "shrink": 0.25
+    },
+    "opp_hc_ten": {
+     "beta": -0.033613907308487075,
+     "shrink": 1.0
+    },
+    "personnel": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "opp_pressure": {
+     "beta": -0.01926705589013449,
+     "shrink": 1.0
+    },
+    "opp_cov": {
+     "beta": 0.024630239195402515,
+     "shrink": 1.0
+    },
+    "qb_ttt": {
+     "beta": 0.006545303656092524,
+     "shrink": 0.25
+    },
+    "h2h": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "letdown": {
+     "beta": -0.0030973364493687198,
+     "shrink": 0.25
+    },
+    "lookahead": {
+     "beta": -0.00899191600571479,
+     "shrink": 0.25
+    },
+    "revenge": {
+     "beta": 0.006594148212445815,
+     "shrink": 0.25
+    },
+    "hotseat": {
+     "beta": -0.010248963582222066,
+     "shrink": 0.25
+    },
+    "kick_stadium": {
+     "beta": 0.019586375427834764,
+     "shrink": 1.0
+    },
+    "chem": {
+     "beta": 0.0,
+     "shrink": 1.0
+    },
+    "opp_blitz": {
+     "beta": -0.014851095522605154,
+     "shrink": 0.25
+    },
+    "rush_epa": {
+     "beta": 0.0045946781920036,
+     "shrink": 0.25
+    },
+    "precip": {
+     "beta": -0.028930053265841155,
+     "shrink": 0.25
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.00987196999646169,
+     "n": 1988
+    },
+    "line_health": {
+     "mae_gain": -0.0017834834650404478,
+     "n": 1988
+    },
+    "wind_split": {
+     "mae_gain": -0.000757268709783003,
+     "n": 1988
+    },
+    "explosive": {
+     "mae_gain": 0.001308772623382054,
+     "n": 1988
+    },
+    "state_split": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "matchup": {
+     "mae_gain": 0.030359767909337195,
+     "n": 1988
+    },
+    "rz_share": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "ref_pen": {
+     "mae_gain": 0.00015723119309925894,
+     "n": 1988
+    },
+    "ref_plays": {
+     "mae_gain": 0.007187525874795528,
+     "n": 1988
+    },
+    "pace": {
+     "mae_gain": 0.003960397433401913,
+     "n": 1988
+    },
+    "ol_cont": {
+     "mae_gain": -0.00043713550409102197,
+     "n": 1988
+    },
+    "st_pen": {
+     "mae_gain": -0.0020394169359211714,
+     "n": 1988
+    },
+    "proe": {
+     "mae_gain": -0.017400509058466088,
+     "n": 1988
+    },
+    "opp_pass": {
+     "mae_gain": 0.041956717645700074,
+     "n": 1988
+    },
+    "opp_run": {
+     "mae_gain": 0.009935579928092157,
+     "n": 1988
+    },
+    "opp_pts": {
+     "mae_gain": 0.12257386366662204,
+     "n": 1988
+    },
+    "hc_ten": {
+     "mae_gain": 0.0007515091785609727,
+     "n": 1988
+    },
+    "opp_hc_ten": {
+     "mae_gain": 0.025110963221882693,
+     "n": 1988
+    },
+    "personnel": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "opp_pressure": {
+     "mae_gain": 0.028074271631300225,
+     "n": 1988
+    },
+    "opp_cov": {
+     "mae_gain": 0.006354827549974894,
+     "n": 1988
+    },
+    "qb_ttt": {
+     "mae_gain": -0.0011758436331777478,
+     "n": 1988
+    },
+    "h2h": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "letdown": {
+     "mae_gain": -0.008809438864428625,
+     "n": 1988
+    },
+    "lookahead": {
+     "mae_gain": -0.006296439233499388,
+     "n": 1988
+    },
+    "revenge": {
+     "mae_gain": -0.00045597640807503007,
+     "n": 1988
+    },
+    "hotseat": {
+     "mae_gain": -0.0004964548627169444,
+     "n": 1988
+    },
+    "kick_stadium": {
+     "mae_gain": 0.010993629513199175,
+     "n": 1988
+    },
+    "chem": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "opp_blitz": {
+     "mae_gain": -0.0009192683486543879,
+     "n": 1988
+    },
+    "rush_epa": {
+     "mae_gain": 0.007900352335462994,
+     "n": 1988
+    },
+    "precip": {
+     "mae_gain": 0.008263180145590368,
+     "n": 1988
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.08,
+    "qh_last": 0.9,
+    "q_2026": [
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08,
+     0.08
+    ]
+   }
+  }
+ }
+}
