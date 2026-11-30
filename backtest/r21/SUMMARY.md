@@ -33,7 +33,7 @@ Prediction proxy: trailing mean of the player's last 8 active games (same as R13
 - **Floors now reach the 90% target for every stat except receptions (89.3%).** The live k floors, frozen at week 7, were landing at 65-89% (rush+rec yds 64.8%, rush yds 73.6%, rec yds 82.8%).
 - **The cost is lower floors.** Hitting 90% honestly needs floors further below the prediction, for example rec yds 0.34 -> 0.17 of the prediction and rush yds 0.50 -> 0.25. INT floors go the other way (0.02 -> 0.22): some QBs now get a real 1-INT floor at 93%.
 - **Receptions cannot reach 90%.** Its quantile is already at 0. The 'a 1+ count never publishes as 0' rule caps the hit rate at about 89%.
-- **MAE improves for 9 of 11 stats**, mostly a little: team points 7.86 -> 7.77 (2026: 8.03 -> 7.66), rush yds 25.67 -> 25.51 and rush+rec yds 29.65 -> 29.43. Pass att and completions are flat to slightly worse (+0.01).
+- **MAE improves for 7 of 11 stats**, mostly a little (pass TDs and INTs flat): team points 7.86 -> 7.77 (2026: 8.03 -> 7.66), rush yds 25.67 -> 25.51 and rush+rec yds 29.65 -> 29.43. Pass att and completions are flat to slightly worse (+0.01).
 - **Ceilings are tighter where coverage was above target** (pass yds 93% -> 88%, rec yds 94% -> 86%) and wider for rush stats and INTs.
 
 ## Per-metric table
