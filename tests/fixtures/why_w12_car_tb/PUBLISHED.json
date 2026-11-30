@@ -1,0 +1,25 @@
+{
+ "order": [
+  {
+   "header": "## Mon 8:15 PM ET CAR @ TB",
+   "a": "CAR",
+   "h": "TB"
+  }
+ ],
+ "items": [
+  {
+   "game": "Mon 8:15 PM ET | Carolina Panthers at Tampa Bay Buccaneers",
+   "a": "CAR",
+   "h": "TB",
+   "team": "CAR",
+   "name": "B.Young",
+   "full": "Bryce Young",
+   "lines": [
+    "- Bryce Young 25 pass att"
+   ],
+   "display": [
+    "- Bryce Young: pass att floor 25 / prediction 35 / ceiling 44"
+   ]
+  }
+ ]
+}

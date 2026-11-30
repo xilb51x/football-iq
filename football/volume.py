@@ -374,4 +374,10 @@ if __name__=='__main__':
     pickle.dump(vpb,open('VPB.pkl','wb'))
     pickle.dump({(t,nm):l for bl in VP.values() for t,o,V,*_ in bl for nm,l in (V.get('rec_log') or {}).items()},open('VPG.pkl','wb'))  # R20: per-player rec-yds game logs
     pickle.dump({(t,nm,st):n for bl in VP.values() for t,o,V,rows,*_ in bl for nm,st,_x,n,drv in rows},open('VPN.pkl','wb'))
+
+    try:
+        import explain as _EX
+        _EX.dump_volume(VP, R, os.path.join(OUT, 'WHY_VOLUME.json'))
+    except Exception as _e:
+        print('explain: WHY_VOLUME.json skipped:', _e)
     print(t)

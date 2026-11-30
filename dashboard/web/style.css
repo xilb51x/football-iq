@@ -248,3 +248,26 @@ a[href*="netlify.com"], .netlify-badge, #netlify-badge, [data-nf-badge] { displa
 .badge.role-uncertain { background: #5c4a1f; color: #f3e6b3; }
 .line.display-only { opacity: 0.85; }
 .line.display-only .pick { cursor: not-allowed; }
+
+
+.player-name { flex-wrap: wrap; align-items: center; gap: 8px; }
+.why-btn { margin-left: auto; min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--accent); font-size: 13px; font-weight: 700; cursor: pointer; }
+.why-btn:hover, .why-btn:focus { border-color: var(--accent); }
+.game-sub .why-btn { margin-left: 0; }
+
+.why-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.62); z-index: 80; display: flex; align-items: flex-end; justify-content: center; padding: 12px; }
+.why-dialog { width: min(720px, 100%); max-height: min(88vh, 900px); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px 16px 8px 8px; display: flex; flex-direction: column; overflow: hidden; }
+.why-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.why-head h2 { font-size: 18px; }
+.why-close { min-height: 40px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; font-weight: 700; }
+.why-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px 0; border-bottom: 1px solid var(--border); }
+.why-tab { flex: 0 0 auto; min-height: 40px; padding: 8px 12px; border-radius: 10px 10px 0 0; border: 1px solid transparent; border-bottom: 0;
+  background: transparent; color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.why-tab.on { background: var(--bg); color: var(--text); border-color: var(--border); }
+.why-body { margin: 0; padding: 16px; overflow: auto; white-space: pre-wrap; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); }
+@media (min-width: 700px) {
+  .why-overlay { align-items: center; }
+  .why-dialog { border-radius: 16px; }
+}

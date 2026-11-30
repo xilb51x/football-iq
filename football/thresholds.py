@@ -373,3 +373,10 @@ if _TL.R13_ON: _JD['display_r13']=dict(td_model=[dict(game=g_,team=t_,name=f_,p=
     note='display-only labels (model_flags display_r13); graded item lines/td never carry them; strip with text.split(" \u25bd")[0]')
 json.dump(_JD,open(f'{OUT}/PUBLISHED.json','w'),indent=1)
 print('THRESHOLDS written')
+
+# WHY records (Nov 30 2026): deterministic per-line write-ups for the dashboard. Fail-soft: never fail the publish.
+try:
+    import explain as _EX
+    _EX.build_after_thresholds(OUT)
+except Exception as _e:
+    print('explain: WHY.json skipped:', _e)

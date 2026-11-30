@@ -224,6 +224,20 @@ def main():
         "games": sorted(games.values(), key=lambda g: (g["kickoff_et"] or "", g["game_id"])),
         "lines": lines,
     }
+    # Deterministic why-records (templates, no LLM). Fail-soft: a missing WHY.json never fails the export.
+    try:
+        sys.path.insert(0, os.path.join(HERE, "..", "football"))
+        import explain as _EX
+        roots = [os.environ.get("FOOTBALL_ROOT") or "", "/workspace/football",
+                 os.path.join(HERE, "..", "football"), os.path.dirname(a.published or "") if a.published else ""]
+        wp = os.environ.get("WHY_JSON") or _EX.find_why(a.week, [r for r in roots if r])
+        if wp:
+            recs = json.load(open(wp)).get("records") or []
+            _EX.attach_to_slate(out, recs)
+            print(f"EXPLAIN: attached why on {sum(1 for l in out['lines'] if l.get('why'))}/{len(out['lines'])} lines and {sum(1 for g in out['games'] if g.get('why'))} games from {wp}")
+    except Exception as e:
+        print(f"EXPLAIN SKIPPED (export continues): {e}")
+
     hit = sorted({k for k in keys(out) if banned(k)})
     if hit:
         print(f"EXPORT ERROR: banned keys {hit}", file=sys.stderr)
