@@ -7,5 +7,9 @@
   "min_games": 3,
   "max_games": 16,
   "fit": "backtest/r20 run 45881621556: weekly walk-forward q = 0.14 in every 2026 week; keep rule passed 2023-26 (backtest/r20/SUMMARY.md)"
+ },
+ "metric_layer": {
+  "enabled": true,
+  "_note": "ROUND 21 (PR, Nov 30 2026): every audit metric feeds the prediction via walk-forward fitted weights and floors/ceilings come from per-player bands (90% floor target). Reads metric_state.json from the football-metrics data branch (football-metrics-r21.yml). OFF SWITCH: set enabled to false and merge to main; the next run uses the previous k / Poisson / A2 rules."
  }
 }

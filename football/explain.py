@@ -44,6 +44,7 @@ LABEL = {
 }
 
 # Documented football metrics that the model checks, with the default "not applied" reason.
+# R21: all of these are wired in metric_layer.py; this list is shown only when the metric layer is off for a build (with the reason).
 # If a record already applied the metric, it is omitted from checked_not_applied.
 GAPS = [
     {"metric": "opponent pass/run defense quality", "reason": "Continuous opponent yards-per-attempt, yards-per-carry and points-allowed terms were removed in backtest R17 (they hurt MAE on both splits); a later retry, R19-03, failed the keep rule. The one piece still used: the opponent's pass-rush hit/sack rate is one of the conditions that can switch on the 3.3 pressure trigger (and IQ F1). Opponent pace is used separately."},
@@ -506,6 +507,72 @@ def _plain_weather(raw):
     return re.sub(r"\s+", " ", raw)[:400]
 
 
+# ---- ROUND 21 metric layer (METRICS_APPLIED.json written by thresholds.py). Every audit metric is listed on every line it can touch,
+# with its input value, fitted weight, shrink flag and the change it made, even when that change is zero.
+ML_STAT = {"pass TD": "pass TDs", "INT": "INTs"}
+
+
+def load_metric_layer(path):
+    if not path or not os.path.exists(path):
+        return None
+    try:
+        return json.load(open(path))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def match_metric_line(ml, pub):
+    if not ml or not ml.get("lines"):
+        return None
+    st = ML_STAT.get(pub.get("stat"), pub.get("stat"))
+    for ln in ml["lines"]:
+        if ln.get("stat") != st or (pub.get("team") and ln.get("team") != pub.get("team")):
+            continue
+        if st == "team points" or same_player(ln.get("name"), pub.get("player")) or same_player(ln.get("name"), pub.get("player_short")):
+            return ln
+    return None
+
+
+def metric_rows(ln):
+    """Group feature rows by metric: [{metric, inputs, weights, shrunk, delta, oos, status}]."""
+    out, idx = [], {}
+    for m in (ln or {}).get("metrics") or []:
+        k = m.get("metric_id") or m.get("metric")
+        if k not in idx:
+            idx[k] = len(out)
+            out.append({"metric": m.get("metric"), "metric_id": k, "status": m.get("status"), "features": [], "delta": 0.0})
+        o = out[idx[k]]
+        o["features"].append({kk: m.get(kk) for kk in ("feature", "input", "weight", "shrink", "delta", "oos")})
+        o["delta"] = round(o["delta"] + float(m.get("delta") or 0.0), 2)
+    return out
+
+
+def _render_metric_layer(rec):
+    ln = rec.get("metric_layer")
+    if not ln:
+        return []
+    stat = norm_stat(rec.get("stat"))
+    lines = [f"Every football metric we track, with its fitted weight (R21 metric layer, weights fit walk-forward out of sample through {ln.get('weights_through')}):"]
+    lines.append(f"Prediction before the metric layer: {_fmt(ln.get('pred_in'), stat)}. Combined metric multiplier: ×{ln.get('mult')}, capped at ±25%. Prediction after: {_fmt(ln.get('pred'), stat)}.")
+    for m in metric_rows(ln):
+        parts = []
+        for f in m["features"]:
+            bit = f"{f['feature']} input {f['input'] if f['input'] is not None else 'n/a'}, weight {float(f['weight'] or 0):+.4f} per SD"
+            if f.get("shrink") is not None and float(f["shrink"]) < 1:
+                bit += f" (shrunk ×{float(f['shrink']):.2f}: it hurt out of sample on earlier weeks)"
+            if f.get("oos") is not None:
+                bit += f", out-of-sample effect {float(f['oos']):+.3f} per line"
+            parts.append(bit)
+        tag = {"proxy": " [proxy source]", "partial-data": " [real source only where published]"}.get(m.get("status"), "")
+        lines.append(f"- {m['metric']}{tag}: {'; '.join(parts)}. Moved this line {m['delta']:+.1f}.")
+    b = ln.get("band") or {}
+    if b.get("lo") is not None:
+        lines.append(f"Floor/ceiling band: floor = prediction × {float(b['lo']):.3f}, ceiling = prediction × {float(b['hi']):.3f}. "
+                     f"Each ratio blends this player's own last {b.get('n') or 0} active games (quantile {b.get('q')} for the floor, {b.get('qh')} for the ceiling) "
+                     f"with his position's ratio ({b.get('pos_lo')}, {b.get('pos_hi')}) at {int(8)} pseudo-games. The quantile is refit every week so earlier weeks hit the floor at least 90% of the time.")
+    return lines
+
+
 def floor_ceiling_record(stat, prediction, flags=None, floor=None, ceiling=None, rec_log=None, a2_used=None):
     """Describe how the published floor and ceiling were derived. Does not re-compute unless values are missing."""
     flags = load_flags(flags=flags)
@@ -640,10 +707,12 @@ def hit_rate(stat, flags=None, calibration=None):
     return {"floor": 0.80, "n": 0, "source": "default design target (80%)"}
 
 
-def checked_not_applied(applied_metrics, extra=None):
+def checked_not_applied(applied_metrics, extra=None, metric_layer_on=False, metric_layer_reason=None):
     used = {str(m).lower() for m in (applied_metrics or [])}
     out = []
-    for g in GAPS:
+    for g in ([] if metric_layer_on else GAPS):
+        if metric_layer_reason:
+            g = {"metric": g["metric"], "reason": f"Wired in the R21 metric layer, but not applied to this line: {metric_layer_reason}."}
         key = g["metric"].lower()
         if any(u in key or key in u for u in used):
             continue
@@ -728,6 +797,10 @@ def render_player(rec):
         lines.append(f"Historical hit rate for {lab.lower()}: the floor has been reached {hr['floor']:.0%} of the time{ntxt}. {src}".strip())
         lines.append("")
 
+    mll = _render_metric_layer(rec)
+    if mll:
+        lines.extend(mll)
+        lines.append("")
     gaps = rec.get("checked_not_applied") or []
     if gaps:
         lines.append("Metrics that were checked but did not change this line:")
@@ -772,6 +845,9 @@ def _render_floor(stat, fl, pred):
                 + (f" that targeted a {fl['tau']:.0%} hit rate (actual ≥ floor)" if fl.get("tau") else "")
                 + ". "
                 + (fl.get("note") or ""))
+    if method == "per-player band (R21)":
+        return (f"Floor {val} is this player's own band: the prediction × {float(fl.get('ratio') or 0):.3f}, rounded. "
+                "The ratio comes from his own recent games shrunk to his position, refit weekly to a 90% at-or-above target (details in the metric list below).")
     if method == "A2_game_log_quantile":
         return (f"Floor {val} is the A2 per-player receiving-yards floor: it uses the {float(fl.get('q') or 0.14)*100:.0f}th percentile of this player's own recent receiving-yard games, scaled to this prediction "
                 f"({fl.get('sample') or ''}). {fl.get('note') or ''}").strip()
@@ -783,6 +859,9 @@ def _render_floor(stat, fl, pred):
 def _render_ceiling(stat, ce, pred):
     method = ce.get("method") or ""
     val = _fmt(ce.get("value"), stat)
+    if method == "per-player band (R21)":
+        return (f"Ceiling {val} is this player's own band: the prediction × {float(ce.get('ratio') or 0):.3f}, rounded, "
+                "refit weekly to the live coverage target (actual at or under the ceiling about 85-90% of the time).")
     if method.startswith("prediction + z") and ce.get("z") is not None:
         s = ce.get("s") or (10 if stat in YARD else 1)
         return (f"Ceiling {val} is the published high number: prediction"
@@ -849,9 +928,10 @@ def _fmt(v, stat=None):
     return str(v)
 
 
-def build_records(volume_rows, published_rows, flags=None, games=None, calibration=None, asof=None):
+def build_records(volume_rows, published_rows, flags=None, games=None, calibration=None, asof=None, metric_layer=None):
     """Join volume drivers to published triplets and render text."""
     flags = load_flags(flags=flags)
+    ml_ok = bool(metric_layer and metric_layer.get("ok"))
     recs = []
     for pub in published_rows:
         vol = _match_row(volume_rows, pub)
@@ -888,7 +968,15 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
             "asof": asof,
             "model_prediction": (vol or {}).get("model_prediction"),
         }
-        rec["checked_not_applied"] = checked_not_applied(applied, extra)
+        mln = match_metric_line(metric_layer, pub) if ml_ok else None
+        if mln:
+            rec["metric_layer"] = mln
+            rec["floor"] = {"value": pub.get("floor"), "method": "per-player band (R21)", "ratio": (mln.get("band") or {}).get("lo")}
+            rec["ceiling"] = {"value": pub.get("ceiling"), "method": "per-player band (R21)", "ratio": (mln.get("band") or {}).get("hi")}
+            rec["checked_not_applied"] = checked_not_applied(applied, extra, metric_layer_on=True)
+        else:
+            why = (metric_layer or {}).get("reason") or ("this line was not in the metric-layer state" if ml_ok else "METRICS_APPLIED.json missing")
+            rec["checked_not_applied"] = checked_not_applied(applied, extra, metric_layer_reason=why)
         rec["text"] = render_player(rec)
         recs.append(rec)
     for g in games or []:
@@ -1019,7 +1107,8 @@ def build_from_files(volume_path, published_path, game_md=None, flags_path=None,
         for p in paths:
             if p and os.path.exists(p):
                 games.append(parse_game_markdown(open(p).read()))
-    recs = build_records(vol, published_rows, flags=flags, games=games, asof=asof)
+    ml = load_metric_layer(os.path.join(os.path.dirname(published_path or "."), "METRICS_APPLIED.json")) if published_path else None
+    recs = build_records(vol, published_rows, flags=flags, games=games, asof=asof, metric_layer=ml)
     if out_path:
         write_why(out_path, recs, asof=asof)
     return recs
