@@ -1,0 +1,4983 @@
+{
+ "meta": {
+  "built": "2026-11-30 21:21 UTC",
+  "years": [
+   2021,
+   2022,
+   2023,
+   2024,
+   2025,
+   2026
+  ],
+  "held_out": [
+   2023,
+   2024,
+   2025,
+   2026
+  ],
+  "next": [
+   2026,
+   12
+  ],
+  "lam": 0.05,
+  "shrink": 0.25,
+  "cap": 0.1,
+  "n0": 8.0,
+  "floor_target": 0.9,
+  "proxy": "trailing 8-game mean, >=3 prior active games",
+  "note": "weights, shrink and band quantiles for week w use weeks < w only",
+  "standins": [
+   "starting QB: games.csv *_qb_id (nflverse pre-fills projected starters)",
+   "OL out: official pre-kickoff injury report (Out/Doubtful), not game snaps",
+   "WEATHER FLAG: wind and precipitation are OBSERVED game weather (forecasts are not archived), so the backtest is slightly optimistic for them; both are volume-overlap features fit as controls only and never applied live"
+  ],
+  "overlap": {
+   "pace": "volume.py opponent pace (plays allowed, pass rate faced, R17)",
+   "proe": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced",
+   "state_split": "volume.py game script from our projected margin (LEAD/TRAIL)",
+   "wind_split": "8.1 weather rule (wind) and the career wind-split exception",
+   "precip": "8.1 weather rule (heavy precipitation trigger)",
+   "opp_pressure": "3.3 pressure trigger / 3.5 / 3.7",
+   "line_health": "3.3 pressure trigger conditions (OL hit/sack rate)",
+   "ol_out": "IQ factor F1 (OL starter out) and the inactives cascade"
+  },
+  "team_overlap": {
+   "opp_pts": "team-points model: 25% Elo total blend (opponent-informed)",
+   "matchup": "team-points model: points-per-drive base and the Elo blend",
+   "explosive": "team-points model: points-per-drive base"
+  }
+ },
+ "sources": {
+  "ngs_passing": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/nextgen_stats/ngs_passing.parquet",
+   "ok": true,
+   "bytes": 771104,
+   "seasons": [
+    2023,
+    2024,
+    2025,
+    2026
+   ]
+  },
+  "ftn_charting_2026": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/ftn_charting/ftn_charting_2026.parquet",
+   "ok": true,
+   "bytes": 346364
+  },
+  "pbp_participation_2026": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/pbp_participation/pbp_participation_2026.parquet",
+   "ok": false,
+   "error": "HTTP Error 404: Not Found"
+  },
+  "pfr_advstats_pass_2026": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_pass_2026.parquet",
+   "ok": true,
+   "bytes": 22564
+  },
+  "injuries_2021": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2021.parquet",
+   "ok": true,
+   "bytes": 126242
+  },
+  "injuries_2022": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2022.parquet",
+   "ok": true,
+   "bytes": 129611
+  },
+  "injuries_2023": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2023.parquet",
+   "ok": true,
+   "bytes": 126566
+  },
+  "injuries_2024": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2024.parquet",
+   "ok": true,
+   "bytes": 139253
+  },
+  "injuries_2025": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2025.parquet",
+   "ok": true,
+   "bytes": 97472
+  },
+  "injuries_2026": {
+   "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2026.parquet",
+   "ok": true,
+   "bytes": 73743
+  }
+ },
+ "stats": {
+  "pass att": {
+   "rows": 2519,
+   "by_season": {
+    "2022": {
+     "n": 493,
+     "mae_before": 6.880097556263886,
+     "mae_after": 6.984052924309454,
+     "floor_hit_before": 0.8600405679513184,
+     "floor_hit_after": 0.9087221095334685,
+     "floor_ratio_before": 0.7195280517811227,
+     "floor_ratio_after": 0.6322841028689397,
+     "floor_hit_85": 0.8661257606490872,
+     "floor_ratio_85": 0.7187150257339123,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.5091277890466531,
+     "pred_hit_after": 0.5070993914807302,
+     "ceil_cov_before": 0.8843813387423936,
+     "ceil_cov_after": 0.8559837728194726,
+     "ceil_ratio_before": 1.2696965238818212,
+     "ceil_ratio_after": 1.2592522661984271
+    },
+    "2023": {
+     "n": 517,
+     "mae_before": 7.4365962052132275,
+     "mae_after": 7.516992973261012,
+     "floor_hit_before": 0.8491295938104448,
+     "floor_hit_after": 0.9032882011605415,
+     "floor_ratio_before": 0.7172004544854256,
+     "floor_ratio_after": 0.5792187141125819,
+     "floor_hit_85": 0.8413926499032882,
+     "floor_ratio_85": 0.7062350181644049,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.5009671179883946,
+     "pred_hit_after": 0.4874274661508704,
+     "ceil_cov_before": 0.8897485493230174,
+     "ceil_cov_after": 0.8549323017408124,
+     "ceil_ratio_before": 1.2725998041451236,
+     "ceil_ratio_after": 1.2618171250961199
+    },
+    "2024": {
+     "n": 548,
+     "mae_before": 7.619195342370524,
+     "mae_after": 7.635152029526678,
+     "floor_hit_before": 0.8357664233576643,
+     "floor_hit_after": 0.916058394160584,
+     "floor_ratio_before": 0.7194117785766991,
+     "floor_ratio_after": 0.5355882703094724,
+     "floor_hit_85": 0.8503649635036497,
+     "floor_ratio_85": 0.6782266167375899,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.5328467153284672,
+     "pred_hit_after": 0.5346715328467153,
+     "ceil_cov_before": 0.8394160583941606,
+     "ceil_cov_after": 0.833941605839416,
+     "ceil_ratio_before": 1.28000101223132,
+     "ceil_ratio_after": 1.2835639514520054
+    },
+    "2025": {
+     "n": 530,
+     "mae_before": 7.596464510332435,
+     "mae_after": 7.600841690261618,
+     "floor_hit_before": 0.8339622641509434,
+     "floor_hit_after": 0.9150943396226415,
+     "floor_ratio_before": 0.7190032470616922,
+     "floor_ratio_after": 0.5406425367554901,
+     "floor_hit_85": 0.8528301886792453,
+     "floor_ratio_85": 0.7021387194685055,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.47547169811320755,
+     "pred_hit_after": 0.47547169811320755,
+     "ceil_cov_before": 0.8622641509433963,
+     "ceil_cov_after": 0.8566037735849057,
+     "ceil_ratio_before": 1.2758381744410752,
+     "ceil_ratio_after": 1.2928860121167964
+    },
+    "2026": {
+     "n": 349,
+     "mae_before": 7.518696275071632,
+     "mae_after": 7.548550603154578,
+     "floor_hit_before": 0.8567335243553008,
+     "floor_hit_after": 0.9340974212034384,
+     "floor_ratio_before": 0.7194347232863726,
+     "floor_ratio_after": 0.5575458044862281,
+     "floor_hit_85": 0.8595988538681948,
+     "floor_ratio_85": 0.6992791387399078,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.498567335243553,
+     "pred_hit_after": 0.5071633237822349,
+     "ceil_cov_before": 0.8510028653295129,
+     "ceil_cov_after": 0.8624641833810889,
+     "ceil_ratio_before": 1.275600008283117,
+     "ceil_ratio_after": 1.3023820863791045
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": 0.00028216051985717775,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
+    },
+    "line_health": {
+     "beta": 0.002960290701457257,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
+    },
+    "wind_split": {
+     "beta": 0.00481497487430888,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
+    },
+    "explosive": {
+     "beta": 0.009042824217306181,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "state_split": {
+     "beta": 0.00424984434471455,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
+    },
+    "matchup": {
+     "beta": 0.004425062262027359,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rz_share": {
+     "beta": 0.001526763591972474,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_pen": {
+     "beta": 0.005326621059965196,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_plays": {
+     "beta": 0.0012387328582864482,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "pace": {
+     "beta": 0.0015157174282125188,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
+    },
+    "ol_cont": {
+     "beta": -0.003832184063312256,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "st_pen": {
+     "beta": -0.003241290005801533,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "proe": {
+     "beta": -0.01921957560318409,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
+    },
+    "opp_pass": {
+     "beta": -0.006176274463850962,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_run": {
+     "beta": 0.005145924928938533,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pts": {
+     "beta": -0.008291690442408964,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "hc_ten": {
+     "beta": 0.0007863370110207961,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_hc_ten": {
+     "beta": 0.01583238237360887,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "personnel": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pressure": {
+     "beta": -0.0007251678006556942,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
+    },
+    "opp_cov": {
+     "beta": 0.01960540837672685,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "qb_ttt": {
+     "beta": -0.007643241211710268,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "h2h": {
+     "beta": 0.00017388083607718487,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "letdown": {
+     "beta": 0.0016272008381474517,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "lookahead": {
+     "beta": -0.0014059815596545956,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "revenge": {
+     "beta": -0.00665140815100341,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hotseat": {
+     "beta": -0.005661321394765772,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "kick_stadium": {
+     "beta": 0.004117836418421823,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "chem": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_blitz": {
+     "beta": 0.008631238118861293,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rush_epa": {
+     "beta": -0.016429443405516407,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "precip": {
+     "beta": -0.0008050240182708368,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (heavy precipitation trigger)"
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "line_health": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "wind_split": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "explosive": {
+     "mae_gain": 8.02853482435666e-05,
+     "n": 1944
+    },
+    "state_split": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "matchup": {
+     "mae_gain": -0.011617427179786215,
+     "n": 1944
+    },
+    "rz_share": {
+     "mae_gain": -0.0021281822780345456,
+     "n": 1944
+    },
+    "ref_pen": {
+     "mae_gain": 0.0004917928785942954,
+     "n": 1944
+    },
+    "ref_plays": {
+     "mae_gain": -0.0006232086946026892,
+     "n": 1944
+    },
+    "pace": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "ol_cont": {
+     "mae_gain": -0.0008647644373584284,
+     "n": 1944
+    },
+    "st_pen": {
+     "mae_gain": -0.0010917887197699596,
+     "n": 1944
+    },
+    "proe": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pass": {
+     "mae_gain": 0.0004752030353581617,
+     "n": 1944
+    },
+    "opp_run": {
+     "mae_gain": -0.0005007962661889911,
+     "n": 1944
+    },
+    "opp_pts": {
+     "mae_gain": 0.002429787819631641,
+     "n": 1944
+    },
+    "hc_ten": {
+     "mae_gain": -0.002526407596929776,
+     "n": 1944
+    },
+    "opp_hc_ten": {
+     "mae_gain": 0.002571343029406793,
+     "n": 1944
+    },
+    "personnel": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pressure": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_cov": {
+     "mae_gain": -0.011069404492955367,
+     "n": 1944
+    },
+    "qb_ttt": {
+     "mae_gain": -0.0014363042097010476,
+     "n": 1944
+    },
+    "h2h": {
+     "mae_gain": -0.0012880942394225708,
+     "n": 1944
+    },
+    "letdown": {
+     "mae_gain": 0.0001417329211347026,
+     "n": 1944
+    },
+    "lookahead": {
+     "mae_gain": -0.0006302357682523331,
+     "n": 1944
+    },
+    "revenge": {
+     "mae_gain": -0.0020815677691168074,
+     "n": 1944
+    },
+    "hotseat": {
+     "mae_gain": 0.002120289769487415,
+     "n": 1944
+    },
+    "kick_stadium": {
+     "mae_gain": -0.0034592623091520467,
+     "n": 1944
+    },
+    "chem": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_blitz": {
+     "mae_gain": 0.00178347037005385,
+     "n": 1944
+    },
+    "rush_epa": {
+     "mae_gain": -0.000408489532661783,
+     "n": 1944
+    },
+    "precip": {
+     "mae_gain": 0.0,
+     "n": 1944
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.06,
+    "qh_last": 0.88,
+    "q_2026": [
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   }
+  },
+  "completions": {
+   "rows": 2519,
+   "by_season": {
+    "2022": {
+     "n": 493,
+     "mae_before": 4.876632377088767,
+     "mae_after": 4.9378376224741345,
+     "floor_hit_before": 0.8823529411764706,
+     "floor_hit_after": 0.9249492900608519,
+     "floor_ratio_before": 0.6626330975616245,
+     "floor_ratio_after": 0.576890734090776,
+     "floor_hit_85": 0.8681541582150102,
+     "floor_ratio_85": 0.6842125514552944,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.4969574036511156,
+     "pred_hit_after": 0.5030425963488844,
+     "ceil_cov_before": 0.8661257606490872,
+     "ceil_cov_after": 0.8600405679513184,
+     "ceil_ratio_before": 1.2846968218031494,
+     "ceil_ratio_after": 1.2707900626272288
+    },
+    "2023": {
+     "n": 517,
+     "mae_before": 5.219809800128949,
+     "mae_after": 5.2585259010190315,
+     "floor_hit_before": 0.8588007736943907,
+     "floor_hit_after": 0.8955512572533849,
+     "floor_ratio_before": 0.6635169949743643,
+     "floor_ratio_after": 0.5690380468883819,
+     "floor_hit_85": 0.839458413926499,
+     "floor_ratio_85": 0.6590000731535205,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.5473887814313346,
+     "pred_hit_after": 0.5377176015473888,
+     "ceil_cov_before": 0.8646034816247582,
+     "ceil_cov_after": 0.8665377176015474,
+     "ceil_ratio_before": 1.2868522062508059,
+     "ceil_ratio_after": 1.2962624600442303
+    },
+    "2024": {
+     "n": 548,
+     "mae_before": 5.2892140250260695,
+     "mae_after": 5.29668508725729,
+     "floor_hit_before": 0.8667883211678832,
+     "floor_hit_after": 0.9233576642335767,
+     "floor_ratio_before": 0.6636784520891781,
+     "floor_ratio_after": 0.5502819808508074,
+     "floor_hit_85": 0.8813868613138686,
+     "floor_ratio_85": 0.6344297284255788,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.5346715328467153,
+     "pred_hit_after": 0.5291970802919708,
+     "ceil_cov_before": 0.822992700729927,
+     "ceil_cov_after": 0.8193430656934306,
+     "ceil_ratio_before": 1.2943252225645752,
+     "ceil_ratio_after": 1.2982004477818343
+    },
+    "2025": {
+     "n": 530,
+     "mae_before": 5.374734950584007,
+     "mae_after": 5.335339874265126,
+     "floor_hit_before": 0.8433962264150944,
+     "floor_hit_after": 0.9132075471698113,
+     "floor_ratio_before": 0.6633734150567961,
+     "floor_ratio_after": 0.5563022901286835,
+     "floor_hit_85": 0.8452830188679246,
+     "floor_ratio_85": 0.6622512722627898,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.5075471698113208,
+     "pred_hit_after": 0.49245283018867925,
+     "ceil_cov_before": 0.8754716981132076,
+     "ceil_cov_after": 0.8622641509433963,
+     "ceil_ratio_before": 1.29139933210239,
+     "ceil_ratio_after": 1.295233319981912
+    },
+    "2026": {
+     "n": 349,
+     "mae_before": 5.235161686451084,
+     "mae_after": 5.213091876242649,
+     "floor_hit_before": 0.8796561604584527,
+     "floor_hit_after": 0.9340974212034384,
+     "floor_ratio_before": 0.6652650283323104,
+     "floor_ratio_after": 0.5456284143740272,
+     "floor_hit_85": 0.8710601719197708,
+     "floor_ratio_85": 0.6567195559067187,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.5243553008595988,
+     "pred_hit_after": 0.5186246418338109,
+     "ceil_cov_before": 0.8510028653295129,
+     "ceil_cov_after": 0.8510028653295129,
+     "ceil_ratio_before": 1.29364210069415,
+     "ceil_ratio_after": 1.293072402532444
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": 0.0004921908250276353,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
+    },
+    "line_health": {
+     "beta": 0.0050949264473062065,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
+    },
+    "wind_split": {
+     "beta": 0.008057485968344135,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
+    },
+    "explosive": {
+     "beta": 0.011366648525197089,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "state_split": {
+     "beta": 0.002629599745911599,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
+    },
+    "matchup": {
+     "beta": -0.007890382901404756,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rz_share": {
+     "beta": 0.00024658603134799817,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_pen": {
+     "beta": 0.00974747209501343,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_plays": {
+     "beta": -0.00011311068780027051,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "pace": {
+     "beta": -0.005048419457749422,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
+    },
+    "ol_cont": {
+     "beta": -0.00900104365805323,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "st_pen": {
+     "beta": -0.0016447272365094543,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "proe": {
+     "beta": -0.020837482491358382,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
+    },
+    "opp_pass": {
+     "beta": -0.004008617943128184,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_run": {
+     "beta": -0.002662882604578503,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pts": {
+     "beta": -0.0028221040172283934,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "hc_ten": {
+     "beta": 0.0035421289432270913,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_hc_ten": {
+     "beta": 0.01033271647078741,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "personnel": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pressure": {
+     "beta": -0.006806040365203605,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
+    },
+    "opp_cov": {
+     "beta": 0.03452478022782461,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "qb_ttt": {
+     "beta": -0.0038296192439778226,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "h2h": {
+     "beta": 0.005715658813742687,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "letdown": {
+     "beta": -0.004198632676709815,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "lookahead": {
+     "beta": -0.005252845341152183,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "revenge": {
+     "beta": -0.007937765038169719,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hotseat": {
+     "beta": -0.0019475431392542574,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "kick_stadium": {
+     "beta": 0.007098758493314264,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "chem": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_blitz": {
+     "beta": 0.004984207914054204,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rush_epa": {
+     "beta": -0.009305023751904014,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "precip": {
+     "beta": -0.013362899818333546,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (heavy precipitation trigger)"
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "line_health": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "wind_split": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "explosive": {
+     "mae_gain": -0.0005011784190132872,
+     "n": 1944
+    },
+    "state_split": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "matchup": {
+     "mae_gain": -0.0011772189903353526,
+     "n": 1944
+    },
+    "rz_share": {
+     "mae_gain": -0.0007557857746339317,
+     "n": 1944
+    },
+    "ref_pen": {
+     "mae_gain": 0.0009121492894782292,
+     "n": 1944
+    },
+    "ref_plays": {
+     "mae_gain": 0.0005175743776617915,
+     "n": 1944
+    },
+    "pace": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "ol_cont": {
+     "mae_gain": -0.0005173284086997602,
+     "n": 1944
+    },
+    "st_pen": {
+     "mae_gain": -0.0040258219826694724,
+     "n": 1944
+    },
+    "proe": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pass": {
+     "mae_gain": -0.000866836882227612,
+     "n": 1944
+    },
+    "opp_run": {
+     "mae_gain": -0.004187966452438325,
+     "n": 1944
+    },
+    "opp_pts": {
+     "mae_gain": 0.0014211751667020456,
+     "n": 1944
+    },
+    "hc_ten": {
+     "mae_gain": -0.001718398192751556,
+     "n": 1944
+    },
+    "opp_hc_ten": {
+     "mae_gain": -5.359161365938195e-05,
+     "n": 1944
+    },
+    "personnel": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pressure": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_cov": {
+     "mae_gain": 0.023787537227887387,
+     "n": 1944
+    },
+    "qb_ttt": {
+     "mae_gain": -9.146392259284564e-05,
+     "n": 1944
+    },
+    "h2h": {
+     "mae_gain": 2.602987955566664e-05,
+     "n": 1944
+    },
+    "letdown": {
+     "mae_gain": -0.00011662534218094436,
+     "n": 1944
+    },
+    "lookahead": {
+     "mae_gain": 0.0003434471590225655,
+     "n": 1944
+    },
+    "revenge": {
+     "mae_gain": -0.0028535511013858318,
+     "n": 1944
+    },
+    "hotseat": {
+     "mae_gain": -0.0012686448423026408,
+     "n": 1944
+    },
+    "kick_stadium": {
+     "mae_gain": -0.0014413787755594635,
+     "n": 1944
+    },
+    "chem": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_blitz": {
+     "mae_gain": -0.00010146967272776501,
+     "n": 1944
+    },
+    "rush_epa": {
+     "mae_gain": 0.0002688265473829339,
+     "n": 1944
+    },
+    "precip": {
+     "mae_gain": 0.0,
+     "n": 1944
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.06,
+    "qh_last": 0.86,
+    "q_2026": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   }
+  },
+  "pass yds": {
+   "rows": 2519,
+   "by_season": {
+    "2022": {
+     "n": 493,
+     "mae_before": 58.130058920119765,
+     "mae_after": 58.934544406096286,
+     "floor_hit_before": 0.922920892494929,
+     "floor_hit_after": 0.947261663286004,
+     "floor_ratio_before": 0.5900203058460644,
+     "floor_ratio_after": 0.5050848143853239,
+     "floor_hit_85": 0.8782961460446247,
+     "floor_ratio_85": 0.6502488893353057,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.4746450304259635,
+     "pred_hit_after": 0.4685598377281947,
+     "ceil_cov_before": 0.920892494929006,
+     "ceil_cov_after": 0.8742393509127789,
+     "ceil_ratio_before": 1.5063740242765364,
+     "ceil_ratio_after": 1.3998969226627096
+    },
+    "2023": {
+     "n": 517,
+     "mae_before": 65.02966979828683,
+     "mae_after": 65.25453659866089,
+     "floor_hit_before": 0.8549323017408124,
+     "floor_hit_after": 0.8897485493230174,
+     "floor_ratio_before": 0.5903688889322193,
+     "floor_ratio_after": 0.47533077948308394,
+     "floor_hit_85": 0.8220502901353965,
+     "floor_ratio_85": 0.6162663984764898,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.4912959381044487,
+     "pred_hit_after": 0.48936170212765956,
+     "ceil_cov_before": 0.941972920696325,
+     "ceil_cov_after": 0.8916827852998066,
+     "ceil_ratio_before": 1.5115312979539202,
+     "ceil_ratio_after": 1.4135581037342875
+    },
+    "2024": {
+     "n": 548,
+     "mae_before": 65.48435001737921,
+     "mae_after": 65.77427589214773,
+     "floor_hit_before": 0.864963503649635,
+     "floor_hit_after": 0.9306569343065694,
+     "floor_ratio_before": 0.5901987547635245,
+     "floor_ratio_after": 0.4471670644605333,
+     "floor_hit_85": 0.8594890510948905,
+     "floor_ratio_85": 0.5948732657976462,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.49635036496350365,
+     "pred_hit_after": 0.4781021897810219,
+     "ceil_cov_before": 0.9251824817518248,
+     "ceil_cov_after": 0.8722627737226277,
+     "ceil_ratio_before": 1.5192160860895476,
+     "ceil_ratio_after": 1.431777687728075
+    },
+    "2025": {
+     "n": 530,
+     "mae_before": 65.23560646900269,
+     "mae_after": 65.16661266178822,
+     "floor_hit_before": 0.8528301886792453,
+     "floor_hit_after": 0.9207547169811321,
+     "floor_ratio_before": 0.5911120338256763,
+     "floor_ratio_after": 0.43298206335555883,
+     "floor_hit_85": 0.8452830188679246,
+     "floor_ratio_85": 0.5950985036694608,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.47735849056603774,
+     "pred_hit_after": 0.4716981132075472,
+     "ceil_cov_before": 0.9358490566037736,
+     "ceil_cov_after": 0.9018867924528302,
+     "ceil_ratio_before": 1.5194022589546716,
+     "ceil_ratio_after": 1.4539898613028963
+    },
+    "2026": {
+     "n": 349,
+     "mae_before": 63.20935325419567,
+     "mae_after": 63.204765750277744,
+     "floor_hit_before": 0.8710601719197708,
+     "floor_hit_after": 0.9455587392550143,
+     "floor_ratio_before": 0.5912595780663978,
+     "floor_ratio_after": 0.42145767906002324,
+     "floor_hit_85": 0.8681948424068768,
+     "floor_ratio_85": 0.5861918221081419,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.5071633237822349,
+     "pred_hit_after": 0.501432664756447,
+     "ceil_cov_before": 0.9255014326647565,
+     "ceil_cov_after": 0.8853868194842407,
+     "ceil_ratio_before": 1.515579775566531,
+     "ceil_ratio_after": 1.4349447219016225
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": -0.009053264419557552,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
+    },
+    "line_health": {
+     "beta": 0.0009911073595577926,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
+    },
+    "wind_split": {
+     "beta": 0.007318476933351657,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
+    },
+    "explosive": {
+     "beta": -0.007832697862445729,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "state_split": {
+     "beta": -0.0038753276947565544,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
+    },
+    "matchup": {
+     "beta": -0.02128380284757027,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rz_share": {
+     "beta": -0.003171256632530758,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_pen": {
+     "beta": 0.006731607129555477,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_plays": {
+     "beta": -0.0070684768034435415,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "pace": {
+     "beta": -8.662756185881209e-05,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
+    },
+    "ol_cont": {
+     "beta": -0.008626814149194577,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "st_pen": {
+     "beta": -0.002118379008491693,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "proe": {
+     "beta": -0.02213292412587799,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
+    },
+    "opp_pass": {
+     "beta": 0.02194322941951423,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_run": {
+     "beta": 0.0073677811485563785,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pts": {
+     "beta": -0.00016101319085893805,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hc_ten": {
+     "beta": 0.0006909778907071138,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_hc_ten": {
+     "beta": 0.009964472296078712,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "personnel": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pressure": {
+     "beta": -0.0016314187526737976,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
+    },
+    "opp_cov": {
+     "beta": 0.020004620074987343,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "qb_ttt": {
+     "beta": -0.003914628460139871,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "h2h": {
+     "beta": 0.006047781328872996,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "letdown": {
+     "beta": 0.0055866488420161274,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "lookahead": {
+     "beta": -0.003616142805930275,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "revenge": {
+     "beta": -0.012217536062705793,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hotseat": {
+     "beta": -0.003429052419000996,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "kick_stadium": {
+     "beta": 0.015173714327566534,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "chem": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_blitz": {
+     "beta": 0.005606182912140173,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rush_epa": {
+     "beta": -0.00046348950627081654,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "precip": {
+     "beta": -0.019841553436679062,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (heavy precipitation trigger)"
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "line_health": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "wind_split": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "explosive": {
+     "mae_gain": -0.004924374633351785,
+     "n": 1944
+    },
+    "state_split": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "matchup": {
+     "mae_gain": 0.02461074630210758,
+     "n": 1944
+    },
+    "rz_share": {
+     "mae_gain": -0.01077245621232674,
+     "n": 1944
+    },
+    "ref_pen": {
+     "mae_gain": -0.007126306840856654,
+     "n": 1944
+    },
+    "ref_plays": {
+     "mae_gain": -0.002520369349412453,
+     "n": 1944
+    },
+    "pace": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "ol_cont": {
+     "mae_gain": 0.00658191765069718,
+     "n": 1944
+    },
+    "st_pen": {
+     "mae_gain": -0.017162876737356673,
+     "n": 1944
+    },
+    "proe": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pass": {
+     "mae_gain": -0.015113047607859814,
+     "n": 1944
+    },
+    "opp_run": {
+     "mae_gain": -0.025379919972035297,
+     "n": 1944
+    },
+    "opp_pts": {
+     "mae_gain": -0.01003025662230202,
+     "n": 1944
+    },
+    "hc_ten": {
+     "mae_gain": -0.004766758794786233,
+     "n": 1944
+    },
+    "opp_hc_ten": {
+     "mae_gain": -0.005723352506183124,
+     "n": 1944
+    },
+    "personnel": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pressure": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_cov": {
+     "mae_gain": 0.000650944848475591,
+     "n": 1944
+    },
+    "qb_ttt": {
+     "mae_gain": -0.001798111854958787,
+     "n": 1944
+    },
+    "h2h": {
+     "mae_gain": 4.3068861112314526e-05,
+     "n": 1944
+    },
+    "letdown": {
+     "mae_gain": -0.0005119881534526632,
+     "n": 1944
+    },
+    "lookahead": {
+     "mae_gain": -0.007853245485158216,
+     "n": 1944
+    },
+    "revenge": {
+     "mae_gain": -0.027875481177120562,
+     "n": 1944
+    },
+    "hotseat": {
+     "mae_gain": -0.029532066843971732,
+     "n": 1944
+    },
+    "kick_stadium": {
+     "mae_gain": 0.043632675861840296,
+     "n": 1944
+    },
+    "chem": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_blitz": {
+     "mae_gain": 0.009852104641603526,
+     "n": 1944
+    },
+    "rush_epa": {
+     "mae_gain": -0.009689056692793184,
+     "n": 1944
+    },
+    "precip": {
+     "mae_gain": 0.0,
+     "n": 1944
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.04,
+    "qh_last": 0.92,
+    "q_2026": [
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04,
+     0.04
+    ]
+   }
+  },
+  "pass TDs": {
+   "rows": 2519,
+   "by_season": {
+    "2022": {
+     "n": 493,
+     "mae_before": 0.9029218583985318,
+     "mae_after": 0.907366152304837,
+     "floor_hit_before": 0.9148073022312373,
+     "floor_hit_after": 0.949290060851927,
+     "floor_ratio_before": 0.3312067419152861,
+     "floor_ratio_after": 0.2459174521516931,
+     "floor_hit_85": 0.9310344827586207,
+     "floor_ratio_85": 0.28998358519621614,
+     "floor_zero_before": 0.5314401622718052,
+     "floor_zero_after": 0.6490872210953347,
+     "pred_hit_before": 0.6186612576064908,
+     "pred_hit_after": 0.6308316430020284,
+     "ceil_cov_before": 0.8864097363083164,
+     "ceil_cov_after": 0.9087221095334685,
+     "ceil_ratio_before": 1.62333948183372,
+     "ceil_ratio_after": 1.6787775201800552
+    },
+    "2023": {
+     "n": 517,
+     "mae_before": 0.8529105646126922,
+     "mae_after": 0.8607720288620919,
+     "floor_hit_before": 0.9303675048355899,
+     "floor_hit_after": 0.9497098646034816,
+     "floor_ratio_before": 0.32103517464477294,
+     "floor_ratio_after": 0.24364276647147948,
+     "floor_hit_85": 0.9381044487427466,
+     "floor_ratio_85": 0.2995372834855248,
+     "floor_zero_before": 0.5725338491295938,
+     "floor_zero_after": 0.6711798839458414,
+     "pred_hit_before": 0.6131528046421664,
+     "pred_hit_after": 0.5996131528046421,
+     "ceil_cov_before": 0.8878143133462283,
+     "ceil_cov_after": 0.9090909090909091,
+     "ceil_ratio_before": 1.6180746079194137,
+     "ceil_ratio_after": 1.7728594242660005
+    },
+    "2024": {
+     "n": 548,
+     "mae_before": 0.9188694820994091,
+     "mae_after": 0.9188359204662943,
+     "floor_hit_before": 0.9306569343065694,
+     "floor_hit_after": 0.948905109489051,
+     "floor_ratio_before": 0.3054750078952657,
+     "floor_ratio_after": 0.23714507191869313,
+     "floor_hit_85": 0.9361313868613139,
+     "floor_ratio_85": 0.275999349238705,
+     "floor_zero_before": 0.6094890510948905,
+     "floor_zero_after": 0.6788321167883211,
+     "pred_hit_before": 0.6459854014598541,
+     "pred_hit_after": 0.6605839416058394,
+     "ceil_cov_before": 0.8594890510948905,
+     "ceil_cov_after": 0.8959854014598541,
+     "ceil_ratio_before": 1.6198214234446329,
+     "ceil_ratio_after": 1.7069085967481077
+    },
+    "2025": {
+     "n": 530,
+     "mae_before": 0.9876617250673855,
+     "mae_after": 0.9807756595699767,
+     "floor_hit_before": 0.8886792452830189,
+     "floor_hit_after": 0.9245283018867925,
+     "floor_ratio_before": 0.3689824850657469,
+     "floor_ratio_after": 0.2641004773244558,
+     "floor_hit_85": 0.8962264150943396,
+     "floor_ratio_85": 0.3298096869936984,
+     "floor_zero_before": 0.47735849056603774,
+     "floor_zero_after": 0.6056603773584905,
+     "pred_hit_before": 0.5735849056603773,
+     "pred_hit_after": 0.5962264150943396,
+     "ceil_cov_before": 0.8641509433962264,
+     "ceil_cov_after": 0.869811320754717,
+     "ceil_ratio_before": 1.6073483596014726,
+     "ceil_ratio_after": 1.6212483847238124
+    },
+    "2026": {
+     "n": 349,
+     "mae_before": 0.9102299085823442,
+     "mae_after": 0.9082956375076046,
+     "floor_hit_before": 0.9169054441260746,
+     "floor_hit_after": 0.9398280802292264,
+     "floor_ratio_before": 0.34139721528626116,
+     "floor_ratio_after": 0.24329456721549647,
+     "floor_hit_85": 0.9255014326647565,
+     "floor_ratio_85": 0.31589052678786234,
+     "floor_zero_before": 0.5186246418338109,
+     "floor_zero_after": 0.6446991404011462,
+     "pred_hit_before": 0.6189111747851003,
+     "pred_hit_after": 0.6418338108882522,
+     "ceil_cov_before": 0.8681948424068768,
+     "ceil_cov_after": 0.8882521489971347,
+     "ceil_ratio_before": 1.6069213753991258,
+     "ceil_ratio_after": 1.6716691231258305
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": 0.0044366899221409154,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
+    },
+    "line_health": {
+     "beta": -0.00839561279566945,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
+    },
+    "wind_split": {
+     "beta": 0.0074663585033388664,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
+    },
+    "explosive": {
+     "beta": 0.01183726982407604,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "state_split": {
+     "beta": 0.014885091790816762,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
+    },
+    "matchup": {
+     "beta": -0.08400274419656703,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "rz_share": {
+     "beta": 0.012688578887681686,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_pen": {
+     "beta": -0.010830397182769153,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_plays": {
+     "beta": -0.00983900756337386,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "pace": {
+     "beta": 0.002998282535544595,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
+    },
+    "ol_cont": {
+     "beta": 0.0033637950497442406,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "st_pen": {
+     "beta": 0.0073634249997919015,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "proe": {
+     "beta": -0.01632881783839373,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
+    },
+    "opp_pass": {
+     "beta": 0.007250676535568505,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_run": {
+     "beta": 0.023178978854338183,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pts": {
+     "beta": 0.01875963275307614,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "hc_ten": {
+     "beta": 0.0024499617146043575,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_hc_ten": {
+     "beta": -0.02645419570046529,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "personnel": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pressure": {
+     "beta": -0.032841078574754434,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
+    },
+    "opp_cov": {
+     "beta": 0.051364148838555924,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "qb_ttt": {
+     "beta": -0.007860826217102903,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "h2h": {
+     "beta": -0.03719305238050189,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "letdown": {
+     "beta": -0.009832627818773802,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "lookahead": {
+     "beta": -0.006467042014853793,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "revenge": {
+     "beta": -0.02061881455078812,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hotseat": {
+     "beta": -0.00602969404514113,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "kick_stadium": {
+     "beta": 0.03252885073350072,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "chem": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_blitz": {
+     "beta": -0.02022561128227266,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rush_epa": {
+     "beta": 0.03380860496616503,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "precip": {
+     "beta": -0.02969441252292646,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (heavy precipitation trigger)"
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "line_health": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "wind_split": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "explosive": {
+     "mae_gain": -9.935996565027984e-05,
+     "n": 1944
+    },
+    "state_split": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "matchup": {
+     "mae_gain": 0.0013619135221703605,
+     "n": 1944
+    },
+    "rz_share": {
+     "mae_gain": -0.00014669116110260514,
+     "n": 1944
+    },
+    "ref_pen": {
+     "mae_gain": -6.056264357761961e-05,
+     "n": 1944
+    },
+    "ref_plays": {
+     "mae_gain": -7.881115257740543e-06,
+     "n": 1944
+    },
+    "pace": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "ol_cont": {
+     "mae_gain": 5.240955996440809e-05,
+     "n": 1944
+    },
+    "st_pen": {
+     "mae_gain": -0.0001414562823552299,
+     "n": 1944
+    },
+    "proe": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pass": {
+     "mae_gain": 2.0679528370285095e-05,
+     "n": 1944
+    },
+    "opp_run": {
+     "mae_gain": 6.232855129957084e-05,
+     "n": 1944
+    },
+    "opp_pts": {
+     "mae_gain": 0.0004169395897230704,
+     "n": 1944
+    },
+    "hc_ten": {
+     "mae_gain": -3.170782415057188e-05,
+     "n": 1944
+    },
+    "opp_hc_ten": {
+     "mae_gain": 0.0006723024773997491,
+     "n": 1944
+    },
+    "personnel": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pressure": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_cov": {
+     "mae_gain": 0.0027989503067229154,
+     "n": 1944
+    },
+    "qb_ttt": {
+     "mae_gain": -1.8382364842438255e-05,
+     "n": 1944
+    },
+    "h2h": {
+     "mae_gain": 0.00026036768064059777,
+     "n": 1944
+    },
+    "letdown": {
+     "mae_gain": 8.680663721121434e-05,
+     "n": 1944
+    },
+    "lookahead": {
+     "mae_gain": -0.00020765352777562594,
+     "n": 1944
+    },
+    "revenge": {
+     "mae_gain": -8.109290415882914e-05,
+     "n": 1944
+    },
+    "hotseat": {
+     "mae_gain": -0.000143740074414963,
+     "n": 1944
+    },
+    "kick_stadium": {
+     "mae_gain": -3.9858944702907275e-05,
+     "n": 1944
+    },
+    "chem": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_blitz": {
+     "mae_gain": 4.3404926727505376e-05,
+     "n": 1944
+    },
+    "rush_epa": {
+     "mae_gain": 0.002441649880866685,
+     "n": 1944
+    },
+    "precip": {
+     "mae_gain": 0.0,
+     "n": 1944
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.22,
+    "qh_last": 0.5,
+    "q_2026": [
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22,
+     0.22
+    ]
+   }
+  },
+  "INTs": {
+   "rows": 2519,
+   "by_season": {
+    "2022": {
+     "n": 493,
+     "mae_before": 0.7319617502173282,
+     "mae_after": 0.7338119390011423,
+     "floor_hit_before": 0.9878296146044625,
+     "floor_hit_after": 0.9898580121703854,
+     "floor_ratio_before": 0.043395602578938666,
+     "floor_ratio_after": 0.028930401719292446,
+     "floor_hit_85": 0.9898580121703854,
+     "floor_ratio_85": 0.03760952223508018,
+     "floor_zero_before": 0.9695740365111561,
+     "floor_zero_after": 0.9797160243407708,
+     "pred_hit_before": 0.6531440162271805,
+     "pred_hit_after": 0.6348884381338742,
+     "ceil_cov_before": 0.8580121703853956,
+     "ceil_cov_after": 0.9249492900608519,
+     "ceil_ratio_before": 1.8486526698627872,
+     "ceil_ratio_after": 2.48801454785915
+    },
+    "2023": {
+     "n": 517,
+     "mae_before": 0.7140738693930183,
+     "mae_after": 0.7172273561706282,
+     "floor_hit_before": 0.9941972920696325,
+     "floor_hit_after": 0.9980657640232108,
+     "floor_ratio_before": 0.0163197637519914,
+     "floor_ratio_after": 0.0108798425013276,
+     "floor_hit_85": 0.9980657640232108,
+     "floor_ratio_85": 0.0108798425013276,
+     "floor_zero_before": 0.988394584139265,
+     "floor_zero_after": 0.9922630560928434,
+     "pred_hit_before": 0.6576402321083172,
+     "pred_hit_after": 0.6247582205029013,
+     "ceil_cov_before": 0.8684719535783365,
+     "ceil_cov_after": 0.9264990328820116,
+     "ceil_ratio_before": 1.8577331071016876,
+     "ceil_ratio_after": 2.472444208426697
+    },
+    "2024": {
+     "n": 548,
+     "mae_before": 0.7139381299965242,
+     "mae_after": 0.7122918732942433,
+     "floor_hit_before": 0.9963503649635036,
+     "floor_hit_after": 0.9981751824817519,
+     "floor_ratio_before": 0.00831353919239905,
+     "floor_ratio_after": 0.0055423594615993665,
+     "floor_hit_85": 0.9963503649635036,
+     "floor_ratio_85": 0.00831353919239905,
+     "floor_zero_before": 0.9945255474452555,
+     "floor_zero_after": 0.9963503649635036,
+     "pred_hit_before": 0.6861313868613139,
+     "pred_hit_after": 0.6496350364963503,
+     "ceil_cov_before": 0.8667883211678832,
+     "ceil_cov_after": 0.9288321167883211,
+     "ceil_ratio_before": 1.9065716547901823,
+     "ceil_ratio_after": 2.530087094220111
+    },
+    "2025": {
+     "n": 530,
+     "mae_before": 0.6830166217430369,
+     "mae_after": 0.6801475852039436,
+     "floor_hit_before": 0.9924528301886792,
+     "floor_hit_after": 0.9962264150943396,
+     "floor_ratio_before": 0.029118641130080596,
+     "floor_ratio_after": 0.014559320565040298,
+     "floor_hit_85": 0.9962264150943396,
+     "floor_ratio_85": 0.014559320565040298,
+     "floor_zero_before": 0.9811320754716981,
+     "floor_zero_after": 0.9905660377358491,
+     "pred_hit_before": 0.6886792452830188,
+     "pred_hit_after": 0.6584905660377358,
+     "ceil_cov_before": 0.8754716981132076,
+     "ceil_cov_after": 0.9320754716981132,
+     "ceil_ratio_before": 1.84612184764711,
+     "ceil_ratio_after": 2.5449692347690442
+    },
+    "2026": {
+     "n": 349,
+     "mae_before": 0.6423864101514531,
+     "mae_after": 0.6373098302704862,
+     "floor_hit_before": 0.994269340974212,
+     "floor_hit_after": 0.994269340974212,
+     "floor_ratio_before": 0.017526655121330354,
+     "floor_ratio_after": 0.017526655121330354,
+     "floor_hit_85": 0.994269340974212,
+     "floor_ratio_85": 0.017526655121330354,
+     "floor_zero_before": 0.9885386819484241,
+     "floor_zero_after": 0.9885386819484241,
+     "pred_hit_before": 0.7163323782234957,
+     "pred_hit_after": 0.6876790830945558,
+     "ceil_cov_before": 0.9054441260744985,
+     "ceil_cov_after": 0.9484240687679083,
+     "ceil_ratio_before": 1.888497089323346,
+     "ceil_ratio_after": 2.558891647714232
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": -0.00967013905147074,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
+    },
+    "line_health": {
+     "beta": -0.01627318965590777,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
+    },
+    "wind_split": {
+     "beta": 0.00916074966376082,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
+    },
+    "explosive": {
+     "beta": 0.016538987225710445,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "state_split": {
+     "beta": 0.01802729223095264,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
+    },
+    "matchup": {
+     "beta": 0.05027454497136101,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rz_share": {
+     "beta": -0.016879317422956855,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_pen": {
+     "beta": 0.01037127484896894,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_plays": {
+     "beta": -0.04603966042329947,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "pace": {
+     "beta": -0.0008971535656762237,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
+    },
+    "ol_cont": {
+     "beta": -0.0007849002012931236,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "st_pen": {
+     "beta": -0.010483480428174338,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "proe": {
+     "beta": 0.00792603668070257,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
+    },
+    "opp_pass": {
+     "beta": 0.0058785940794106,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_run": {
+     "beta": -0.006326592386767526,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pts": {
+     "beta": -0.07643931850459823,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "hc_ten": {
+     "beta": -0.024721946151236074,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_hc_ten": {
+     "beta": 0.01638495734681055,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "personnel": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pressure": {
+     "beta": 0.0037913222242947353,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
+    },
+    "opp_cov": {
+     "beta": -0.030088909842504962,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "qb_ttt": {
+     "beta": -0.06352611522150295,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "h2h": {
+     "beta": -0.004769487852991442,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "letdown": {
+     "beta": -0.013847241377028011,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "lookahead": {
+     "beta": -0.00741692142740363,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "revenge": {
+     "beta": 0.014574548084713038,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hotseat": {
+     "beta": -0.004431575673227033,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "kick_stadium": {
+     "beta": -0.0024510584300219645,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "chem": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_blitz": {
+     "beta": 0.013553934536627775,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rush_epa": {
+     "beta": -0.03751999560269166,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "precip": {
+     "beta": -0.002601308682512479,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (heavy precipitation trigger)"
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "line_health": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "wind_split": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "explosive": {
+     "mae_gain": -2.2245877642142857e-05,
+     "n": 1944
+    },
+    "state_split": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "matchup": {
+     "mae_gain": -0.0017979156869865017,
+     "n": 1944
+    },
+    "rz_share": {
+     "mae_gain": 3.83247546035239e-06,
+     "n": 1944
+    },
+    "ref_pen": {
+     "mae_gain": -0.00012880855345910353,
+     "n": 1944
+    },
+    "ref_plays": {
+     "mae_gain": -7.495774987453831e-05,
+     "n": 1944
+    },
+    "pace": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "ol_cont": {
+     "mae_gain": 3.8967205129583514e-05,
+     "n": 1944
+    },
+    "st_pen": {
+     "mae_gain": 9.33864760648278e-05,
+     "n": 1944
+    },
+    "proe": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pass": {
+     "mae_gain": 0.00018292705220824702,
+     "n": 1944
+    },
+    "opp_run": {
+     "mae_gain": 8.272914133039587e-05,
+     "n": 1944
+    },
+    "opp_pts": {
+     "mae_gain": 0.002670555780987923,
+     "n": 1944
+    },
+    "hc_ten": {
+     "mae_gain": -3.571503574834061e-05,
+     "n": 1944
+    },
+    "opp_hc_ten": {
+     "mae_gain": -0.0002172988507836433,
+     "n": 1944
+    },
+    "personnel": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_pressure": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_cov": {
+     "mae_gain": 0.0004067478964499403,
+     "n": 1944
+    },
+    "qb_ttt": {
+     "mae_gain": 0.0002009899657467921,
+     "n": 1944
+    },
+    "h2h": {
+     "mae_gain": -1.8316251424168867e-05,
+     "n": 1944
+    },
+    "letdown": {
+     "mae_gain": -4.2377841221469205e-06,
+     "n": 1944
+    },
+    "lookahead": {
+     "mae_gain": -9.472132255032564e-05,
+     "n": 1944
+    },
+    "revenge": {
+     "mae_gain": -3.889543914517852e-05,
+     "n": 1944
+    },
+    "hotseat": {
+     "mae_gain": -6.399623232980474e-06,
+     "n": 1944
+    },
+    "kick_stadium": {
+     "mae_gain": -0.00010579539183864584,
+     "n": 1944
+    },
+    "chem": {
+     "mae_gain": 0.0,
+     "n": 1944
+    },
+    "opp_blitz": {
+     "mae_gain": -6.86897591751639e-05,
+     "n": 1944
+    },
+    "rush_epa": {
+     "mae_gain": 0.00012820651757536623,
+     "n": 1944
+    },
+    "precip": {
+     "mae_gain": 0.0,
+     "n": 1944
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.44,
+    "qh_last": 0.5,
+    "q_2026": [
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44,
+     0.44
+    ]
+   }
+  },
+  "rush att": {
+   "rows": 4459,
+   "by_season": {
+    "2022": {
+     "n": 860,
+     "mae_before": 4.4073574197120715,
+     "mae_after": 4.391828162141734,
+     "floor_hit_before": 0.8837209302325582,
+     "floor_hit_after": 0.9325581395348838,
+     "floor_ratio_before": 0.47602496995947235,
+     "floor_ratio_after": 0.37594606591497787,
+     "floor_hit_85": 0.8755813953488372,
+     "floor_ratio_85": 0.4921107995797135,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.4662790697674419,
+     "pred_hit_after": 0.46511627906976744,
+     "ceil_cov_before": 0.9,
+     "ceil_cov_after": 0.9441860465116279,
+     "ceil_ratio_before": 1.5253604662643068,
+     "ceil_ratio_after": 1.7785918798667861
+    },
+    "2023": {
+     "n": 896,
+     "mae_before": 4.43312606292517,
+     "mae_after": 4.368936878647257,
+     "floor_hit_before": 0.8627232142857143,
+     "floor_hit_after": 0.9207589285714286,
+     "floor_ratio_before": 0.47676568594878893,
+     "floor_ratio_after": 0.389686516367123,
+     "floor_hit_85": 0.8549107142857143,
+     "floor_ratio_85": 0.4928700284960073,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.46763392857142855,
+     "pred_hit_after": 0.4732142857142857,
+     "ceil_cov_before": 0.8850446428571429,
+     "ceil_cov_after": 0.9140625,
+     "ceil_ratio_before": 1.536759298398038,
+     "ceil_ratio_after": 1.6649190064534467
+    },
+    "2024": {
+     "n": 903,
+     "mae_before": 4.286175710594316,
+     "mae_after": 4.247371419064831,
+     "floor_hit_before": 0.8682170542635659,
+     "floor_hit_after": 0.9136212624584718,
+     "floor_ratio_before": 0.47466836603332424,
+     "floor_ratio_after": 0.4145084477756188,
+     "floor_hit_85": 0.867109634551495,
+     "floor_ratio_85": 0.5157508847807369,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.4883720930232558,
+     "pred_hit_after": 0.4939091915836102,
+     "ceil_cov_before": 0.8970099667774086,
+     "ceil_cov_after": 0.9180509413067552,
+     "ceil_ratio_before": 1.5353528902912361,
+     "ceil_ratio_after": 1.6345175907160252
+    },
+    "2025": {
+     "n": 876,
+     "mae_before": 4.2311467166775385,
+     "mae_after": 4.245735541217553,
+     "floor_hit_before": 0.8835616438356164,
+     "floor_hit_after": 0.928082191780822,
+     "floor_ratio_before": 0.47439019108737296,
+     "floor_ratio_after": 0.4086543792467296,
+     "floor_hit_85": 0.882420091324201,
+     "floor_ratio_85": 0.5068679734952872,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.4726027397260274,
+     "pred_hit_after": 0.4771689497716895,
+     "ceil_cov_before": 0.8949771689497716,
+     "ceil_cov_after": 0.9029680365296804,
+     "ceil_ratio_before": 1.5341607125420182,
+     "ceil_ratio_after": 1.626034799713956
+    },
+    "2026": {
+     "n": 588,
+     "mae_before": 4.411030126336249,
+     "mae_after": 4.395900819674391,
+     "floor_hit_before": 0.9030612244897959,
+     "floor_hit_after": 0.9285714285714286,
+     "floor_ratio_before": 0.4734832202294617,
+     "floor_ratio_after": 0.42747439563151896,
+     "floor_hit_85": 0.8758503401360545,
+     "floor_ratio_85": 0.5398757012948475,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.4880952380952381,
+     "pred_hit_after": 0.4897959183673469,
+     "ceil_cov_before": 0.8707482993197279,
+     "ceil_cov_after": 0.891156462585034,
+     "ceil_ratio_before": 1.5332877589903018,
+     "ceil_ratio_after": 1.622830249900855
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": 0.01355358014939644,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
+    },
+    "line_health": {
+     "beta": 0.005240716103732004,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
+    },
+    "wind_split": {
+     "beta": -0.006181303625815493,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
+    },
+    "explosive": {
+     "beta": -0.011759868335866626,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "state_split": {
+     "beta": 0.011421548747448646,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
+    },
+    "matchup": {
+     "beta": -0.009172151636559708,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rz_share": {
+     "beta": -0.004911492828049783,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_pen": {
+     "beta": -0.003212703359507396,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_plays": {
+     "beta": -0.010445067732957112,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "pace": {
+     "beta": 0.007016481947466239,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
+    },
+    "ol_cont": {
+     "beta": 0.026579423723300622,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "st_pen": {
+     "beta": 0.01055048708567171,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "proe": {
+     "beta": 0.02929817797587533,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
+    },
+    "opp_pass": {
+     "beta": -0.00871744065842671,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_run": {
+     "beta": 0.014494355643108872,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pts": {
+     "beta": 0.020777580159483965,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "hc_ten": {
+     "beta": 0.009372164964721598,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_hc_ten": {
+     "beta": -0.01271192451531909,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "personnel": {
+     "beta": -0.00523763317161085,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pressure": {
+     "beta": -0.01166712807271712,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
+    },
+    "opp_cov": {
+     "beta": 0.0006889482302959914,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "qb_ttt": {
+     "beta": -0.009582273973992797,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "h2h": {
+     "beta": -0.00452206525293505,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "letdown": {
+     "beta": -0.0037609461819457673,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "lookahead": {
+     "beta": -0.010183291759302212,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "revenge": {
+     "beta": -0.0020496949815056037,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hotseat": {
+     "beta": 0.0028027839991271023,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "kick_stadium": {
+     "beta": -0.013907722107816527,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "chem": {
+     "beta": -0.0019907868716419587,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_blitz": {
+     "beta": -0.016589110444401135,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "rush_epa": {
+     "beta": 0.004342876311889415,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "precip": {
+     "beta": 0.00385893563329467,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (heavy precipitation trigger)"
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "line_health": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "wind_split": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "explosive": {
+     "mae_gain": -0.0031068900157555893,
+     "n": 3263
+    },
+    "state_split": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "matchup": {
+     "mae_gain": -0.001400123326125849,
+     "n": 3263
+    },
+    "rz_share": {
+     "mae_gain": 0.0003106879580527069,
+     "n": 3263
+    },
+    "ref_pen": {
+     "mae_gain": -7.91121597266905e-05,
+     "n": 3263
+    },
+    "ref_plays": {
+     "mae_gain": -0.0005671917141211847,
+     "n": 3263
+    },
+    "pace": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "ol_cont": {
+     "mae_gain": 0.015192203923777696,
+     "n": 3263
+    },
+    "st_pen": {
+     "mae_gain": -0.000557855017682338,
+     "n": 3263
+    },
+    "proe": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "opp_pass": {
+     "mae_gain": -0.00025591919461200393,
+     "n": 3263
+    },
+    "opp_run": {
+     "mae_gain": 0.0035758543879207062,
+     "n": 3263
+    },
+    "opp_pts": {
+     "mae_gain": 8.456269064016645e-06,
+     "n": 3263
+    },
+    "hc_ten": {
+     "mae_gain": -0.000707121632039898,
+     "n": 3263
+    },
+    "opp_hc_ten": {
+     "mae_gain": 0.0007604114449490415,
+     "n": 3263
+    },
+    "personnel": {
+     "mae_gain": 0.0003861419408180218,
+     "n": 3263
+    },
+    "opp_pressure": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "opp_cov": {
+     "mae_gain": -0.0021256940315770314,
+     "n": 3263
+    },
+    "qb_ttt": {
+     "mae_gain": 0.00042321835871625435,
+     "n": 3263
+    },
+    "h2h": {
+     "mae_gain": -0.0008024025453676472,
+     "n": 3263
+    },
+    "letdown": {
+     "mae_gain": -0.0006491766361350871,
+     "n": 3263
+    },
+    "lookahead": {
+     "mae_gain": -0.00017198398651723561,
+     "n": 3263
+    },
+    "revenge": {
+     "mae_gain": -0.0010159181213430489,
+     "n": 3263
+    },
+    "hotseat": {
+     "mae_gain": -7.147281737787766e-05,
+     "n": 3263
+    },
+    "kick_stadium": {
+     "mae_gain": -0.00029063395005760083,
+     "n": 3263
+    },
+    "chem": {
+     "mae_gain": -0.00010762736479110458,
+     "n": 3263
+    },
+    "opp_blitz": {
+     "mae_gain": 0.013191029867073571,
+     "n": 3263
+    },
+    "rush_epa": {
+     "mae_gain": -0.00020888729260654275,
+     "n": 3263
+    },
+    "precip": {
+     "mae_gain": 0.0,
+     "n": 3263
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.08,
+    "qh_last": 0.92,
+    "q_2026": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.08,
+     0.08,
+     0.06,
+     0.06,
+     0.08,
+     0.08
+    ]
+   }
+  },
+  "rush yds": {
+   "rows": 4459,
+   "by_season": {
+    "2022": {
+     "n": 860,
+     "mae_before": 27.454357696566994,
+     "mae_after": 27.471952470894568,
+     "floor_hit_before": 0.7313953488372092,
+     "floor_hit_after": 0.9162790697674419,
+     "floor_ratio_before": 0.4982036997477834,
+     "floor_ratio_after": 0.22522731809166752,
+     "floor_hit_85": 0.8744186046511628,
+     "floor_ratio_85": 0.2982681230875132,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.11744186046511627,
+     "pred_hit_before": 0.4046511627906977,
+     "pred_hit_after": 0.40348837209302324,
+     "ceil_cov_before": 0.8662790697674418,
+     "ceil_cov_after": 0.9104651162790698,
+     "ceil_ratio_before": 1.7432768846098041,
+     "ceil_ratio_after": 2.07196050709111
+    },
+    "2023": {
+     "n": 896,
+     "mae_before": 24.879930644132653,
+     "mae_after": 24.70961787900809,
+     "floor_hit_before": 0.734375,
+     "floor_hit_after": 0.9129464285714286,
+     "floor_ratio_before": 0.5000059190482106,
+     "floor_ratio_after": 0.22491848749104693,
+     "floor_hit_85": 0.8604910714285714,
+     "floor_ratio_85": 0.29035136084797325,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.10714285714285714,
+     "pred_hit_before": 0.4017857142857143,
+     "pred_hit_after": 0.39955357142857145,
+     "ceil_cov_before": 0.8962053571428571,
+     "ceil_cov_after": 0.9040178571428571,
+     "ceil_ratio_before": 1.7757785973469782,
+     "ceil_ratio_after": 1.9455898107072347
+    },
+    "2024": {
+     "n": 903,
+     "mae_before": 25.73203079681485,
+     "mae_after": 25.45558799263161,
+     "floor_hit_before": 0.7286821705426356,
+     "floor_hit_after": 0.9014396456256921,
+     "floor_ratio_before": 0.49897375501088376,
+     "floor_ratio_after": 0.253631535448898,
+     "floor_hit_85": 0.8615725359911407,
+     "floor_ratio_85": 0.32554404210418825,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.08527131782945736,
+     "pred_hit_before": 0.44629014396456257,
+     "pred_hit_after": 0.44629014396456257,
+     "ceil_cov_before": 0.8892580287929125,
+     "ceil_cov_after": 0.9102990033222591,
+     "ceil_ratio_before": 1.7612104923361507,
+     "ceil_ratio_after": 1.9092339903167257
+    },
+    "2025": {
+     "n": 876,
+     "mae_before": 26.265641987388562,
+     "mae_after": 26.219940132459055,
+     "floor_hit_before": 0.7568493150684932,
+     "floor_hit_after": 0.9235159817351598,
+     "floor_ratio_before": 0.5005161587760556,
+     "floor_ratio_after": 0.2555330999209461,
+     "floor_hit_85": 0.886986301369863,
+     "floor_ratio_85": 0.3214986198483872,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.08447488584474885,
+     "pred_hit_before": 0.4269406392694064,
+     "pred_hit_after": 0.4360730593607306,
+     "ceil_cov_before": 0.8698630136986302,
+     "ceil_cov_after": 0.8835616438356164,
+     "ceil_ratio_before": 1.7589694783345784,
+     "ceil_ratio_after": 1.9004510816806388
+    },
+    "2026": {
+     "n": 588,
+     "mae_before": 25.91418650793651,
+     "mae_after": 25.734339859686663,
+     "floor_hit_before": 0.7193877551020408,
+     "floor_hit_after": 0.9013605442176871,
+     "floor_ratio_before": 0.5025141205284288,
+     "floor_ratio_after": 0.2718851634622186,
+     "floor_hit_85": 0.8537414965986394,
+     "floor_ratio_85": 0.33901104026228124,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.07142857142857142,
+     "pred_hit_before": 0.41496598639455784,
+     "pred_hit_after": 0.41836734693877553,
+     "ceil_cov_before": 0.8826530612244898,
+     "ceil_cov_after": 0.9047619047619048,
+     "ceil_ratio_before": 1.7709733843925854,
+     "ceil_ratio_after": 1.9354909615373235
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": 0.016824348391714334,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
+    },
+    "line_health": {
+     "beta": 0.006593329551081565,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
+    },
+    "wind_split": {
+     "beta": -0.008615984979184806,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
+    },
+    "explosive": {
+     "beta": -0.020101974932784775,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "state_split": {
+     "beta": 0.01938404046233,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
+    },
+    "matchup": {
+     "beta": -0.020012057413351714,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rz_share": {
+     "beta": -0.0039310545926270445,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_pen": {
+     "beta": -0.0024599771973880806,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_plays": {
+     "beta": -0.019815586106521083,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "pace": {
+     "beta": 0.008823188423825646,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
+    },
+    "ol_cont": {
+     "beta": 0.033059415941863554,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "st_pen": {
+     "beta": 0.01608873686843412,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "proe": {
+     "beta": 0.04182328512841958,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
+    },
+    "opp_pass": {
+     "beta": 0.010391458947835764,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_run": {
+     "beta": 0.0428945564032643,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pts": {
+     "beta": 0.026539092139939116,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hc_ten": {
+     "beta": 0.022330158549149097,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_hc_ten": {
+     "beta": -0.03116909786852488,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "personnel": {
+     "beta": 0.0009451681926263542,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pressure": {
+     "beta": -0.024911477741130377,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
+    },
+    "opp_cov": {
+     "beta": -0.002277350355672092,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "qb_ttt": {
+     "beta": -0.011515752161521913,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "h2h": {
+     "beta": -0.025608352819937143,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "letdown": {
+     "beta": -0.0055271569323211735,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "lookahead": {
+     "beta": -0.0033162046194739957,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "revenge": {
+     "beta": 0.008530970734522405,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hotseat": {
+     "beta": -0.003576736256888539,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "kick_stadium": {
+     "beta": -0.012129286329485001,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "chem": {
+     "beta": 0.006963948176463298,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_blitz": {
+     "beta": -0.014520802742230757,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "rush_epa": {
+     "beta": -0.028038679574406325,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "precip": {
+     "beta": 0.002069583588377751,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (heavy precipitation trigger)"
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "line_health": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "wind_split": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "explosive": {
+     "mae_gain": -0.023706294232662604,
+     "n": 3263
+    },
+    "state_split": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "matchup": {
+     "mae_gain": -0.008756545490669067,
+     "n": 3263
+    },
+    "rz_share": {
+     "mae_gain": 0.0018707778899033148,
+     "n": 3263
+    },
+    "ref_pen": {
+     "mae_gain": 0.003246242023326881,
+     "n": 3263
+    },
+    "ref_plays": {
+     "mae_gain": -0.005631644072515648,
+     "n": 3263
+    },
+    "pace": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "ol_cont": {
+     "mae_gain": 0.011538991780456507,
+     "n": 3263
+    },
+    "st_pen": {
+     "mae_gain": -0.00042089931858026685,
+     "n": 3263
+    },
+    "proe": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "opp_pass": {
+     "mae_gain": -0.004090401744990113,
+     "n": 3263
+    },
+    "opp_run": {
+     "mae_gain": 0.10744465124311488,
+     "n": 3263
+    },
+    "opp_pts": {
+     "mae_gain": 0.0018684614749645446,
+     "n": 3263
+    },
+    "hc_ten": {
+     "mae_gain": 0.0007349170050047389,
+     "n": 3263
+    },
+    "opp_hc_ten": {
+     "mae_gain": 0.027415905439469354,
+     "n": 3263
+    },
+    "personnel": {
+     "mae_gain": -0.002194320358674968,
+     "n": 3263
+    },
+    "opp_pressure": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "opp_cov": {
+     "mae_gain": -0.0027818816858423373,
+     "n": 3263
+    },
+    "qb_ttt": {
+     "mae_gain": 0.013855084155715602,
+     "n": 3263
+    },
+    "h2h": {
+     "mae_gain": 0.00017772933945265536,
+     "n": 3263
+    },
+    "letdown": {
+     "mae_gain": -0.0001349575879055619,
+     "n": 3263
+    },
+    "lookahead": {
+     "mae_gain": -0.0027714060437858657,
+     "n": 3263
+    },
+    "revenge": {
+     "mae_gain": -0.00022667243607299992,
+     "n": 3263
+    },
+    "hotseat": {
+     "mae_gain": 0.011630026742640128,
+     "n": 3263
+    },
+    "kick_stadium": {
+     "mae_gain": -0.008291346405099612,
+     "n": 3263
+    },
+    "chem": {
+     "mae_gain": -0.0005100688068230829,
+     "n": 3263
+    },
+    "opp_blitz": {
+     "mae_gain": 0.021767463645645944,
+     "n": 3263
+    },
+    "rush_epa": {
+     "mae_gain": -0.0026009339815639943,
+     "n": 3263
+    },
+    "precip": {
+     "mae_gain": 0.0,
+     "n": 3263
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.06,
+    "qh_last": 0.92,
+    "q_2026": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   }
+  },
+  "receptions": {
+   "rows": 14334,
+   "by_season": {
+    "2022": {
+     "n": 2753,
+     "mae_before": 1.7387520972791586,
+     "mae_after": 1.737461420059518,
+     "floor_hit_before": 0.8554304395205231,
+     "floor_hit_after": 0.8812204867417363,
+     "floor_ratio_before": 0.3992085691615578,
+     "floor_ratio_after": 0.3034992592048436,
+     "floor_hit_85": 0.8547039593171086,
+     "floor_ratio_85": 0.40592501196553776,
+     "floor_zero_before": 0.001452960406828914,
+     "floor_zero_after": 0.001452960406828914,
+     "pred_hit_before": 0.5154377043225572,
+     "pred_hit_after": 0.5139847439157283,
+     "ceil_cov_before": 0.9175444969124591,
+     "ceil_cov_after": 0.8666908826734472,
+     "ceil_ratio_before": 1.7904567293547156,
+     "ceil_ratio_after": 1.5628322849510827
+    },
+    "2023": {
+     "n": 2738,
+     "mae_before": 1.685720372882535,
+     "mae_after": 1.681757155135987,
+     "floor_hit_before": 0.8692476260043828,
+     "floor_hit_after": 0.8911614317019723,
+     "floor_ratio_before": 0.39373825363205156,
+     "floor_ratio_after": 0.3027952626711614,
+     "floor_hit_85": 0.8546384222059897,
+     "floor_ratio_85": 0.4356075296083053,
+     "floor_zero_before": 0.0007304601899196494,
+     "floor_zero_after": 0.0014609203798392988,
+     "pred_hit_before": 0.5164353542731921,
+     "pred_hit_after": 0.5200876552227903,
+     "ceil_cov_before": 0.9313367421475529,
+     "ceil_cov_after": 0.8637691745799854,
+     "ceil_ratio_before": 1.7938009009277767,
+     "ceil_ratio_after": 1.4984189015840816
+    },
+    "2024": {
+     "n": 2725,
+     "mae_before": 1.7028296199213628,
+     "mae_after": 1.6971957949013576,
+     "floor_hit_before": 0.8741284403669725,
+     "floor_hit_after": 0.8913761467889908,
+     "floor_ratio_before": 0.39324433125300373,
+     "floor_ratio_after": 0.3041060717538322,
+     "floor_hit_85": 0.8557798165137614,
+     "floor_ratio_85": 0.4309068646249297,
+     "floor_zero_before": 0.005871559633027523,
+     "floor_zero_after": 0.007339449541284404,
+     "pred_hit_before": 0.5229357798165137,
+     "pred_hit_after": 0.5295412844036698,
+     "ceil_cov_before": 0.9104587155963303,
+     "ceil_cov_after": 0.8455045871559633,
+     "ceil_ratio_before": 1.8079095174208484,
+     "ceil_ratio_after": 1.5017530498673985
+    },
+    "2025": {
+     "n": 2564,
+     "mae_before": 1.6813674689844735,
+     "mae_after": 1.6734324125029718,
+     "floor_hit_before": 0.8810452418096724,
+     "floor_hit_after": 0.9013260530421217,
+     "floor_ratio_before": 0.3923118415635733,
+     "floor_ratio_after": 0.2967895691290692,
+     "floor_hit_85": 0.8677847113884556,
+     "floor_ratio_85": 0.43496160186804694,
+     "floor_zero_before": 0.0039001560062402497,
+     "floor_zero_after": 0.004290171606864275,
+     "pred_hit_before": 0.4910296411856474,
+     "pred_hit_after": 0.499609984399376,
+     "ceil_cov_before": 0.9422776911076443,
+     "ceil_cov_after": 0.8712948517940717,
+     "ceil_ratio_before": 1.7875525826581196,
+     "ceil_ratio_after": 1.4728457173186658
+    },
+    "2026": {
+     "n": 1721,
+     "mae_before": 1.6851263108381063,
+     "mae_after": 1.681092025442253,
+     "floor_hit_before": 0.8686809994189425,
+     "floor_hit_after": 0.8866937826844857,
+     "floor_ratio_before": 0.3865791213236382,
+     "floor_ratio_after": 0.3073295381670728,
+     "floor_hit_85": 0.8471818710052296,
+     "floor_ratio_85": 0.44424657399094286,
+     "floor_zero_before": 0.0017431725740848344,
+     "floor_zero_after": 0.003486345148169669,
+     "pred_hit_before": 0.5281812899477049,
+     "pred_hit_after": 0.5339918651946542,
+     "ceil_cov_before": 0.9192330040674027,
+     "ceil_cov_after": 0.84253341080767,
+     "ceil_ratio_before": 1.7994317116726026,
+     "ceil_ratio_after": 1.4731098986749804
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": -0.0010022201810215743,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
+    },
+    "line_health": {
+     "beta": -0.0016841338032351982,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
+    },
+    "wind_split": {
+     "beta": 0.008455819238218469,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
+    },
+    "explosive": {
+     "beta": 0.017536567183174707,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "state_split": {
+     "beta": -0.0050993411333672325,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
+    },
+    "matchup": {
+     "beta": 0.01787628949356519,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rz_share": {
+     "beta": -0.002661972554753632,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_pen": {
+     "beta": 0.012716222859028962,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_plays": {
+     "beta": 0.004731433012219408,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "pace": {
+     "beta": -0.007933461739569617,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
+    },
+    "ol_cont": {
+     "beta": 0.004747033482115493,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "st_pen": {
+     "beta": -0.004015372442869439,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "proe": {
+     "beta": -0.01677260006708325,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
+    },
+    "opp_pass": {
+     "beta": 0.006892632451768524,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_run": {
+     "beta": -0.009447333447750802,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pts": {
+     "beta": -0.015086934213038956,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "hc_ten": {
+     "beta": -0.0011172960741570297,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_hc_ten": {
+     "beta": 0.007336710163555358,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "personnel": {
+     "beta": 0.003242494314534581,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pressure": {
+     "beta": 0.0027415659715166315,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
+    },
+    "opp_cov": {
+     "beta": 0.021426644198936914,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "qb_ttt": {
+     "beta": -0.014525067634215662,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "h2h": {
+     "beta": -0.006882266890553709,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "letdown": {
+     "beta": 0.0015746790570359416,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "lookahead": {
+     "beta": -0.005934941193907538,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "revenge": {
+     "beta": 0.0031971037671328605,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hotseat": {
+     "beta": -0.0010012151391607155,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "kick_stadium": {
+     "beta": 0.002149289722050704,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "chem": {
+     "beta": -0.030443232499665608,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_blitz": {
+     "beta": 0.006010546425267971,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rush_epa": {
+     "beta": -0.012365693423577946,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "precip": {
+     "beta": -0.024131756032346997,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (heavy precipitation trigger)"
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "line_health": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "wind_split": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "explosive": {
+     "mae_gain": 0.0007822557701460206,
+     "n": 9748
+    },
+    "state_split": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "matchup": {
+     "mae_gain": -0.00035431528460860303,
+     "n": 9748
+    },
+    "rz_share": {
+     "mae_gain": -6.227254587588551e-05,
+     "n": 9748
+    },
+    "ref_pen": {
+     "mae_gain": -0.00012810185057817762,
+     "n": 9748
+    },
+    "ref_plays": {
+     "mae_gain": 0.0003157739982731962,
+     "n": 9748
+    },
+    "pace": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "ol_cont": {
+     "mae_gain": -3.3530540324436424e-05,
+     "n": 9748
+    },
+    "st_pen": {
+     "mae_gain": 0.0003067645370602694,
+     "n": 9748
+    },
+    "proe": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "opp_pass": {
+     "mae_gain": -0.00012937066255460164,
+     "n": 9748
+    },
+    "opp_run": {
+     "mae_gain": -0.00033670019600353756,
+     "n": 9748
+    },
+    "opp_pts": {
+     "mae_gain": 0.0017008666249494788,
+     "n": 9748
+    },
+    "hc_ten": {
+     "mae_gain": -6.165688392020807e-05,
+     "n": 9748
+    },
+    "opp_hc_ten": {
+     "mae_gain": 1.5998445521990344e-05,
+     "n": 9748
+    },
+    "personnel": {
+     "mae_gain": -3.600631744144456e-05,
+     "n": 9748
+    },
+    "opp_pressure": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "opp_cov": {
+     "mae_gain": 0.00017394868038807612,
+     "n": 9748
+    },
+    "qb_ttt": {
+     "mae_gain": 0.0016549888135026951,
+     "n": 9748
+    },
+    "h2h": {
+     "mae_gain": 4.603996363443059e-05,
+     "n": 9748
+    },
+    "letdown": {
+     "mae_gain": -2.5677140548320617e-05,
+     "n": 9748
+    },
+    "lookahead": {
+     "mae_gain": -5.967572811158382e-05,
+     "n": 9748
+    },
+    "revenge": {
+     "mae_gain": -2.3367035209867037e-05,
+     "n": 9748
+    },
+    "hotseat": {
+     "mae_gain": -4.887441717624296e-05,
+     "n": 9748
+    },
+    "kick_stadium": {
+     "mae_gain": -6.778786008960488e-05,
+     "n": 9748
+    },
+    "chem": {
+     "mae_gain": 0.0028300941396770148,
+     "n": 9748
+    },
+    "opp_blitz": {
+     "mae_gain": -0.00012187630210602728,
+     "n": 9748
+    },
+    "rush_epa": {
+     "mae_gain": 0.00010603259529680883,
+     "n": 9748
+    },
+    "precip": {
+     "mae_gain": 0.0,
+     "n": 9748
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.0,
+    "qh_last": 0.82,
+    "q_2026": [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "rec yds": {
+   "rows": 14334,
+   "by_season": {
+    "2022": {
+     "n": 2753,
+     "mae_before": 23.196169114213067,
+     "mae_after": 23.08480021834511,
+     "floor_hit_before": 0.8296403922993099,
+     "floor_hit_after": 0.9346167816926989,
+     "floor_ratio_before": 0.32609224943773785,
+     "floor_ratio_after": 0.14235664790401387,
+     "floor_hit_85": 0.8961133309117326,
+     "floor_ratio_85": 0.20330672825047874,
+     "floor_zero_before": 0.2847802397384671,
+     "floor_zero_after": 0.4823828550671994,
+     "pred_hit_before": 0.4064656738103887,
+     "pred_hit_after": 0.4115510352342899,
+     "ceil_cov_before": 0.9400653832183073,
+     "ceil_cov_after": 0.8714130039956411,
+     "ceil_ratio_before": 2.3241644934561374,
+     "ceil_ratio_after": 1.8452310639446956
+    },
+    "2023": {
+     "n": 2738,
+     "mae_before": 23.413207415910115,
+     "mae_after": 23.356507584545977,
+     "floor_hit_before": 0.8181154127100073,
+     "floor_hit_after": 0.9174579985390796,
+     "floor_ratio_before": 0.35950723950923186,
+     "floor_ratio_after": 0.1805722764483585,
+     "floor_hit_85": 0.8820306793279766,
+     "floor_ratio_85": 0.2352117632078618,
+     "floor_zero_before": 0.26296566837107377,
+     "floor_zero_after": 0.3918918918918919,
+     "pred_hit_before": 0.40467494521548575,
+     "pred_hit_after": 0.40869247626004385,
+     "ceil_cov_before": 0.9393718042366691,
+     "ceil_cov_after": 0.8491599707815924,
+     "ceil_ratio_before": 2.32437686525637,
+     "ceil_ratio_after": 1.8180260050809731
+    },
+    "2024": {
+     "n": 2725,
+     "mae_before": 23.084011358671912,
+     "mae_after": 23.04069180926733,
+     "floor_hit_before": 0.8458715596330275,
+     "floor_hit_after": 0.9251376146788991,
+     "floor_ratio_before": 0.31305630863225997,
+     "floor_ratio_after": 0.1599530196210702,
+     "floor_hit_85": 0.8814678899082569,
+     "floor_ratio_85": 0.2331270383431723,
+     "floor_zero_before": 0.3034862385321101,
+     "floor_zero_after": 0.42678899082568805,
+     "pred_hit_before": 0.42311926605504585,
+     "pred_hit_after": 0.421651376146789,
+     "ceil_cov_before": 0.9412844036697248,
+     "ceil_cov_after": 0.866788990825688,
+     "ceil_ratio_before": 2.3295697606596146,
+     "ceil_ratio_after": 1.8628905282802433
+    },
+    "2025": {
+     "n": 2564,
+     "mae_before": 23.122004773048065,
+     "mae_after": 23.02330106947237,
+     "floor_hit_before": 0.8194227769110765,
+     "floor_hit_after": 0.9212168486739469,
+     "floor_ratio_before": 0.3476668228088509,
+     "floor_ratio_after": 0.18263015418002193,
+     "floor_hit_85": 0.8658346333853354,
+     "floor_ratio_85": 0.2626805134379496,
+     "floor_zero_before": 0.2585803432137285,
+     "floor_zero_after": 0.3790951638065523,
+     "pred_hit_before": 0.38923556942277693,
+     "pred_hit_after": 0.39898595943837756,
+     "ceil_cov_before": 0.9450078003120125,
+     "ceil_cov_after": 0.8654446177847114,
+     "ceil_ratio_before": 2.3129569004634942,
+     "ceil_ratio_after": 1.8114448206681006
+    },
+    "2026": {
+     "n": 1721,
+     "mae_before": 23.535488088320744,
+     "mae_after": 23.51616017732402,
+     "floor_hit_before": 0.8256827425915165,
+     "floor_hit_after": 0.9110981987216734,
+     "floor_ratio_before": 0.33727018122292657,
+     "floor_ratio_after": 0.17202890951911795,
+     "floor_hit_85": 0.8651946542707728,
+     "floor_ratio_85": 0.2555922728453708,
+     "floor_zero_before": 0.27948866937826844,
+     "floor_zero_after": 0.40906449738524114,
+     "pred_hit_before": 0.41022661243463104,
+     "pred_hit_after": 0.4201045903544451,
+     "ceil_cov_before": 0.9291109819872168,
+     "ceil_cov_after": 0.8448576409064498,
+     "ceil_ratio_before": 2.330723989381333,
+     "ceil_ratio_after": 1.830927591580722
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": -0.010373895284738012,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
+    },
+    "line_health": {
+     "beta": 0.0013376337935826984,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
+    },
+    "wind_split": {
+     "beta": 0.009182926384043862,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
+    },
+    "explosive": {
+     "beta": -0.004772905909405824,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "state_split": {
+     "beta": -0.008157839336962444,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
+    },
+    "matchup": {
+     "beta": 0.011618502746516678,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rz_share": {
+     "beta": 0.0015078212824148611,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_pen": {
+     "beta": 0.0018248787762248635,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_plays": {
+     "beta": 0.0048163335475937125,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "pace": {
+     "beta": -0.0032816778684966116,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
+    },
+    "ol_cont": {
+     "beta": 0.007162584022084919,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "st_pen": {
+     "beta": -0.008332509250163898,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "proe": {
+     "beta": -0.015095102642060385,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
+    },
+    "opp_pass": {
+     "beta": 0.02922480530223155,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_run": {
+     "beta": -0.005871032094516442,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pts": {
+     "beta": -0.006478516315647818,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "hc_ten": {
+     "beta": 0.0028317633357911928,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_hc_ten": {
+     "beta": 0.008083586696557416,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "personnel": {
+     "beta": 0.0001940185637108759,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pressure": {
+     "beta": 0.004575752687972016,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
+    },
+    "opp_cov": {
+     "beta": 0.007961421247067888,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "qb_ttt": {
+     "beta": -0.00967143819678875,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "h2h": {
+     "beta": -0.007024837777349876,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "letdown": {
+     "beta": 0.010187553429534384,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "lookahead": {
+     "beta": 0.0007108361099343174,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "revenge": {
+     "beta": -0.002700186111655024,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hotseat": {
+     "beta": -6.3656579755429985e-06,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "kick_stadium": {
+     "beta": 0.012340234476551942,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "chem": {
+     "beta": -0.03766450650396828,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_blitz": {
+     "beta": 0.005459226383905951,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rush_epa": {
+     "beta": -0.007843375898134582,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "precip": {
+     "beta": -0.02997596773336087,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (heavy precipitation trigger)"
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "line_health": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "wind_split": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "explosive": {
+     "mae_gain": -0.0003305718118467398,
+     "n": 9748
+    },
+    "state_split": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "matchup": {
+     "mae_gain": -0.004547996079933894,
+     "n": 9748
+    },
+    "rz_share": {
+     "mae_gain": -0.0011681424159582406,
+     "n": 9748
+    },
+    "ref_pen": {
+     "mae_gain": 0.0007591074730717492,
+     "n": 9748
+    },
+    "ref_plays": {
+     "mae_gain": 0.006375731079847753,
+     "n": 9748
+    },
+    "pace": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "ol_cont": {
+     "mae_gain": -0.000126428535475604,
+     "n": 9748
+    },
+    "st_pen": {
+     "mae_gain": 0.01729332512570439,
+     "n": 9748
+    },
+    "proe": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "opp_pass": {
+     "mae_gain": -0.01450022530127685,
+     "n": 9748
+    },
+    "opp_run": {
+     "mae_gain": -0.0037174262932771836,
+     "n": 9748
+    },
+    "opp_pts": {
+     "mae_gain": 0.006909033403402233,
+     "n": 9748
+    },
+    "hc_ten": {
+     "mae_gain": -0.001976136336620829,
+     "n": 9748
+    },
+    "opp_hc_ten": {
+     "mae_gain": -0.00013266030383705723,
+     "n": 9748
+    },
+    "personnel": {
+     "mae_gain": -0.0009224660567095025,
+     "n": 9748
+    },
+    "opp_pressure": {
+     "mae_gain": 0.0,
+     "n": 9748
+    },
+    "opp_cov": {
+     "mae_gain": 0.0037479853489912405,
+     "n": 9748
+    },
+    "qb_ttt": {
+     "mae_gain": 0.009866422784962182,
+     "n": 9748
+    },
+    "h2h": {
+     "mae_gain": -1.8306837928482616e-05,
+     "n": 9748
+    },
+    "letdown": {
+     "mae_gain": 0.0004087901872441621,
+     "n": 9748
+    },
+    "lookahead": {
+     "mae_gain": -0.0011221815765901308,
+     "n": 9748
+    },
+    "revenge": {
+     "mae_gain": -0.0009290021353754755,
+     "n": 9748
+    },
+    "hotseat": {
+     "mae_gain": 0.0007525495738411279,
+     "n": 9748
+    },
+    "kick_stadium": {
+     "mae_gain": -0.002209403282979004,
+     "n": 9748
+    },
+    "chem": {
+     "mae_gain": 0.03539377579317681,
+     "n": 9748
+    },
+    "opp_blitz": {
+     "mae_gain": -0.000578741016464718,
+     "n": 9748
+    },
+    "rush_epa": {
+     "mae_gain": 0.006910331644005378,
+     "n": 9748
+    },
+    "precip": {
+     "mae_gain": 0.0,
+     "n": 9748
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.1,
+    "qh_last": 0.88,
+    "q_2026": [
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1,
+     0.1
+    ]
+   }
+  },
+  "rush+rec yds": {
+   "rows": 4459,
+   "by_season": {
+    "2022": {
+     "n": 860,
+     "mae_before": 31.84521594684385,
+     "mae_after": 31.75286277363705,
+     "floor_hit_before": 0.641860465116279,
+     "floor_hit_after": 0.922093023255814,
+     "floor_ratio_before": 0.6907285415797739,
+     "floor_ratio_after": 0.2637692901773509,
+     "floor_hit_85": 0.872093023255814,
+     "floor_ratio_85": 0.3708862755115277,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.010465116279069767,
+     "pred_hit_before": 0.43372093023255814,
+     "pred_hit_after": 0.42209302325581394,
+     "ceil_cov_before": 0.877906976744186,
+     "ceil_cov_after": 0.8825581395348837,
+     "ceil_ratio_before": 1.65285363911578,
+     "ceil_ratio_after": 1.782433341249299
+    },
+    "2023": {
+     "n": 896,
+     "mae_before": 29.570022852891157,
+     "mae_after": 29.270057704516685,
+     "floor_hit_before": 0.6339285714285714,
+     "floor_hit_after": 0.9352678571428571,
+     "floor_ratio_before": 0.6908249273805643,
+     "floor_ratio_after": 0.2544338576277882,
+     "floor_hit_85": 0.8727678571428571,
+     "floor_ratio_85": 0.3833946493909867,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.025669642857142856,
+     "pred_hit_before": 0.42299107142857145,
+     "pred_hit_after": 0.4185267857142857,
+     "ceil_cov_before": 0.890625,
+     "ceil_cov_after": 0.8738839285714286,
+     "ceil_ratio_before": 1.671981769198989,
+     "ceil_ratio_after": 1.707624626553066
+    },
+    "2024": {
+     "n": 903,
+     "mae_before": 29.090331171228183,
+     "mae_after": 29.081650895543056,
+     "floor_hit_before": 0.6522702104097453,
+     "floor_hit_after": 0.9180509413067552,
+     "floor_ratio_before": 0.6885140898931881,
+     "floor_ratio_after": 0.27777669966514607,
+     "floor_hit_85": 0.8615725359911407,
+     "floor_ratio_85": 0.3922134550103011,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.016611295681063124,
+     "pred_hit_before": 0.44518272425249167,
+     "pred_hit_after": 0.4429678848283499,
+     "ceil_cov_before": 0.8903654485049833,
+     "ceil_cov_after": 0.875968992248062,
+     "ceil_ratio_before": 1.659826924110554,
+     "ceil_ratio_after": 1.6518410498166836
+    },
+    "2025": {
+     "n": 876,
+     "mae_before": 30.347002065666445,
+     "mae_after": 30.179693859712145,
+     "floor_hit_before": 0.6541095890410958,
+     "floor_hit_after": 0.9178082191780822,
+     "floor_ratio_before": 0.6931504525643117,
+     "floor_ratio_after": 0.3123529495672717,
+     "floor_hit_85": 0.8721461187214612,
+     "floor_ratio_85": 0.394025565068878,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.021689497716894976,
+     "pred_hit_before": 0.4200913242009132,
+     "pred_hit_after": 0.4280821917808219,
+     "ceil_cov_before": 0.8721461187214612,
+     "ceil_cov_after": 0.8447488584474886,
+     "ceil_ratio_before": 1.6619566502385381,
+     "ceil_ratio_after": 1.6021316727394512
+    },
+    "2026": {
+     "n": 588,
+     "mae_before": 29.61791990605766,
+     "mae_after": 29.149673781067428,
+     "floor_hit_before": 0.6547619047619048,
+     "floor_hit_after": 0.9098639455782312,
+     "floor_ratio_before": 0.6926850249874028,
+     "floor_ratio_after": 0.3220205226895819,
+     "floor_hit_85": 0.8656462585034014,
+     "floor_ratio_85": 0.3950520500259407,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.023809523809523808,
+     "pred_hit_before": 0.44727891156462585,
+     "pred_hit_after": 0.4489795918367347,
+     "ceil_cov_before": 0.8707482993197279,
+     "ceil_cov_after": 0.8350340136054422,
+     "ceil_ratio_before": 1.6721204095522142,
+     "ceil_ratio_after": 1.6337034660880254
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": 0.014089047129930891,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
+    },
+    "line_health": {
+     "beta": 0.006027955047482553,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
+    },
+    "wind_split": {
+     "beta": -0.010022873290254676,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
+    },
+    "explosive": {
+     "beta": -0.013030631109169133,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "state_split": {
+     "beta": 0.01727240756984231,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
+    },
+    "matchup": {
+     "beta": -0.011690439946399877,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "rz_share": {
+     "beta": -0.0027162444418646053,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_pen": {
+     "beta": -0.003229880656942797,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_plays": {
+     "beta": -0.01214982119900381,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "pace": {
+     "beta": 0.011699460650696764,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
+    },
+    "ol_cont": {
+     "beta": 0.03267418336594083,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "st_pen": {
+     "beta": 0.01376834131993549,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "proe": {
+     "beta": 0.023663429596706895,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
+    },
+    "opp_pass": {
+     "beta": 0.015227767767469131,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_run": {
+     "beta": 0.032374348210097624,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pts": {
+     "beta": 0.01669451316594365,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hc_ten": {
+     "beta": 0.03220229241279637,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_hc_ten": {
+     "beta": -0.014365030282117884,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "personnel": {
+     "beta": -0.006214130680705899,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pressure": {
+     "beta": -0.024644504574174695,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
+    },
+    "opp_cov": {
+     "beta": -0.0011734410109818581,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "qb_ttt": {
+     "beta": -0.0076741712826127115,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "h2h": {
+     "beta": -0.02602189010842973,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "letdown": {
+     "beta": -0.007391278227259582,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "lookahead": {
+     "beta": -0.0012455668302533592,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "revenge": {
+     "beta": 0.00392517396746954,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hotseat": {
+     "beta": -0.0027303671769920205,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "kick_stadium": {
+     "beta": -0.007611166502597376,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "chem": {
+     "beta": -0.014547078959234938,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_blitz": {
+     "beta": -0.008801738464998972,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "rush_epa": {
+     "beta": -0.025441201418409134,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "precip": {
+     "beta": -0.0006292217196142819,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (heavy precipitation trigger)"
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "line_health": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "wind_split": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "explosive": {
+     "mae_gain": -0.004904704796751112,
+     "n": 3263
+    },
+    "state_split": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "matchup": {
+     "mae_gain": 0.025287211921045105,
+     "n": 3263
+    },
+    "rz_share": {
+     "mae_gain": -0.0006025720924248007,
+     "n": 3263
+    },
+    "ref_pen": {
+     "mae_gain": 0.028915204095886757,
+     "n": 3263
+    },
+    "ref_plays": {
+     "mae_gain": -0.005587963126694605,
+     "n": 3263
+    },
+    "pace": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "ol_cont": {
+     "mae_gain": 0.03813255789140634,
+     "n": 3263
+    },
+    "st_pen": {
+     "mae_gain": -0.018385277769380384,
+     "n": 3263
+    },
+    "proe": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "opp_pass": {
+     "mae_gain": 0.0097448421565329,
+     "n": 3263
+    },
+    "opp_run": {
+     "mae_gain": 0.06522100276301514,
+     "n": 3263
+    },
+    "opp_pts": {
+     "mae_gain": -0.002315403745634794,
+     "n": 3263
+    },
+    "hc_ten": {
+     "mae_gain": 0.030498423107245435,
+     "n": 3263
+    },
+    "opp_hc_ten": {
+     "mae_gain": 0.020278078821443675,
+     "n": 3263
+    },
+    "personnel": {
+     "mae_gain": -0.010688684828448867,
+     "n": 3263
+    },
+    "opp_pressure": {
+     "mae_gain": 0.0,
+     "n": 3263
+    },
+    "opp_cov": {
+     "mae_gain": -0.0051814035326334116,
+     "n": 3263
+    },
+    "qb_ttt": {
+     "mae_gain": -8.05863523141473e-06,
+     "n": 3263
+    },
+    "h2h": {
+     "mae_gain": 0.03137981854157968,
+     "n": 3263
+    },
+    "letdown": {
+     "mae_gain": -0.01318948453704884,
+     "n": 3263
+    },
+    "lookahead": {
+     "mae_gain": -0.0014633143595213795,
+     "n": 3263
+    },
+    "revenge": {
+     "mae_gain": 0.0010807674944742108,
+     "n": 3263
+    },
+    "hotseat": {
+     "mae_gain": 0.015078749963920769,
+     "n": 3263
+    },
+    "kick_stadium": {
+     "mae_gain": -0.03568923255200949,
+     "n": 3263
+    },
+    "chem": {
+     "mae_gain": 0.0021905901687080884,
+     "n": 3263
+    },
+    "opp_blitz": {
+     "mae_gain": 0.02482595222177722,
+     "n": 3263
+    },
+    "rush_epa": {
+     "mae_gain": -0.009072203406659863,
+     "n": 3263
+    },
+    "precip": {
+     "mae_gain": 0.0,
+     "n": 3263
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.06,
+    "qh_last": 0.88,
+    "q_2026": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06
+    ]
+   }
+  },
+  "team points": {
+   "rows": 2658,
+   "by_season": {
+    "2022": {
+     "n": 542,
+     "mae_before": 7.427121771217712,
+     "mae_after": 7.422864065584218,
+     "floor_hit_before": 0.9003690036900369,
+     "floor_hit_after": 0.9243542435424354,
+     "floor_ratio_before": 0.49987563220296827,
+     "floor_ratio_after": 0.4234308929607827,
+     "floor_hit_85": 0.8911439114391144,
+     "floor_ratio_85": 0.5239200729624409,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.492619926199262,
+     "pred_hit_after": 0.48154981549815495,
+     "ceil_cov_before": 0.8726937269372693,
+     "ceil_cov_after": 0.8892988929889298,
+     "ceil_ratio_before": 1.4550203134068485,
+     "ceil_ratio_after": 1.546223364563469
+    },
+    "2023": {
+     "n": 544,
+     "mae_before": 7.824908088235294,
+     "mae_after": 7.758337711651351,
+     "floor_hit_before": 0.8841911764705882,
+     "floor_hit_after": 0.9044117647058824,
+     "floor_ratio_before": 0.4998839148145803,
+     "floor_ratio_after": 0.43251229447645584,
+     "floor_hit_85": 0.8639705882352942,
+     "floor_ratio_85": 0.5480909263597796,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.5091911764705882,
+     "pred_hit_after": 0.5220588235294118,
+     "ceil_cov_before": 0.8455882352941176,
+     "ceil_cov_after": 0.8621323529411765,
+     "ceil_ratio_before": 1.4602249941957408,
+     "ceil_ratio_after": 1.5144262225880665
+    },
+    "2024": {
+     "n": 544,
+     "mae_before": 7.766544117647059,
+     "mae_after": 7.709524191807234,
+     "floor_hit_before": 0.8952205882352942,
+     "floor_hit_after": 0.9117647058823529,
+     "floor_ratio_before": 0.49963166080052385,
+     "floor_ratio_after": 0.46443480396169273,
+     "floor_hit_85": 0.8805147058823529,
+     "floor_ratio_85": 0.5497257919292788,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.5055147058823529,
+     "pred_hit_after": 0.5018382352941176,
+     "ceil_cov_before": 0.8511029411764706,
+     "ceil_cov_after": 0.8841911764705882,
+     "ceil_ratio_before": 1.4532209216665302,
+     "ceil_ratio_after": 1.5484161414422526
+    },
+    "2025": {
+     "n": 544,
+     "mae_before": 7.864889705882353,
+     "mae_after": 7.805869338634402,
+     "floor_hit_before": 0.8860294117647058,
+     "floor_hit_after": 0.9044117647058824,
+     "floor_ratio_before": 0.5007515228225615,
+     "floor_ratio_after": 0.44466418795981333,
+     "floor_hit_85": 0.8639705882352942,
+     "floor_ratio_85": 0.5539909817261293,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.5128676470588235,
+     "pred_hit_after": 0.5110294117647058,
+     "ceil_cov_before": 0.8566176470588235,
+     "ceil_cov_after": 0.8897058823529411,
+     "ceil_ratio_before": 1.4459299106083379,
+     "ceil_ratio_after": 1.519816470215964
+    },
+    "2026": {
+     "n": 356,
+     "mae_before": 8.034058988764045,
+     "mae_after": 7.7697574936559946,
+     "floor_hit_before": 0.8932584269662921,
+     "floor_hit_after": 0.9269662921348315,
+     "floor_ratio_before": 0.5005452060264464,
+     "floor_ratio_after": 0.4169981416921352,
+     "floor_hit_85": 0.8820224719101124,
+     "floor_ratio_85": 0.5453903214411868,
+     "floor_zero_before": 0.0,
+     "floor_zero_after": 0.0,
+     "pred_hit_before": 0.5337078651685393,
+     "pred_hit_after": 0.5252808988764045,
+     "ceil_cov_before": 0.8426966292134831,
+     "ceil_cov_after": 0.8679775280898876,
+     "ceil_ratio_before": 1.4488043862208775,
+     "ceil_ratio_after": 1.4786601753874034
+    }
+   },
+   "weights": {
+    "ol_out": {
+     "beta": -0.0055048577291467,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
+    },
+    "line_health": {
+     "beta": -0.001039392077291892,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
+    },
+    "wind_split": {
+     "beta": 0.0014173292351381097,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
+    },
+    "explosive": {
+     "beta": -0.001599737543272082,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "team-points model: points-per-drive base"
+    },
+    "state_split": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
+    },
+    "matchup": {
+     "beta": -0.09630081966005391,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "team-points model: points-per-drive base and the Elo blend"
+    },
+    "rz_share": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_pen": {
+     "beta": -0.007209890890282323,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "ref_plays": {
+     "beta": -0.014551884972944911,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "pace": {
+     "beta": 0.006560629431443482,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
+    },
+    "ol_cont": {
+     "beta": 0.00784976712907582,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "st_pen": {
+     "beta": 0.0016427257837580717,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "proe": {
+     "beta": 0.007121151128844981,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
+    },
+    "opp_pass": {
+     "beta": 0.027567378558108247,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_run": {
+     "beta": 0.018651693307410008,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pts": {
+     "beta": 0.046799932696656096,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "team-points model: 25% Elo total blend (opponent-informed)"
+    },
+    "hc_ten": {
+     "beta": 0.008389269231683073,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_hc_ten": {
+     "beta": -0.03367381190205899,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "personnel": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_pressure": {
+     "beta": -0.019101370355124974,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
+    },
+    "opp_cov": {
+     "beta": 0.024985447452765052,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "qb_ttt": {
+     "beta": 0.007082892571682819,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "h2h": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "letdown": {
+     "beta": -0.002476382096677867,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "lookahead": {
+     "beta": -0.008576509918028904,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "revenge": {
+     "beta": 0.006102072013820083,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "hotseat": {
+     "beta": -0.007935568371485282,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "kick_stadium": {
+     "beta": 0.019610806638253122,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "chem": {
+     "beta": 0.0,
+     "shrink": 1.0,
+     "applied": true,
+     "covered_by": null
+    },
+    "opp_blitz": {
+     "beta": -0.015035701409266754,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "rush_epa": {
+     "beta": 0.004758368128568617,
+     "shrink": 0.25,
+     "applied": true,
+     "covered_by": null
+    },
+    "precip": {
+     "beta": -0.028906495854886066,
+     "shrink": 1.0,
+     "applied": false,
+     "covered_by": "8.1 weather rule (heavy precipitation trigger)"
+    }
+   },
+   "oos": {
+    "ol_out": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "line_health": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "wind_split": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "explosive": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "state_split": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "matchup": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "rz_share": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "ref_pen": {
+     "mae_gain": 0.00035929579448246195,
+     "n": 1988
+    },
+    "ref_plays": {
+     "mae_gain": 0.00792563439180524,
+     "n": 1988
+    },
+    "pace": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "ol_cont": {
+     "mae_gain": 0.0001437007345425941,
+     "n": 1988
+    },
+    "st_pen": {
+     "mae_gain": -0.0007550140538273145,
+     "n": 1988
+    },
+    "proe": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "opp_pass": {
+     "mae_gain": 0.02100890855877456,
+     "n": 1988
+    },
+    "opp_run": {
+     "mae_gain": 0.00028833554111862395,
+     "n": 1988
+    },
+    "opp_pts": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "hc_ten": {
+     "mae_gain": -0.00016140464424469899,
+     "n": 1988
+    },
+    "opp_hc_ten": {
+     "mae_gain": 0.04354475414074975,
+     "n": 1988
+    },
+    "personnel": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "opp_pressure": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "opp_cov": {
+     "mae_gain": 0.01342027375741328,
+     "n": 1988
+    },
+    "qb_ttt": {
+     "mae_gain": -0.0012911561314227554,
+     "n": 1988
+    },
+    "h2h": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "letdown": {
+     "mae_gain": 0.004158928041666341,
+     "n": 1988
+    },
+    "lookahead": {
+     "mae_gain": -0.004334173227000846,
+     "n": 1988
+    },
+    "revenge": {
+     "mae_gain": 8.615115750588715e-05,
+     "n": 1988
+    },
+    "hotseat": {
+     "mae_gain": -0.001508053595802638,
+     "n": 1988
+    },
+    "kick_stadium": {
+     "mae_gain": 0.007994839037438401,
+     "n": 1988
+    },
+    "chem": {
+     "mae_gain": 0.0,
+     "n": 1988
+    },
+    "opp_blitz": {
+     "mae_gain": -0.0017130678804419001,
+     "n": 1988
+    },
+    "rush_epa": {
+     "mae_gain": -0.0034790524813454325,
+     "n": 1988
+    },
+    "precip": {
+     "mae_gain": 0.0,
+     "n": 1988
+    }
+   },
+   "fit_week": 202612,
+   "band": {
+    "q_last": 0.08,
+    "qh_last": 0.88,
+    "q_2026": [
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.06,
+     0.08
+    ]
+   }
+  }
+ }
+}
