@@ -103,23 +103,34 @@ _RYF_N=[0,0]  # [player floors used, fell back to k formula]
 # Reads metric_state.json (football-metrics data branch, refit Tue/Thu/Sun by football-metrics-r21.yml). Fail-soft: no state / stale state /
 # unknown player -> the previous rules below run unchanged and the why-record says why. Football data only (no lines/odds/Kalshi).
 # OFF SWITCH: football/rules/flags_override.json -> {"metric_layer": {"enabled": false}} (merge to main; the next run uses the old rules).
-_MLF={'enabled':True}
+_MLF={'enabled':False}  # CTO PR #56: default OFF; only an explicit, readable enabled=true turns it on
 for _ff in ('model_flags.json','rules/flags_override.json'):
     try:
         if os.path.exists(_ff): _MLF.update(json.load(open(_ff)).get('metric_layer') or {})
-    except Exception as _e: print('flags read failed',_ff,_e)
+    except Exception as _e: print('flags read failed -> metric layer OFF',_ff,_e);_MLF['enabled']=False;break
 _MLL=None;_MLCTX={}
 _MLS={'pass att','completions','pass yds','pass TDs','INTs','rush att','rush yds','receptions','rec yds','rush+rec yds','team points'}
 if _MLF.get('enabled'):
     try:
         import metric_layer as _MLm
-        _wkj=json.load(open('week.json')) if os.path.exists('week.json') else {}
+        _wkj=json.load(open('week.json')) if os.path.exists('week.json') else {}  # missing -> Live() fails closed (layer off)
         _MLL=_MLm.Live(_MLm.load_state(),_wkj.get('season'),_wkj.get('week'))
         print('metric layer:', 'ON' if _MLL.ok else f'off ({_MLL.reason})')
     except Exception as _e: print('metric layer unavailable:',_e);_MLL=None
-def _ml_apply(team,name,cat,v,game):
+_VPC={}  # (team, volume name, stat) -> volume modifiers / core median after volume.py's 11.4 cap (shared +-25% cap)
+try:
+    if os.path.exists('VPC.pkl'): _VPC=pickle.load(open('VPC.pkl','rb'))
+except Exception as _e: print('VPC.pkl read failed (metric layer uses its own +-10% cap only):',_e)
+def _vratio(team,name,cat):
+    if not _VPC: return None
+    r=_VPC.get((team,name,cat))
+    if r is None:
+        _k=_MLm._norm_name(name);c=[v for (t_,n_,s_),v in _VPC.items() if t_==team and s_==cat and _MLm._norm_name(n_)==_k]
+        r=c[0] if len(c)==1 else None
+    return r
+def _ml_apply(team,name,cat,v,game,old_floor=None):
     if _MLL is None or not _MLL.ok or cat not in _MLS or team is None: return None
-    try: return _MLL.apply(team,name,cat,float(v),ctx=dict(_MLCTX),game=game)
+    try: return _MLL.apply(team,name,cat,float(v),ctx=dict(_MLCTX,vol_ratio=_vratio(team,name,cat),old_floor=old_floor),game=game)
     except Exception as _e: print('metric layer apply failed',team,name,cat,_e);return None
 _RTN={v:k for k,v in TN.items()}
 def _ryf_floor(team,name,v):
@@ -278,13 +289,13 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
             if isqb:
                 L+=[f"- {fn} {round(g('pass att'))} pass att",f"- {fn} {round(g('completions'))} completions",f"- {fn} {r5(g('pass yds'))} pass yds"]
                 ptl=US['tdsplit'][t][0];pm0=int(__import__('scipy.stats',fromlist=['poisson']).poisson.median(ptl));pm=_pq(ptl,pm0)
-                _mlx=_ml_apply(t,fn,'pass TDs',ptl,G_['header'][3:])  # R21 metric layer (None -> Poisson rule)
+                _mlx=_ml_apply(t,fn,'pass TDs',ptl,G_['header'][3:],old_floor=pm)  # R21 metric layer (None -> Poisson rule)
                 if _mlx: pm=int(_mlx['floor'])
                 L.append(f"- {fn} {pm} pass TD{'s' if pm!=1 else ''}");_trip(G_['header'][3:],L[-1],fn,'pass TDs',pm,pm0,lam=ptl)
                 if _mlx and _TL.ON: TRIP[(G_['header'][3:],L[-1])]=(fn,'pass TDs',pm,int(_mlx['pred']),int(_mlx['ceiling']))
                 if pm!=pm0: MEDS.append((G_['header'][3:],L[-1],f"{pm0} pass TDs (Poisson median, λ {ptl:.2f})",'pass TDs',None))
                 if it:
-                    _ip=_pq(it[2],it[1]);_mli=_ml_apply(t,fn,'INTs',it[2],G_['header'][3:])  # R21 metric layer (None -> Poisson rule)
+                    _ip=_pq(it[2],it[1]);_mli=_ml_apply(t,fn,'INTs',it[2],G_['header'][3:],old_floor=_ip)  # R21 metric layer (None -> Poisson rule)
                     if _mli: _ip=int(_mli['floor'])
                     L.append(f"- {fn} {_ip} INT{'s' if _ip!=1 else ''}");_trip(G_['header'][3:],L[-1],fn,'INTs',_ip,it[1],lam=it[2])
                     if _mli and _TL.ON: TRIP[(G_['header'][3:],L[-1])]=(fn,'INTs',_ip,int(_mli['pred']),int(_mli['ceiling']))

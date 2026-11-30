@@ -200,14 +200,19 @@ EXP_TRAIL = np.clip(-(TG.pdiff_d - opp_of('pdiff_d')) / 2 / 14, -1, 1)
 # coach tenure from the full schedule history (1999+)
 ch = pd.concat([SCH_ALL[['season', 'home_team', 'home_coach']].set_axis(['season', 'team', 'coach'], axis=1),
                 SCH_ALL[['season', 'away_team', 'away_coach']].set_axis(['season', 'team', 'coach'], axis=1)])
-ch = ch.dropna(subset=['coach']).groupby(['team', 'season']).coach.agg(lambda s: s.mode().iloc[0]).reset_index().sort_values(['team', 'season'])
+ch = ch.dropna(subset=['coach']).groupby(['team', 'season']).coach.agg(lambda s: s.iloc[-1]).reset_index().sort_values(['team', 'season'])  # coach at season end
 ten = []
 for t, g in ch.groupby('team'):
     prev, n = None, 0
     for s, c in zip(g.season, g.coach):
         n = n + 1 if c == prev else 1; prev = c; ten.append((t, s, n))
-TEN = {(t, s): n for t, s, n in ten}
-TG['hc_ten_raw'] = [TEN.get((t, s), 1) for t, s in zip(TG.team, TG.season)]
+# CTO PR #56: use this game's coach (games.csv, known pre-kickoff) and count only PRIOR seasons he coached the team (no season-mode leak)
+LASTC = {(t, s): c for t, s, c in zip(ch.team, ch.season, ch.coach)}
+def _ten(t, s, c):
+    n = 1
+    while LASTC.get((t, s - n)) == c: n += 1
+    return n
+TG['hc_ten_raw'] = [_ten(t, s, c) for t, s, c in zip(TG.team, TG.season, TG.coach)]
 F['hc_ten'] = np.log1p(TG.hc_ten_raw); F['opp_hc_ten'] = np.log1p(opp_of('hc_ten_raw'))
 # situational
 TG = TG.sort_values(['gkey', 'game_id', 'home'], kind='stable')
@@ -248,15 +253,28 @@ if NGS is not None and len(NGS):
 SN['gkey'] = SN.season * 100 + SN.week
 ol = SN[SN.position.isin(['T', 'G', 'C', 'OL', 'OT', 'OG'])]
 top5 = ol.sort_values('offense_snaps', ascending=False).groupby(['team', 'gkey']).player.apply(lambda s: frozenset(s.head(5)))
-allp = SN[SN.offense_snaps > 0].groupby(['team', 'gkey']).player.apply(frozenset)
+# CTO PR #56: OL starters out = the team's usual top-5 OL (snaps over its previous 4 games) listed Out or Doubtful on the official
+# pre-kickoff injury report (nflverse injuries). Never the game's own snap list. Missing report file -> neutral 0 (recorded in sources).
+INJ = {}
+for y in YEARS:
+    b = probe(f'injuries_{y}', f'{REL}/injuries/injuries_{y}.parquet')
+    if not b: continue
+    try:
+        ij = pd.read_parquet(io.BytesIO(b), columns=['season', 'week', 'team', 'gsis_id', 'report_status'])
+        assert not [c for c in ij.columns if BAN.search(c)]
+        ij = ij[ij.report_status.isin(['Out', 'Doubtful'])]; ij['team'] = ij.team.replace(NORM)
+        for (t_, w_), g_ in ij.groupby(['team', 'week']): INJ[(t_, int(y) * 100 + int(w_))] = set(g_.gsis_id)
+    except Exception as e:  # noqa: BLE001
+        SOURCES[f'injuries_{y}']['parse_error'] = str(e)[:120]
+olg = ol.assign(gsis=ol.pfr_player_id.map(dict(zip(PL.pfr_id, PL.gsis_id))))
 out_ = {}
-for t, s in top5.groupby(level=0):
-    ks = list(s.index.get_level_values(1)); vs = list(s.values)
-    for i, k in enumerate(ks):
-        if i >= 1:
-            w = ol[(ol.team == t) & ol.gkey.isin(ks[max(0, i - 4):i])].groupby('player').offense_snaps.sum().nlargest(5).index
-            here = allp.get((t, k), frozenset())
-            out_[(t, k)] = float(sum(1 for p_ in w if p_ not in here))
+for t, g in TG.groupby('team'):
+    ks = sorted(olg[olg.team == t].gkey.unique())
+    for gk in g.gkey:
+        prev = [k for k in ks if k < gk][-4:]
+        if not prev: continue
+        w = olg[(olg.team == t) & olg.gkey.isin(prev)].groupby('gsis').offense_snaps.sum().nlargest(5).index
+        out_[(t, gk)] = float(sum(1 for p_ in w if p_ in INJ.get((t, gk), set())))
 # continuity for game k uses the two games BEFORE k: shift the key by one game
 F['ol_cont'] = np.nan; F['ol_out'] = 0.0
 for t, g in TG.groupby('team'):
@@ -264,8 +282,8 @@ for t, g in TG.groupby('team'):
     for i_, gk in zip(g.index, g.gkey):
         prev = [k for k in ks if k < gk]
         F.at[i_, 'ol_cont'] = (len(top5[(t, prev[-1])] & top5[(t, prev[-2])]) / 5.0) if len(prev) >= 2 else np.nan
-        F.at[i_, 'ol_out'] = out_.get((t, gk), 0.0) if gk in ks else 0.0
-F['ol_cont'] = F.ol_cont.fillna(F.ol_cont.mean()) - F.ol_cont.mean()
+        F.at[i_, 'ol_out'] = out_.get((t, gk), 0.0)
+F['ol_cont'] = F.ol_cont.fillna(0.8)  # neutral fill (no full-sample centring; standardisation is walk-forward)
 print('team features', F.shape, f'{time.time()-t0:.0f}s', flush=True)
 
 # ================= player-game rows
@@ -365,7 +383,10 @@ ZL = {k: float(v) for k, v in ((MF.get('publish_triplet') or {}).get('z') or {})
 LAM = 0.05; QG = np.round(np.arange(0.0, 0.501, 0.02), 2); QH = np.round(np.arange(0.5, 1.0001, 0.02), 2); MINR = 300
 RES = dict(meta=dict(built=time.strftime('%Y-%m-%d %H:%M %Z'), years=YEARS, held_out=HELD, next=NEXT, lam=LAM, shrink=ML.SHRINK, cap=ML.CAP, n0=ML.N0,
                      floor_target=ML.FLOOR_TARGET, proxy='trailing 8-game mean, >=3 prior active games',
-                     note='weights, shrink and band quantiles for week w use weeks < w only'), sources=SOURCES, stats={})
+                     note='weights, shrink and band quantiles for week w use weeks < w only',
+                     standins=['starting QB: games.csv *_qb_id (nflverse pre-fills projected starters)', 'OL out: official pre-kickoff injury report (Out/Doubtful), not game snaps',
+                               'WEATHER FLAG: wind and precipitation are OBSERVED game weather (forecasts are not archived), so the backtest is slightly optimistic for them; both are volume-overlap features fit as controls only and never applied live'],
+                     overlap={f: ML.OVERLAP[f] for f in ML.OVERLAP}, team_overlap={f: ML.TEAM_OVERLAP[f] for f in ML.TEAM_OVERLAP}), sources=SOURCES, stats={})
 STATE = dict(version=1, built=RES['meta']['built'], season=NEXT[0] if NEXT else None, week=NEXT[1] if NEXT else None, feats=ML.FEATS, weights={}, rows={},
              rule='Football metrics only. No betting, line, odds or Kalshi data.')
 
@@ -394,6 +415,7 @@ for st in STATS:
     Sy = wk_prefix(wk, y * has, nw); Nn = wk_prefix(wk, has.astype(float), nw)
     mult = np.ones(len(a)); CON = np.zeros((len(a), Fn)); fitted = np.zeros(len(a), bool)
     G = np.zeros(Fn); GN = 0; last = None; GAINS = np.full((len(a), Fn), np.nan)
+    AM = ML.applied_mask(st).astype(float)  # overlap features: fit as controls, never applied (CTO PR #56 blocker 3)
     for wi in range(nw):
         m = wk == wi; n = Nn[wi]
         if n < MINR:
@@ -405,11 +427,11 @@ for st in STATS:
         beta = np.linalg.solve(C + LAM * n * np.eye(Fn), zy); beta[~ok] = 0
         shr = np.where((GN >= MINR) & (G < 0), ML.SHRINK, 1.0)
         con = beta * (X[m] - mu) / sdd
-        tot = np.clip((shr * con).sum(1), -ML.CAP, ML.CAP)
-        mult[m] = 1 + tot; CON[m] = shr * con; fitted[m] = True
+        tot = np.clip((AM * shr * con).sum(1), -ML.CAP, ML.CAP)
+        mult[m] = 1 + tot; CON[m] = AM * shr * con; fitted[m] = True
         mh = m & has
         if mh.any():  # out-of-sample ablation gains on this week's rows (used only for LATER weeks)
-            pm, am, cm = p[mh], a[mh], (shr * beta * (X[mh] - mu) / sdd)
+            pm, am, cm = p[mh], a[mh], (AM * shr * beta * (X[mh] - mu) / sdd)
             full = np.abs(am - pm * (1 + np.clip(cm.sum(1), -ML.CAP, ML.CAP)))
             wo = np.abs(am[:, None] - pm[:, None] * (1 + np.clip(cm.sum(1)[:, None] - cm, -ML.CAP, ML.CAP)))
             g_ = (wo - full[:, None]); G += g_.sum(0); GN += mh.sum(); GAINS[mh] = g_
@@ -444,9 +466,10 @@ for st in STATS:
     FL = np.stack([ML.floor_fix(pa_ * RL[:, j], pa_, st) for j in range(len(QG))], 1)
     CL = np.stack([ML.ceil_fix(pa_ * RH[:, j], pa_, st) for j in range(len(QH))], 1)
     HF = wk_prefix(wk, ((a[:, None] >= FL) & has[:, None]).astype(float), nw); HC = wk_prefix(wk, ((a[:, None] <= CL) & has[:, None]).astype(float), nw)
-    fl_after = np.zeros(len(a)); ce_after = np.zeros(len(a)); qsel = {}; qhsel = {}
+    fl_after = np.zeros(len(a)); ce_after = np.zeros(len(a)); fl85 = np.zeros(len(a)); qsel = {}; qhsel = {}
     for wi in range(nw):
         m = wk == wi; n = max(Nn[wi], 1)
+        ok85 = np.where(HF[wi] / n >= 0.85)[0]; fl85[m] = FL[m, ok85.max() if len(ok85) else 0]
         okq = np.where(HF[wi] / n >= ML.FLOOR_TARGET)[0]; j = okq.max() if len(okq) else 0
         okh = np.where(HC[wi] / n >= ML.ceil_target(st))[0]; h = okh.min() if len(okh) else len(QH) - 1
         fl_after[m] = FL[m, j]; ce_after[m] = CL[m, h]; qsel[wi] = j; qhsel[wi] = h
@@ -467,6 +490,8 @@ for st in STATS:
         s_ = 10.0 if st in ML.YD else 1.0
         cb = ML.ceil_fix(pr + ZL.get(st, 1.5) * np.sqrt(np.maximum(pr, 0) * s_), p, st)
     fb = np.minimum(fb, pr)
+    if st in ML.COUNT_POIS:  # CTO PR #56: a TD/INT floor is never raised above the live Poisson floor (money-path direction)
+        fl_after = np.minimum(fl_after, fb); fl85 = np.minimum(fl85, fb)
     valid = (Nn[wk] >= MINR) & has & fitted
     out = dict(rows=int(valid.sum()), by_season={}, weights=None, oos={})
     for yy in EVAL:
@@ -477,6 +502,8 @@ for st in STATS:
             n=int(mm.sum()), mae_before=float(np.abs(a[mm] - p[mm]).mean()), mae_after=float(np.abs(a[mm] - pa_[mm]).mean()),
             floor_hit_before=float((a[mm] >= fb[mm]).mean()), floor_hit_after=float((a[mm] >= fl_after[mm]).mean()),
             floor_ratio_before=float(fb[mm].sum() / max(p[mm].sum(), 1e-9)), floor_ratio_after=float(fl_after[mm].sum() / max(p[mm].sum(), 1e-9)),
+            floor_hit_85=float((a[mm] >= fl85[mm]).mean()), floor_ratio_85=float(fl85[mm].sum() / max(p[mm].sum(), 1e-9)),
+            floor_zero_before=float((fb[mm] <= 0).mean()), floor_zero_after=float((fl_after[mm] <= 0).mean()),
             pred_hit_before=float((a[mm] >= pr[mm]).mean()), pred_hit_after=float((a[mm] >= par[mm]).mean()),
             ceil_cov_before=float((a[mm] <= cb[mm]).mean()), ceil_cov_after=float((a[mm] <= ce_after[mm]).mean()),
             ceil_ratio_before=float(cb[mm].sum() / max(p[mm].sum(), 1e-9)), ceil_ratio_after=float(ce_after[mm].sum() / max(p[mm].sum(), 1e-9)))
@@ -486,7 +513,7 @@ for st in STATS:
         out['oos'][f] = dict(mae_gain=float(gv.mean()) if len(gv) else None, n=int(len(gv)))
     if last:
         last['oos'] = {f: out['oos'][f]['mae_gain'] for f in ML.FEATS}
-        out['weights'] = {f: dict(beta=last['beta'][j], shrink=last['shrink'][j]) for j, f in enumerate(ML.FEATS)}
+        out['weights'] = {f: dict(beta=last['beta'][j], shrink=last['shrink'][j], applied=bool(AM[j]), covered_by=ML.overlap_reason(st, f)) for j, f in enumerate(ML.FEATS)}
         out['fit_week'] = last['week']
         STATE['weights'][st] = last
     jq, jh = qsel.get(nw - 1, 0), qhsel.get(nw - 1, len(QH) - 1)
@@ -505,21 +532,33 @@ for st in STATS:
                                pos_lo=float(pool_lo[i, jq]), pos_hi=float(pool_hi[i, jh]), proxy_pred=float(p[i]), mult=float(mult[i]))
     print(st, 'rows', out['rows'], json.dumps(out['by_season'].get(Y1, {})), f'{time.time()-t0:.0f}s', flush=True)
 STATE['fit_through'] = max([w.get('week', 0) for w in STATE['weights'].values()] or [0])
+# CTO PR #56: BAN regex re-run on every derived frame and on every key/string field of the outputs
+for nm_, fr in (('TG', TG), ('F', F), ('A', A), ('T', T)):
+    assert not [c for c in fr.columns if BAN.search(str(c))], f'betting column in derived frame {nm_}'
+def _keys(o, path=''):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            assert not BAN.search(str(k)), f'betting key in output: {path}/{k}'
+            _keys(v, f'{path}/{k}')
+    elif isinstance(o, list):
+        for v in o[:50]: _keys(v, path)
+_keys(RES); _keys(STATE)
 json.dump(RES, open(f'{OUT}/r21_results.json', 'w'), indent=1, default=float)
 json.dump(STATE, open(f'{OUT}/metric_state.json', 'w'), default=float)
 # ---------- markdown
 L = ['# Round 21 results: every audit metric wired, fitted walk-forward (GitHub Actions)', '',
      f"Built {RES['meta']['built']}. Seasons {YEARS[0]}-{YEARS[-1]} ({YEARS[0]} warm-up). Held-out for OOS effects: {HELD}. Proxy prediction: {RES['meta']['proxy']}.",
-     f"Ridge lambda {LAM} x n on standardized features; shrink x{ML.SHRINK} for a feature whose OOS ablation on earlier weeks hurt; total move capped +-{ML.CAP:.0%}.",
+     f"Ridge lambda {LAM} x n on standardized features; shrink x{ML.SHRINK} for a feature whose OOS ablation on earlier weeks hurt; layer move capped +-{ML.CAP:.0%} (live: also inside the shared +-{ML.SHARED_CAP:.0%} 11.4 cap with volume.py). Features the volume/game model already uses are fit as controls only (marked c, never applied).",
+     'Stand-ins: ' + '; '.join(RES['meta']['standins']),
      'Football data only (BAN regex asserted on every frame). Before = live formula (k fit through week 7, Poisson, A2 rec yds, sqrt ceiling) on the same proxy.', '',
      '## Hit rates and MAE, before -> after (latest season, then all held-out seasons pooled)', '',
-     '| stat | n | MAE | floor hit | floor/pred | pred hit (actual >= pred) | ceiling coverage | ceiling/pred |', '|---|---|---|---|---|---|---|---|']
+     '| stat | n | MAE | floor hit | floor/pred | zero floors | 85% option: hit, floor/pred | pred hit (actual >= pred) | ceiling coverage | ceiling/pred |', '|---|---|---|---|---|---|---|---|---|---|']
 for st, d in RES['stats'].items():
     for lab, ys in ((str(Y1), [Y1]), ('held-out', HELD)):
         bs = [d['by_season'][y] for y in ys if y in d['by_season']]
         if not bs: continue
         n = sum(b['n'] for b in bs); w = lambda k: sum(b[k] * b['n'] for b in bs) / n
-        L.append(f"| {st} ({lab}) | {n} | {w('mae_before'):.2f} -> {w('mae_after'):.2f} | {w('floor_hit_before'):.3f} -> {w('floor_hit_after'):.3f} | {w('floor_ratio_before'):.2f} -> {w('floor_ratio_after'):.2f} | {w('pred_hit_before'):.3f} -> {w('pred_hit_after'):.3f} | {w('ceil_cov_before'):.3f} -> {w('ceil_cov_after'):.3f} | {w('ceil_ratio_before'):.2f} -> {w('ceil_ratio_after'):.2f} |")
+        L.append(f"| {st} ({lab}) | {n} | {w('mae_before'):.2f} -> {w('mae_after'):.2f} | {w('floor_hit_before'):.3f} -> {w('floor_hit_after'):.3f} | {w('floor_ratio_before'):.2f} -> {w('floor_ratio_after'):.2f} | {w('floor_zero_before'):.1%} -> {w('floor_zero_after'):.1%} | {w('floor_hit_85'):.3f}, {w('floor_ratio_85'):.2f} | {w('pred_hit_before'):.3f} -> {w('pred_hit_after'):.3f} | {w('ceil_cov_before'):.3f} -> {w('ceil_cov_after'):.3f} | {w('ceil_ratio_before'):.2f} -> {w('ceil_ratio_after'):.2f} |")
 L += ['', '## Per-metric fitted weights (latest fit) and out-of-sample effect', '',
       'Weight = ridge coefficient per 1 SD of the feature, as a fraction of the prediction (0.01 = +1% per SD). OOS = mean drop in absolute error per line on held-out seasons when the feature is included (positive helps, negative hurts). Shrunk = x0.25 because its OOS ablation on earlier weeks hurt.', '',
       '| metric | feature | source status | ' + ' | '.join(RES['stats']) + ' |', '|---|---|---|' + '---|' * len(RES['stats'])]
@@ -528,7 +567,7 @@ for m in ML.METRICS:
         cells = []
         for st, d in RES['stats'].items():
             w_ = (d.get('weights') or {}).get(f); o = d['oos'].get(f, {}).get('mae_gain')
-            cells.append('-' if not w_ else f"{w_['beta']:+.3f}{'s' if w_['shrink'] < 1 else ''} / {o:+.3f}" if o is not None else f"{w_['beta']:+.3f}")
+            cells.append('-' if not w_ else f"{w_['beta']:+.3f}{'s' if w_['shrink'] < 1 else ''}{'' if w_.get('applied', True) else 'c'} / {o:+.3f}" if o is not None else f"{w_['beta']:+.3f}")
         L.append(f"| {m['label']} | {f} | {m['status']} | " + ' | '.join(cells) + ' |')
 L += ['', '## Band quantiles (per-player floors/ceilings)', '']
 for st, d in RES['stats'].items(): L.append(f"- {st}: floor q {d['band']['q_last']}, ceiling q {d['band']['qh_last']}; {Y1} weekly q {d['band']['q_2026']}")

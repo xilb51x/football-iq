@@ -542,7 +542,7 @@ def metric_rows(ln):
             idx[k] = len(out)
             out.append({"metric": m.get("metric"), "metric_id": k, "status": m.get("status"), "features": [], "delta": 0.0})
         o = out[idx[k]]
-        o["features"].append({kk: m.get(kk) for kk in ("feature", "input", "weight", "shrink", "delta", "oos")})
+        o["features"].append({kk: m.get(kk) for kk in ("feature", "input", "weight", "shrink", "delta", "oos", "applied", "covered_by", "fitted_delta")})
         o["delta"] = round(o["delta"] + float(m.get("delta") or 0.0), 2)
     return out
 
@@ -553,7 +553,10 @@ def _render_metric_layer(rec):
         return []
     stat = norm_stat(rec.get("stat"))
     lines = [f"Every football metric we track, with its fitted weight (R21 metric layer, weights fit walk-forward out of sample through {ln.get('weights_through')}):"]
-    lines.append(f"Prediction before the metric layer: {_fmt(ln.get('pred_in'), stat)}. Combined metric multiplier: ×{ln.get('mult')}, capped at ±25%. Prediction after: {_fmt(ln.get('pred'), stat)}.")
+    cap = ln.get("cap") or {}
+    lines.append(f"Prediction before the metric layer: {_fmt(ln.get('pred_in'), stat)}. Combined metric multiplier: ×{ln.get('mult')} "
+                 f"(allowed range ×{cap.get('lo', 0.9)}–×{cap.get('hi', 1.1)}: the layer's own ±10%, and the volume modifiers plus this layer together stay within ±25% of the core median, rule 11.4). "
+                 f"Prediction after: {_fmt(ln.get('pred'), stat)}.")
     for m in metric_rows(ln):
         parts = []
         for f in m["features"]:
@@ -562,6 +565,9 @@ def _render_metric_layer(rec):
                 bit += f" (shrunk ×{float(f['shrink']):.2f}: it hurt out of sample on earlier weeks)"
             if f.get("oos") is not None:
                 bit += f", out-of-sample effect {float(f['oos']):+.3f} per line"
+            if f.get("applied") is False:
+                bit += (f"; control only, not applied: the volume model already covers it ({f.get('covered_by')})"
+                        + (f", so its fitted {float(f.get('fitted_delta') or 0):+.1f} is not added again" if f.get("fitted_delta") else ""))
             parts.append(bit)
         tag = {"proxy": " [proxy source]", "partial-data": " [real source only where published]"}.get(m.get("status"), "")
         lines.append(f"- {m['metric']}{tag}: {'; '.join(parts)}. Moved this line {m['delta']:+.1f}.")

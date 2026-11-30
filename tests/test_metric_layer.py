@@ -36,14 +36,37 @@ def test_combine_cap_and_neutral():
     F = len(ML.FEATS)
     mu, sd = [0.0] * F, [1.0] * F
     beta, shr = [0.0] * F, [1.0] * F
-    mult, con = ML.combine({}, beta, mu, sd, shr)
+    mult, con, raw = ML.combine({}, beta, mu, sd, shr)
     assert mult == 1.0 and all(v == 0 for v in con.values())
     beta = [1.0] * F
-    mult, _ = ML.combine({f: 10.0 for f in ML.FEATS}, beta, mu, sd, shr)
-    assert abs(mult - (1 + ML.CAP)) < 1e-12
+    mult, con, _ = ML.combine({f: 10.0 for f in ML.FEATS}, beta, mu, sd, shr)
+    assert abs(mult - (1 + ML.CAP)) < 1e-12 and ML.CAP == 0.10
+    assert abs(sum(con.values()) - ML.CAP) < 1e-9  # applied deltas are scaled to the capped change
     shr = [ML.SHRINK] * F
-    mult, con = ML.combine({ML.FEATS[0]: 0.04}, [1.0] + [0.0] * (F - 1), mu, sd, shr)
-    assert abs(con[ML.FEATS[0]] - 0.01) < 1e-12 and abs(mult - 1.01) < 1e-12
+    j = ML.FEATS.index("opp_pass")
+    b1 = [0.0] * F; b1[j] = 1.0
+    mult, con, _ = ML.combine({"opp_pass": 0.04}, b1, mu, sd, shr)
+    assert abs(con["opp_pass"] - 0.01) < 1e-12 and abs(mult - 1.01) < 1e-12
+
+
+def test_overlap_features_are_controls_only():
+    F = len(ML.FEATS)
+    for f in ("pace", "proe", "state_split", "wind_split", "opp_pressure", "precip", "line_health", "ol_out"):
+        assert not ML.applied_mask("pass yds")[ML.FEATS.index(f)]
+    for f in ("opp_pts", "matchup"):
+        assert ML.applied_mask("rec yds")[ML.FEATS.index(f)] and not ML.applied_mask("team points")[ML.FEATS.index(f)]
+    j = ML.FEATS.index("pace")
+    b = [0.0] * F; b[j] = 1.0
+    mult, con, raw = ML.combine({"pace": 0.05}, b, [0.0] * F, [1.0] * F, [1.0] * F, mask=ML.applied_mask("pass att"))
+    assert mult == 1.0 and con["pace"] == 0.0 and abs(raw["pace"] - 0.05) < 1e-12
+
+
+def test_shared_cap_with_volume_modifiers():
+    lo, hi = ML.bounds(1.20)  # volume modifiers already +20% vs core: the layer may add at most +4.2%
+    assert abs(hi - 1.25 / 1.20) < 1e-12 and lo == 1 - ML.CAP
+    lo, hi = ML.bounds(0.75)
+    assert lo == 1.0 and hi == 1 + ML.CAP
+    assert ML.bounds(None) == (1 - ML.CAP, 1 + ML.CAP)
 
 
 def test_floor_fix_rules():
@@ -76,15 +99,18 @@ def _state():
 def test_live_apply_and_dump(tmp_path):
     L = ML.Live(_state(), 2026, 13)
     out = L.apply("CAR", "B.Young", "pass yds", 200, ctx={"precip": True})
-    assert out and abs(out["mult"] - 1.03) < 1e-9
-    assert out["pred"] == 205 and out["floor"] == 125 and out["ceiling"] == 290
+    assert out and abs(out["mult"] - 1.05) < 1e-9          # precip is an 8.1 overlap: fitted, shown, NOT applied
+    assert out["pred"] == 210 and out["floor"] == 125 and out["ceiling"] == 295
     assert len(out["metrics"]) == len(ML.FEATS)
     d = {m["feature"]: m for m in out["metrics"]}
-    assert d["opp_pass"]["delta"] == 10.0 and d["precip"]["delta"] == -4.0
+    assert d["opp_pass"]["delta"] == 10.0 and d["opp_pass"]["applied"]
+    assert d["precip"]["delta"] == 0.0 and d["precip"]["fitted_delta"] == -4.0 and not d["precip"]["applied"]
+    capped = L.apply("CAR", "B.Young", "pass yds", 200, ctx={"vol_ratio": 1.22})
+    assert abs(capped["mult"] - 1.25 / 1.22) < 1e-4
     p = tmp_path / "M.json"
     L.dump(str(p))
     j = json.load(open(p))
-    assert j["ok"] and len(j["lines"]) == 1 and len(j["registry"]) == len(ML.METRICS)
+    assert j["ok"] and len(j["lines"]) == 2 and len(j["registry"]) == len(ML.METRICS)
     assert L.apply("CAR", "Nobody Here", "pass yds", 200) is None
     assert L.apply("CAR", "Bryce Young", "rush yds", 20) is None
 
@@ -94,6 +120,17 @@ def test_live_stale_state_is_off():
     assert not L.ok and "week 13" in L.reason
     assert L.apply("CAR", "Bryce Young", "pass yds", 200) is None
     assert not ML.Live(None).ok
+    off = ML.Live(_state(), None, None)          # week.json missing -> fail closed
+    assert not off.ok and "week.json" in off.reason
+
+
+def test_td_int_floor_never_raised():
+    st = _state()
+    st["weights"]["INTs"] = st["weights"]["pass yds"]
+    st["rows"]["CAR|00-1"]["x_by_stat"]["INTs"] = st["rows"]["CAR|00-1"]["x_by_stat"]["pass yds"]
+    st["rows"]["CAR|00-1"]["band"]["INTs"] = dict(lo=0.9, hi=2.0, n=10, q=0.4, qh=0.9)
+    L = ML.Live(st, 2026, 13)
+    assert L.apply("CAR", "Bryce Young", "INTs", 1.4, ctx={"old_floor": 0})["floor"] == 0
 
 
 def test_load_state_from_path(tmp_path):
@@ -115,5 +152,6 @@ def test_explain_lists_every_metric_with_delta():
         if m["feats"]:
             assert m["label"] in rec["text"], m["label"]
     assert "Moved this line +10.0" in rec["text"] and "prediction × 0.600" in rec["text"]
+    assert "control only, not applied" in rec["text"] and "8.1 weather rule" in rec["text"]
     off = EX.build_records([], [pub], metric_layer=dict(ok=False, reason="stale state"))[0]
     assert any("stale state" in g["reason"] for g in off["checked_not_applied"])

@@ -88,8 +88,36 @@ METRICS = [
 FEATS = [f for m in METRICS for f in m["feats"]]
 FEAT_METRIC = {f: m["id"] for m in METRICS for f in m["feats"]}
 METRIC_BY_ID = {m["id"]: m for m in METRICS}
-# features that depend on live game-day context (recomputed live, not taken from the state snapshot)
-LIVE_CTX = {"wind_split", "precip", "ol_out"}
+# CTO review of PR #56 (blocker 3, double counting): features the live volume / game model ALREADY uses are fit as CONTROLS only.
+# They stay in the ridge fit, so the applied weights are partial effects net of them. They are shown in every write-up with their
+# fitted weight, but they never move a live number (their delta is 0 and the write-up says which volume rule covers them).
+OVERLAP = {
+    "pace": "volume.py opponent pace (plays allowed, pass rate faced, R17)",
+    "proe": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced",
+    "state_split": "volume.py game script from our projected margin (LEAD/TRAIL)",
+    "wind_split": "8.1 weather rule (wind) and the career wind-split exception",
+    "precip": "8.1 weather rule (heavy precipitation trigger)",
+    "opp_pressure": "3.3 pressure trigger / 3.5 / 3.7",
+    "line_health": "3.3 pressure trigger conditions (OL hit/sack rate)",
+    "ol_out": "IQ factor F1 (OL starter out) and the inactives cascade",
+}
+TEAM_OVERLAP = {
+    "opp_pts": "team-points model: 25% Elo total blend (opponent-informed)",
+    "matchup": "team-points model: points-per-drive base and the Elo blend",
+    "explosive": "team-points model: points-per-drive base",
+}
+
+
+def overlap_reason(stat, feat):
+    if feat in OVERLAP:
+        return OVERLAP[feat]
+    if stat == "team points" and feat in TEAM_OVERLAP:
+        return TEAM_OVERLAP[feat]
+    return None
+
+
+def applied_mask(stat):
+    return np.array([overlap_reason(stat, f) is None for f in FEATS], bool)
 
 STATS = ["pass att", "completions", "pass yds", "pass TDs", "INTs", "rush att", "rush yds", "receptions", "rec yds",
          "rush+rec yds", "team points"]
@@ -100,7 +128,8 @@ YD = {"pass yds", "rush yds", "rec yds", "rush+rec yds"}
 COUNT_POIS = {"pass TDs", "INTs"}
 FLOOR_TARGET = 0.90
 CEIL_TARGET = {"pass yds": .88, "rush att": .90, "rush yds": .88}  # live publish_triplet tau_by_cat (default .85)
-CAP = 0.25           # rule 11.4: total metric move capped at +-25%
+CAP = 0.10           # metric layer's own budget (CTO: the layer must not stack a second +-25% on top of volume.py's 11.4 cap)
+SHARED_CAP = 0.25    # rule 11.4: volume modifiers x metric layer together stay within +-25% of the core (unmodified) median
 SHRINK = 0.25        # weight multiplier for a feature whose out-of-sample ablation on earlier weeks hurt
 N0 = 8.0             # pseudo-games for the position prior in the per-player band
 
@@ -130,19 +159,38 @@ def ceil_fix(c, p, stat):
     return np.maximum(c, pr)
 
 
-def combine(x, beta, mu, sd, shrink, feats=None):
-    """x: dict or array of raw features; returns (mult, {feature: fraction})."""
+def bounds(vol_ratio=None):
+    """Allowed metric multiplier range. vol_ratio = volume model median / core median (after its own 11.4 cap)."""
+    lo, hi = 1.0 - CAP, 1.0 + CAP
+    if vol_ratio and vol_ratio > 0:
+        lo, hi = max(lo, (1.0 - SHARED_CAP) / vol_ratio), min(hi, (1.0 + SHARED_CAP) / vol_ratio)
+        if lo > hi:
+            lo = hi = 1.0
+    return lo, hi
+
+
+def combine(x, beta, mu, sd, shrink, feats=None, mask=None, vol_ratio=None):
+    """x: dict or array of raw features. Returns (mult, {feature: applied fraction}, {feature: fitted fraction}).
+    Only features in `mask` (default: all) are applied; the applied total is clipped to bounds(vol_ratio) and the applied
+    fractions are scaled so they add up to the real change."""
     feats = feats or FEATS
-    contrib = {}
+    mask = np.ones(len(feats), bool) if mask is None else mask
+    raw, contrib = {}, {}
     tot = 0.0
     for j, f in enumerate(feats):
         xv = x.get(f) if isinstance(x, dict) else x[j]
         if xv is None or (isinstance(xv, float) and np.isnan(xv)):
             xv = mu[j]
         c = float(shrink[j]) * float(beta[j]) * (float(xv) - float(mu[j])) / max(float(sd[j]), 1e-9)
-        contrib[f] = c
-        tot += c
-    return 1.0 + float(np.clip(tot, -CAP, CAP)), contrib
+        raw[f] = c
+        contrib[f] = c if mask[j] else 0.0
+        tot += contrib[f]
+    lo, hi = bounds(vol_ratio)
+    m = float(np.clip(1.0 + tot, lo, hi))
+    if tot and abs((m - 1.0) - tot) > 1e-12:
+        k = (m - 1.0) / tot
+        contrib = {f: v * k for f, v in contrib.items()}
+    return m, contrib, raw
 
 
 def own_ratio(vals, q):
@@ -203,7 +251,10 @@ class Live:
         self.ok = bool(state) and state.get("version") == 1
         self.why = []
         self.reason = None if self.ok else "metric_state.json not found (weekly refit has not run)"
-        if self.ok and season is not None and week is not None:
+        if self.ok and (season is None or week is None):  # fail closed: no week.json -> layer off
+            self.ok = False
+            self.reason = "build season/week unknown (week.json missing), so the state cannot be checked for staleness"
+        if self.ok:
             if int(state.get("season", -1)) != int(season) or int(state.get("week", -1)) != int(week):
                 self.ok = False
                 self.reason = f"metric_state is for {state.get('season')} week {state.get('week')}, this build is {season} week {week}"
@@ -233,25 +284,31 @@ class Live:
         ctx = ctx or {}
         x = dict(r["x_by_stat"][stat])
         windy = 1.0 if ctx.get("windy") else 0.0
-        x["wind_split"] = windy * float(r.get("wind_split_raw") or 0.0)
-        x["precip"] = 1.0 if (ctx.get("precip") and not ctx.get("indoor")) else 0.0
-        x["ol_out"] = float(ctx.get("ol_out") or 0.0)
-        mult, contrib = combine(x, W["beta"], W["mu"], W["sd"], W["shrink"])
+        x["wind_split"] = windy * float(r.get("wind_split_raw") or 0.0)   # display only (overlap: 8.1)
+        x["precip"] = 1.0 if (ctx.get("precip") and not ctx.get("indoor")) else 0.0   # display only (overlap: 8.1)
+        vr = ctx.get("vol_ratio")
+        mult, contrib, raw = combine(x, W["beta"], W["mu"], W["sd"], W["shrink"], mask=applied_mask(stat), vol_ratio=vr)
         pred = float(value) * mult
         b = (r.get("band") or {}).get(stat) or {}
         lo, hi = b.get("lo"), b.get("hi")
         if lo is None or hi is None:
             return None
         fl = int(floor_fix(pred * lo, pred, stat))
+        if stat in COUNT_POIS and ctx.get("old_floor") is not None:  # CTO: never raise a TD/INT floor above the live Poisson rule
+            fl = min(fl, int(ctx["old_floor"]))
         ce = int(ceil_fix(pred * hi, pred, stat))
         pr = int(rnd(pred, stat))
         mets = []
         for j, f in enumerate(FEATS):
             m = METRIC_BY_ID[FEAT_METRIC[f]]
+            ov = overlap_reason(stat, f)
             mets.append(dict(metric=m["label"], metric_id=m["id"], feature=f, input=None if x.get(f) is None else round(float(x[f]), 4),
-                             weight=round(float(W["beta"][j]), 5), shrink=float(W["shrink"][j]),
-                             delta=round(float(value) * contrib[f], 2), oos=(W.get("oos") or {}).get(f), status=m["status"]))
+                             weight=round(float(W["beta"][j]), 5), shrink=float(W["shrink"][j]), applied=ov is None, covered_by=ov,
+                             delta=round(float(value) * contrib[f], 2), fitted_delta=round(float(value) * raw[f], 2),
+                             oos=(W.get("oos") or {}).get(f), status=m["status"]))
+        lo_b, hi_b = bounds(vr)
         out = dict(game=game, team=team, name=name, stat=stat, pred_in=float(value), mult=round(mult, 4), pred=pr, floor=fl, ceiling=ce,
+                   cap=dict(layer=CAP, shared=SHARED_CAP, vol_ratio=vr, lo=round(lo_b, 4), hi=round(hi_b, 4)),
                    band=dict(lo=lo, hi=hi, n=b.get("n"), q=b.get("q"), qh=b.get("qh"), pos_lo=b.get("pos_lo"), pos_hi=b.get("pos_hi")),
                    metrics=mets, asof=self.state.get("built"), weights_through=self.state.get("fit_through"))
         self.why.append(out)
