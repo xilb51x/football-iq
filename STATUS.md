@@ -54,3 +54,10 @@
    `jobs.json.bak_20261122_103b_pre_disable`); the running scheduler reloads it.
 3. Old box push script: `/workspace/dashboard/football-deploy/push_slate_netlify.py.bak_20261122_103b_pre_live`.
 4. Dashboard deploy before 103b: Netlify deploy 6afcbd8000e63e4547203a16 (publish it again from the Netlify deploys list).
+
+## 2026-12-01 ~12:25 AM ET - Football Netlify site switch (James Option 1, approved Nov 30 8:39/8:46 PM ET)
+- Preconditions OK: MNF Panthers 38-20 Buccaneers final (ESPN recap); no football-publish run in progress.
+- Site ID fd0a87e5 -> 36d4d633-e8b6-411c-a9a6-5f492192dba4 in football-iq dashboard/football-deploy-box/blobs.mjs, trading-system dashboard/football/blobs.mjs and code/notte/football-trade-bot/main.py (pushed to main). Backups in /workspace/scratch/sw/bak.
+- football-iq secret NETLIFY_TOKEN set to the Tea Daddy token. No Netlify deploy run. fd0a87e5 untouched (rollback). No slips replayed.
+- Not done: Notte football-trade-bot has no stored token (run input, function staged/unscheduled, deployed code still v20261120 with old site ID).
+- gitleaks on changed files: clean.
