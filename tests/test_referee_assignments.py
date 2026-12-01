@@ -232,3 +232,67 @@ def test_history_and_source_have_no_betting_columns():
     feat = RA.tendencies_asof(h, "Clete Blakeman", 202612)
     assert feat["n"] == BLAKEMAN_N
     assert feat["ref_pen"] == pytest.approx(BLAKEMAN_PEN)
+
+
+
+def test_resolve_is_memoized_per_game_and_negative_fetches_are_cached(tmp_path, monkeypatch):
+    RA.clear_memo()
+    monkeypatch.delenv("REF_ASSIGN_OFFLINE", raising=False)
+    cache = tmp_path / "cache.json"
+    monkeypatch.setenv("REF_ASSIGN_CACHE", str(cache))
+    calls = {"n": 0}
+
+    def boom(*_a, **_k):
+        calls["n"] += 1
+        raise TimeoutError("zebras down")
+
+    monkeypatch.setattr(RA.urllib.request, "urlopen", boom)
+    # first resolve: network is attempted, fails, caches the miss
+    assert RA.resolve(2026, 12, "CAR", "TB", games_csv=tmp_path / "missing.csv",
+                      officials_csv=tmp_path / "missing.csv", cache_path=str(cache),
+                      offline=False, live=True, timeout=5, tries=1) is None
+    first = calls["n"]
+    assert first >= 1
+    # in-process memo: no more urlopen
+    assert RA.resolve(2026, 12, "CAR", "TB", games_csv=tmp_path / "missing.csv",
+                      officials_csv=tmp_path / "missing.csv", cache_path=str(cache),
+                      offline=False, live=True, timeout=5, tries=1) is None
+    assert calls["n"] == first
+    # even after clearing the in-process memo, the on-disk negative cache holds
+    RA.clear_memo()
+    assert RA.resolve(2026, 12, "CAR", "TB", games_csv=tmp_path / "missing.csv",
+                      officials_csv=tmp_path / "missing.csv", cache_path=str(cache),
+                      offline=False, live=True, timeout=5, tries=1) is None
+    assert calls["n"] == first
+    stored = RA._load_cache(str(cache))
+    assert any(v.get("negative") or v.get("assignments") == [] for v in (stored.get("pages") or {}).values())
+
+
+def test_live_ctx_feeds_mlctx_and_gen_wiring():
+    """live_ctx is what thresholds.py spreads into _MLCTX; gen.py must use features_for_game."""
+    import football.referee_assignments as unused  # noqa: F401
+    src_th = (ROOT / "football" / "thresholds.py").read_text()
+    src_gen = (ROOT / "football" / "gen.py").read_text()
+    assert "live_ctx(" in src_th and "_MLCTX.update" in src_th
+    assert "ref_pen" in src_th or "live_ctx" in src_th
+    assert "features_for_game(" in src_gen
+    assert "format_officials_line(_crew,_spull,tendencies=_feat)" in src_gen.replace(" ", "")
+    RA.clear_memo()
+    ctx = RA.live_ctx(2026, 12, "CAR", "TB", zebras_html=W12, history=RA.load_history(HIST),
+                      offline=True, games_csv=FIX / "no-such.csv", officials_csv=FIX / "no-such.csv")
+    assert ctx["referee"] == "Clete Blakeman"
+    assert ctx["ref_pen"] == pytest.approx(BLAKEMAN_PEN)
+    assert ctx["ref_plays"] == pytest.approx(BLAKEMAN_PLAYS)
+    assert ctx.get("applied") is True
+
+
+def test_fill_live_referee_uses_mlctx_without_network(monkeypatch, tmp_path):
+    RA.clear_memo()
+    monkeypatch.setattr(RA.urllib.request, "urlopen", lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("network")))
+    x = {"ref_pen": 0.0, "ref_plays": 0.0}
+    state = {"season": 2026, "week": 12, "referee_priors": {}}
+    row = {"team": "CAR", "opp": "TB"}
+    ctx = {"referee": "Clete Blakeman", "ref_pen": BLAKEMAN_PEN, "ref_plays": BLAKEMAN_PLAYS, "live": True, "offline": True}
+    ML._fill_live_referee(x, state, row, ctx)
+    assert x["ref_pen"] == pytest.approx(BLAKEMAN_PEN)
+    assert x["ref_plays"] == pytest.approx(BLAKEMAN_PLAYS)

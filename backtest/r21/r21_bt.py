@@ -188,7 +188,15 @@ F['proe'] = prior_dev(TG, 'team', 'proe')
 GR = TG.drop_duplicates('game_id')[['game_id', 'gkey', 'referee', 'pens', 'plays_g']].copy()
 try:
     import referee_assignments as RA
-    GR = RA.fill_referees(GR)
+    _off_path = None
+    try:
+        _offb = probe('officials_csv', 'https://github.com/nflverse/nfldata/raw/master/data/officials.csv')
+        if _offb:
+            _off_path = os.path.join(OUT, 'officials.csv')
+            open(_off_path, 'wb').write(_offb)
+    except Exception as e:  # noqa: BLE001
+        print('officials.csv probe skipped:', str(e)[:120], flush=True)
+    GR = RA.fill_referees(GR, officials_csv=_off_path)
 except Exception as e:  # noqa: BLE001
     print('referee assignment fill skipped:', str(e)[:160], flush=True)
 GR['referee'] = GR.referee.fillna('?').replace('', '?')

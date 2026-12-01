@@ -312,7 +312,10 @@ def _fill_live_referee(x, state, row, ctx, game=None):
             got = RA.resolve(season, week, away, home,
                              espn=(ctx or {}).get("espn"),
                              zebras_html=(ctx or {}).get("zebras_html"),
-                             offline=(ctx or {}).get("offline", False))
+                             offline=(ctx or {}).get("offline", False),
+                             live=(ctx or {}).get("live", True),
+                             timeout=(ctx or {}).get("timeout"),
+                             tries=(ctx or {}).get("tries"))
             if got:
                 name = got["referee"]
                 break
