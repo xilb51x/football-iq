@@ -37,7 +37,7 @@ def cov_csv(fn, col):
 INPUTS = [
     ('play-by-play (nflverse)', 'all.pkl', cov_pbp, 'MOVES: team plays, pass rate, QB att/YPA, target/carry shares, catch%, yds/target, YPC, team pts/drive'),
     ('snap counts (nflverse/PFR)', 'snaps.csv', lambda: cov_csv('snaps.csv', 'week'), 'MOVES: which games count as active (8+ off snaps) for each player log'),
-    ('depth charts (nflverse/ESPN)', 'depth.csv.gz', lambda: cov_csv('depth.csv.gz', 'dt'), 'MOVES only via the roster gate and OL-starter-out (IQ F1); single source'),
+    ('depth charts (nflverse/ESPN)', 'depth.csv.gz', lambda: cov_csv('depth.csv.gz', 'dt'), 'MOVES: roster gate, OL-starter-out (IQ F1), and R21 ol_cont / ol_out from pre-kickoff named LT/LG/C/RG/RT starters'),
     ('injuries NFL.com', 'nfl_inj.csv', lambda: '', 'MOVES: Out/Doubtful/IR removed, shares redistributed; Questionable blanked'),
     ('injuries ESPN', 'espn_inj_all.csv', lambda: '', 'MOVES: same gate (two sources)'),
     ('official inactives', 'inactives/official_inactives.csv', lambda: '', 'MOVES (window rebuilds only): 7.3/7.4 rescript'),
@@ -55,23 +55,24 @@ for name, fn, cov, use in INPUTS:
 R21_WIRED = [
     ('opponent pass/run defense (YPA and YPC allowed, last 10, shrunk)', 'WIRED in the R21 metric layer (opp_pass, opp_run). Can move player lines. The old unshrunk R17/R19-03 terms were retired and replaced.'),
     ('opponent points allowed (last 10, shrunk)', 'WIRED (opp_pts). Control-only on team points (already in the 25% Elo total blend). Can still move player lines.'),
-    ('play-caller (head-coach seasons with the team)', 'WIRED (hc_ten, opp_hc_ten) as a play-caller proxy. Coordinator (OC/DC) names are still not in pulled structured sources (see remaining gaps).'),
-    ('personnel usage proxy (snap-count WR/TE/RB shares)', 'WIRED (personnel) as a proxy. True 11/12/21 groupings need 2026 participation (still 404).'),
-    ('pressure, coverage, time to throw, blitz proxy', 'WIRED: opp_pressure (control-only; already in the 3.3 trigger), opp_cov (PBP CPOE allowed), qb_ttt (NGS when published), opp_blitz (DB-credited pressure proxy). 2026 NGS, FTN, and PFR advstats feeds exist; the layer does not yet consume FTN/PFR columns (stage 2).'),
-    ('head-to-head vs this opponent', 'WIRED (h2h): player history vs this opponent, shrunk. Not a same-OL/QB/coach term.'),
+    ('OC/DC play-caller tenure (F2)', 'WIRED (hc_ten, opp_hc_ten) from football/data/coaches_2026.csv: offensive play-caller tenure for this team and defensive play-caller tenure for the opponent, week-ranged so mid-season hires do not leak backward. Falls back to games.csv head-coach tenure when a team/week is missing.'),
+    ('personnel usage (snap-count WR/TE/RB, FTN box/backfield, PBP shotgun/no_huddle, depth-chart package)', 'WIRED (personnel, ftn_box, ftn_back, shotgun, no_huddle). True 11/12/21 groupings and coverage shells still need 2026 participation (404).'),
+    ('PFR pressure / blitz and coverage-allowed', 'WIRED: opp_pressure (control-only; already in the 3.3 trigger), opp_cov, opp_blitz from PFR advstats when present (times_pressured_pct / times_blitzed), else PBP proxies.'),
+    ('NGS passing metrics', 'WIRED (qb_ttt, qb_agg, qb_cpoe, qb_acay) from ngs_passing, walk-forward, prior weeks only. Neutral 0 when the season or QB is unpublished.'),
+    ('FTN charting (blitz / box / backfield / PA / RPO / screen / INT-worthy)', 'WIRED (ftn_box, ftn_back, ftn_pa, ftn_rpo, ftn_screen, ftn_intw, and FTN n_blitzers for opp_blitz when the game is charted). Fail-soft when FTN lags the latest Sunday games.'),
+    ('same-personnel head-to-head', 'WIRED (h2h): prior residuals vs this opponent, weighted up when the same starting QB, coach, and OL continuity match. Query OL is pre-kickoff (previous game or depth-chart starters, never this game\'s snaps).'),
     ('situational spots (let-down, look-ahead, revenge, hot-seat)', 'WIRED (letdown, lookahead, revenge, hotseat) from the schedule and prior results.'),
     ('stadium kicking factor', 'WIRED (kick_stadium): FG makes minus distance-expected makes at this stadium, shrunk.'),
-    ('OL continuity, seconds per play, ST penalties, PROE', 'WIRED (ol_cont, pace, st_pen, proe). pace and proe are control-only (already in volume.py). ol_cont and st_pen can move lines. Referee tendencies are also wired (ref_pen, ref_plays) and fail-closed to 0 when the crew assignment is missing.'),
+    ('OL continuity / depth-chart starters, seconds per play, ST penalties, PROE', 'WIRED (ol_cont, pace, st_pen, proe). pace and proe are control-only (already in volume.py). ol_cont uses pre-kickoff named LT/LG/C/RG/RT starters when the depth-chart feed is present. Referee tendencies are also wired (ref_pen, ref_plays) and fail-closed to 0 only when the crew assignment is missing for that game.'),
     ('3.9 rush-EPA matchup', 'WIRED (rush_epa): offense rush EPA/carry vs league plus opponent rush EPA allowed vs league.'),
     ('QB-receiver chemistry', 'WIRED (chem): receiver completion over expected on prior targets from this game\'s starting QB, shrunk.'),
     ('heavy rain / snow', 'MOVES via 8.1 when weather_81.precip_trigger is on (default on since Nov 26 2026). The R21 precip/wind-split features are control-only (already covered by 8.1). Temperature: not used.'),
     ('explosive plays allowed', 'WIRED in the R21 layer (explosive); control-only on team points. Longest-play lines are display-only when publish_longest_ppr is off.'),
 ]
-# Still unsourced or only partially sourced. Do not put wired R21 features here.
+# Still unsourced or only partially sourced. Do not put wired R21 / Stage 2 features here.
 REMAINING_GAPS = [
-    ('true personnel groupings and coverage shells (2026 participation)', 'NOT AVAILABLE: nflverse pbp_participation_2026 is still 404. The layer uses the snap-count personnel proxy and a PBP CPOE coverage proxy.'),
+    ('true personnel groupings and coverage shells (2026 participation)', 'NOT AVAILABLE: nflverse pbp_participation_2026 is still 404. The layer uses the snap-count personnel proxy, FTN box/backfield, PBP shotgun/no_huddle, a depth-chart package label, and a PBP/PFR coverage proxy. True 11/12/21 personnel and Cover 2/3/4 shells are not applied.'),
     ('PFF unit grades', 'NOT USED (paid source, not purchased).'),
-    ('offensive- and defensive-coordinator identity (true F2)', 'NOT IN PULLED STRUCTURED SOURCES. The layer uses head-coach seasons with the team as the play-caller proxy.'),
 ]
 rep['r21_wired'] = [{'input': a, 'status': b} for a, b in R21_WIRED]
 rep['not_used'] = [{'input': a, 'status': b} for a, b in REMAINING_GAPS]
@@ -132,7 +133,7 @@ json.dump(rep, open(f'{OUT}/INPUT_AUDIT.json', 'w'), indent=1, default=str)
 L = [f"# Input audit, Week {WEEK} ({rep['built_et']})", '', 'Read-only. Changes no number. Source: football/input_audit.py.', '', '## Inputs that feed the build', '',
      '| Input | File | Pulled (ET) | Age h | Coverage | How it is used |', '|---|---|---|---|---|---|']
 L += [f"| {x['input']} | {x['file']} | {x['pulled_et']} | {x['age_h']} | {x['coverage']} | {x['use']} |" for x in rep['inputs']]
-L += ['', '## R21 metric layer (wired, Nov 30 2026)', ''] + [f"- {x['input']}: {x['status']}" for x in rep.get('r21_wired') or []]
+L += ['', '## R21 metric layer (wired, including Stage 2 feeds)', ''] + [f"- {x['input']}: {x['status']}" for x in rep.get('r21_wired') or []]
 L += ['', '## Still unsourced or incomplete', ''] + [f"- {x['input']}: {x['status']}" for x in rep['not_used']]
 L += ['', '## Weather by game', '']
 for w in rep['weather']:

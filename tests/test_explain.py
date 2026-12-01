@@ -26,6 +26,10 @@ STALE_WRITEUP = (
     "IQ factor F2 is scored 0",
     "Not in the pulled sources",
     "These can appear in the game report when the data exists",
+    "Coordinator (OC/DC) names are still not in pulled structured sources",
+    "Coordinator (OC/DC) names are not in the pulled structured sources",
+    "the layer does not yet consume FTN/PFR columns",
+    "Not a same-OL/QB/coach term",
 )
 
 
@@ -246,6 +250,7 @@ def test_game_and_player_without_metrics_applied_are_honest():
         assert "R21 metric layer" in mets
         assert "true personnel groupings and coverage shells (2026 participation)" in mets
         assert "PFF unit grades" in mets
+        assert "offensive- and defensive-coordinator identity" not in mets
         assert "opponent pass/run defense quality" not in mets
         assert "stadium kicker adjustment" not in mets
         assert "QB chemistry / years-together terms" not in mets
@@ -282,7 +287,13 @@ def test_game_and_player_with_metric_layer_on():
     assert "R21 metric layer" not in mets
     assert "PFF unit grades" in mets
     assert "true personnel groupings and coverage shells (2026 participation)" in mets
+    assert "offensive- and defensive-coordinator identity" not in mets
     assert "The R21 metric layer was applied to 1 player line" in game["text"]
+    assert "Metrics actively used" in game["text"]
+    assert "OC/DC play-caller tenure" in game["text"]
+    assert "same-personnel H2H" in game["text"]
+    assert "FTN blitz" in game["text"]
+    assert "Control-only (already in the volume/game model)" in game["text"]
     assert "PFF unit grades" in game["text"]
     assert "fail-closed" in game["text"]  # fixture crew is still NOT FOUND
     # Slate copy keeps the layer section and still does not dump stale bullets.
@@ -308,6 +319,19 @@ def test_input_audit_no_stale_unwired_claims():
     assert "DISPLAY ONLY in the game file (PR #27)" not in text
     assert "NOT AVAILABLE (nflverse 404 / paid)" not in text
     assert "## Still unsourced or incomplete" in text or "Still unsourced or incomplete" in text
+    assert "ftn_charting" in text or "FTN charting" in text
+    assert "ngs_passing" in text or "NGS passing" in text
+    assert "PFR" in text and "times_pressured" in text
+    assert "OC/DC play-caller tenure" in text
+    assert "same-personnel" in text
+    assert "NOT IN PULLED STRUCTURED SOURCES" not in text
+    # remaining gaps are only genuine leftovers, not wired Stage 2 feeds
+    start = text.index("REMAINING_GAPS")
+    end = text.index("rep['not_used']", start)
+    gaps = text[start:end]
+    assert "pbp_participation_2026" in gaps and "PFF unit grades" in gaps
+    assert "offensive- and defensive-coordinator" not in gaps
+    assert "FTN" not in gaps or "participation" in gaps  # FTN may be mentioned as a used proxy in the participation gap reason
 
 
 
@@ -372,3 +396,65 @@ def test_assigned_crew_note_is_rendered_on_the_game_tab():
     missing = E.parse_game_markdown("# CAR @ TB, Mon 8:15\n\n- Referee crew: NOT FOUND\n")
     assert missing.get("crew_status") == "missing"
     assert any(x.get("metric") == "referee crew tendencies" for x in missing["checked_not_applied"])
+
+
+
+def test_assigned_crew_zero_is_not_called_assignment_missing_on_player_card():
+    """CTO #60 nit: a known crew with a true 0 prior must not say 'assignment missing or neutral 0'."""
+    md = "# CAR @ TB, Mon 8:15\n\n- Weather: indoor\n- Referee crew: Clete Blakeman [ESPN]\n"
+    game = E.parse_game_markdown(md)
+    assert game.get("crew_status") == "assigned"
+    vol = E.parse_volume_all(open(os.path.join(FX, "VOLUME_ALL.md")).read())
+    pub = E.parse_published_triplets(json.load(open(os.path.join(FX, "PUBLISHED.json"))))
+    recs = E.build_records(vol, pub, flags=E.load_flags(FLAGS), games=[game], asof="test",
+                           metric_layer=_metric_layer_payload())
+    young = [r for r in recs if r.get("kind") != "game"][0]
+    assert young.get("crew_status") == "assigned"
+    assert "assignment missing or neutral 0" not in young["text"]
+    assert "Referee crew tendencies" in young["text"]
+    # missing crew still gets the fail-closed phrase
+    missing = E.parse_game_markdown("# CAR @ TB, Mon 8:15\n\n- Referee crew: NOT FOUND\n")
+    recs2 = E.build_records(vol, pub, flags=E.load_flags(FLAGS), games=[missing], asof="test",
+                            metric_layer=_metric_layer_payload())
+    young2 = [r for r in recs2 if r.get("kind") != "game"][0]
+    assert young2.get("crew_status") == "missing"
+    assert "assignment missing or neutral 0" in young2["text"]
+
+
+def test_game_tab_lists_metrics_actively_used_and_only_genuine_gaps():
+    recs = E.build_records(
+        E.parse_volume_all(open(os.path.join(FX, "VOLUME_ALL.md")).read()),
+        E.parse_published_triplets(json.load(open(os.path.join(FX, "PUBLISHED.json")))),
+        flags=E.load_flags(FLAGS),
+        games=[E.parse_game_markdown(open(os.path.join(FX, "CAR_at_TB.md")).read())],
+        asof="test",
+        metric_layer=_metric_layer_payload(),
+    )
+    game = [r for r in recs if r.get("kind") == "game"][0]
+    text = game["text"]
+    assert text.index("Metrics actively used") < text.index("Other notes and remaining source gaps:")
+    for label in (
+        "opponent pass/run defense", "opponent points allowed", "rush EPA",
+        "stadium kicker factor", "situational spots", "OL continuity / depth-chart starters",
+        "special-teams penalties", "PROE / pace", "QB-WR chemistry", "referee crew tendencies",
+        "FTN blitz / box / backfield / PA / RPO / screen / INT-worthy",
+        "PFR pressure / blitz", "NGS passing metrics", "OC/DC play-caller tenure",
+        "same-personnel H2H",
+    ):
+        assert label in text, label
+    mets = [g["metric"] for g in game.get("checked_not_applied") or []]
+    assert "PFF unit grades" in mets
+    assert "true personnel groupings and coverage shells (2026 participation)" in mets
+    assert all("coordinator" not in m.lower() for m in mets)
+    assert all("FTN" not in m and "NGS" not in m and "PFR" not in m for m in mets)
+    # layer off: no active-metrics section
+    off = E.build_records(
+        E.parse_volume_all(open(os.path.join(FX, "VOLUME_ALL.md")).read()),
+        E.parse_published_triplets(json.load(open(os.path.join(FX, "PUBLISHED.json")))),
+        flags=E.load_flags(FLAGS),
+        games=[E.parse_game_markdown(open(os.path.join(FX, "CAR_at_TB.md")).read())],
+        asof="test",
+        metric_layer=None,
+    )
+    off_game = [r for r in off if r.get("kind") == "game"][0]
+    assert "Metrics actively used" not in off_game["text"]
