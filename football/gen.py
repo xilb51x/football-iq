@@ -606,7 +606,16 @@ def rep(a,h,date,ko,venue,eid,wxk):
     _sum,_spull=_espn_summary(eid)
     import input_metrics as _im
     _crew=_im.espn_officials(_sum)
-    L(f"- {_im.format_officials_line(_crew,_spull)}")
+    _feat=None
+    try:
+        import referee_assignments as _RA
+        _wkj=_WKJ or {}
+        _feat=_RA.features_for_game(_wkj.get('season') or 2026, _wkj.get('week') or WEEK, a, h, espn=_sum, live=True, timeout=5, tries=1)
+        if _feat and _feat.get('referee') and not _crew:
+            _crew=_feat['referee']
+    except Exception:
+        _feat=None
+    L(f"- {_im.format_officials_line(_crew,_spull,tendencies=_feat)}")
     L(f"- Situational 8.6: division game = {'YES (familiarity)' if S.div_game==1 else 'no'} [nflverse schedule]; let-down/look-ahead/revenge/hot-seat: NOT FOUND (not sourced)")
     L("\n## 9. Script and score")
     for t in (a,h):

@@ -15,7 +15,7 @@ AUDIT_ITEMS = ["Depth charts", "Line health", "Career weather splits", "Explosiv
                "Officials / referee crews", "Seconds per play", "OL continuity", "ST penalties", "PROE",
                "Opponent pass/run defense quality", "Opponent points allowed", "Play-caller identity / DC tenure (F2)",
                "Personnel grouping matchups (5.3)", "NGS / FTN / PFF pressure, blitz, coverage", "Head-to-head, same personnel",
-               "Situational 8.6", "Stadium kicker adjustment", "QB chemistry / years-together", "3.8 blitz rate",
+               "Situational 8.6", "Stadium kicker adjustment", "QB chemistry / years-together", "3.8 blitz rate", "FTN charting (play action / RPO / screen / INT-worthy)",
                "3.9 rush-EPA matchup notch", "Weather 8.1 precipitation effect size"]
 
 
@@ -153,7 +153,10 @@ def test_explain_lists_every_metric_with_delta():
     ml = dict(ok=True, lines=L.why)
     pub = dict(away="CAR", home="TB", team="CAR", player="Bryce Young", player_short="B.Young", stat="pass yds", floor=145, prediction=210, ceiling=275)
     rec = EX.build_records([], [pub], metric_layer=ml)[0]
-    assert rec["floor"]["method"] == "model range" and rec["floor"]["quantile"] == 0.10 and rec["checked_not_applied"] == []
+    assert rec["floor"]["method"] == "model range" and rec["floor"]["quantile"] == 0.10
+    # Wired R21 features are in the layer section, not in checked_not_applied. Genuine remaining gaps stay listed.
+    assert "R21 metric layer" not in [g["metric"] for g in rec["checked_not_applied"]]
+    assert {g["metric"] for g in rec["checked_not_applied"]} == {g["metric"] for g in EX.GENUINE_GAPS}
     for m in ML.METRICS:
         if m["feats"]:
             assert m["label"] in rec["text"], m["label"]
@@ -162,7 +165,8 @@ def test_explain_lists_every_metric_with_delta():
         assert bad not in rec["text"], bad
     assert "control only, not applied" in rec["text"] and "8.1 weather rule" in rec["text"]
     off = EX.build_records([], [pub], metric_layer=dict(ok=False, reason="stale state"))[0]
-    assert any("stale state" in g["reason"] for g in off["checked_not_applied"])
+    assert any(g["metric"] == "R21 metric layer" and "stale state" in g["reason"] for g in off["checked_not_applied"])
+    assert any(g["metric"] == "PFF unit grades" for g in off["checked_not_applied"])
 
 
 def test_missing_vpc_fixes_volume_mult_at_one(tmp_path):
