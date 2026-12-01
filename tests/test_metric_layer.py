@@ -15,7 +15,7 @@ AUDIT_ITEMS = ["Depth charts", "Line health", "Career weather splits", "Explosiv
                "Officials / referee crews", "Seconds per play", "OL continuity", "ST penalties", "PROE",
                "Opponent pass/run defense quality", "Opponent points allowed", "Play-caller identity / DC tenure (F2)",
                "Personnel grouping matchups (5.3)", "NGS / FTN / PFF pressure, blitz, coverage", "Head-to-head, same personnel",
-               "Situational 8.6", "Stadium kicker adjustment", "QB chemistry / years-together", "3.8 blitz rate",
+               "Situational 8.6", "Stadium kicker adjustment", "QB chemistry / years-together", "3.8 blitz rate", "FTN charting (play action / RPO / screen / INT-worthy)",
                "3.9 rush-EPA matchup notch", "Weather 8.1 precipitation effect size"]
 
 

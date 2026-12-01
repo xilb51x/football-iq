@@ -1,7 +1,7 @@
 """ROUND 21 (Nov 30 2026, James t233u "wire all metrics thats the whole point"): walk-forward fit + backtest of EVERY metric in
 docs/METRIC-AUDIT.md that was not wired / partial, plus per-player floors and ceilings for every stat. GitHub Actions only (never the box).
 
-Data: public nflverse play-by-play, schedules (nfldata games.csv), snap counts, players, NGS passing (when published). Football only:
+Data: public nflverse play-by-play, schedules (nfldata games.csv), snap counts, players, NGS passing, FTN charting, PFR advstats, and depth charts (when published; fail-soft if a week lags). Football only:
 an explicit column list is read and the BAN regex is asserted on every frame (no betting/line/odds/Kalshi data).
 Pre-kickoff only: every feature uses games strictly before the graded game (shift / merge_asof allow_exact_matches=False); weights,
 shrink decisions for week w are fit on weeks < w only. Floors/ceilings are FIXED quantiles (10th/90th) of the model's own range,
@@ -15,6 +15,7 @@ from scipy.stats import poisson
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'football'))
 import metric_layer as ML  # noqa: E402
 import model_range as MR  # noqa: E402
+import feed_features as FF  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'out'; os.makedirs(OUT, exist_ok=True)
 _yr = next((a.split('=', 1)[1] if '=' in a else sys.argv[sys.argv.index(a) + 1] for a in sys.argv if a.startswith('--years')), '2021-2026')
@@ -26,7 +27,7 @@ PC = ['play_id', 'season', 'week', 'season_type', 'game_id', 'posteam', 'defteam
       'complete_pass', 'passing_yards', 'receiving_yards', 'rushing_yards', 'yards_gained', 'receiver_player_id', 'passer_player_id', 'rusher_player_id',
       'rush_attempt', 'qb_scramble', 'cp', 'epa', 'pass_oe', 'penalty', 'penalty_team', 'penalty_yards', 'special_teams_play', 'field_goal_attempt',
       'field_goal_result', 'kick_distance', 'game_seconds_remaining', 'score_differential', 'yardline_100', 'pass_touchdown', 'interception',
-      'two_point_attempt', 'qb_hit_1_player_id', 'sack_player_id', 'half_sack_1_player_id', 'weather', 'qtr', 'fixed_drive']
+      'two_point_attempt', 'qb_hit_1_player_id', 'sack_player_id', 'half_sack_1_player_id', 'weather', 'qtr', 'fixed_drive', 'shotgun', 'no_huddle']
 SC = ['game_id', 'season', 'game_type', 'week', 'gameday', 'away_team', 'home_team', 'away_score', 'home_score', 'div_game', 'roof', 'stadium_id',
       'wind', 'away_coach', 'home_coach', 'referee', 'away_qb_id', 'home_qb_id']
 assert not [c for c in PC + SC if BAN.search(c)], 'betting column requested'
@@ -73,20 +74,48 @@ SN = pd.concat([snaps(y) for y in YEARS]); SN = SN[SN.game_type == 'REG'].copy()
 SN['team'] = SN.team.replace(NORM); SN['opponent'] = SN.opponent.replace(NORM)
 PL = pd.read_csv(io.BytesIO(get(f'{REL}/players/players.csv')), usecols=['gsis_id', 'pfr_id', 'display_name', 'position'], low_memory=False)
 # source probes (stage 2 inputs; recorded, never required)
-NGSB = probe('ngs_passing', f'{REL}/nextgen_stats/ngs_passing.parquet')
-for y in (Y1,):
-    probe(f'ftn_charting_{y}', f'{REL}/ftn_charting/ftn_charting_{y}.parquet')
+NGSB = probe('ngs_passing', FF.feed_urls(Y1, 'ngs'))
+for y in YEARS:
     probe(f'pbp_participation_{y}', f'{REL}/pbp_participation/pbp_participation_{y}.parquet')
-    probe(f'pfr_advstats_pass_{y}', f'{REL}/pfr_advstats/advstats_week_pass_{y}.parquet')
+    probe(f'pfr_advstats_rush_{y}', FF.feed_urls(y, 'pfr_rush'))  # optional; recorded even when 404
+
+
+def _load_years(label, kind, loader):
+    """Fetch one nflverse release per year and parse it. Fail-soft on 404 / parse errors."""
+    parts = []
+    for y in YEARS:
+        b = probe(f'{label}_{y}', FF.feed_urls(y, kind))
+        if not b:
+            continue
+        try:
+            d = loader(b)
+            if d is not None and len(d):
+                parts.append(d)
+        except Exception as e:  # noqa: BLE001
+            SOURCES[f'{label}_{y}']['parse_error'] = str(e)[:120]
+    if not parts:
+        return None
+    out = pd.concat(parts, ignore_index=True)
+    assert not [c for c in out.columns if BAN.search(c)], f'betting column loaded in {label}'
+    return out
+
+
+FTN = _load_years('ftn_charting', 'ftn', FF.load_ftn)
+PFRP = _load_years('pfr_advstats_pass', 'pfr_pass', FF.load_pfr_pass)
+PFRD = _load_years('pfr_advstats_def', 'pfr_def', FF.load_pfr_def)
+DC = _load_years('depth_charts', 'depth', FF.load_depth_charts)
 NGS = None
 if NGSB:
     try:
-        NGS = pd.read_parquet(io.BytesIO(NGSB), columns=['season', 'season_type', 'week', 'player_gsis_id', 'avg_time_to_throw'])
-        NGS = NGS[(NGS.season_type == 'REG') & (NGS.week > 0)]
+        NGS = FF.load_ngs(NGSB)
+        if NGS is None:  # older shape: fall back to ttt-only
+            NGS = pd.read_parquet(io.BytesIO(NGSB), columns=['season', 'season_type', 'week', 'player_gsis_id', 'avg_time_to_throw'])
+            NGS = NGS[(NGS.season_type == 'REG') & (NGS.week > 0)]
         SOURCES['ngs_passing']['seasons'] = sorted(int(s) for s in NGS.season.unique())[-4:]
     except Exception as e:  # noqa: BLE001
         SOURCES['ngs_passing']['parse_error'] = str(e)[:120]; NGS = None
-for fr in (P, SCH_ALL, SN, PL) + ((NGS,) if NGS is not None else ()):
+_loaded = (P, SCH_ALL, SN, PL) + tuple(x for x in (NGS, FTN, PFRP, PFRD, DC) if x is not None)
+for fr in _loaded:
     assert not [c for c in fr.columns if BAN.search(c)], 'betting column loaded'
 print('data', len(P), 'plays', len(SN), 'snap rows', f'{time.time()-t0:.0f}s', flush=True)
 
@@ -147,6 +176,43 @@ outdoor = TG.roof.isin(['outdoors', 'open'])
 TG['precip'] = (outdoor & TG.weather.fillna('').str.contains(ML.WX_PRECIP)).astype(float)
 TG['windy'] = (outdoor & (TG.wind.fillna(0) >= 15)).astype(float)
 
+# Stage 2.3 feeds (fail-soft): FTN / PFR / PBP scheme rates for completed games only.
+# Lagged weeks (e.g. FTN missing most of 2026 week 12) stay NaN; prior_dev uses earlier games.
+try:
+    _pbp_join = P[['game_id', 'play_id', 'posteam', 'defteam', 'play_type', 'season', 'week']
+                  + [c for c in ('shotgun', 'no_huddle') if c in P.columns]]
+except Exception:  # noqa: BLE001
+    _pbp_join = None
+FTN_TG = FF.ftn_team_games(FTN, _pbp_join) if FTN is not None and _pbp_join is not None else None
+PFR_TG = FF.pfr_team_games(PFRP, PFRD) if PFRP is not None else None
+SCH_TG = FF.pbp_scheme_rates(_pbp_join) if _pbp_join is not None else None
+if FTN_TG is not None and len(FTN_TG):
+    _off = FTN_TG[FTN_TG.role == 'offense'].set_index(['game_id', 'team'])
+    _deff = FTN_TG[FTN_TG.role == 'defense'].set_index(['game_id', 'team'])
+    for c in ('ftn_box', 'ftn_back', 'ftn_pa', 'ftn_rpo', 'ftn_screen', 'ftn_intw'):
+        TG[c] = [(_off[c].get((g, t)) if (g, t) in _off.index else np.nan) for g, t in zip(TG.game_id, TG.team)]
+    TG['ftn_blitz'] = [(_deff['ftn_blitz'].get((g, t)) if (g, t) in _deff.index else np.nan) for g, t in zip(TG.game_id, TG.team)]
+else:
+    for c in ('ftn_box', 'ftn_back', 'ftn_pa', 'ftn_rpo', 'ftn_screen', 'ftn_intw', 'ftn_blitz'):
+        TG[c] = np.nan
+if PFR_TG is not None and len(PFR_TG):
+    _pfr = PFR_TG.set_index(['game_id', 'team'])
+    for c in ('pfr_blitz', 'pfr_press', 'pfr_hurry', 'pfr_cov_comp', 'pfr_cov_ypc'):
+        TG[c] = [(_pfr[c].get((g, t)) if c in _pfr.columns and (g, t) in _pfr.index else np.nan) for g, t in zip(TG.game_id, TG.team)]
+else:
+    for c in ('pfr_blitz', 'pfr_press', 'pfr_hurry', 'pfr_cov_comp', 'pfr_cov_ypc'):
+        TG[c] = np.nan
+if SCH_TG is not None and len(SCH_TG):
+    _sch = SCH_TG.set_index(['game_id', 'team'])
+    for c in ('shotgun', 'no_huddle'):
+        TG[c] = [(_sch[c].get((g, t)) if c in _sch.columns and (g, t) in _sch.index else np.nan) for g, t in zip(TG.game_id, TG.team)]
+else:
+    TG['shotgun'] = np.nan; TG['no_huddle'] = np.nan
+# Prefer FTN, then PFR, then the PBP proxy for blitz / pressure / coverage raw rates (NaN stays NaN — never zero-fill a lag).
+TG['blitz_raw'] = TG['ftn_blitz'].combine_first(TG['pfr_blitz']).combine_first(TG['db_press_allowed'])
+TG['press_raw'] = TG['pfr_press'].combine_first(TG['press_rate_allowed'])
+TG['cov_raw'] = TG['pfr_cov_comp'].combine_first(TG['cpoe_allowed'])
+
 
 def league_prior(df, col):
     g = df.groupby('gkey')[col].agg(['sum', 'count']).sort_index()
@@ -189,9 +255,13 @@ GR['referee'] = GR.referee.fillna('?')
 GR['ref_pen'] = prior_dev(GR, 'referee', 'pens', win=40, k=8); GR['ref_plays'] = prior_dev(GR, 'referee', 'plays_g', win=40, k=8)
 GR.loc[GR.referee == '?', ['ref_pen', 'ref_plays']] = 0.0
 F = F.join(TG[['game_id']].join(GR.set_index('game_id')[['ref_pen', 'ref_plays']], on='game_id')[['ref_pen', 'ref_plays']])
-for c, src, k in (('opp_pass', 'ypa_allowed', 4), ('opp_run', 'ypc_allowed', 4), ('opp_pts', 'pts_allowed', 3), ('opp_pressure', 'press_rate_allowed', 4),
-                  ('opp_cov', 'cpoe_allowed', 4), ('opp_blitz', 'db_press_allowed', 6)):
+for c, src, k in (('opp_pass', 'ypa_allowed', 4), ('opp_run', 'ypc_allowed', 4), ('opp_pts', 'pts_allowed', 3), ('opp_pressure', 'press_raw', 4),
+                  ('opp_cov', 'cov_raw', 4), ('opp_blitz', 'blitz_raw', 6)):
     TG[c + '_d'] = prior_dev(TG, 'team', src, k=k); F[c] = opp_of(c + '_d')
+# FTN scheme + PBP shotgun/no_huddle (walk-forward; lagged week stays at the prior, other features untouched)
+for c, k in (('ftn_box', 3), ('ftn_back', 3), ('ftn_pa', 3), ('ftn_rpo', 3), ('ftn_screen', 3), ('ftn_intw', 4),
+             ('shotgun', 3), ('no_huddle', 3)):
+    F[c] = prior_dev(TG, 'team', c, k=k)
 TG['repa_d'] = prior_dev(TG, 'team', 'repa'); TG['repa_a_d'] = prior_dev(TG, 'team', 'repa_allowed'); F['rush_epa'] = TG.repa_d + opp_of('repa_a_d')
 TG['expl_d'] = prior_dev(TG, 'team', 'expl'); TG['expl_a_d'] = prior_dev(TG, 'team', 'expl_allowed'); F['explosive'] = TG.expl_d + opp_of('expl_a_d')
 TG['epa_d'] = prior_dev(TG, 'team', 'epa'); TG['epa_a_d'] = prior_dev(TG, 'team', 'epa_allowed'); F['matchup'] = TG.epa_d + opp_of('epa_a_d')
@@ -244,13 +314,27 @@ qd['ew'] = qd.epa.fillna(0) * qd.windy; qd['nw'] = qd.windy; qd['ec'] = qd.epa.f
 wc = asof_cum(qd, 'passer_player_id', ['ew', 'nw', 'ec', 'nc'], TG, 'qb_id')
 TG['wind_split_raw'] = ((wc.ew / wc.nw.replace(0, np.nan)) - (wc.ec / wc.nc.replace(0, np.nan))).fillna(0) * wc.nw / (wc.nw + 150)
 F['wind_split'] = TG.windy * TG.wind_split_raw
-# NGS time to throw (starting QB, prior weeks)
-F['qb_ttt'] = 0.0
+# NGS (starting QB, prior weeks only). League mean is earlier weeks of each row's gkey (no look-ahead).
+for c in ('qb_ttt', 'qb_agg', 'qb_cpoe', 'qb_acay'):
+    F[c] = 0.0
 if NGS is not None and len(NGS):
     ng = NGS.rename(columns={'player_gsis_id': 'qb'}).copy(); ng['gkey'] = ng.season * 100 + ng.week; ng['one'] = 1.0
-    ng['t'] = ng.avg_time_to_throw
-    lgt = float(ng.t.mean()); nc_ = asof_cum(ng, 'qb', ['t', 'one'], TG, 'qb_id')
-    F['qb_ttt'] = ((nc_.t + 4 * lgt) / (nc_.one + 4) - lgt).where(nc_.one > 0, 0.0)
+    _nmap = dict(qb_ttt='avg_time_to_throw', qb_agg='aggressiveness',
+                 qb_cpoe='completion_percentage_above_expectation', qb_acay='avg_completed_air_yards')
+    for feat, src in _nmap.items():
+        if src not in ng.columns:
+            continue
+        ng['_v'] = ng[src]
+        # walk-forward league mean of all earlier NGS weeks (not the full-sample mean)
+        lg_map = {}
+        _g = ng.groupby('gkey')['_v'].agg(['sum', 'count']).sort_index()
+        _cs = _g.cumsum().shift().fillna(0)
+        _lg = (_cs['sum'] / _cs['count'].replace(0, np.nan))
+        nc_ = asof_cum(ng, 'qb', ['_v', 'one'], TG, 'qb_id')
+        lg = TG.gkey.map(_lg).astype(float)
+        # if a week has no earlier NGS, fall back to the mean of whatever is already earlier in the file
+        lg = lg.fillna(float(ng['_v'].mean()) if ng['_v'].notna().any() else 0.0)
+        F[feat] = ((nc_['_v'] + 4 * lg) / (nc_['one'] + 4) - lg).where(nc_['one'] > 0, 0.0)
 # OL continuity / OL out (snap counts)
 SN['gkey'] = SN.season * 100 + SN.week
 ol = SN[SN.position.isin(['T', 'G', 'C', 'OL', 'OT', 'OG'])]
@@ -285,6 +369,24 @@ for t, g in TG.groupby('team'):
         prev = [k for k in ks if k < gk]
         F.at[i_, 'ol_cont'] = (len(top5[(t, prev[-1])] & top5[(t, prev[-2])]) / 5.0) if len(prev) >= 2 else np.nan
         F.at[i_, 'ol_out'] = out_.get((t, gk), 0.0)
+# Upgrade ol_cont / ol_out from named LT/LG/C/RG/RT depth-chart starters when a pre-kickoff snapshot exists.
+if DC is not None and len(DC) and 'gameday' in TG.columns:
+    try:
+        _games = TG[['game_id', 'team', 'gameday']].copy()
+        # 12:00 UTC on gameday is after the morning (07:01 UTC) snapshot and still pre-kickoff for afternoon/evening games.
+        _games['asof'] = pd.to_datetime(_games['gameday'].astype(str) + 'T12:00:00+00:00', utc=True, errors='coerce')
+        _starters = FF.depth_starters_by_game(DC, _games)
+        for t, g in TG.groupby('team'):
+            gids = list(g.sort_values('gkey').game_id)
+            for i_, gid, gk in zip(g.index, g.game_id, g.gkey):
+                ov = FF.ol_cont_from_maps(_starters, t, gids, gid)
+                if ov is not None:
+                    F.at[i_, 'ol_cont'] = ov
+                st = _starters.get((gid, t)) or []
+                if st:
+                    F.at[i_, 'ol_out'] = FF.ol_out_count(st, INJ.get((t, gk), set()))
+    except Exception as e:  # noqa: BLE001
+        print('depth-chart OL upgrade skipped:', str(e)[:160], flush=True)
 F['ol_cont'] = F.ol_cont.fillna(0.8)  # neutral fill (no full-sample centring; standardisation is walk-forward)
 print('team features', F.shape, f'{time.time()-t0:.0f}s', flush=True)
 
