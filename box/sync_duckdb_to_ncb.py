@@ -61,7 +61,9 @@ def main():
     import duckdb
     con = duckdb.connect(DB, read_only=True)
     state = json.loads(STATE.read_text()) if STATE.exists() else {}
-    want = a.tables.split(",") if a.tables else list(DEFS)
+    # Stage 2 tables (coaches, referee_history, source_snapshots) live in NCB only;
+    # they are not in DuckDB. Default list skips any table with sync_from_duckdb=false.
+    want = a.tables.split(",") if a.tables else [n for n, d in DEFS.items() if d.get("sync_from_duckdb", True)]
     from client import NCB
     ncb = NCB(dry=not a.apply)
     total = {"changed": 0, "unchanged": 0, "errors": 0}
