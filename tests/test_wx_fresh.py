@@ -137,7 +137,9 @@ def test_sec_per_play_and_officials():
     ]}})
     assert 'Referee Bill Vinovich' in crew and 'Line Judge Jimmy Buchanan' in crew
     line = IM.format_officials_line(crew, 'Nov 23 20:40 ET')
-    assert line.startswith('Referee crew: Referee Bill Vinovich') and 'no adjustment' in line and 'single source' in line
+    assert line.startswith('Referee crew: Referee Bill Vinovich') and 'single source' in line
+    assert 'crew tendencies are wired in the R21 metric layer' in line
+    assert 'tendencies not sourced' not in line
 
 
 def test_run_sh_and_postinactives_call_wx_and_depth():

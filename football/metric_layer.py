@@ -51,9 +51,8 @@ METRICS = [
          source="nflverse pbp: player's share of team targets+carries inside the 20 minus his overall share (anytime-TD model input)"),
     dict(id="player_bands", audit="Per-player distribution floors", label="Per-player floor/ceiling band", feats=[], status="pbp",
          source="player's own last <=16 active games, fixed 10th/90th quantile ratio shrunk to the position ratio (backtest comparison only; live floors/ceilings = the model range, football/model_range.py)"),
-    # not wired in the audit
     dict(id="referee_crew", audit="Officials / referee crews", label="Referee crew tendencies", feats=["ref_pen", "ref_plays"], status="pbp",
-         source="nflverse games.csv referee + pbp: crew's accepted penalties and total offensive plays per game, prior games, shrunk (k=8)"),
+         source="nflverse games.csv / officials.csv referee when populated, else Football Zebras weekly assignments (or ESPN game-summary officials); PBP accepted penalties and offensive plays per game, prior games only, shrunk (k=8). Fail-closed to 0 when the crew is unknown."),
     dict(id="seconds_per_play", audit="Seconds per play", label="Seconds per play (pace)", feats=["pace"], status="pbp",
          source="nflverse pbp: game-clock seconds between snaps on the same drive in neutral states (|score diff| <= 8, Q1-3), both teams, vs league"),
     dict(id="ol_continuity", audit="OL continuity", label="OL continuity", feats=["ol_cont"], status="pbp",
@@ -291,6 +290,50 @@ def load_state(paths=None, git_ref="origin/football-metrics", git_dir=None, time
 WX_PRECIP = re.compile(r"\b(?:rain|snow|showers?|drizzle|sleet|thunderstorms?|flurries)\b", re.I)
 
 
+
+def _fill_live_referee(x, state, row, ctx, game=None):
+    """If ref features are fail-closed zeros, try a known assignment + historical priors (pre-kickoff, fail-soft)."""
+    if not x:
+        return
+    if float(x.get("ref_pen") or 0) != 0.0 or float(x.get("ref_plays") or 0) != 0.0:
+        return
+    if (ctx or {}).get("ref_pen") is not None and (ctx or {}).get("ref_plays") is not None:
+        x["ref_pen"], x["ref_plays"] = float(ctx["ref_pen"]), float(ctx["ref_plays"])
+        return
+    try:
+        import referee_assignments as RA
+    except Exception:  # noqa: BLE001
+        return
+    name = RA.normalize_name((ctx or {}).get("referee"))
+    season, week = (state or {}).get("season"), (state or {}).get("week")
+    team, opp = (row or {}).get("team"), (row or {}).get("opp")
+    if not name and season and week and team and opp:
+        for away, home in ((team, opp), (opp, team)):
+            got = RA.resolve(season, week, away, home,
+                             espn=(ctx or {}).get("espn"),
+                             zebras_html=(ctx or {}).get("zebras_html"),
+                             offline=(ctx or {}).get("offline", False),
+                             live=(ctx or {}).get("live", True),
+                             timeout=(ctx or {}).get("timeout"),
+                             tries=(ctx or {}).get("tries"))
+            if got:
+                name = got["referee"]
+                break
+    if not name:
+        return
+    priors = (state or {}).get("referee_priors") or {}
+    prior = priors.get(name) or priors.get(RA.normalize_name(name))
+    if prior and ("ref_pen" in prior and "ref_plays" in prior):
+        x["ref_pen"], x["ref_plays"] = float(prior["ref_pen"]), float(prior["ref_plays"])
+        return
+    hist_path = (ctx or {}).get("history_path")
+    hist = RA.load_history(hist_path) if hist_path else RA.load_history(RA.default_history_path())
+    asof = int(season) * 100 + int(week) if season and week else None
+    feat = RA.tendencies_asof(hist, name, asof) if asof else None
+    if feat:
+        x["ref_pen"], x["ref_plays"] = feat["ref_pen"], feat["ref_plays"]
+
+
 class Live:
     """Applies the fitted weights and per-player bands from metric_state.json to a live published number."""
 
@@ -331,6 +374,7 @@ class Live:
             return None
         ctx = ctx or {}
         x = dict(r["x_by_stat"][stat])
+        _fill_live_referee(x, self.state, r, ctx, game)
         windy = 1.0 if ctx.get("windy") else 0.0
         x["wind_split"] = windy * float(r.get("wind_split_raw") or 0.0)   # display only (overlap: 8.1)
         x["precip"] = 1.0 if (ctx.get("precip") and not ctx.get("indoor")) else 0.0   # display only (overlap: 8.1)
