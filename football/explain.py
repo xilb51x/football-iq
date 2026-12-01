@@ -470,14 +470,18 @@ def parse_game_markdown(text, away=None, home=None):
                 "reason": f"Forecast was checked ({rec['weather_summary']}). The 8.1 flag did not fire (needs sustained wind 15+ mph, a 25+ mph gust in the kickoff window, or heavy precip).",
             })
     if re.search(r"Referee crew: NOT FOUND", text):
+        rec["crew_status"] = "missing"
+        rec["crew_note"] = "No crew assignment was pulled, so referee tendencies could not be applied (fail-closed to a neutral 0)."
         rec["checked_not_applied"].append({
             "metric": "referee crew tendencies",
-            "reason": "No crew assignment was pulled, so referee tendencies could not be applied (fail-closed to a neutral 0).",
+            "reason": rec["crew_note"],
         })
     elif re.search(r"Referee crew:", text):
-        # Crew is known. Tendencies are wired in the R21 metric layer (player cards show ref_pen / ref_plays
-        # when that layer ran). This is not a source gap.
-        rec.setdefault("notes", []).append("Referee crew was listed. Penalty and pace tendencies are wired in the R21 metric layer.")
+        # Crew is known. Tendencies are wired in the R21 metric layer (player cards show ref_pen / ref_plays,
+        # including a true 0 when the crew is known and the prior is league-average). This is not a source gap.
+        rec["crew_status"] = "assigned"
+        rec["crew_note"] = ("Referee crew was listed. Penalty and pace tendencies are wired in the R21 metric layer "
+                            "(a true 0 means the crew's prior matches the league, not that the crew is missing).")
     for team in filter(None, [rec.get("away"), rec.get("home")]):
         tm = re.search(
             rf"- {team}: base = ([\d.]+) drives x ([\d.]+) pts/drive.*?=\s+([\d.]+); adjustments:\s+(.*?)\s+->\s+\*\*([\d.]+)\*\*",
@@ -834,6 +838,9 @@ def render_game(rec):
     if rec.get("metric_layer_summary"):
         lines.append(rec["metric_layer_summary"])
         lines.append("")
+    if rec.get("crew_status") == "assigned" and rec.get("crew_note"):
+        lines.append(rec["crew_note"])
+        lines.append("")
     gaps = rec.get("checked_not_applied") or []
     if gaps:
         lines.append("Other notes and remaining source gaps:")
@@ -904,12 +911,12 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
             rec["checked_not_applied"] = checked_not_applied(applied, extra, metric_layer_on=False, metric_layer_reason=why)
         rec["text"] = render_player(rec)
         recs.append(rec)
-    n_applied = sum(1 for r in recs if r.get("metric_layer"))
     off_why = None if ml_ok else layer_off_reason(metric_layer, flags)
     for g in games or []:
         g = dict(g)
         g["kind"] = "game"
         extras = list(g.get("checked_not_applied") or [])
+        n_applied = sum(1 for r in recs if r.get("metric_layer") and _same_game(r, g))
         if ml_ok and n_applied:
             g["metric_layer_summary"] = (
                 f"The R21 metric layer was applied to {n_applied} player line{'s' if n_applied != 1 else ''} in this game. "
@@ -931,6 +938,16 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
         g["text"] = render_game(g)
         recs.append(g)
     return recs
+
+
+def _same_game(row, game):
+    """True if a player record belongs to this Game-tab matchup (game_id or away/home)."""
+    if not row or not game:
+        return False
+    if row.get("game_id") and game.get("game_id") and str(row["game_id"]) == str(game["game_id"]):
+        return True
+    return bool(row.get("away") and game.get("away") and row.get("home") and game.get("home")
+                and row["away"] == game["away"] and row["home"] == game["home"])
 
 
 def _match_row(rows, pub):

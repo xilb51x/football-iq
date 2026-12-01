@@ -317,3 +317,58 @@ if __name__ == "__main__":
             fn()
             print("ok", name)
     print("ALL OK")
+
+
+def test_game_tab_counts_applied_lines_in_this_game_only():
+    """The Game-tab summary must count metric-layer lines in THIS game, not the whole slate."""
+    def rec(away, home, team, player, n=1):
+        # minimal player row that build_records will treat as a published line
+        return {"away": away, "home": home, "team": team, "player": player, "player_short": player,
+                "stat": "pass yds", "prediction": 200, "floor": 150, "ceiling": 250}
+
+    # two games on one published slate
+    published = [
+        rec("CAR", "TB", "CAR", "Bryce Young"),
+        rec("CAR", "TB", "TB", "Baker Mayfield"),
+        rec("CHI", "DET", "CHI", "Caleb Williams"),
+        rec("CHI", "DET", "DET", "Jared Goff"),
+        rec("CHI", "DET", "DET", "Amon-Ra St. Brown"),
+    ]
+    # metric layer matches every published row
+    ml = {
+        "ok": True,
+        "reason": None,
+        "lines": [
+            {"game": f"{r['away']}@{r['home']}", "team": r["team"], "name": r["player"], "stat": r["stat"],
+             "pred_in": 200, "pred": 204, "mult": 1.02, "floor": 150, "ceiling": 250,
+             "metrics": [], "asof": "test", "weights_through": "test"}
+            for r in published
+        ],
+    }
+    games = [
+        {"away": "CAR", "home": "TB", "adjustments": [], "checked_not_applied": []},
+        {"away": "CHI", "home": "DET", "adjustments": [], "checked_not_applied": []},
+    ]
+    recs = E.build_records([], published, flags=E.load_flags(FLAGS),
+                           games=games, asof="test", metric_layer=ml)
+    game_recs = [r for r in recs if r.get("kind") == "game"]
+    assert len(game_recs) == 2
+    by = {(r["away"], r["home"]): r for r in game_recs}
+    car = by[("CAR", "TB")]["metric_layer_summary"]
+    chi = by[("CHI", "DET")]["metric_layer_summary"]
+    assert "applied to 2 player lines in this game" in car
+    assert "applied to 3 player lines in this game" in chi
+    assert "applied to 5 player lines" not in car and "applied to 5 player lines" not in chi
+
+
+def test_assigned_crew_note_is_rendered_on_the_game_tab():
+    md = "# CAR @ TB, Mon 8:15\n\n- Weather: NOT FOUND\n- Referee crew: Clete Blakeman [ESPN]\n"
+    rec = E.parse_game_markdown(md)
+    assert rec.get("crew_status") == "assigned"
+    assert rec.get("crew_note")
+    text = E.render_game(rec)
+    assert "Referee crew was listed" in text
+    assert "true 0" in text
+    missing = E.parse_game_markdown("# CAR @ TB, Mon 8:15\n\n- Referee crew: NOT FOUND\n")
+    assert missing.get("crew_status") == "missing"
+    assert any(x.get("metric") == "referee crew tendencies" for x in missing["checked_not_applied"])
