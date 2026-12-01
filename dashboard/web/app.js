@@ -958,9 +958,44 @@ function $elLegs(legs) {
 // ---------- boot ----------
 async function getJSON(url) { const r = await fetch(url, { cache: "no-store", credentials: "same-origin" }); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`); return r.json(); }
 
+
+// Header build/model label (under the Football IQ title). Build SHA comes from version.json
+// (Netlify COMMIT_REF or local git via scripts/stamp-version.mjs). Model versions come from the live slate.
+function shortSha(ver) {
+  if (!ver) return "";
+  const s = String(ver.commit_full || ver.commit || "").trim().toLowerCase().replace(/[^0-9a-f]/g, "");
+  return s.length >= 7 ? s.slice(0, 7) : "";
+}
+function modelVersions(slate) {
+  const seen = [], set = new Set();
+  for (const g of (slate && slate.games) || []) {
+    const mv = g && g.model_version;
+    if (mv && !set.has(mv)) { set.add(mv); seen.push(String(mv)); }
+  }
+  return seen;
+}
+function prettyModel(mv) { return String(mv).replace(/_post_inactives$/, " post-inactives"); }
+function formatBuildLabel(ver, slate) {
+  const sha = shortSha(ver);
+  const build = sha ? `build ${sha}` : "build dev";
+  const models = modelVersions(slate);
+  if (!models.length) return build;
+  const shown = models.slice(0, 2).map(prettyModel);
+  const extra = models.length > 2 ? ` +${models.length - 2}` : "";
+  return `${build} · model ${shown.join(" · ")}${extra}`;
+}
+async function loadBuildLabel(slate) {
+  const node = $("buildLabel");
+  if (!node) return;
+  let ver = null;
+  try { ver = await getJSON("version.json"); } catch { ver = { source: "dev" }; }
+  node.textContent = formatBuildLabel(ver, slate);
+}
+
 async function boot() {
   try { Object.assign(S.config, await getJSON("config.json")); } catch { /* defaults */ }
   bindBetsUi();
+  loadBuildLabel(null);
   // 103b (Nov 22 2026): sample data only for local layout work. On the live site a failed slate load is an error on screen,
   // never a silent switch to made-up players (the page showed SAMPLE DATA all weekend while the real slate was in Blobs).
   const local = ["localhost", "127.0.0.1", ""].includes(location.hostname) || location.protocol === "file:";
@@ -987,6 +1022,7 @@ async function boot() {
   $("weekLabel").textContent = `${S.slate.season} · Week ${S.slate.week}`;
   const gen = new Date(S.slate.generated_at);
   $("meta").textContent = `${S.lines.size} player lines · ${S.games.size} games · updated ${isNaN(gen) ? S.slate.generated_at : gen.toLocaleString()}`;
+  loadBuildLabel(S.slate);
   document.querySelector(`input[name=money][value=${S.config.default_paper === false ? "live" : "paper"}]`).checked = true;
 
   // saved legs: same line_id, or (after the game froze / re-froze) the same game + player + stat on its new line
