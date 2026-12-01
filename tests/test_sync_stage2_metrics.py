@@ -21,7 +21,8 @@ SPEC.loader.exec_module(S)
 class FakeNCB:
     """In-memory NCB stand-in. Records creates/updates/deletes; can pretend a table is missing."""
 
-    def __init__(self, dry=False, missing=(), secret="SUPER-SECRET-NCB-KEY-VALUE"):
+    def __init__(self, dry=False, missing=(), secret="SUPER-SECRET-NCB-KEY-VALUE",
+                 upsert_errors=None):
         self.dry = dry
         self.key = secret
         self.instance = "778050_footballdb"
@@ -30,6 +31,9 @@ class FakeNCB:
         self.tables = {t: {} for t in list(S.STAGE2_TABLES) + ["load_log"]}  # id -> record
         self.ops = []
         self._next_id = 1
+        # Per-upsert plan: Exception instances are raised; None / missing means succeed.
+        self._upsert_errors = list(upsert_errors or [])
+        self.upsert_attempts = 0
 
     def _check(self, table):
         self.calls += 1
@@ -48,6 +52,12 @@ class FakeNCB:
     def upsert(self, table, key, record, idx=None):
         if self.dry:
             return "dry"
+        self.upsert_attempts += 1
+        if self._upsert_errors:
+            err = self._upsert_errors.pop(0)
+            if err is not None:
+                self.calls += 1
+                raise err
         self._check(table)
         rid = (idx or {}).get(str(record[key])) if idx is not None else None
         if rid is None and idx is None:
@@ -318,6 +328,114 @@ def test_duckdb_sync_skips_stage2_tables():
     want = [n for n, d in defs.items() if d.get("sync_from_duckdb", True)]
     assert "coaches" not in want and "source_snapshots" not in want
     assert "games" in want and "predictions_frozen_lines" in want
+
+
+def _coaches_csv(path, teams):
+    path.write_text(
+        "team,season,week_from,week_to,hc,hc_since,oc,oc_since,dc,dc_since,"
+        "off_play_caller,off_play_caller_role,off_pc_since,def_play_caller,"
+        "def_play_caller_role,def_pc_since,notes,sources\n"
+        + "".join(
+            f"{tm},2026,1,22,HC,2026,OC,2026,DC,2026,OC,OC,2026,DC,DC,2026,,src\n"
+            for tm in teams
+        )
+    )
+
+
+def test_circuit_breaker_aborts_after_n_consecutive_failures(tmp_path):
+    teams = ["BUF", "MIA", "NE", "NYJ", "BAL", "CIN"]
+    csv_path = tmp_path / "coaches.csv"
+    _coaches_csv(csv_path, teams)
+    boom = RuntimeError("ncb POST /create/coaches 503: backend down")
+    ncb = FakeNCB(upsert_errors=[boom, boom, boom, boom, boom, boom], secret="SUPER-SECRET-NCB-KEY-VALUE")
+    rc, out = _run(_args(apply=True, dry_run=False, coaches=str(csv_path), season=2026, week=13,
+                         max_consecutive_failures=3), ncb)
+    assert rc == 1
+    assert "CIRCUIT BREAKER" in out
+    assert "3 consecutive NCB failures" in out
+    # Stopped after 3 attempts; the last 3 teams were never sent.
+    assert ncb.upsert_attempts == 3
+    assert ncb.tables["coaches"] == {}
+    summary = json.loads(out.strip().splitlines()[-1])
+    assert summary["totals"]["errors"] == 3
+    assert summary["totals"]["circuit_breaker"] == 1
+    assert summary["totals"].get("circuit_open") is True
+    # Remaining datasets/tables must not have been attempted; load_log skipped.
+    assert summary["totals"]["load_log"] == "circuit_open"
+    assert len(ncb.tables["load_log"]) == 0
+    assert "SUPER-SECRET-NCB-KEY-VALUE" not in out
+
+
+def test_circuit_breaker_resets_counter_on_success(tmp_path):
+    teams = ["BUF", "MIA", "NE", "NYJ", "BAL", "CIN", "CLE"]
+    csv_path = tmp_path / "coaches.csv"
+    _coaches_csv(csv_path, teams)
+    boom = RuntimeError("ncb POST /create/coaches 502: bad gateway")
+    # fail, fail, success (reset), fail, fail, fail -> trip; CLE never attempted
+    ncb = FakeNCB(upsert_errors=[boom, boom, None, boom, boom, boom], secret="SUPER-SECRET-NCB-KEY-VALUE")
+    rc, out = _run(_args(apply=True, dry_run=False, coaches=str(csv_path), season=2026, week=13,
+                         max_consecutive_failures=3), ncb)
+    assert rc == 1
+    assert "CIRCUIT BREAKER" in out
+    assert ncb.upsert_attempts == 6
+    created = [r["team"] for r in ncb.tables["coaches"].values()]
+    assert created == ["NE"]
+    summary = json.loads(out.strip().splitlines()[-1])
+    assert summary["totals"]["created"] == 1
+    assert summary["totals"]["errors"] == 5
+    assert summary["totals"]["circuit_breaker"] == 1
+    assert "CLE" not in created and "BUF" not in created
+    assert "SUPER-SECRET-NCB-KEY-VALUE" not in out
+
+
+def _plant_stale_chunk(ncb, dataset, season, week, window, source_name, chunk_i, rid):
+    rec = {
+        "id": rid,
+        "row_key": f"{dataset}|{season}|{week}|{window}|{source_name}|{chunk_i}",
+        "dataset": dataset, "season": season, "week": week,
+        "publish_window": window, "source_name": source_name,
+        "chunk_i": chunk_i, "chunk_n": chunk_i + 1, "sha1": "stale-old-sha",
+        "content_json": "STALE-CHUNK",
+    }
+    ncb.tables["source_snapshots"][rid] = rec
+    ncb._next_id = max(ncb._next_id, rid + 1)
+    return rec["row_key"]
+
+
+def test_drop_stale_snapshot_chunks_referee_priors(tmp_path):
+    ncb = FakeNCB()
+    stale = _plant_stale_chunk(ncb, "referee_priors", 2026, 13, "refit", "referee_priors.json", 1, 99)
+    state = {
+        "version": 1, "season": 2026, "week": 13, "feats": ["ol_out"],
+        "rule": "Football metrics only. No betting, line, odds or Kalshi data.",
+        "weights": {}, "rows": {},
+        "referee_priors": {"Clete Blakeman": {"ref_pen": 1.15, "ref_plays": -0.65, "n": 36}},
+    }
+    path = tmp_path / "metric_state.json"
+    path.write_text(json.dumps(state))
+    rc, out = _run(_args(apply=True, dry_run=False, metric_state=str(path), season=2026, week=13), ncb)
+    assert rc == 0
+    priors = [r for r in ncb.tables["source_snapshots"].values() if r["dataset"] == "referee_priors"]
+    assert len(priors) == 1
+    assert priors[0]["chunk_i"] == 0 and priors[0]["chunk_n"] == 1
+    assert stale not in {r["row_key"] for r in priors}
+    assert any(op[0] == "deleted" and op[2] == 99 for op in ncb.ops)
+
+
+def test_drop_stale_snapshot_chunks_referee_assignments(tmp_path):
+    ncb = FakeNCB()
+    stale = _plant_stale_chunk(ncb, "referee_assignments", 2026, 13, "mnf",
+                               "referee_assignments.json", 1, 77)
+    path = tmp_path / "referee_assignments.json"
+    path.write_text(json.dumps({"games": {"2026_13_CAR_TB": {"referee": "Clete Blakeman"}}}))
+    rc, out = _run(_args(apply=True, dry_run=False, referee_assignments=str(path),
+                         season=2026, week=13, publish_window="mnf"), ncb)
+    assert rc == 0
+    recs = [r for r in ncb.tables["source_snapshots"].values() if r["dataset"] == "referee_assignments"]
+    assert len(recs) == 1
+    assert recs[0]["chunk_i"] == 0 and recs[0]["chunk_n"] == 1
+    assert stale not in {r["row_key"] for r in recs}
+    assert any(op[0] == "deleted" and op[2] == 77 for op in ncb.ops)
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))

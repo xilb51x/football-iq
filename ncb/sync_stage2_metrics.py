@@ -50,6 +50,19 @@ REF_HIST_TABLE = "referee_history"
 LOAD_TBL = "gh:stage2-sync"
 
 STAGE2_TABLES = (COACHES_TABLE, REF_HIST_TABLE, SNAPSHOT_TABLE)
+DEFAULT_MAX_CONSECUTIVE_FAILURES = 3
+
+
+class CircuitOpen(Exception):
+    """NCB looks down: stop remaining upserts so a publish window cannot stall."""
+
+    def __init__(self, table, consecutive, limit):
+        self.table = table
+        self.consecutive = consecutive
+        self.limit = limit
+        msg = (f"CIRCUIT BREAKER: {consecutive} consecutive NCB failures on {table} "
+               f"(limit {limit}); aborting remaining rows so the workflow cannot stall.")
+        super().__init__(msg)
 
 
 def now_et():
@@ -272,7 +285,8 @@ def load_index(ncb, table, key, missing, cache):
     return idx, by_key
 
 
-def upsert_rows(ncb, table, key, rows, result, missing, apply, cache=None):
+def upsert_rows(ncb, table, key, rows, result, missing, apply, cache=None,
+                max_consecutive_failures=DEFAULT_MAX_CONSECUTIVE_FAILURES):
     rows = list(rows)
     if not rows:
         return 0
@@ -283,11 +297,24 @@ def upsert_rows(ncb, table, key, rows, result, missing, apply, cache=None):
         print(f"DRY {table}: {len(rows)} would upsert (idempotent key {key})")
         return len(rows)
     cache = {} if cache is None else cache
-    idx, by_key = load_index(ncb, table, key, missing, cache)
+    limit = max(1, int(max_consecutive_failures or DEFAULT_MAX_CONSECUTIVE_FAILURES))
+    try:
+        idx, by_key = load_index(ncb, table, key, missing, cache)
+    except Exception as e:
+        if is_missing_table(e):
+            missing.add(table)
+            _missing_msg(table)
+            result.bump(table, "missing_table", len(rows))
+            return 0
+        print(f"  ERROR {table} index/read: {str(e)[:200]}")
+        result.bump(table, "errors")
+        result.bump(table, "circuit_breaker")
+        raise CircuitOpen(table, 1, limit) from e
     if idx is None and table in missing:
         result.bump(table, "missing_table", len(rows))
         return 0
     sent = 0
+    consecutive = 0
     for rec in rows:
         rec = guard_record(table, rec)
         k = str(rec[key])
@@ -298,6 +325,7 @@ def upsert_rows(ncb, table, key, rows, result, missing, apply, cache=None):
             continue
         try:
             action = ncb.upsert(table, key, rec, idx)
+            consecutive = 0
             result.bump(table, "updated" if action == "updated" else "created")
             if idx is not None:
                 by_key[k] = rec
@@ -309,8 +337,14 @@ def upsert_rows(ncb, table, key, rows, result, missing, apply, cache=None):
                 _missing_msg(table)
                 result.bump(table, "missing_table")
                 return sent
+            consecutive += 1
             result.bump(table, "errors")
             print(f"  ERROR {table} {k}: {str(e)[:200]}")
+            if consecutive >= limit:
+                result.bump(table, "circuit_breaker")
+                print(f"CIRCUIT BREAKER: {consecutive} consecutive NCB failures on {table} "
+                      f"(limit {limit}); aborting remaining rows so the workflow cannot stall.")
+                raise CircuitOpen(table, consecutive, limit) from e
     print(f"APPLY {table}: {result[table]}")
     return sent
 
@@ -388,11 +422,12 @@ def upsert_load_log(ncb, season, week, publish_window, summary, apply, missing):
 
 
 def summarize(result):
-    out = {"created": 0, "updated": 0, "skipped": 0, "missing_table": 0, "errors": 0, "n_upserted": 0}
+    out = {"created": 0, "updated": 0, "skipped": 0, "missing_table": 0, "errors": 0,
+           "circuit_breaker": 0, "n_upserted": 0}
     for slot in result.values():
         if not isinstance(slot, dict):
             continue
-        for k in ("created", "updated", "skipped", "missing_table", "errors"):
+        for k in ("created", "updated", "skipped", "missing_table", "errors", "circuit_breaker"):
             out[k] += int(slot.get(k) or 0)
     out["n_upserted"] = out["created"] + out["updated"]
     return out
@@ -416,9 +451,24 @@ def run(args, ncb=None):
     result = SyncResult()
     missing = set()
     cache = {}
+    max_fail = int(getattr(args, "max_consecutive_failures", DEFAULT_MAX_CONSECUTIVE_FAILURES)
+                   or DEFAULT_MAX_CONSECUTIVE_FAILURES)
     season = args.season
     week = args.week
     window = args.publish_window or ("full" if args.why or args.metrics_applied else "refit")
+    circuit = None
+
+    def _up(table, key, rows):
+        nonlocal circuit
+        if circuit is not None:
+            return 0
+        try:
+            return upsert_rows(ncb, table, key, rows, result, missing, apply, cache=cache,
+                               max_consecutive_failures=max_fail)
+        except CircuitOpen as e:
+            circuit = e
+            print(str(e))
+            return 0
 
     # --- coaches CSV (repo-tracked)
     if args.coaches:
@@ -426,15 +476,14 @@ def run(args, ncb=None):
             rows = list(coaches_rows(args.coaches))
             if rows and season is None:
                 season = rows[0]["season"]
-            upsert_rows(ncb, COACHES_TABLE, "row_key", rows, result, missing, apply, cache=cache)
+            _up(COACHES_TABLE, "row_key", rows)
         else:
             print(f"SKIP coaches: file not found ({args.coaches})")
 
     # --- referee_history CSV (repo-tracked)
     if args.referee_history:
         if pathlib.Path(args.referee_history).is_file():
-            upsert_rows(ncb, REF_HIST_TABLE, "row_key", referee_history_rows(args.referee_history),
-                        result, missing, apply, cache=cache)
+            _up(REF_HIST_TABLE, "row_key", referee_history_rows(args.referee_history))
         else:
             print(f"SKIP referee_history: file not found ({args.referee_history})")
 
@@ -454,15 +503,18 @@ def run(args, ncb=None):
                 snap_window = "refit"
                 rows = list(snapshot_rows("metric_state", season, week, snap_window,
                                           "metric_state.json", state, built=built))
-                upsert_rows(ncb, SNAPSHOT_TABLE, "row_key", rows, result, missing, apply, cache=cache)
-                if rows:
+                _up(SNAPSHOT_TABLE, "row_key", rows)
+                if rows and circuit is None:
                     drop_stale_snapshot_chunks(ncb, "metric_state", season, week, snap_window,
                                                "metric_state.json", rows[0]["chunk_n"], missing, apply)
                 priors = state.get("referee_priors") or {}
                 if priors:
                     prow = list(snapshot_rows("referee_priors", season, week, snap_window,
                                               "referee_priors.json", priors, built=built))
-                    upsert_rows(ncb, SNAPSHOT_TABLE, "row_key", prow, result, missing, apply, cache=cache)
+                    _up(SNAPSHOT_TABLE, "row_key", prow)
+                    if prow and circuit is None:
+                        drop_stale_snapshot_chunks(ncb, "referee_priors", season, week, snap_window,
+                                                   "referee_priors.json", prow[0]["chunk_n"], missing, apply)
     elif args.metric_state:
         print(f"SKIP metric_state: file not found ({args.metric_state})")
 
@@ -478,7 +530,11 @@ def run(args, ncb=None):
                 else:
                     rows = list(snapshot_rows("referee_assignments", season or 0, week or 0,
                                               window, "referee_assignments.json", data))
-                    upsert_rows(ncb, SNAPSHOT_TABLE, "row_key", rows, result, missing, apply, cache=cache)
+                    _up(SNAPSHOT_TABLE, "row_key", rows)
+                    if rows and circuit is None:
+                        drop_stale_snapshot_chunks(ncb, "referee_assignments", season or 0, week or 0,
+                                                   window, "referee_assignments.json",
+                                                   rows[0]["chunk_n"], missing, apply)
         else:
             print(f"SKIP referee_assignments: file not found ({args.referee_assignments})")
 
@@ -519,20 +575,23 @@ def run(args, ncb=None):
                 season = season or payload.get("season")
                 week = week or payload.get("week")
             rows = list(snapshot_rows(dataset, season or 0, week or 0, win, source_name, payload, built=built))
-            upsert_rows(ncb, SNAPSHOT_TABLE, "row_key", rows, result, missing, apply, cache=cache)
-            if rows:
+            _up(SNAPSHOT_TABLE, "row_key", rows)
+            if rows and circuit is None:
                 drop_stale_snapshot_chunks(ncb, dataset, season or 0, week or 0, win,
                                            source_name, rows[0]["chunk_n"], missing, apply)
 
     totals = summarize(result)
-    if apply:
+    if apply and circuit is None:
         totals["load_log"] = upsert_load_log(ncb, season, week, window, totals, apply, missing)
+    elif circuit is not None:
+        totals["load_log"] = "circuit_open"
+        totals["circuit_open"] = True
     # Never print env or secret values.
     print(json.dumps({"mode": "APPLY" if apply else "DRY", "season": season, "week": week,
                       "publish_window": window, "tables": dict(result), "totals": totals,
                       "missing_tables": sorted(missing), "ncb_calls": getattr(ncb, "calls", 0)}))
     # Fail-soft: missing tables and missing files are not an error. Only row-level errors fail.
-    return 1 if totals["errors"] else 0
+    return 1 if totals["errors"] or totals.get("circuit_breaker") or circuit is not None else 0
 
 
 def build_parser():
@@ -551,6 +610,9 @@ def build_parser():
     ap.add_argument("--football-root", default="", help="auto-discover weekN/**/WHY.json + METRICS_APPLIED.json")
     ap.add_argument("--fail-soft", action="store_true", default=True,
                     help="kept for callers; missing tables already exit 0")
+    ap.add_argument("--max-consecutive-failures", type=int,
+                    default=DEFAULT_MAX_CONSECUTIVE_FAILURES,
+                    help="abort a table after this many consecutive NCB HTTP/network failures (default 3)")
     return ap
 
 

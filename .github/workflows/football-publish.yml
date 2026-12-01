@@ -19,6 +19,8 @@
 # (job football_postinact_refresh) until parity is proven and the DuckDB source of truth moves off the box.
 # Inputs: release asset football-inputs-latest/football-inputs.tar.gz (box/build_inputs_bundle.sh --upload).
 # Secrets (names only): NETLIFY_TOKEN, NCB_FOOTBALL_KEY, NCB_FOOTBALL_INSTANCE.
+# Concurrency lives on the publish and full_dist jobs (not the workflow) so a Stage 2 NCB
+# sync cannot hold the football-publish lock or delay Full-dist / the next window.
 name: football-publish
 on:
   workflow_dispatch:
@@ -29,12 +31,12 @@ on:
       week: {required: true}
       request_key: {required: false, default: ""}
       run_id: {description: "Source football-publish run id (digits). Required for action=full_dist.", required: false, default: ""}
-concurrency: {group: football-publish, cancel-in-progress: false}
 jobs:
   publish:
     if: ${{ vars.FOOTBALL_PUBLISH_ENABLED == 'true' && inputs.action != 'full_dist' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    concurrency: {group: football-publish, cancel-in-progress: false}
     permissions: {contents: read, actions: read}   # actions: read for the window-run week snapshot restore (gh run list/download)
     env:
       TZ: America/New_York
@@ -136,33 +138,6 @@ jobs:
         run: |
           K="$IN_REQUEST_KEY"; [ -n "$K" ] || K="${IN_SEASON}w${IN_WEEK}:${IN_ACTION}"
           python3 ncb/mark_publish_done.py "$K" "gh-run-$GITHUB_RUN_ID"
-      - name: Sync Stage 2 write-ups and sources to football NCB (fail-soft)
-        # Backs up coaches, referee history, this window's WHY.json / METRICS_APPLIED.json, and the live
-        # referee-assignment cache when present. Fail-soft if Stage 2 NCB tables are not created yet.
-        # Recurring sync runs here (GitHub Actions), never on the Grok box. Secrets never printed.
-        if: ${{ success() && steps.publish.outcome == 'success' }}
-        continue-on-error: true
-        env:
-          NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
-          NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
-        run: |
-          set -e
-          if [ -z "$NOCODEBACKEND_API_KEY" ] || [ -z "$NCB_INSTANCE" ]; then
-            echo "SKIP NCB stage2 sync: NCB_FOOTBALL_KEY or NCB_FOOTBALL_INSTANCE secret is not set (values not printed)"
-            exit 0
-          fi
-          extra=()
-          [ -n "$IN_WINDOW" ] && extra+=(--publish-window "$IN_WINDOW")
-          [ "$IN_ACTION" = full ] && extra+=(--publish-window full)
-          ASSIGN=/workspace/football/cache/referee_assignments.json
-          [ -f "$ASSIGN" ] && extra+=(--referee-assignments "$ASSIGN")
-          python3 ncb/sync_stage2_metrics.py --apply \
-            --season "$IN_SEASON" --week "$IN_WEEK" \
-            --coaches "$GITHUB_WORKSPACE/football/data/coaches_2026.csv" \
-            --referee-history "$GITHUB_WORKSPACE/football/data/referee_history.csv" \
-            --football-root /workspace/football \
-            "${extra[@]}"
-          unset NOCODEBACKEND_API_KEY NCB_INSTANCE
       - name: Full-dist export -> Netlify Blobs (weekly full; no site deploy)
         id: fulldist
         # Re-export the model's full distribution for the week just built and put it at football/full_dist.json
@@ -210,16 +185,39 @@ jobs:
           mkdir -p /tmp/out
           cp -r "/workspace/football/week$IN_WEEK/post_inactives" /tmp/out/ 2>/dev/null || true
           cp -p "/workspace/football/week$IN_WEEK/PUBLISHED.json" /tmp/out/ 2>/dev/null || true
+          cp -p "/workspace/football/week$IN_WEEK/WHY.json" /tmp/out/ 2>/dev/null || true
+          cp -p "/workspace/football/week$IN_WEEK/METRICS_APPLIED.json" /tmp/out/ 2>/dev/null || true
+          cp -r "/workspace/football/week$IN_WEEK/pre_inactives" /tmp/out/ 2>/dev/null || true
+          cp -p /workspace/football/cache/referee_assignments.json /tmp/out/ 2>/dev/null || true
           GP="${IN_SEASON}_$(printf %02d "$((10#$IN_WEEK))")_%" /usr/bin/python3 -c "import duckdb,os;c=duckdb.connect('/workspace/football-db/football.duckdb',read_only=True);c.execute(\"copy (select * from predictions_frozen where game_id like ?) to '/tmp/out/predictions_frozen_week.csv' (header)\",[os.environ['GP']])" || true
       - uses: actions/upload-artifact@v4
         if: ${{ always() && steps.inputs.outcome == 'success' }}
         with: {name: "football-publish-${{ inputs.action }}-${{ inputs.publish_window }}-${{ github.run_id }}", path: /tmp/out, retention-days: 14, if-no-files-found: ignore}
+      - name: Stage Stage 2 write-ups for the NCB sync job
+        # Dedicated artifact with a weekN/ tree so ncb_sync can run off the critical path
+        # (and outside the football-publish concurrency group) after Full-dist has already started/finished.
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
+        run: |
+          set -e
+          ST=/tmp/stage2
+          mkdir -p "$ST/week$IN_WEEK" "$ST/cache"
+          printf 'season=%s\nweek=%s\naction=%s\nwindow=%s\n' "$IN_SEASON" "$IN_WEEK" "$IN_ACTION" "${IN_WINDOW:-}" > "$ST/meta.txt"
+          cp -p "/workspace/football/week$IN_WEEK/WHY.json" "$ST/week$IN_WEEK/" 2>/dev/null || true
+          cp -p "/workspace/football/week$IN_WEEK/METRICS_APPLIED.json" "$ST/week$IN_WEEK/" 2>/dev/null || true
+          cp -r "/workspace/football/week$IN_WEEK/pre_inactives" "$ST/week$IN_WEEK/" 2>/dev/null || true
+          cp -r "/workspace/football/week$IN_WEEK/post_inactives" "$ST/week$IN_WEEK/" 2>/dev/null || true
+          cp -p /workspace/football/cache/referee_assignments.json "$ST/cache/" 2>/dev/null || true
+          echo "staged $(find "$ST" -type f | wc -l) Stage 2 files"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
+        with: {name: "football-stage2-ncb-${{ github.run_id }}", path: /tmp/stage2, retention-days: 14, if-no-files-found: error}
 
   # Retry a missed full-dist blob upload. Never restores football-inputs-latest and never rebuilds the export.
   full_dist:
     if: ${{ vars.FOOTBALL_PUBLISH_ENABLED == 'true' && inputs.action == 'full_dist' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency: {group: football-publish, cancel-in-progress: false}
     permissions: {contents: read, actions: read}
     env:
       TZ: America/New_York
@@ -297,3 +295,49 @@ jobs:
           NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
           NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
         run: python3 ncb/mark_publish_done.py "${IN_SEASON}w${IN_WEEK}:full_dist" "gh-run-$GITHUB_RUN_ID"
+
+  # Off the critical path: does not share the football-publish concurrency group, so a slow/down
+  # NCB cannot delay Full-dist or block the next window. 5-minute cap; never fails the workflow.
+  ncb_sync:
+    needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' && vars.FOOTBALL_PUBLISH_ENABLED == 'true' && inputs.action != 'full_dist' && inputs.action != 'verify' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions: {contents: read}
+    env:
+      TZ: America/New_York
+      IN_ACTION: ${{ inputs.action }}
+      IN_WINDOW: ${{ inputs.publish_window }}
+      IN_SEASON: ${{ inputs.season }}
+      IN_WEEK: ${{ inputs.week }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install -q requests==2.34.2
+      - uses: actions/download-artifact@v4
+        with: {name: "football-stage2-ncb-${{ github.run_id }}", path: /tmp/stage2}
+      - name: Sync Stage 2 write-ups and sources to football NCB (fail-soft)
+        env:
+          NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
+          NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
+        run: |
+          set -e
+          if [ -z "$NOCODEBACKEND_API_KEY" ] || [ -z "$NCB_INSTANCE" ]; then
+            echo "SKIP NCB stage2 sync: NCB_FOOTBALL_KEY or NCB_FOOTBALL_INSTANCE secret is not set (values not printed)"
+            exit 0
+          fi
+          extra=()
+          [ -n "$IN_WINDOW" ] && extra+=(--publish-window "$IN_WINDOW")
+          [ "$IN_ACTION" = full ] && extra+=(--publish-window full)
+          ASSIGN=/tmp/stage2/cache/referee_assignments.json
+          [ -f "$ASSIGN" ] && extra+=(--referee-assignments "$ASSIGN")
+          python3 ncb/sync_stage2_metrics.py --apply \
+            --season "$IN_SEASON" --week "$IN_WEEK" \
+            --coaches "$GITHUB_WORKSPACE/football/data/coaches_2026.csv" \
+            --referee-history "$GITHUB_WORKSPACE/football/data/referee_history.csv" \
+            --football-root /tmp/stage2 \
+            "${extra[@]}"
+          unset NOCODEBACKEND_API_KEY NCB_INSTANCE
