@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-const SITE_ID = "fd0a87e5-6bc5-4a22-8b14-43ff11b347e7";
+const SITE_ID = "36d4d633-e8b6-411c-a9a6-5f492192dba4";
 const TOKEN_FILE = process.env.NETLIFY_TOKEN_FILE || "/workspace/.secrets/netlify_token";
 const hasProxy = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"].some((k) => process.env[k]);
 if (hasProxy && !process.env.NODE_USE_ENV_PROXY) {
