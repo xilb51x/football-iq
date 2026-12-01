@@ -3,7 +3,8 @@
 
 Fetches the current NFL head-coach, offensive-coordinator, and defensive-coordinator
 pages and prints a side-by-side audit against the committed table. By default it does
-NOT overwrite the CSV (mid-season changes like CAR's interim DC are curated by hand).
+NOT overwrite the CSV (mid-season week-ranged rows such as CAR's Evero/Wash and
+ARI's Rallis/Austin spans are curated by hand and never replaced by --write).
 
 Usage:
   python3 tools/refresh_coaches_2026.py            # audit only
@@ -123,8 +124,23 @@ def main():
         return 1
     print(f"wikipedia rows  hc={len(hc)} oc={len(oc)} dc={len(dc)}")
     rows = list(csv.DictReader(TABLE.open()))
+
+    def _is_current_span(row, rows):
+        """Wikipedia lists current staff; do not overwrite earlier mid-season spans."""
+        same = [r for r in rows if r.get("team") == row.get("team") and r.get("season") == row.get("season")]
+        if len(same) <= 1:
+            return True
+        def wf(r):
+            try:
+                return int(r.get("week_from") or 1)
+            except ValueError:
+                return 1
+        return wf(row) == max(wf(r) for r in same)
+
     diffs = 0
     for row in rows:
+        if not _is_current_span(row, rows):
+            continue  # keep curated prior-coordinator rows (e.g. CAR Evero weeks 1-8)
         t = row["team"]
         for kind, got, name_k, since_k in (
             ("HC", hc.get(t), "hc", "hc_since"),

@@ -221,8 +221,8 @@ TG['hc_ten_raw'] = [_ten(t, s, c) for t, s, c in zip(TG.team, TG.season, TG.coac
 # Head-coach tenure stays on TG.hc_ten_raw for the hot-seat flag and as the fallback.
 _COACH_TAB = CO.load_table()
 _off, _oppdef = [], []
-for t, o, s, hc in zip(TG.team, TG.opp, TG.season, TG.hc_ten_raw):
-    feat = CO.feature_pair(_COACH_TAB, t, o, s, hc_ten=hc, opp_hc_ten=None)
+for t, o, s, w, hc in zip(TG.team, TG.opp, TG.season, TG.week, TG.hc_ten_raw):
+    feat = CO.feature_pair(_COACH_TAB, t, o, s, week=w, hc_ten=hc, opp_hc_ten=None)
     _off.append(feat['off_pc_ten_raw'] if feat['off_pc_ten_raw'] is not None else hc)
     _oppdef.append(feat['opp_dc_ten_raw'])
 TG['off_pc_ten_raw'] = _off
@@ -375,7 +375,7 @@ print('player rows', len(A), f'{time.time()-t0:.0f}s', flush=True)
 # (games.csv starting QB / coach + snap-count top-5 OL). Walk-forward, shrunk n_eff/(n_eff+4).
 if 'coach' not in A.columns:
     A = A.join(TGi[['coach']], on=['game_id', 'team'])
-# ol_key from this game's (or, for upcoming rows, the previous game's) snap top-5
+# ol_key (events) = this completed game's snap top-5; ol_key_q (queries) = previous game only
 _ol_sets = {}
 try:
     for (t_, k_), s_ in top5.items():
@@ -383,20 +383,19 @@ try:
 except Exception:  # noqa: BLE001
     _ol_sets = {}
 
-def _ol_for_row(team, gkey):
-    key = (team, int(gkey))
-    if key in _ol_sets:
-        return _ol_sets[key]
-    prev = [kk for (tt, kk) in _ol_sets if tt == team and kk < int(gkey)]
-    return _ol_sets[(team, max(prev))] if prev else frozenset()
-
-A['ol_key'] = [_ol_for_row(t, k) for t, k in zip(A.team, A.gkey)]
+# Query rows always use the previous game's OL (gkey < query) or a pre-kickoff depth-chart
+# set — never this game's own snaps (those are post-kickoff). Completed historical events
+# may keep the game's own snap top-5.
+A['ol_key'] = [H2Hmod.ol_set_for_event(_ol_sets, t, k) for t, k in zip(A.team, A.gkey)]
+A['ol_key_q'] = [H2Hmod.ol_set_for_query(_ol_sets, t, k) for t, k in zip(A.team, A.gkey)]
 
 def h2h(c):
     ev_df = A[A['pred_' + c].notna() & A[c].notna()][['gsis', 'opp', 'gkey', c, 'pred_' + c, 'qb_id', 'coach', 'ol_key']].copy()
     ev_df['r'] = (ev_df[c] / ev_df['pred_' + c].clip(lower=.5) - 1).clip(-1, 3)
     ev = ev_df.to_dict('records')
-    q = A[['gsis', 'opp', 'gkey', 'qb_id', 'coach', 'ol_key']].to_dict('records')
+    q = A[['gsis', 'opp', 'gkey', 'qb_id', 'coach']].copy()
+    q['ol_key'] = A['ol_key_q']
+    q = q.to_dict('records')
     return pd.Series(H2Hmod.h2h_weighted(ev, q, k=4.0), index=A.index)
 H2H = {st: h2h(ML.COL[st]) for st in STATS[:-1]}
 

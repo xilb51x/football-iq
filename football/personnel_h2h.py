@@ -10,6 +10,29 @@ from __future__ import annotations
 from collections import defaultdict
 
 
+
+def ol_set_for_event(ol_sets, team, gkey):
+    """OL identities for a completed historical H2H event: this game's snaps if present."""
+    key = (team, int(gkey))
+    if key in ol_sets:
+        return frozenset(ol_sets[key])
+    prev = [kk for (tt, kk) in ol_sets if tt == team and int(kk) < int(gkey)]
+    return frozenset(ol_sets[(team, max(prev))]) if prev else frozenset()
+
+
+def ol_set_for_query(ol_sets, team, gkey, depth_set=None):
+    """Pre-kickoff OL for a query row.
+
+    Always uses a pre-kickoff depth-chart set when provided, otherwise the most recent
+    *previous* game (gkey < query_gkey). Never this game's own snaps, even if present
+    in `ol_sets` (those are post-kickoff).
+    """
+    if depth_set:
+        return frozenset(depth_set)
+    prev = [kk for (tt, kk) in ol_sets if tt == team and int(kk) < int(gkey)]
+    return frozenset(ol_sets[(team, max(prev))]) if prev else frozenset()
+
+
 def ol_overlap(a, b):
     """Share of identities in common out of 5. None if either set is empty."""
     sa, sb = set(a or []), set(b or [])
