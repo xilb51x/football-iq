@@ -49,20 +49,56 @@ LABEL = {
 # "not sourced", "display only", "dropped in R17", or "nflverse 404" on a write-up. When the layer is off
 # for a build, checked_not_applied() names them once and gives the off-reason (missing METRICS_APPLIED.json, etc.).
 WIRED_R21 = (
-    "opponent pass/run defense, referee crew tendencies, play-caller (head-coach) tenure, personnel usage proxy, "
-    "pressure / coverage / time to throw, head-to-head, situational spots, stadium kicking factor, OL continuity, "
-    "seconds per play, special-teams penalties, PROE, opponent points allowed, rush-EPA, and QB-receiver chemistry"
+    "opponent pass/run defense, opponent points allowed, rush EPA, stadium kicker factor, situational spots, "
+    "OL continuity / depth-chart starters, special-teams penalties, PROE / pace, QB-WR chemistry, "
+    "referee crew tendencies, FTN blitz / box / backfield / PA / RPO / screen / INT-worthy, PFR pressure / blitz, "
+    "NGS passing metrics, OC/DC play-caller tenure, and same-personnel H2H"
 )
 
-# Genuinely still unsourced or only partially sourced as of the Nov 30 2026 audit, even when the layer is on.
-# Do not put wired R21 features on this list.
+# Genuinely still unsourced even when the layer is on. Do not put wired Stage 2 features here
+# (OC/DC play-caller names, FTN/PFR/NGS, depth-chart OL, same-personnel H2H, referee tendencies).
+# Referee crew is a per-game gap only, added when the assignment is unknown for that game.
 GENUINE_GAPS = [
     {"metric": "true personnel groupings and coverage shells (2026 participation)",
-     "reason": "2026 nflverse pbp_participation is still 404. The R21 layer uses a snap-count personnel proxy (average WR/TE/RB on the field) and a PBP completion-over-expected coverage proxy. True 11/12/21 personnel and coverage shells (Cover 2/3/4) are not applied."},
+     "reason": "2026 nflverse pbp_participation is still 404. The R21 layer uses a snap-count personnel proxy, FTN box/backfield, PBP shotgun/no_huddle, and the depth-chart package (e.g. 3WR 1TE) when present. True 11/12/21 personnel and coverage shells (Cover 2/3/4) are not applied."},
     {"metric": "PFF unit grades",
      "reason": "PFF grades are paid and are not used."},
-    {"metric": "offensive- and defensive-coordinator identity (F2)",
-     "reason": "The R21 layer uses head-coach seasons with the team as a play-caller proxy for both sides. Coordinator (OC/DC) names are not in the pulled structured sources, so F2 is not a true coordinator-tenure term."},
+]
+
+# Game-tab "Metrics actively used" list (James t253u). role is the usual live treatment.
+# "applied" can move the prediction; "control-only" is fit but not added again (already in volume/game);
+# "mixed" has some features applied and some control-only.
+ACTIVE_METRIC_GROUPS = [
+    {"label": "opponent pass/run defense", "role": "applied",
+     "note": "opp_pass and opp_run, last 10 games, shrunk"},
+    {"label": "opponent points allowed", "role": "applied",
+     "note": "opp_pts on player lines; control-only on team points (already in the Elo total blend)"},
+    {"label": "rush EPA", "role": "applied",
+     "note": "rush_epa matchup (3.9)"},
+    {"label": "stadium kicker factor", "role": "applied",
+     "note": "kick_stadium"},
+    {"label": "situational spots", "role": "applied",
+     "note": "letdown, look-ahead, revenge, hot-seat"},
+    {"label": "OL continuity / depth-chart starters", "role": "applied",
+     "note": "ol_cont from pre-kickoff named LT/LG/C/RG/RT starters; ol_out is control-only (already in F1 / inactives)"},
+    {"label": "special-teams penalties", "role": "applied",
+     "note": "st_pen"},
+    {"label": "PROE / pace", "role": "control-only",
+     "note": "already in volume.py pass rate and opponent pace"},
+    {"label": "QB-WR chemistry", "role": "applied",
+     "note": "chem"},
+    {"label": "referee crew tendencies", "role": "applied",
+     "note": "ref_pen and ref_plays; fail-closed to 0 only when the crew is unknown for this game"},
+    {"label": "FTN blitz / box / backfield / PA / RPO / screen / INT-worthy", "role": "applied",
+     "note": "ftn_box, ftn_back, ftn_pa, ftn_rpo, ftn_screen, ftn_intw, plus PBP shotgun/no_huddle"},
+    {"label": "PFR pressure / blitz", "role": "mixed",
+     "note": "opp_blitz and opp_cov can move lines; opp_pressure is control-only (already in the 3.3 trigger)"},
+    {"label": "NGS passing metrics", "role": "applied",
+     "note": "qb_ttt, qb_agg, qb_cpoe, qb_acay (walk-forward; 0 when unpublished)"},
+    {"label": "OC/DC play-caller tenure", "role": "applied",
+     "note": "hc_ten is this team's offensive play-caller, opp_hc_ten is the opponent defensive play-caller; HC fallback if a team/week is missing"},
+    {"label": "same-personnel H2H", "role": "applied",
+     "note": "h2h weighted up when the same QB, coach, and OL continuity match"},
 ]
 # Backward-compatible alias: older callers/tests may still mention GAPS. It is the genuine-gap list only.
 GAPS = GENUINE_GAPS
@@ -587,9 +623,12 @@ def _render_metric_layer(rec):
             if f.get("applied") is False:
                 bit += (f"; control only, not applied: the volume model already covers it ({f.get('covered_by')})"
                         + (f", so its fitted {float(f.get('fitted_delta') or 0):+.1f} is not added again" if f.get("fitted_delta") else ""))
-            # Referee features are a deviation from league; a forced 0 means the crew was unknown (fail-closed).
+            # Referee features are a deviation from league. A true 0 with a known crew means the prior
+            # matches the league — do not call that "assignment missing". Only flag a 0 when the crew
+            # is unknown for this game (fail-closed).
             if f.get("feature") in ("ref_pen", "ref_plays") and (f.get("input") in (0, 0.0) or f.get("input") is None):
-                bit += "; assignment missing or neutral 0 (fail-closed when the crew is unknown)"
+                if rec.get("crew_status") != "assigned":
+                    bit += "; assignment missing or neutral 0 (fail-closed when the crew is unknown)"
             parts.append(bit)
         tag = {"proxy": " [proxy source]", "partial-data": " [real source only where published]"}.get(m.get("status"), "")
         lines.append(f"- {m['metric']}{tag}: {'; '.join(parts)}. Moved this line {m['delta']:+.1f}.")
@@ -655,7 +694,7 @@ def checked_not_applied(applied_metrics, extra=None, metric_layer_on=False, metr
     """Build the 'other notes / remaining gaps' list.
 
     When the metric layer is on, do not list wired R21 features as unused. When it is off, name them
-    once with the off-reason. Genuine remaining source gaps (2026 participation shells, PFF, OC/DC names)
+    once with the off-reason. Genuine remaining source gaps (2026 participation shells, PFF paid grades)
     are always listed. `extra` carries line- or game-specific notes (weather, missing referee assignment).
     """
     used = {str(m).lower() for m in (applied_metrics or [])}
@@ -801,6 +840,37 @@ def _render_ceiling(stat, ce, pred):
     return txt + "."
 
 
+def render_active_metrics(groups=None):
+    """Concise Game-tab section listing every metric group that is actively used."""
+    groups = groups or ACTIVE_METRIC_GROUPS
+    lines = [
+        "Metrics actively used",
+        "The R21 metric layer is on. Every group below is wired and used. "
+        "Applied groups can move the prediction; control-only groups are fit so they are not "
+        "double-counted with the volume/game model.",
+    ]
+    buckets = [
+        ("Applied", "applied"),
+        ("Control-only (already in the volume/game model)", "control-only"),
+        ("Mixed (part applied, part control-only)", "mixed"),
+    ]
+    for title, role in buckets:
+        chunk = [g for g in groups if g.get("role") == role]
+        if not chunk:
+            continue
+        lines.append(f"{title}:")
+        for g in chunk:
+            note = f" — {g['note']}" if g.get("note") else ""
+            lines.append(f"- {g['label']}{note}")
+    lines.append(
+        "Also wired, with the same applied vs control-only rules: explosive-play matchup, unit EPA matchup, "
+        "red-zone opportunity share, line health (control-only, already in the 3.3 trigger), "
+        "lead/trail role split (control-only, already in volume game script), and QB wind split / precipitation "
+        "(control-only, already in the 8.1 weather flag)."
+    )
+    return "\n".join(lines)
+
+
 def render_game(rec):
     away, home = rec.get("away") or "Away", rec.get("home") or "Home"
     lines = [f"{away} at {home} — team totals and margin"]
@@ -838,6 +908,9 @@ def render_game(rec):
     if rec.get("metric_layer_summary"):
         lines.append(rec["metric_layer_summary"])
         lines.append("")
+    if rec.get("metrics_active_text"):
+        lines.append(rec["metrics_active_text"])
+        lines.append("")
     if rec.get("crew_status") == "assigned" and rec.get("crew_note"):
         lines.append(rec["crew_note"])
         lines.append("")
@@ -867,6 +940,7 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
     flags = load_flags(flags=flags)
     ml_ok = bool(metric_layer and metric_layer.get("ok"))
     recs = []
+    _game_by_ah = {(g.get("away"), g.get("home")): g for g in (games or []) if g}
     for pub in published_rows:
         vol = _match_row(volume_rows, pub)
         drv = (vol or {}).get("driver") or ""
@@ -902,6 +976,11 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
             "asof": asof,
             "model_prediction": (vol or {}).get("model_prediction"),
         }
+        _g = _game_by_ah.get((pub.get("away"), pub.get("home"))) or {}
+        if _g.get("crew_status"):
+            rec["crew_status"] = _g.get("crew_status")
+            if _g.get("crew_note"):
+                rec["crew_note"] = _g.get("crew_note")
         mln = match_metric_line(metric_layer, pub) if ml_ok else None
         if mln:
             rec["metric_layer"] = mln
@@ -929,6 +1008,8 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
             g["metric_layer_summary"] = (
                 "The R21 metric layer ran for this build, but no player line in this game was in the metric-layer state."
             )
+        if ml_ok:
+            g["metrics_active_text"] = render_active_metrics()
         g["checked_not_applied"] = checked_not_applied(
             [a.get("metric", "") for a in g.get("adjustments") or []],
             extras,
@@ -1034,7 +1115,7 @@ def slim_text(rec):
     r["checked_not_applied"] = keep
     t = render_player(r).rstrip("\n")
     if rec.get("metric_layer"):
-        t += "\n\nRemaining unsourced items (true 2026 participation personnel/coverage shells, PFF paid grades, and OC/DC names) are listed on the Game tab.\n"
+        t += "\n\nRemaining unsourced items (true 2026 participation personnel/coverage shells and PFF paid grades) are listed on the Game tab. A missing referee crew for this game, when it happens, is listed there too.\n"
     else:
         t += "\n\nThe R21 metric layer is wired but was not attached to this line in this build. Remaining unsourced items are listed on the Game tab.\n"
     return t
