@@ -4,7 +4,8 @@ docs/METRIC-AUDIT.md that was not wired / partial, plus per-player floors and ce
 Data: public nflverse play-by-play, schedules (nfldata games.csv), snap counts, players, NGS passing (when published). Football only:
 an explicit column list is read and the BAN regex is asserted on every frame (no betting/line/odds/Kalshi data).
 Pre-kickoff only: every feature uses games strictly before the graded game (shift / merge_asof allow_exact_matches=False); weights,
-shrink decisions and band quantiles for week w are fit on weeks < w only.
+shrink decisions for week w are fit on weeks < w only. Floors/ceilings are FIXED quantiles (10th/90th) of the model's own range,
+never fit to a hit rate (James t236u, Nov 30 2026); floor/ceiling coverage is reported for information only.
 Prediction proxy (same as R13/R14/R20): player's trailing mean of his last 8 active games (8+ offensive snaps), at least 3.
 Outputs (OUT dir): r21_results.json, R21_RESULTS.md, metric_state.json (weights + upcoming-week feature rows + bands for live use).
 Usage: python backtest/r21/r21_bt.py OUT [--years 2021-2026]"""
@@ -13,6 +14,7 @@ import numpy as np, pandas as pd
 from scipy.stats import poisson
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'football'))
 import metric_layer as ML  # noqa: E402
+import model_range as MR  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'out'; os.makedirs(OUT, exist_ok=True)
 _yr = next((a.split('=', 1)[1] if '=' in a else sys.argv[sys.argv.index(a) + 1] for a in sys.argv if a.startswith('--years')), '2021-2026')
@@ -382,9 +384,10 @@ KL = {k: float(v) for k, v in MF['publish_conservative']['k'].items()}
 ZL = {k: float(v) for k, v in ((MF.get('publish_triplet') or {}).get('z') or {}).items()}
 LAM = 0.05; QG = np.round(np.arange(0.0, 0.501, 0.02), 2); QH = np.round(np.arange(0.5, 1.0001, 0.02), 2); MINR = 300
 RES = dict(meta=dict(built=time.strftime('%Y-%m-%d %H:%M %Z'), years=YEARS, held_out=HELD, next=NEXT, lam=LAM, shrink=ML.SHRINK, cap=ML.CAP, n0=ML.N0,
-                     floor_target=ML.FLOOR_TARGET, proxy='trailing 8-game mean, >=3 prior active games',
-                     note='weights, shrink and band quantiles for week w use weeks < w only',
+                     floor_method=MR.METHOD, floor_q=MR.FLOOR_Q, ceil_q=MR.CEIL_Q, proxy='trailing 8-game mean, >=3 prior active games',
+                     note='weights and shrink for week w use weeks < w only; floor/ceiling quantiles are fixed (0.10/0.90), never fit to a hit rate; coverage numbers are information only',
                      standins=['starting QB: games.csv *_qb_id (nflverse pre-fills projected starters)', 'OL out: official pre-kickoff injury report (Out/Doubtful), not game snaps',
+                               'MODEL RANGE (live method) on the proxy: normal = adjusted pred +- 1.2816 x the player own last-16 game SD (floor of sqrt(pred) for counts, 0.25 x pred for yards, like volume.py); Poisson P10/P90 for pass TDs / INTs; team points = own last-16 SD (the live drive simulation is not re-run here)',
                                'WEATHER FLAG: wind and precipitation are OBSERVED game weather (forecasts are not archived), so the backtest is slightly optimistic for them; both are volume-overlap features fit as controls only and never applied live'],
                      overlap={f: ML.OVERLAP[f] for f in ML.OVERLAP}, team_overlap={f: ML.TEAM_OVERLAP[f] for f in ML.TEAM_OVERLAP}), sources=SOURCES, stats={})
 STATE = dict(version=1, built=RES['meta']['built'], season=NEXT[0] if NEXT else None, week=NEXT[1] if NEXT else None, feats=ML.FEATS, weights={}, rows={},
@@ -437,7 +440,7 @@ for st in STATS:
             g_ = (wo - full[:, None]); G += g_.sum(0); GN += mh.sum(); GAINS[mh] = g_
         last = dict(beta=beta.tolist(), mu=mu.tolist(), sd=sdd.tolist(), shrink=shr.tolist(), n=float(n), week=int(D.gkey.values[m][0]))
     pa_ = p * mult
-    # ---------- per-player bands (floors at 90%, ceilings at the live coverage target)
+    # ---------- per-player bands at FIXED quantiles 0.10 / 0.90 (comparison only; no weekly refit to a hit-rate target)
     ids = D.gsis.values; prv = [None] * len(D)
     # own prior values must come from ALL his active rows (not only selected ones): build from A / T
     src = (T if st == 'team points' else A).sort_values('gkey', kind='stable')
@@ -465,14 +468,23 @@ for st in STATS:
     RL, RH = blend(oq, pool_lo), blend(oh, pool_hi)
     FL = np.stack([ML.floor_fix(pa_ * RL[:, j], pa_, st) for j in range(len(QG))], 1)
     CL = np.stack([ML.ceil_fix(pa_ * RH[:, j], pa_, st) for j in range(len(QH))], 1)
-    HF = wk_prefix(wk, ((a[:, None] >= FL) & has[:, None]).astype(float), nw); HC = wk_prefix(wk, ((a[:, None] <= CL) & has[:, None]).astype(float), nw)
-    fl_after = np.zeros(len(a)); ce_after = np.zeros(len(a)); fl85 = np.zeros(len(a)); qsel = {}; qhsel = {}
-    for wi in range(nw):
-        m = wk == wi; n = max(Nn[wi], 1)
-        ok85 = np.where(HF[wi] / n >= 0.85)[0]; fl85[m] = FL[m, ok85.max() if len(ok85) else 0]
-        okq = np.where(HF[wi] / n >= ML.FLOOR_TARGET)[0]; j = okq.max() if len(okq) else 0
-        okh = np.where(HC[wi] / n >= ML.ceil_target(st))[0]; h = okh.min() if len(okh) else len(QH) - 1
-        fl_after[m] = FL[m, j]; ce_after[m] = CL[m, h]; qsel[wi] = j; qhsel[wi] = h
+    jF = int(np.argmin(np.abs(QG - MR.FLOOR_Q))); jC = int(np.argmin(np.abs(QH - MR.CEIL_Q)))
+    fl_after = FL[:, jF].astype(float); ce_after = CL[:, jC].astype(float); qsel = {wi: jF for wi in range(nw)}; qhsel = {wi: jC for wi in range(nw)}
+    # ---------- MODEL RANGE (the live method): fixed 10th / 90th percentile of the model's own distribution around the adjusted prediction
+    mr_fl = np.full(len(a), np.nan); mr_ce = np.full(len(a), np.nan)
+    for i in range(len(a)):
+        pv = float(pa_[i])
+        if st in MR.POIS:
+            b_ = MR.poisson_band(pv)
+        else:
+            v = prv[i]
+            if len(v) < 3:
+                continue  # fail closed: no model range -> no floor (live blanks the line)
+            sd_ = float(np.std(v, ddof=1))
+            sd_ = max(sd_, 0.25 * max(pv, 0)) if st in ML.YD or st == 'team points' else max(sd_, np.sqrt(max(pv, 0)))
+            b_ = MR.normal_band(st, pv, None, None, sd=sd_)
+        if b_:
+            mr_fl[i], mr_ce[i] = b_
     # ---------- before: the live formula as it is (k fit through week 7, Poisson, A2 rec yds, sqrt ceiling)
     pr = ML.rnd(p, st)
     if st in ML.COUNT_POIS:
@@ -490,8 +502,6 @@ for st in STATS:
         s_ = 10.0 if st in ML.YD else 1.0
         cb = ML.ceil_fix(pr + ZL.get(st, 1.5) * np.sqrt(np.maximum(pr, 0) * s_), p, st)
     fb = np.minimum(fb, pr)
-    if st in ML.COUNT_POIS:  # CTO PR #56: a TD/INT floor is never raised above the live Poisson floor (money-path direction)
-        fl_after = np.minimum(fl_after, fb); fl85 = np.minimum(fl85, fb)
     valid = (Nn[wk] >= MINR) & has & fitted
     out = dict(rows=int(valid.sum()), by_season={}, weights=None, oos={})
     for yy in EVAL:
@@ -502,7 +512,15 @@ for st in STATS:
             n=int(mm.sum()), mae_before=float(np.abs(a[mm] - p[mm]).mean()), mae_after=float(np.abs(a[mm] - pa_[mm]).mean()),
             floor_hit_before=float((a[mm] >= fb[mm]).mean()), floor_hit_after=float((a[mm] >= fl_after[mm]).mean()),
             floor_ratio_before=float(fb[mm].sum() / max(p[mm].sum(), 1e-9)), floor_ratio_after=float(fl_after[mm].sum() / max(p[mm].sum(), 1e-9)),
-            floor_hit_85=float((a[mm] >= fl85[mm]).mean()), floor_ratio_85=float(fl85[mm].sum() / max(p[mm].sum(), 1e-9)),
+            mr_n=int((mm & ~np.isnan(mr_fl)).sum()), mr_missing=float(np.isnan(mr_fl[mm]).mean()),
+            mr_floor_ratio=float(np.nansum(mr_fl[mm]) / max(pa_[mm][~np.isnan(mr_fl[mm])].sum(), 1e-9)),
+            mr_ceil_ratio=float(np.nansum(mr_ce[mm]) / max(pa_[mm][~np.isnan(mr_ce[mm])].sum(), 1e-9)),
+            mr_floor_zero=float((mr_fl[mm][~np.isnan(mr_fl[mm])] <= 0).mean()) if (~np.isnan(mr_fl[mm])).any() else None,
+            mr_floor_med=float(np.nanmedian(mr_fl[mm])) if (~np.isnan(mr_fl[mm])).any() else None,
+            mr_pred_med=float(np.median(pa_[mm])),
+            mr_ceil_med=float(np.nanmedian(mr_ce[mm])) if (~np.isnan(mr_ce[mm])).any() else None,
+            mr_floor_reached_info=float((a[mm][~np.isnan(mr_fl[mm])] >= mr_fl[mm][~np.isnan(mr_fl[mm])]).mean()) if (~np.isnan(mr_fl[mm])).any() else None,
+            mr_ceil_cover_info=float((a[mm][~np.isnan(mr_ce[mm])] <= mr_ce[mm][~np.isnan(mr_ce[mm])]).mean()) if (~np.isnan(mr_ce[mm])).any() else None,
             floor_zero_before=float((fb[mm] <= 0).mean()), floor_zero_after=float((fl_after[mm] <= 0).mean()),
             pred_hit_before=float((a[mm] >= pr[mm]).mean()), pred_hit_after=float((a[mm] >= par[mm]).mean()),
             ceil_cov_before=float((a[mm] <= cb[mm]).mean()), ceil_cov_after=float((a[mm] <= ce_after[mm]).mean()),
@@ -550,15 +568,24 @@ L = ['# Round 21 results: every audit metric wired, fitted walk-forward (GitHub 
      f"Built {RES['meta']['built']}. Seasons {YEARS[0]}-{YEARS[-1]} ({YEARS[0]} warm-up). Held-out for OOS effects: {HELD}. Proxy prediction: {RES['meta']['proxy']}.",
      f"Ridge lambda {LAM} x n on standardized features; shrink x{ML.SHRINK} for a feature whose OOS ablation on earlier weeks hurt; layer move capped +-{ML.CAP:.0%} (live: also inside the shared +-{ML.SHARED_CAP:.0%} 11.4 cap with volume.py). Features the volume/game model already uses are fit as controls only (marked c, never applied).",
      'Stand-ins: ' + '; '.join(RES['meta']['standins']),
-     'Football data only (BAN regex asserted on every frame). Before = live formula (k fit through week 7, Poisson, A2 rec yds, sqrt ceiling) on the same proxy.', '',
-     '## Hit rates and MAE, before -> after (latest season, then all held-out seasons pooled)', '',
-     '| stat | n | MAE | floor hit | floor/pred | zero floors | 85% option: hit, floor/pred | pred hit (actual >= pred) | ceiling coverage | ceiling/pred |', '|---|---|---|---|---|---|---|---|---|---|']
+     'Football data only (BAN regex asserted on every frame). Before = the RETIRED hit-fit formula (k fit through week 7, Poisson tau, A2 rec yds, sqrt ceiling) on the same proxy, shown only for comparison.', '',
+     '## MODEL RANGE floors and ceilings (live method: fixed 10th / 90th percentile of the model\'s own range; not tuned to a hit rate)', '',
+     'Reached / covered shares are INFORMATION ONLY. Nothing targets them and nothing is blocked on them.', '',
+     '| stat | n | no range (blank) | median floor / pred / ceiling | floor/pred | zero floors | ceiling/pred | info: actual >= floor | info: actual <= ceiling |', '|---|---|---|---|---|---|---|---|---|']
+for st, d in RES['stats'].items():
+    for lab, ys in ((str(Y1), [Y1]), ('held-out', HELD)):
+        bs = [d['by_season'][y] for y in ys if y in d['by_season'] and d['by_season'][y].get('mr_n')]
+        if not bs: continue
+        n = sum(b['mr_n'] for b in bs); w = lambda k: sum((b[k] or 0) * b['mr_n'] for b in bs) / n
+        L.append(f"| {st} ({lab}) | {n} | {w('mr_missing'):.1%} | {bs[-1]['mr_floor_med']:g} / {bs[-1]['mr_pred_med']:.1f} / {bs[-1]['mr_ceil_med']:g} | {w('mr_floor_ratio'):.2f} | {w('mr_floor_zero'):.1%} | {w('mr_ceil_ratio'):.2f} | {w('mr_floor_reached_info'):.3f} | {w('mr_ceil_cover_info'):.3f} |")
+L += ['', '## MAE and the fixed-quantile per-player band (comparison), retired formula -> metric layer + fixed q (latest season, then held-out pooled)', '',
+      '| stat | n | MAE | floor reached (info) | floor/pred | zero floors | pred reached (info) | ceiling covered (info) | ceiling/pred |', '|---|---|---|---|---|---|---|---|---|']
 for st, d in RES['stats'].items():
     for lab, ys in ((str(Y1), [Y1]), ('held-out', HELD)):
         bs = [d['by_season'][y] for y in ys if y in d['by_season']]
         if not bs: continue
         n = sum(b['n'] for b in bs); w = lambda k: sum(b[k] * b['n'] for b in bs) / n
-        L.append(f"| {st} ({lab}) | {n} | {w('mae_before'):.2f} -> {w('mae_after'):.2f} | {w('floor_hit_before'):.3f} -> {w('floor_hit_after'):.3f} | {w('floor_ratio_before'):.2f} -> {w('floor_ratio_after'):.2f} | {w('floor_zero_before'):.1%} -> {w('floor_zero_after'):.1%} | {w('floor_hit_85'):.3f}, {w('floor_ratio_85'):.2f} | {w('pred_hit_before'):.3f} -> {w('pred_hit_after'):.3f} | {w('ceil_cov_before'):.3f} -> {w('ceil_cov_after'):.3f} | {w('ceil_ratio_before'):.2f} -> {w('ceil_ratio_after'):.2f} |")
+        L.append(f"| {st} ({lab}) | {n} | {w('mae_before'):.2f} -> {w('mae_after'):.2f} | {w('floor_hit_before'):.3f} -> {w('floor_hit_after'):.3f} | {w('floor_ratio_before'):.2f} -> {w('floor_ratio_after'):.2f} | {w('floor_zero_before'):.1%} -> {w('floor_zero_after'):.1%} | {w('pred_hit_before'):.3f} -> {w('pred_hit_after'):.3f} | {w('ceil_cov_before'):.3f} -> {w('ceil_cov_after'):.3f} | {w('ceil_ratio_before'):.2f} -> {w('ceil_ratio_after'):.2f} |")
 L += ['', '## Per-metric fitted weights (latest fit) and out-of-sample effect', '',
       'Weight = ridge coefficient per 1 SD of the feature, as a fraction of the prediction (0.01 = +1% per SD). OOS = mean drop in absolute error per line on held-out seasons when the feature is included (positive helps, negative hurts). Shrunk = x0.25 because its OOS ablation on earlier weeks hurt.', '',
       '| metric | feature | source status | ' + ' | '.join(RES['stats']) + ' |', '|---|---|---|' + '---|' * len(RES['stats'])]
@@ -569,8 +596,7 @@ for m in ML.METRICS:
             w_ = (d.get('weights') or {}).get(f); o = d['oos'].get(f, {}).get('mae_gain')
             cells.append('-' if not w_ else f"{w_['beta']:+.3f}{'s' if w_['shrink'] < 1 else ''}{'' if w_.get('applied', True) else 'c'} / {o:+.3f}" if o is not None else f"{w_['beta']:+.3f}")
         L.append(f"| {m['label']} | {f} | {m['status']} | " + ' | '.join(cells) + ' |')
-L += ['', '## Band quantiles (per-player floors/ceilings)', '']
-for st, d in RES['stats'].items(): L.append(f"- {st}: floor q {d['band']['q_last']}, ceiling q {d['band']['qh_last']}; {Y1} weekly q {d['band']['q_2026']}")
+L += ['', '## Band quantiles (fixed, never refit)', '', f"- every stat: floor q {MR.FLOOR_Q}, ceiling q {MR.CEIL_Q}"]
 L += ['', '## Source probes (stage 2 inputs)', ''] + [f"- {k}: {'available' if v.get('ok') else 'NOT available'} ({v.get('error') or v.get('seasons') or v.get('bytes')})" for k, v in SOURCES.items()]
 L += ['', f"State rows for the upcoming week {NEXT}: {len(STATE['rows'])}"]
 open(f'{OUT}/R21_RESULTS.md', 'w').write('\n'.join(L) + '\n')

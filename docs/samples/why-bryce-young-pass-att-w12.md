@@ -24,7 +24,7 @@ Adjustments that moved the prediction:
 - R17 opponent pace: TB pass rate faced +0.037 (shrunk n/(n+3)); plays -2.3 (about +2.3 on the raw prediction)
 - expected sacks and scrambles: sacks 3.1, scrambles 0.7 (about -3.8 on the raw prediction). Attempts = dropbacks minus these.
 
-Floor 25 is not this player's lowest game. It is the conservative published number: 0.72 × the prediction (35), rounded, from a walk-forward 2026 fit through week 7 that targeted a 92% hit rate (actual ≥ floor). The published floor is a fixed transform of this line's prediction, not this player's own lowest game. The volume model also computes a per-player 20th-percentile band; that band is not what is published (except receiving yards under A2).
+[Superseded Nov 30 2026: floors are now the model's own 10th percentile, not a k × prediction number tuned to a hit rate. This old sample is kept for the record.] Floor 25 was the old conservative published number (0.72 × the prediction, fit to a past hit rate). That method is retired.
 
 Ceiling 44 is the published high number: prediction (35) + 1.55 × √(prediction × 1), a walk-forward 2026 fit aimed at covering about 85% of actuals (actual ≤ ceiling).
 

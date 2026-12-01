@@ -376,6 +376,10 @@ if __name__=='__main__':
     pickle.dump(vpb,open('VPB.pkl','wb'))
     pickle.dump({(t,nm):l for bl in VP.values() for t,o,V,*_ in bl for nm,l in (V.get('rec_log') or {}).items()},open('VPG.pkl','wb'))  # R20: per-player rec-yds game logs
     pickle.dump({(t,nm,st):n for bl in VP.values() for t,o,V,rows,*_ in bl for nm,st,_x,n,drv in rows},open('VPN.pkl','wb'))
+    # MODEL RANGE (James t236u, Nov 30 2026): the picked band (p20, p50, p80) per line, same stage as VP.pkl, so thresholds.py can
+    # publish the model's own 10th/90th percentiles (football/model_range.py) instead of a hit-rate-tuned floor.
+    try: pickle.dump({(t,nm,st):tuple(float(x) for x in K) for bl in VP.values() for t,o,V,rows,*_ in bl for nm,st,(A_,B_,K,lab),n,drv in rows},open('VPS.pkl','wb'))
+    except Exception as _e: print('VPS.pkl not written:',_e)
     try: pickle.dump(VCR,open('VPC.pkl','wb'))  # R21 (CTO PR #56): volume modifier ratio vs core median, for the shared 11.4 cap in thresholds.py
     except Exception as _e: print('VPC.pkl not written:',_e)
 

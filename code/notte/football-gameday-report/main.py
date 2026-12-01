@@ -22,7 +22,7 @@ enforced on the box/GitHub rebuild (wx.py + the wx_fresh gate). A failed or stal
 gate, so the window is not post-inactives frozen and existing alert (a) fires.
 """
 
-VERSION = "football-gameday-report v1.1 2026-11-22"
+VERSION = "football-gameday-report v1.2 2026-11-30"
 
 # ---------------- shared helpers (pasted into every main.py by code/notte/_shared/build.py; edit HERE, then rebuild) ----------------
 # Notte sandbox rules: no `os`, no `threading`, no lambdas, no private attributes. Keys arrive as run inputs and are never printed.
@@ -536,13 +536,14 @@ def failed_runs(token: str, repo: str, now: datetime) -> list:
 
 
 def strongest_floors(slate: dict, games: list, n: int = 5) -> list:
-    """Lines whose stat type has the best graded floor-hit rate (slate calibration p_floor), floor > 0, top n."""
-    cal = slate.get("calibration") or {}
+    """Lines whose model floor keeps the largest share of the prediction (floor / prediction; floor = the model's own 10th
+    percentile), floor > 0, top n. James t236u Nov 30 2026: ranked by the model's own range, never by past hit rates."""
     ids = [g["game_id"] for g in games]
     pool = []
     for x in slate.get("lines") or []:
         if x.get("game_id") in ids and x.get("prediction") is not None and x.get("stat") != "anytime TD" and float(x.get("floor") or 0) > 0:
-            pf = float((cal.get(x.get("stat")) or {}).get("p_floor") or 0)
+            pr = float(x.get("prediction") or 0)
+            pf = float(x.get("floor") or 0) / pr if pr > 0 else 0.0
             pool.append((pf, float(x.get("floor") or 0), x))
     pick, per = [], {}
     for item in sorted(pool, key=floor_key, reverse=True):
@@ -551,7 +552,7 @@ def strongest_floors(slate: dict, games: list, n: int = 5) -> list:
             pick.append(item)
             per[st] = per.get(st, 0) + 1
     pool = pick
-    return [f"{x['player']} {x['stat']} {fmt_num(x['floor'])}+ ({round(100 * pf)}% hist)" for pf, fl, x in pool]
+    return [f"{x['player']} {x['stat']} {fmt_num(x['floor'])}+ (model floor, prediction {fmt_num(x['prediction'])})" for pf, fl, x in pool]
 
 
 def floor_key(t):

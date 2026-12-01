@@ -4,8 +4,8 @@ Order: /workspace/knowledge/BOOK-RULES-ORDER-2026-10-27.md. Sources cite library
 
 ## James's standing rules (these win over any book)
 - NB-1 HARD RULE (Oct 27 2026): never look at, test, cite or use betting or line data (spreads, totals, odds, market lines, DraftKings) in projections, backtests, picks or messages. Football metrics only.
-- Every stat line is published as floor / prediction / ceiling. The floor is the graded "yes, at or above" line, targeted to hit ~90%. No unders.
-- If a metric is still under 90% after ~100 hypotheses, adopt the best rule and label it ▽ lower probability with its measured hit rate.
+- Every stat line is published as floor / prediction / ceiling. The floor is the graded "yes, at or above" line. No unders.
+- (Nov 30 2026, James t236u: "No hit rates it's flawed and you block things that may not be true".) Floor = the model's own 10th percentile, ceiling = its 90th, fixed; never tuned to a hit-rate target, and nothing is blocked, dropped or demoted because of hit-rate history. Hit rates are information only (no ▽ "floor reached NN%" tags).
 - Every factor is backtested before it affects numbers (KEEP rule). Nothing goes live without passing.
 - Injuries and the starting QB come first.
 - Analyze people, place, players, referees, fans/crowd and matchups for every game.

@@ -61,7 +61,9 @@ GAPS = [
     {"metric": "QB chemistry / years-together terms", "reason": "No sourced chemistry metric is wired into floor, prediction, or ceiling."},
 ]
 
-# Fallback conservative / ceiling parameters (same numbers as football/config/model_flags.json on main).
+# Fallback parameters (same numbers as football/config/model_flags.json on main). MODEL RANGE (Nov 30 2026): the
+# publish_conservative / publish_triplet fit values below are kept for the record only; floors and ceilings are described by
+# floor_ceiling_record() as the model's own 10th / 90th percentiles.
 # The live build overwrites these from model_flags.json.
 DEFAULT_FLAGS = {
     "publish_conservative": {
@@ -571,146 +573,49 @@ def _render_metric_layer(rec):
             parts.append(bit)
         tag = {"proxy": " [proxy source]", "partial-data": " [real source only where published]"}.get(m.get("status"), "")
         lines.append(f"- {m['metric']}{tag}: {'; '.join(parts)}. Moved this line {m['delta']:+.1f}.")
-    b = ln.get("band") or {}
-    if b.get("lo") is not None:
-        lines.append(f"Floor/ceiling band: floor = prediction × {float(b['lo']):.3f}, ceiling = prediction × {float(b['hi']):.3f}. "
-                     f"Each ratio blends this player's own last {b.get('n') or 0} active games (quantile {b.get('q')} for the floor, {b.get('qh')} for the ceiling) "
-                     f"with his position's ratio ({b.get('pos_lo')}, {b.get('pos_hi')}) at {int(8)} pseudo-games. The quantile is refit every week so earlier weeks hit the floor at least 90% of the time.")
+    if ln.get("range"):
+        lines.append("The metric layer moves only the prediction. The floor and ceiling are the model's own 10th and 90th percentiles around "
+                     "the adjusted prediction (the whole range moves with it); no hit-rate target is involved.")
     return lines
 
 
-def floor_ceiling_record(stat, prediction, flags=None, floor=None, ceiling=None, rec_log=None, a2_used=None):
-    """Describe how the published floor and ceiling were derived. Does not re-compute unless values are missing."""
-    flags = load_flags(flags=flags)
+MR_FLOOR_Q, MR_CEIL_Q = 0.10, 0.90   # football/model_range.py (fixed quantiles of the model's own range; never fit to a hit rate)
+_POIS_STATS = {"pass TD", "pass TDs", "INT", "INTs", "team FGs", "team sacks"}
+
+
+def floor_ceiling_record(stat, prediction, flags=None, floor=None, ceiling=None, rec_log=None, a2_used=None, vol=None):
+    """Describe how the published floor and ceiling were derived (MODEL RANGE, James t236u Nov 30 2026: "No hit rates").
+    Floor = the model's own 10th percentile for the line, ceiling = its 90th percentile. No hit-rate target is involved.
+    vol: the volume model row (model_floor / model_prediction / model_ceiling = its 20th / 50th / 80th percentiles)."""
     stat = norm_stat(stat)
-    cons = flags.get("publish_conservative") or {}
-    trip = flags.get("publish_triplet") or {}
-    k = (cons.get("k") or {}).get(stat)
-    tau = (cons.get("tau") or {}).get(stat)
-    z = (trip.get("z") or {}).get(stat)
-    fit_k = cons.get("fit_through_week")
-    rec_tau = cons.get("receptions_poisson_tau")
-    sack_tau = cons.get("sack_poisson_tau")
-    pois_tau = cons.get("poisson_tau")
-
-    floor_rec = {"value": floor, "applied_to": "floor"}
-    if stat == "rec yds" and (a2_used or (rec_log and len(rec_log) >= 3)):
-        ry = flags.get("rec_yds_player_floor") or {}
-        floor_rec.update({
-            "method": "A2_game_log_quantile",
-            "q": ry.get("q", 0.14),
-            "sample": f"the player's own last {min(len(rec_log or []), int(ry.get('max_games', 16)))} active-game receiving-yard totals (minimum {ry.get('min_games', 3)} games)",
-            "note": "floor = round-to-5(prediction x the 14th percentile of his own log / the mean of that log). Fitted walk-forward through week 11. If he has too few games, the k-formula is used instead.",
-        })
-    elif stat == "receptions" and rec_tau:
-        floor_rec.update({
-            "method": "Poisson quantile",
-            "tau": rec_tau,
-            "sample": f"Poisson at the rounded prediction, tau {rec_tau:.0%} (Round 14). A count the model puts at 1+ never publishes as 0.",
-        })
-    elif stat == "team sacks" and sack_tau:
-        floor_rec.update({"method": "Poisson quantile", "tau": sack_tau, "sample": f"Poisson at the model median, tau {sack_tau:.0%} (Round 13)."})
-    elif stat in ("pass TD", "INT", "team FGs") and pois_tau:
-        floor_rec.update({"method": "Poisson quantile", "tau": pois_tau, "sample": f"Highest count with Poisson P(X >= n) >= {pois_tau:.0%}, never above the prediction."})
-    elif k is not None:
-        floor_rec.update({
-            "method": "k x prediction",
-            "k": k,
-            "tau": tau,
-            "fit_through_week": fit_k,
-            "sample": f"walk-forward 2026 fit through week {fit_k}: the largest k <= 1 whose prior-week hit rate (actual >= floor) reached the category target" + (f" ({tau:.0%})" if tau else ""),
-            "note": "The published floor is a fixed transform of this line's prediction, not this player's own lowest game. The volume model also computes a per-player 20th-percentile band; that band is not what is published (except receiving yards under A2).",
-        })
+    floor_rec = {"value": floor, "applied_to": "floor", "method": "model range", "quantile": MR_FLOOR_Q}
+    ceil_rec = {"value": ceiling, "applied_to": "ceiling", "method": "model range", "quantile": MR_CEIL_Q}
+    if stat in _POIS_STATS:
+        src = "the model's Poisson rate for this line"
+        floor_rec["source"] = ceil_rec["source"] = src
+        floor_rec["sample"] = f"the largest count the model gives at least a {1 - MR_FLOOR_Q:.0%} chance of reaching"
+        ceil_rec["sample"] = f"the count the model puts at its {MR_CEIL_Q:.0%} point"
+    elif stat == "team points":
+        floor_rec["source"] = ceil_rec["source"] = "the game simulation's spread of this team's points"
     else:
-        floor_rec["method"] = "published number"
-
-    # Honesty check (CTO review Nov 30 2026): never describe a formula that does not reproduce the published floor.
-    if floor_rec.get("method") == "k x prediction" and floor is not None and prediction is not None:
-        kf = _k_floor(stat, prediction, k, cons)
-        floor_rec["k_formula_value"] = kf
-        if kf != floor:
-            ry = flags.get("rec_yds_player_floor") or {}
-            if stat == "rec yds" and ry.get("enabled", True):
-                floor_rec.update({
-                    "method": "A2_game_log_quantile",
-                    "q": ry.get("q", 0.14),
-                    "sample": f"the player's own last {int(ry.get('max_games', 16))} or fewer active-game receiving-yard totals (minimum {ry.get('min_games', 3)} games)",
-                    "note": f"floor = round-to-5(prediction x the {float(ry.get('q', 0.14))*100:.0f}th percentile of his own log / the mean of that log), never above the prediction. The plain k formula would have given {kf}.",
-                })
-                for x in ("k", "tau", "fit_through_week"):
-                    floor_rec.pop(x, None)
-            else:
-                floor_rec.update({
-                    "method": "published number",
-                    "note": f"The published floor {floor} does not match the k formula ({k} x {prediction} = {kf}); the write-up does not know which rule set it.",
-                })
-
-    ceil_rec = {"value": ceiling, "applied_to": "ceiling"}
-    if trip.get("family") == "sqrt" and z is not None:
-        ceil_rec.update({
-            "method": "prediction + z x sqrt(prediction x s)",
-            "z": z,
-            "s": 10 if stat in YARD else 1,
-            "tau": trip.get("tau", 0.85),
-            "sample": f"walk-forward 2026 fit: smallest z whose prior-week coverage (actual <= ceiling) reached {trip.get('tau', 0.85):.0%}",
-        })
-    elif stat in ("pass TD", "INT", "team FGs") and pois_tau:
-        ceil_rec.update({"method": "Poisson quantile", "tau": trip.get("poisson_tau", 0.80)})
-    else:
-        ceil_rec["method"] = "published ceiling"
-    if ceil_rec.get("method", "").startswith("prediction + z") and ceiling is not None and prediction is not None:
-        cf = _z_ceiling(stat, prediction, z, trip)
-        ceil_rec["formula_value"] = cf
-        if cf != ceiling:
-            if stat in YARD and int(round(float(prediction))) == 0 and ceiling >= 5:
-                ceil_rec["note"] = ("The prediction rounds to 0, so the ceiling is built from the unrounded model number "
-                                    "(minimum 5 yards) with the same formula.")
-            elif stat == "rush+rec yds" and ceiling > cf:
-                ceil_rec["note"] = (f"The formula gives {cf}; the published ceiling is raised to {ceiling} because a rush + receiving "
-                                    "ceiling is never set below the same player's rushing-yards or receiving-yards ceiling.")
-            else:
-                ceil_rec.update({"method": "published ceiling",
-                                 "note": f"The published ceiling {ceiling} does not match the z formula ({cf}); the write-up does not know which rule set it."})
+        lo, md, hi = ((vol or {}).get("model_floor"), (vol or {}).get("model_prediction"), (vol or {}).get("model_ceiling"))
+        floor_rec["source"] = ceil_rec["source"] = "the volume model's own spread for this player (his game-to-game variation)"
+        if lo is not None and md is not None and hi is not None:
+            band = f"{_fmt(lo, stat)} / {_fmt(md, stat)} / {_fmt(hi, stat)}"
+            floor_rec["band"] = ceil_rec["band"] = band
+            floor_rec["sample"] = ceil_rec["sample"] = f"volume model band (20th / 50th / 80th percentile) {band}, read as a bell curve and extended to the 10th and 90th percentiles"
     return floor_rec, ceil_rec
 
 
-def _k_floor(stat, pred, k, cons):
-    """Same arithmetic as thresholds.py _cons_lines for the k path."""
-    v = int(round(float(pred)))
-    if k is None or float(k) >= 1:
-        return v
-    nv = r5(float(k) * v) if stat in YARD else int(round(float(k) * v))
-    if stat not in YARD and v >= 1 and (cons or {}).get("count_floor_1"):
-        nv = max(nv, 1)
-    return nv
-
-
-def _z_ceiling(stat, pred, z, trip):
-    """Same arithmetic as triplet_lib.ceiling for the sqrt family (no raw-median fallback)."""
-    med = int(round(float(pred)))
-    v = med + float(z) * (max(med, 0) * (10.0 if stat in YARD else 1.0)) ** 0.5
-    c = r5(v) if stat in YARD else int(round(v))
-    if stat not in YARD and (trip or {}).get("count_plus1", True):
-        c = max(c, med + 1)
-    return max(c, med)
-
-
 def hit_rate(stat, flags=None, calibration=None):
-    """Historical floor hit rate for this stat type (graded history when provided, else lower-probability table)."""
+    """Graded history for this stat type, INFORMATION ONLY (James t236u Nov 30 2026): it never sets, blocks or removes a line.
+    Returns None when no measured graded history is provided (no design targets, no fitted tables)."""
     stat = norm_stat(stat)
-    if calibration and stat in calibration and calibration[stat].get("n"):
+    if calibration and stat in calibration and calibration[stat].get("n") and calibration[stat].get("source") == "graded":
         c = calibration[stat]
-        return {"floor": c.get("p_floor"), "prediction": c.get("p_pred"), "ceiling_exceeded": c.get("p_ceil"),
-                "n": c.get("n"), "source": c.get("source") or "graded history from weeks before this one"}
-    flags = load_flags(flags=flags)
-    lp = (flags.get("lower_probability") or {}).get("rates") or {}
-    cons = flags.get("publish_conservative") or {}
-    if stat in lp:
-        return {"floor": lp[stat], "n": None, "source": "lower-probability table in model_flags (2026 fit; tag is shown on the dashboard when the rate is under 90%)"}
-    tau = (cons.get("tau") or {}).get(stat)
-    if tau:
-        return {"floor": tau, "n": None, "source": f"design target for the conservative floor (fit through week {cons.get('fit_through_week')}); this is the target, not a measured post-fit rate on later weeks"}
-    return {"floor": 0.80, "n": 0, "source": "default design target (80%)"}
+        return {"floor": c.get("p_floor"), "n": c.get("n"), "info_only": True,
+                "source": "graded history from weeks before this one (earlier weeks used the older floor rules)"}
+    return None
 
 
 def checked_not_applied(applied_metrics, extra=None, metric_layer_on=False, metric_layer_reason=None):
@@ -793,14 +698,9 @@ def render_player(rec):
         lines.append("")
 
     hr = rec.get("hit_rate") or {}
-    if hr.get("floor") is not None:
-        ntxt = f" on {int(hr['n'])} graded lines" if hr.get("n") else ""
-        src = (hr.get("source") or "").strip()
-        if src and src[0].islower():
-            src = src[0].upper() + src[1:]
-        if src and not src.endswith("."):
-            src += "."
-        lines.append(f"Historical hit rate for {lab.lower()}: the floor has been reached {hr['floor']:.0%} of the time{ntxt}. {src}".strip())
+    if hr.get("floor") is not None and hr.get("n"):
+        lines.append(f"For information only: on {int(hr['n'])} graded {lab.lower()} lines from earlier weeks, the actual reached the published floor "
+                     f"{hr['floor']:.0%} of the time. That history does not set this floor and never blocks or removes a line.")
         lines.append("")
 
     mll = _render_metric_layer(rec)
@@ -840,43 +740,23 @@ def _render_pass_att(rec, b, n):
 
 
 def _render_floor(stat, fl, pred):
-    method = fl.get("method") or ""
     val = _fmt(fl.get("value"), stat)
-    if method == "k x prediction" and fl.get("k") is not None:
-        return (f"Floor {val} is not this player's lowest game. It is the conservative published number: "
-                f"{fl['k']} × the prediction"
-                + (f" ({_fmt(pred, stat)})" if pred is not None else "")
-                + ", rounded"
-                + (f", from a walk-forward 2026 fit through week {fl.get('fit_through_week')}" if fl.get("fit_through_week") else "")
-                + (f" that targeted a {fl['tau']:.0%} hit rate (actual ≥ floor)" if fl.get("tau") else "")
-                + ". "
-                + (fl.get("note") or ""))
-    if method == "per-player band (R21)":
-        return (f"Floor {val} is this player's own band: the prediction × {float(fl.get('ratio') or 0):.3f}, rounded. "
-                "The ratio comes from his own recent games shrunk to his position, refit weekly to a 90% at-or-above target (details in the metric list below).")
-    if method == "A2_game_log_quantile":
-        return (f"Floor {val} is the A2 per-player receiving-yards floor: it uses the {float(fl.get('q') or 0.14)*100:.0f}th percentile of this player's own recent receiving-yard games, scaled to this prediction "
-                f"({fl.get('sample') or ''}). {fl.get('note') or ''}").strip()
-    if method == "Poisson quantile":
-        return f"Floor {val} is a Poisson count: {fl.get('sample') or 'the highest count whose Poisson chance stays at or above the target tau'}."
-    return f"Floor {val} ({method or 'published conservative number'})." + (f" {fl['note']}" if fl.get("note") else "")
+    q = float(fl.get("quantile") or MR_FLOOR_Q)
+    txt = (f"Floor {val} is the low end of the model's own range for this line: its {q:.0%} point, so the model expects the actual "
+           f"to come in below it about {q:.0%} of the time. It comes from {fl.get('source') or 'the model distribution'}")
+    if fl.get("sample"):
+        txt += f" ({fl['sample']})"
+    return txt + ". It is a fixed point of the model's range, not a number tuned to a past hit rate."
 
 
 def _render_ceiling(stat, ce, pred):
-    method = ce.get("method") or ""
     val = _fmt(ce.get("value"), stat)
-    if method == "per-player band (R21)":
-        return (f"Ceiling {val} is this player's own band: the prediction × {float(ce.get('ratio') or 0):.3f}, rounded, "
-                "refit weekly to the live coverage target (actual at or under the ceiling about 85-90% of the time).")
-    if method.startswith("prediction + z") and ce.get("z") is not None:
-        s = ce.get("s") or (10 if stat in YARD else 1)
-        return (f"Ceiling {val} is the published high number: prediction"
-                + (f" ({_fmt(pred, stat)})" if pred is not None else "")
-                + f" + {ce['z']} × √(prediction × {s}), a walk-forward 2026 fit aimed at covering about {ce.get('tau', 0.85):.0%} of actuals (actual ≤ ceiling)."
-                + (f" {ce['note']}" if ce.get("note") else ""))
-    if method == "Poisson quantile":
-        return f"Ceiling {val} is a Poisson high quantile of the model rate."
-    return f"Ceiling {val} ({method or 'published high number'})." + (f" {ce['note']}" if ce.get("note") else "")
+    q = float(ce.get("quantile") or MR_CEIL_Q)
+    txt = (f"Ceiling {val} is the high end of the same range: the model's {q:.0%} point, so it expects the actual to stay at or "
+           f"under it about {q:.0%} of the time")
+    if stat == "rush+rec yds":
+        txt += " (never below the same player's rushing-yards or receiving-yards ceiling)"
+    return txt + "."
 
 
 def render_game(rec):
@@ -958,7 +838,7 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
                             extra.append(e)
                     break
         fl, ce = floor_ceiling_record(pub["stat"], pub.get("prediction"), flags=flags,
-                                      floor=pub.get("floor"), ceiling=pub.get("ceiling"))
+                                      floor=pub.get("floor"), ceiling=pub.get("ceiling"), vol=vol)
         rec = {
             "kind": "player",
             "away": pub.get("away"), "home": pub.get("home"), "team": pub.get("team"),
@@ -977,8 +857,6 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
         mln = match_metric_line(metric_layer, pub) if ml_ok else None
         if mln:
             rec["metric_layer"] = mln
-            rec["floor"] = {"value": pub.get("floor"), "method": "per-player band (R21)", "ratio": (mln.get("band") or {}).get("lo")}
-            rec["ceiling"] = {"value": pub.get("ceiling"), "method": "per-player band (R21)", "ratio": (mln.get("band") or {}).get("hi")}
             rec["checked_not_applied"] = checked_not_applied(applied, extra, metric_layer_on=True)
         else:
             why = (metric_layer or {}).get("reason") or ("this line was not in the metric-layer state" if ml_ok else "METRICS_APPLIED.json missing")

@@ -52,7 +52,16 @@ def ceiling(cat,med,lam=None,raw=None):
     return max(c,int(med))
 def line(name,cat,floor,med,ceil): return f"- {name}: {cat} floor {floor} / prediction {med} / ceiling {ceil}"
 TRE=re.compile(r'^- (.+?): (pass att|completions|pass yds|pass TDs|INTs|rush att|rush yds|receptions|rec yds|rush\+rec yds|team points|team FGs|team sacks|team total yards) floor (\d+) / prediction (\d+) / ceiling (\d+)$')
-def note(tau):
+def note(tau=None):
+    """THREE NUMBERS note. MODEL RANGE (James t236u, Nov 30 2026): floor / ceiling = the model's own 10th / 90th percentiles
+    (football/model_range.py); the old walk-forward k / z / tau fits (hit-rate and coverage targets) are not used."""
+    import model_range as _MR
+    return (f"THREE NUMBERS PER STAT LINE: floor / prediction / ceiling. Prediction = model median (most likely value). "
+            f"Floor = the model's own {_MR.FLOOR_Q:.0%} point for this line and ceiling = its {_MR.CEIL_Q:.0%} point, so the model puts about "
+            f"{1-_MR.FLOOR_Q-(1-_MR.CEIL_Q):.0%} of outcomes between them. These are fixed points of the model's predictive range, not numbers tuned to a past hit rate. "
+            "Yards round to 5s, counts to whole numbers; a player's rush+rec yds ceiling is never below his rush yds or rec yds ceiling. "
+            +("Shown for: "+', '.join(c for c in CATS if c in INCLUDE)+"; other stat lines show the floor only." if INCLUDE!=set(CATS) else "Shown for every numeric stat line."))
+def _note_old(tau):
     if FAM=='sqrt': ks='prediction + z x square root of (prediction x 10 for yards, x 1 for counts), z = '+', '.join(f"{c} {Z[c]:.2f}" for c in CATS if c in Z and c in INCLUDE)
     else: ks='prediction x '+', '.join(f"{c} {K[c]:.2f}" for c in CATS if c in K and c in INCLUDE)
     return (f"THREE NUMBERS PER STAT LINE (Oct 26 2026): floor / prediction / ceiling. Floor = the conservative published number above (graded: hit = actual >= floor, unchanged). "
@@ -67,7 +76,7 @@ def note(tau):
 LP=_MF.get('lower_probability') or {}
 LP_ON=bool(LP.get('enabled'))
 TAG=LP.get('tag',' \u25bd')
-LP_RATE={_norm(k):float(v) for k,v in (LP.get('rates') or {}).items()}
+LP_RATE={}  # MODEL RANGE (James t236u, Nov 30 2026): no per-stat 'floor reached NN%' tags; those rates measured the retired hit-rate-fit floors
 LP_APPROX={_norm(x) for x in (LP.get('approx') or [])}
 LP_CUT=float(LP.get('cut') or 0.90)
 def strip(s):
@@ -88,8 +97,8 @@ def lp_winner():
     return f"{TAG} winner right {w['right']/w['n']:.0%} of the time ({w['right']} of {w['n']})"
 def lp_legend():
     if not LP_ON: return ''
-    return ("LOWER PROBABILITY (Oct 2026): lines tagged \u25bd are the best rule found after testing (see backtest/HYPOTHESES.md) but their floor is still reached "
-            "less than 90% of the time; the tag shows the measured 2026 rate. Untagged lines reach their floor at least 90% of the time.")
+    return ("LABELS: text after \u25bd is display-only information (the winner pick's past record, the anytime-TD model's probability). "
+            "It never changes or removes a line, and no stat line carries a hit-rate tag.")
 # ---- ROUND 13 display labels (Oct 27 2026; backtest/improve_round11_20261026 + WEEK7_MNF_SELF_ANALYSIS.md). DISPLAY ONLY, numbers unchanged.
 # model_flags.json display_r13: enabled + per-item enabled switches; needs lower_probability on (every label sits after ' ▽', so strip() removes it).
 R13=_MF.get('display_r13') or {}
@@ -97,7 +106,7 @@ R13_ON=LP_ON and bool(R13.get('enabled'))
 def _r13(k):
     d=R13.get(k) or {}
     return d if (R13_ON and d.get('enabled')) else None
-TDM=_r13('anytime_td_model');QTG=_r13('questionable_tag');WST=_r13('winner_star')
+TDM=_r13('anytime_td_model');QTG=None;WST=_r13('winner_star')  # questionable_tag ('lines hit 72%') retired Nov 30 2026: a hit-rate claim; forced off in code (the runner's bundle model_flags.json may be stale)
 STAR='\u2605'
 def td_pct(p): return '70%+' if p>=float((TDM or {}).get('show_max',.70)) else f"{p:.0%}"
 def td_tag(p):
@@ -119,7 +128,7 @@ def star_tag(prob,base):
 # inflates the measured hit rate (rulebook R-30 survivorship/grading honesty). Such lines are published as a blank with the reason instead.
 # INTs are left alone (their floor is 0 for most QBs; the line exists for the ceiling). Off switch: model_flags publish_conservative.drop_zero_floor=false.
 ZERO_RE=re.compile(r'^- (.+?) 0 (pass att|completions|pass yds|pass TDs?|rush att|rush yds|receptions?|rec yds|rush\+rec yds|team points|team FGs?|team sacks?|team total yards)$')
-DROP_ZERO=((_MF.get('publish_conservative') or {}).get('drop_zero_floor', True) is not False)
+DROP_ZERO=False  # MODEL RANGE (James t236u, Nov 30 2026): forced off in code (the runner's bundle model_flags.json may still say true). A 0 floor is the model's own 10th percentile; the line is published, not blanked to protect a hit rate
 def zero_floor_blank(ln,enabled=None):
     """blank text for a graded floor-form line whose number is 0, else None"""
     if not (DROP_ZERO if enabled is None else enabled): return None
