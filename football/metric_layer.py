@@ -4,7 +4,8 @@ Every metric in docs/METRIC-AUDIT.md that was "not wired" or "partial" gets a re
 walk-forward out of sample (backtest/r21/r21_bt.py, GitHub Actions only), and a visible line in each why-record.
 
   * Inputs are FOOTBALL DATA ONLY: nflverse play-by-play, schedules (games.csv: referee, coaches, stadium, starting QB ids),
-    snap counts, players, and NGS passing when nflverse has it. No betting, line, odds or Kalshi column is ever read
+    snap counts, players, NGS passing, FTN charting, PFR advstats, and depth charts when nflverse has them.
+    No betting, line, odds or Kalshi column is ever read
     (BAN regex asserted on every frame).
   * Pre-kickoff only: every feature for a game uses games strictly before it (groupby + shift), except inputs that are
     known before kickoff (schedule, referee assignment, starting QB, inactive OL from the game's snap list, weather).
@@ -36,7 +37,7 @@ BAN = re.compile(r"spread|total_line|odds|moneyline|vegas|_line$|over_under|impl
 METRICS = [
     # partial in the audit
     dict(id="depth_chart_ol_out", audit="Depth charts", label="OL starters out (depth chart)", feats=["ol_out"], status="pbp",
-         source="nflverse snap counts: the team's top-5 OL by snaps over its last 4 games who are not on this game's snap list (inactive proxy; live = 0 until inactives)"),
+         source="nflverse depth_charts named LT/LG/C/RG/RT starters (latest snapshot strictly before kickoff) who are Out or Doubtful on the official injury report; falls back to the last-4-games snap top-5 when the depth-chart feed is missing. Live = 0 until inactives"),
     dict(id="line_health", audit="Line health", label="Line health (pressure allowed)", feats=["line_health"], status="pbp",
          source="nflverse pbp: (sacks + QB hits) per dropback allowed by this offense, last 10 games, shrunk to league"),
     dict(id="career_weather_split", audit="Career weather splits", label="QB career wind split", feats=["wind_split"], status="pbp",
@@ -56,7 +57,7 @@ METRICS = [
     dict(id="seconds_per_play", audit="Seconds per play", label="Seconds per play (pace)", feats=["pace"], status="pbp",
          source="nflverse pbp: game-clock seconds between snaps on the same drive in neutral states (|score diff| <= 8, Q1-3), both teams, vs league"),
     dict(id="ol_continuity", audit="OL continuity", label="OL continuity", feats=["ol_cont"], status="pbp",
-         source="nflverse snap counts: overlap of the last two games' top-5 OL by snaps"),
+         source="nflverse depth_charts: overlap of the named LT/LG/C/RG/RT starters from the two previous games' pre-kickoff snapshots; falls back to snap-count top-5 overlap when the depth-chart feed is missing"),
     dict(id="st_penalties", audit="ST penalties", label="Special-teams penalty yards", feats=["st_pen"], status="pbp",
          source="nflverse pbp: penalty yards charged to this team on special-teams plays per game, shrunk"),
     dict(id="proe", audit="PROE", label="Pass rate over expected (PROE)", feats=["proe"], status="pbp",
@@ -67,10 +68,10 @@ METRICS = [
          source="nflverse games.csv scores: opponent points allowed per game, last 10, shrunk"),
     dict(id="play_caller_tenure", audit="Play-caller identity / DC tenure (F2)", label="Play-caller and coordinator tenure", feats=["hc_ten", "opp_hc_ten"], status="proxy",
          source="nflverse games.csv coach names 1999+: head-coach seasons with the team (play-caller proxy) for both teams. Coordinator (OC/DC) names are not in free structured data; stage 2 adds PFR team pages"),
-    dict(id="personnel", audit="Personnel grouping matchups (5.3)", label="Personnel usage (same-position players on field)", feats=["personnel"], status="proxy",
-         source="nflverse snap counts: summed offense snap % of the player's position group (WR / TE / RB) = average count on the field, last 4 games, vs league (participation/FTN 2026 404)"),
-    dict(id="ngs_pressure_coverage", audit="NGS / FTN / PFF pressure, blitz, coverage", label="Pressure, coverage and time to throw", feats=["opp_pressure", "opp_cov", "qb_ttt"], status="partial-data",
-         source="pbp proxies: opponent (sacks + QB hits)/dropback and completion % over expected allowed; NGS avg time to throw when nflverse has the season (neutral when 404)"),
+    dict(id="personnel", audit="Personnel grouping matchups (5.3)", label="Personnel usage (same-position players on field)", feats=["personnel", "ftn_box", "ftn_back", "shotgun", "no_huddle"], status="partial-data",
+         source="snap-count position-group share (WR/TE/RB) plus FTN n_defense_box / n_offense_backfield, PBP shotgun/no_huddle, and the depth-chart offense package (e.g. 3WR 1TE) when those 2026 feeds are present; 2026 pbp_participation is still 404 so true coverage shells are not used"),
+    dict(id="ngs_pressure_coverage", audit="NGS / FTN / PFF pressure, blitz, coverage", label="Pressure, coverage and time to throw", feats=["opp_pressure", "opp_cov", "qb_ttt", "qb_agg", "qb_cpoe", "qb_acay"], status="partial-data",
+         source="PFR advstats times_pressured_pct and coverage-allowed comp % / yards per target when present, else PBP (sacks+QB hits)/dropback and CPOE allowed; NGS avg time to throw, aggressiveness, completion % above expectation, and avg completed air yards (walk-forward, neutral 0 when the season or QB is missing)"),
     dict(id="h2h", audit="Head-to-head, same personnel", label="Head-to-head vs this opponent", feats=["h2h"], status="pbp",
          source="nflverse pbp: player's prior games vs this opponent, actual / his prior trailing mean, shrunk n/(n+4)"),
     dict(id="situational", audit="Situational 8.6", label="Situational spots", feats=["letdown", "lookahead", "revenge", "hotseat"], status="pbp",
@@ -79,8 +80,10 @@ METRICS = [
          source="nflverse pbp: FG makes minus distance-expected makes at this stadium (prior seasons' league rate by 5-yd bin), shrunk k=40 kicks"),
     dict(id="qb_chemistry", audit="QB chemistry / years-together", label="QB-receiver chemistry", feats=["chem"], status="pbp",
          source="nflverse pbp + games.csv starting QB id: receiver's completion over expected on prior targets from this game's starting QB, shrunk k=30"),
-    dict(id="blitz_38", audit="3.8 blitz rate", label="Blitz rate (3.8)", feats=["opp_blitz"], status="proxy",
-         source="nflverse pbp: share of the opponent's sacks/QB hits credited to defensive backs (blitz proxy; FTN blitz data 2026 404)"),
+    dict(id="ftn_charting", audit="FTN charting (play action / RPO / screen / INT-worthy)", label="FTN play-action, RPO, screen and INT-worthy rates", feats=["ftn_pa", "ftn_rpo", "ftn_screen", "ftn_intw"], status="partial-data",
+         source="nflverse ftn_charting: team rates of is_play_action, is_rpo, is_screen_pass, is_interception_worthy on earlier games only. Fail-soft when FTN lags the latest Sunday games (feature stays at the walk-forward prior; other features are untouched)"),
+    dict(id="blitz_38", audit="3.8 blitz rate", label="Blitz rate (3.8)", feats=["opp_blitz"], status="partial-data",
+         source="FTN n_blitzers (clipped 0..11) blitz rate when the charting file has the game, else PFR times_blitzed per implied dropback, else the PBP share of sacks/QB hits credited to defensive backs (fallback only)"),
     dict(id="rush_epa_39", audit="3.9 rush-EPA matchup notch", label="Rush-EPA matchup (3.9)", feats=["rush_epa"], status="pbp",
          source="nflverse pbp: offense rush EPA/carry vs league plus opponent rush EPA allowed vs league"),
     dict(id="weather_precip", audit="Weather 8.1 precipitation effect size", label="Precipitation", feats=["precip"], status="pbp",
@@ -117,8 +120,9 @@ def overlap_reason(stat, feat):
     return None
 
 
-def applied_mask(stat):
-    return np.array([overlap_reason(stat, f) is None for f in FEATS], bool)
+def applied_mask(stat, feats=None):
+    feats = feats or FEATS
+    return np.array([overlap_reason(stat, f) is None for f in feats], bool)
 
 STATS = ["pass att", "completions", "pass yds", "pass TDs", "INTs", "rush att", "rush yds", "receptions", "rec yds",
          "rush+rec yds", "team points"]
@@ -375,11 +379,14 @@ class Live:
         ctx = ctx or {}
         x = dict(r["x_by_stat"][stat])
         _fill_live_referee(x, self.state, r, ctx, game)
+        feats = list(self.state.get("feats") or FEATS)
+        if len(W["beta"]) != len(feats):
+            return None  # fail-soft: do not apply a weight vector aligned to a different feature list
         windy = 1.0 if ctx.get("windy") else 0.0
         x["wind_split"] = windy * float(r.get("wind_split_raw") or 0.0)   # display only (overlap: 8.1)
         x["precip"] = 1.0 if (ctx.get("precip") and not ctx.get("indoor")) else 0.0   # display only (overlap: 8.1)
         vr = ctx.get("vol_ratio")
-        mult, contrib, raw = combine(x, W["beta"], W["mu"], W["sd"], W["shrink"], mask=applied_mask(stat), vol_ratio=vr, stat=stat)
+        mult, contrib, raw = combine(x, W["beta"], W["mu"], W["sd"], W["shrink"], feats=feats, mask=applied_mask(stat, feats), vol_ratio=vr, stat=stat)
         pred = float(value) * mult
         # MODEL RANGE (James t236u): floor / ceiling = the model's own 10th / 90th percentile around this prediction (whole band
         # scaled by the multiplier). No model range for the line -> None (caller fails closed to a blank, never a tuned floor).
@@ -391,7 +398,7 @@ class Live:
         if stat in COUNT_POIS and ctx.get("old_floor") is not None:  # CTO PR #56: a TD/INT floor is never raised above the unadjusted model floor
             fl = min(fl, int(ctx["old_floor"]))
         mets = []
-        for j, f in enumerate(FEATS):
+        for j, f in enumerate(feats):
             m = METRIC_BY_ID[FEAT_METRIC[f]]
             ov = overlap_reason(stat, f)
             mets.append(dict(metric=m["label"], metric_id=m["id"], feature=f, input=None if x.get(f) is None else round(float(x[f]), 4),
