@@ -122,10 +122,16 @@ def espn_officials(summary):
     return crew
 
 
-def format_officials_line(crew, pulled=None):
+def format_officials_line(crew, pulled=None, tendencies=None):
     if not crew:
-        return "Referee crew: NOT FOUND (assignment not on the ESPN game summary; nflpenalties.com not queried) -> no adjustment"
+        return ("Referee crew: NOT FOUND (assignment not on the ESPN game summary; "
+                "Football Zebras / officials.csv also tried when available) -> no adjustment (fail-closed)")
     src = "ESPN game summary, single source [UNVERIFIED]"
     if pulled:
         src += f", pulled {pulled}"
-    return f"Referee crew: {crew} [{src}] -> no adjustment (crew tendencies not sourced)"
+    if tendencies and tendencies.get("applied"):
+        return (f"Referee crew: {crew} [{src}] -> R21 tendencies applied "
+                f"(ref_pen {float(tendencies['ref_pen']):+.3f}, ref_plays {float(tendencies['ref_plays']):+.3f}, "
+                f"n={tendencies.get('n')})")
+    return (f"Referee crew: {crew} [{src}] -> crew tendencies are wired in the R21 metric layer "
+            "(applied on player cards when the layer ran; fail-closed to 0 if the crew cannot be matched)")

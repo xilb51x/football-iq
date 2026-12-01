@@ -199,7 +199,14 @@ ORD=ko_games(VP.keys());OM={(g['a'],g['h']):g for g in ORD};BLK={};PUBK={}
 for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo stream identical regardless of kickoff order/Final games); emit in kickoff order below
     G_=OM.get((a,h),dict(header=f'## FINAL {a} @ {h}'));rows=VP[(a,h)];PUB=PUBK.setdefault((a,h),[])
     r=R[(a,h)];T=US['T'];L=[G_['header'],""];gs=len(L)
-    _MLCTX.clear();_MLCTX.update(windy=bool(r.get('windy')),precip=bool(re.search(r'\b(rain|snow|showers?|drizzle|sleet|thunderstorms?|flurries)\b',str(r.get('weather_line') or ''),re.I)),indoor=bool(re.search(r'dome|indoor|closed',str(r.get('weather_line') or ''),re.I)))
+    _MLCTX.clear();_MLCTX.update(windy=bool(r.get('windy')),precip=bool(re.search(r'\b(rain|snow|showers?|drizzle|sleet|thunderstorms?|flurries)\b',str(r.get('weather_line') or ''),re.I)),indoor=bool(re.search(r'dome|indoor|closed',str(r.get('weather_line') or ''),re.I)),live=True)
+    try:
+        import referee_assignments as _RA
+        _wk=json.load(open('week.json')) if os.path.exists('week.json') else {}
+        if _wk.get('season') is not None and _wk.get('week') is not None:
+            _MLCTX.update(_RA.live_ctx(_wk['season'],_wk['week'],a,h,live=True,timeout=5,tries=1))
+    except Exception:
+        pass
     # Weather is display-only: never appended to L, so it cannot enter graded game-item lines or game_props.
     _wxline=r.get('weather_line')
     if _wxline and not str(_wxline).startswith('- '):

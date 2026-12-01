@@ -45,27 +45,33 @@ LABEL = {
 }
 
 # Documented football metrics that the model checks, with the default "not applied" reason.
-# R21: all of these are wired in metric_layer.py; this list is shown only when the metric layer is off for a build (with the reason).
-# If a record already applied the metric, it is omitted from checked_not_applied.
-GAPS = [
-    {"metric": "opponent pass/run defense quality", "reason": "Continuous opponent yards-per-attempt, yards-per-carry and points-allowed terms were removed in backtest R17 (they hurt MAE on both splits); a later retry, R19-03, failed the keep rule. The one piece still used: the opponent's pass-rush hit/sack rate is one of the conditions that can switch on the 3.3 pressure trigger (and IQ F1). Opponent pace is used separately."},
-    {"metric": "referee crew tendencies", "reason": "The crew is listed when the ESPN game summary has it. Crew tendencies are not sourced, so there is no adjustment."},
-    {"metric": "play-caller identity and defensive-coordinator tenure (F2)", "reason": "Not in the pulled sources. IQ factor F2 is scored 0."},
-    {"metric": "personnel grouping matchups (rule 5.3)", "reason": "2026 participation and FTN files are not available (nflverse 404)."},
-    {"metric": "NGS / FTN / PFF pressure, blitz rate, and coverage", "reason": "2026 NGS, FTN, participation and PFR advanced stats are still 404 on nflverse."},
-    {"metric": "head-to-head with the same personnel", "reason": "Not evaluated, so there is no head-to-head lean."},
-    {"metric": "situational spots (let-down, look-ahead, revenge, hot-seat)", "reason": "Not sourced. Division-game familiarity is the one 8.6 item that can move home-field (minus 0.5)."},
-    {"metric": "stadium kicker adjustment", "reason": "Not sourced. Distance field-goal rates are shown, shrunk toward the league, but no stadium factor is applied."},
-    {"metric": "OL continuity, seconds per play, special-teams penalties, and PROE", "reason": "These can appear in the game report when the data exists. They are display only and do not move floor, prediction, or ceiling."},
-    {"metric": "opponent points allowed", "reason": "Dropped from team points in backtest R17. The only opponent-informed total is the 25% Elo total blend, which is built from football results only."},
-    {"metric": "3.9 rush-EPA matchup notch", "reason": "Dropped in backtest R17 with the other automated rush adjustments."},
-    {"metric": "QB chemistry / years-together terms", "reason": "No sourced chemistry metric is wired into floor, prediction, or ceiling."},
-]
+# R21 (PR #56): the metrics below are wired in football/metric_layer.py and must never be described as
+# "not sourced", "display only", "dropped in R17", or "nflverse 404" on a write-up. When the layer is off
+# for a build, checked_not_applied() names them once and gives the off-reason (missing METRICS_APPLIED.json, etc.).
+WIRED_R21 = (
+    "opponent pass/run defense, referee crew tendencies, play-caller (head-coach) tenure, personnel usage proxy, "
+    "pressure / coverage / time to throw, head-to-head, situational spots, stadium kicking factor, OL continuity, "
+    "seconds per play, special-teams penalties, PROE, opponent points allowed, rush-EPA, and QB-receiver chemistry"
+)
 
-# Fallback parameters (same numbers as football/config/model_flags.json on main). MODEL RANGE (Nov 30 2026): the
-# publish_conservative / publish_triplet fit values below are kept for the record only; floors and ceilings are described by
-# floor_ceiling_record() as the model's own 10th / 90th percentiles.
-# The live build overwrites these from model_flags.json.
+# Genuinely still unsourced or only partially sourced as of the Nov 30 2026 audit, even when the layer is on.
+# Do not put wired R21 features on this list.
+GENUINE_GAPS = [
+    {"metric": "true personnel groupings and coverage shells (2026 participation)",
+     "reason": "2026 nflverse pbp_participation is still 404. The R21 layer uses a snap-count personnel proxy (average WR/TE/RB on the field) and a PBP completion-over-expected coverage proxy. True 11/12/21 personnel and coverage shells (Cover 2/3/4) are not applied."},
+    {"metric": "PFF unit grades",
+     "reason": "PFF grades are paid and are not used."},
+    {"metric": "offensive- and defensive-coordinator identity (F2)",
+     "reason": "The R21 layer uses head-coach seasons with the team as a play-caller proxy for both sides. Coordinator (OC/DC) names are not in the pulled structured sources, so F2 is not a true coordinator-tenure term."},
+]
+# Backward-compatible alias: older callers/tests may still mention GAPS. It is the genuine-gap list only.
+GAPS = GENUINE_GAPS
+
+# Fallback parameters (same numbers as football/config/model_flags.json on main). The live build overwrites
+# these from model_flags.json. RETIRED RECORD ONLY (James t236u, Nov 30 2026, "No hit rates"):
+# publish_conservative (including count_floor_1 / drop_zero_floor), publish_triplet z, rec_yds_player_floor,
+# and lower_probability rates must never set, block, or blank a published floor or ceiling. Floors and ceilings
+# are described by floor_ceiling_record() as the model's own 10th / 90th percentiles.
 DEFAULT_FLAGS = {
     "publish_conservative": {
         "fit_through_week": 7,
@@ -76,6 +82,7 @@ DEFAULT_FLAGS = {
               "rush yds": 0.5, "receptions": 0.5, "rec yds": 0.49, "rush+rec yds": 0.69,
               "team points": 0.5, "team sacks": 0.74, "team total yards": 0.65},
         "poisson_tau": 0.75, "receptions_poisson_tau": 0.91, "sack_poisson_tau": 0.85,
+        # Retired hit-rate-era flags (record only; floor_ceiling_record ignores them):
         "count_floor_1": True, "drop_zero_floor": True,
     },
     "publish_triplet": {
@@ -463,9 +470,18 @@ def parse_game_markdown(text, away=None, home=None):
                 "reason": f"Forecast was checked ({rec['weather_summary']}). The 8.1 flag did not fire (needs sustained wind 15+ mph, a 25+ mph gust in the kickoff window, or heavy precip).",
             })
     if re.search(r"Referee crew: NOT FOUND", text):
-        rec["checked_not_applied"].append({"metric": "referee crew tendencies", "reason": "No crew assignment was pulled, so there was no adjustment."})
+        rec["crew_status"] = "missing"
+        rec["crew_note"] = "No crew assignment was pulled, so referee tendencies could not be applied (fail-closed to a neutral 0)."
+        rec["checked_not_applied"].append({
+            "metric": "referee crew tendencies",
+            "reason": rec["crew_note"],
+        })
     elif re.search(r"Referee crew:", text):
-        rec["checked_not_applied"].append({"metric": "referee crew tendencies", "reason": "The crew was listed. Tendencies are not sourced, so there was no adjustment."})
+        # Crew is known. Tendencies are wired in the R21 metric layer (player cards show ref_pen / ref_plays,
+        # including a true 0 when the crew is known and the prior is league-average). This is not a source gap.
+        rec["crew_status"] = "assigned"
+        rec["crew_note"] = ("Referee crew was listed. Penalty and pace tendencies are wired in the R21 metric layer "
+                            "(a true 0 means the crew's prior matches the league, not that the crew is missing).")
     for team in filter(None, [rec.get("away"), rec.get("home")]):
         tm = re.search(
             rf"- {team}: base = ([\d.]+) drives x ([\d.]+) pts/drive.*?=\s+([\d.]+); adjustments:\s+(.*?)\s+->\s+\*\*([\d.]+)\*\*",
@@ -571,6 +587,9 @@ def _render_metric_layer(rec):
             if f.get("applied") is False:
                 bit += (f"; control only, not applied: the volume model already covers it ({f.get('covered_by')})"
                         + (f", so its fitted {float(f.get('fitted_delta') or 0):+.1f} is not added again" if f.get("fitted_delta") else ""))
+            # Referee features are a deviation from league; a forced 0 means the crew was unknown (fail-closed).
+            if f.get("feature") in ("ref_pen", "ref_plays") and (f.get("input") in (0, 0.0) or f.get("input") is None):
+                bit += "; assignment missing or neutral 0 (fail-closed when the crew is unknown)"
             parts.append(bit)
         tag = {"proxy": " [proxy source]", "partial-data": " [real source only where published]"}.get(m.get("status"), "")
         lines.append(f"- {m['metric']}{tag}: {'; '.join(parts)}. Moved this line {m['delta']:+.1f}.")
@@ -619,16 +638,38 @@ def hit_rate(stat, flags=None, calibration=None):
     return None
 
 
+def layer_off_reason(metric_layer=None, flags=None, default="METRICS_APPLIED.json missing"):
+    """Honest reason the R21 layer did not attach to a line. Never uses the stale pre-R21 'not sourced' list."""
+    flags = flags or {}
+    enabled = ((flags.get("metric_layer") or {}).get("enabled"))
+    if enabled is False:
+        return 'the metric layer is switched off (flags_override.json metric_layer.enabled is false)'
+    if metric_layer and metric_layer.get("reason"):
+        return metric_layer["reason"]
+    if metric_layer and metric_layer.get("ok"):
+        return "this line was not in the metric-layer state"
+    return default
+
+
 def checked_not_applied(applied_metrics, extra=None, metric_layer_on=False, metric_layer_reason=None):
+    """Build the 'other notes / remaining gaps' list.
+
+    When the metric layer is on, do not list wired R21 features as unused. When it is off, name them
+    once with the off-reason. Genuine remaining source gaps (2026 participation shells, PFF, OC/DC names)
+    are always listed. `extra` carries line- or game-specific notes (weather, missing referee assignment).
+    """
     used = {str(m).lower() for m in (applied_metrics or [])}
     out = []
-    for g in ([] if metric_layer_on else GAPS):
-        if metric_layer_reason:
-            g = {"metric": g["metric"], "reason": f"Wired in the R21 metric layer, but not applied to this line: {metric_layer_reason}."}
+    if not metric_layer_on:
+        why = metric_layer_reason or "METRICS_APPLIED.json missing"
+        out.append({
+            "metric": "R21 metric layer",
+            "reason": f"{WIRED_R21} are wired in the R21 metric layer, but were not applied to this line: {why}.",
+        })
+    for g in GENUINE_GAPS:
         key = g["metric"].lower()
         if any(u in key or key in u for u in used):
             continue
-        # special cases already covered by a more specific extra reason
         out.append(dict(g))
     for e in extra or []:
         if e and e.get("metric"):
@@ -710,7 +751,7 @@ def render_player(rec):
         lines.append("")
     gaps = rec.get("checked_not_applied") or []
     if gaps:
-        lines.append("Metrics that were checked but did not change this line:")
+        lines.append("Other notes and remaining source gaps:")
         for g in gaps:
             lines.append(f"- {g['metric']}: {g['reason']}")
     return "\n".join(lines).strip() + "\n"
@@ -794,9 +835,15 @@ def render_game(rec):
                 bit += f" ({a['delta']:+.1f} points)"
             lines.append(bit)
         lines.append("")
+    if rec.get("metric_layer_summary"):
+        lines.append(rec["metric_layer_summary"])
+        lines.append("")
+    if rec.get("crew_status") == "assigned" and rec.get("crew_note"):
+        lines.append(rec["crew_note"])
+        lines.append("")
     gaps = rec.get("checked_not_applied") or []
     if gaps:
-        lines.append("Metrics that were checked but did not change the score:")
+        lines.append("Other notes and remaining source gaps:")
         for g in gaps:
             lines.append(f"- {g['metric']}: {g['reason']}")
     return "\n".join(lines).strip() + "\n"
@@ -860,17 +907,47 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
             rec["metric_layer"] = mln
             rec["checked_not_applied"] = checked_not_applied(applied, extra, metric_layer_on=True)
         else:
-            why = (metric_layer or {}).get("reason") or ("this line was not in the metric-layer state" if ml_ok else "METRICS_APPLIED.json missing")
-            rec["checked_not_applied"] = checked_not_applied(applied, extra, metric_layer_reason=why)
+            why = layer_off_reason(metric_layer, flags)
+            rec["checked_not_applied"] = checked_not_applied(applied, extra, metric_layer_on=False, metric_layer_reason=why)
         rec["text"] = render_player(rec)
         recs.append(rec)
+    off_why = None if ml_ok else layer_off_reason(metric_layer, flags)
     for g in games or []:
         g = dict(g)
         g["kind"] = "game"
-        g["checked_not_applied"] = checked_not_applied([a.get("metric", "") for a in g.get("adjustments") or []], g.get("checked_not_applied"))
+        extras = list(g.get("checked_not_applied") or [])
+        n_applied = sum(1 for r in recs if r.get("metric_layer") and _same_game(r, g))
+        if ml_ok and n_applied:
+            g["metric_layer_summary"] = (
+                f"The R21 metric layer was applied to {n_applied} player line{'s' if n_applied != 1 else ''} in this game. "
+                "Each player card lists every wired metric with its input, fitted weight, shrink flag, whether it was "
+                "applied or control-only, and the change to that line (including 0 and assignment-missing). "
+                "The layer moves only the prediction. Floors and ceilings are the model's own 10th and 90th percentiles; "
+                "no hit-rate target is involved."
+            )
+        elif ml_ok:
+            g["metric_layer_summary"] = (
+                "The R21 metric layer ran for this build, but no player line in this game was in the metric-layer state."
+            )
+        g["checked_not_applied"] = checked_not_applied(
+            [a.get("metric", "") for a in g.get("adjustments") or []],
+            extras,
+            metric_layer_on=ml_ok,
+            metric_layer_reason=off_why,
+        )
         g["text"] = render_game(g)
         recs.append(g)
     return recs
+
+
+def _same_game(row, game):
+    """True if a player record belongs to this Game-tab matchup (game_id or away/home)."""
+    if not row or not game:
+        return False
+    if row.get("game_id") and game.get("game_id") and str(row["game_id"]) == str(game["game_id"]):
+        return True
+    return bool(row.get("away") and game.get("away") and row.get("home") and game.get("home")
+                and row["away"] == game["away"] and row["home"] == game["home"])
 
 
 def _match_row(rows, pub):
@@ -946,16 +1023,20 @@ def attach_to_slate(slate, records):
     return slate
 
 
-_GENERIC = {g["metric"] for g in GAPS}
+_GENERIC = {g["metric"] for g in GENUINE_GAPS} | {"R21 metric layer"}
 
 
 def slim_text(rec):
-    """Player write-up without the generic gap list (shown once on the Game tab); line-specific checks stay."""
+    """Player slate copy: keep the R21 metric-layer section (it is the honest 'why these numbers'),
+    drop generic remaining-gap bullets (shown once on the Game tab), and keep line-specific notes."""
     r = dict(rec)
     keep = [g for g in rec.get("checked_not_applied") or [] if g.get("metric") not in _GENERIC]
     r["checked_not_applied"] = keep
     t = render_player(r).rstrip("\n")
-    t += "\n\nOther metrics that were checked and do not change any line (opponent defense quality, referees, personnel, NGS/FTN/PFF, QB chemistry and more) are listed on the Game tab.\n"
+    if rec.get("metric_layer"):
+        t += "\n\nRemaining unsourced items (true 2026 participation personnel/coverage shells, PFF paid grades, and OC/DC names) are listed on the Game tab.\n"
+    else:
+        t += "\n\nThe R21 metric layer is wired but was not attached to this line in this build. Remaining unsourced items are listed on the Game tab.\n"
     return t
 
 

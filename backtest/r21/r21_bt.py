@@ -249,9 +249,23 @@ F = pd.DataFrame(index=TG.index)
 TG['spp_dev'] = prior_dev(TG, 'team', 'spp')
 F['pace'] = (TG.spp_dev + opp_of('spp_dev')) / 2
 F['proe'] = prior_dev(TG, 'team', 'proe')
-# referee crews (one row per game)
+# referee crews (one row per game). Backfill missing 2026 (and later) assignments from Football Zebras /
+# officials.csv / ESPN when games.csv referee is empty. Fail-closed: still-unknown crews stay '?' and get 0.
 GR = TG.drop_duplicates('game_id')[['game_id', 'gkey', 'referee', 'pens', 'plays_g']].copy()
-GR['referee'] = GR.referee.fillna('?')
+try:
+    import referee_assignments as RA
+    _off_path = None
+    try:
+        _offb = probe('officials_csv', 'https://github.com/nflverse/nfldata/raw/master/data/officials.csv')
+        if _offb:
+            _off_path = os.path.join(OUT, 'officials.csv')
+            open(_off_path, 'wb').write(_offb)
+    except Exception as e:  # noqa: BLE001
+        print('officials.csv probe skipped:', str(e)[:120], flush=True)
+    GR = RA.fill_referees(GR, officials_csv=_off_path)
+except Exception as e:  # noqa: BLE001
+    print('referee assignment fill skipped:', str(e)[:160], flush=True)
+GR['referee'] = GR.referee.fillna('?').replace('', '?')
 GR['ref_pen'] = prior_dev(GR, 'referee', 'pens', win=40, k=8); GR['ref_plays'] = prior_dev(GR, 'referee', 'plays_g', win=40, k=8)
 GR.loc[GR.referee == '?', ['ref_pen', 'ref_plays']] = 0.0
 F = F.join(TG[['game_id']].join(GR.set_index('game_id')[['ref_pen', 'ref_plays']], on='game_id')[['ref_pen', 'ref_plays']])
@@ -495,7 +509,26 @@ RES = dict(meta=dict(built=time.strftime('%Y-%m-%d %H:%M %Z'), years=YEARS, held
                                'WEATHER FLAG: wind and precipitation are OBSERVED game weather (forecasts are not archived), so the backtest is slightly optimistic for them; both are volume-overlap features fit as controls only and never applied live'],
                      overlap={f: ML.OVERLAP[f] for f in ML.OVERLAP}, team_overlap={f: ML.TEAM_OVERLAP[f] for f in ML.TEAM_OVERLAP}), sources=SOURCES, stats={})
 STATE = dict(version=1, built=RES['meta']['built'], season=NEXT[0] if NEXT else None, week=NEXT[1] if NEXT else None, feats=ML.FEATS, weights={}, rows={},
-             rule='Football metrics only. No betting, line, odds or Kalshi data.')
+             rule='Football metrics only. No betting, line, odds or Kalshi data.', referee_priors={})
+try:
+    import referee_assignments as RA
+    hist, seen = [], set()
+    for rec in GR.itertuples():
+        if rec.referee in {'?', ''} or rec.pens != rec.pens or rec.plays_g != rec.plays_g:
+            continue
+        if rec.game_id in seen:
+            continue
+        seen.add(rec.game_id)
+        hist.append(dict(game_id=rec.game_id, season=int(rec.gkey) // 100, week=int(rec.gkey) % 100,
+                         gkey=int(rec.gkey), referee=rec.referee, pens=float(rec.pens), plays_g=float(rec.plays_g)))
+    if NEXT and hist:
+        asof = int(NEXT[0]) * 100 + int(NEXT[1])
+        for name in sorted({h['referee'] for h in hist}):
+            feat = RA.tendencies_asof(hist, name, asof)
+            if feat:
+                STATE['referee_priors'][feat['referee']] = dict(ref_pen=feat['ref_pen'], ref_plays=feat['ref_plays'], n=feat['n'])
+except Exception as e:  # noqa: BLE001
+    print('referee priors skipped:', str(e)[:160], flush=True)
 
 
 def wk_prefix(wkidx, M, nw):
