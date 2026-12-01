@@ -122,6 +122,9 @@ if not A.test_build:
     sh(f'rm -rf {OUTP} && mkdir -p {OUTP} && cp -p {S}/merged/* {OUTP}/ && cmp {S}/merged/PUBLISHED.json {OUTP}/PUBLISHED.json')
     sh(f'cp -p {S}/inactives/official_inactives.csv {S}/inactives/released.json {S}/inactives/last_window.json {H}/inactives/')
     sh(f'cp -p {S}/inactives/espn_window_{A.window}_*.json {H}/inactives/ 2>/dev/null || true')
+    # Why-these-numbers: the window build's write-ups and metric-layer file live in build/ (merged/ does not carry them).
+    # Optional (never fails the window): export_slate.py reads weekN/post_inactives/<window>/WHY.json.
+    sh(f'cp -p {S}/build/WHY.json {S}/build/METRICS_APPLIED.json {OUTP}/ 2>/dev/null || true')
 if not A.no_freeze:
     for e in G:
         # CTO review nit 5: re-check this game's own kickoff with a fresh clock right before its freeze (predict.py also refuses)

@@ -9,6 +9,7 @@ A failed explain step must never fail a build (callers wrap this in try/except).
 from __future__ import annotations
 
 import argparse
+import glob
 import json
 import os
 import re
@@ -899,7 +900,7 @@ def attach_to_slate(slate, records):
     for rec in records or []:
         if rec.get("kind") == "game":
             gid = rec.get("game_id") or (game_id(season, week, rec["away"], rec["home"]) if season and rec.get("away") else None)
-            if gid:
+            if gid and gid not in by_game:  # newest record wins (records are passed newest first)
                 by_game[gid] = {"text": rec.get("text"), "away_pts": rec.get("away_pts"), "home_pts": rec.get("home_pts"),
                                 "margin": rec.get("margin"), "total": rec.get("total"), "script": rec.get("script"),
                                 "confidence": rec.get("confidence"), "asof": rec.get("asof")}
@@ -922,11 +923,11 @@ def attach_to_slate(slate, records):
             if home and rec0.get("home") and rec0["home"] != home:
                 continue
             if same_player(rec0.get("player"), line.get("player")) or same_player(rec0.get("player_short"), line.get("player")):
-                rec = rec0
-                break
-        if rec and not _numbers_match(rec, line):
-            # The write-up was built from a different build than the numbers on the page: show nothing rather than a wrong story.
-            rec = None
+                # Records can come from several windows (newest first). Take the first one whose numbers equal the line's;
+                # a write-up from a different build than the numbers on the page is never shown.
+                if _numbers_match(rec0, line):
+                    rec = rec0
+                    break
         if rec:
             # Slate copy is text only and drops the generic "checked but not applied" list (it is on the Game tab).
             # Full structured records stay in WHY.json. Keeps a full-week slate well under the 6 MB function limit.
@@ -1069,6 +1070,32 @@ def build_after_thresholds(out_dir, flags_path="model_flags.json"):
                             out_path=os.path.join(out_dir, "WHY.json"))
     print(f"explain: wrote {out_dir}/WHY.json ({sum(1 for r in recs if r.get('kind')!='game')} player lines, {sum(1 for r in recs if r.get('kind')=='game')} games)")
     return os.path.join(out_dir, "WHY.json")
+
+
+def find_whys(week, roots=None):
+    """Every WHY.json for this week under the given roots (full publish + each post-inactives window), newest first."""
+    cands = {}
+    roots = roots or [os.environ.get("FOOTBALL_ROOT", ""), ".", os.path.join(os.path.dirname(__file__), "..")]
+    for root in roots:
+        if not root:
+            continue
+        for rel in [f"week{week}/WHY.json", f"week{week}/pre_inactives/WHY.json"] + \
+                   [os.path.relpath(p, root) for p in glob.glob(os.path.join(root, f"week{week}", "post_inactives", "*", "WHY.json"))]:
+            p = os.path.realpath(os.path.join(root, rel))
+            if os.path.exists(p):
+                cands[p] = os.path.getmtime(p)
+    return [p for p, _ in sorted(cands.items(), key=lambda kv: -kv[1])]
+
+
+def load_whys(paths):
+    """Concatenate records from several WHY.json files in the given order (unreadable files are skipped)."""
+    recs = []
+    for p in paths or []:
+        try:
+            recs.extend(json.load(open(p)).get("records") or [])
+        except Exception as e:  # noqa: BLE001
+            print(f"explain: skip {p}: {e}")
+    return recs
 
 
 def find_why(week, roots=None):

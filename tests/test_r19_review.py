@@ -113,7 +113,8 @@ def test_postinactives_refuses_per_game_and_copy_back_is_fatal():
     assert 'SKIPPED' in code and 'SKIP FREEZE' in code                   # per-game kickoff check (rebuild and freeze)
     lines = [l for l in code.splitlines() if 'cp -p' in l]
     soft = [l for l in lines if '|| true' in l or '; true' in l]
-    assert len(soft) == 1 and 'espn_window_' in soft[0]                   # only the optional ESPN-window copy may fail
+    # only the optional ESPN-window copy and the optional why-these-numbers files (WHY.json / METRICS_APPLIED.json) may fail
+    assert len(soft) == 2 and any('espn_window_' in l for l in soft) and any('build/WHY.json' in l and 'PUBLISHED' not in l for l in soft)
     assert any('cmp ' in l and 'PUBLISHED.json' in l for l in lines)      # copy-back verified
 
 def test_gate_stale_out_release_return_after_txcheck():

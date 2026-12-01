@@ -146,6 +146,36 @@ def test_slate_copy_is_slim():
     assert "referee crew tendencies" in slate["games"][0]["why"]["text"]
 
 
+def test_multi_window_whys_attach_text_field_app_js_reads():
+    """Full-week WHY.json + a later window WHY.json: both games keep write-ups; the slate carries why.text (what app.js reads)."""
+    import time
+    recs = _recs()
+    root = tempfile.mkdtemp()
+    os.makedirs(os.path.join(root, "week12", "post_inactives", "mnf"))
+    for r in recs:
+        r["asof"] = "full"
+    E.write_why(os.path.join(root, "week12", "WHY.json"), recs, asof="full")
+    time.sleep(0.01)
+    other = json.loads(json.dumps(recs))
+    for r in other:  # a later window whose numbers changed for Young: the full-week record must still not leak onto it
+        if r.get("kind") != "game" and r.get("stat") == "pass att":
+            r["prediction"] = 36; r["floor"]["value"] = 26; r["ceiling"]["value"] = 45; r["asof"] = "mnf"
+    E.write_why(os.path.join(root, "week12", "post_inactives", "mnf", "WHY.json"), other, asof="mnf")
+    paths = E.find_whys(12, [root])
+    assert len(paths) == 2 and paths[0].endswith("mnf/WHY.json")
+    loaded = E.load_whys(paths)
+    slate = {"season": 2026, "week": 12, "games": [{"game_id": "2026_12_CAR_TB", "away": "CAR", "home": "TB"}],
+             "lines": [{"line_id": "a", "game_id": "2026_12_CAR_TB", "team": "CAR", "player": "Bryce Young",
+                        "stat": "pass att", "floor": 25, "prediction": 35, "ceiling": 44},
+                       {"line_id": "b", "game_id": "2026_12_CAR_TB", "team": "CAR", "player": "Bryce Young",
+                        "stat": "pass att", "floor": 26, "prediction": 36, "ceiling": 45}]}
+    E.attach_to_slate(slate, loaded)
+    a, b = slate["lines"]
+    assert a["why"]["text"] and a["why"]["asof"] == "full"   # older file still used when its numbers match
+    assert b["why"]["text"] and b["why"]["asof"] == "mnf"    # newest file wins when numbers match
+    assert slate["games"][0]["why"]["text"]
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -233,9 +233,16 @@ def main():
         # Prefer the WHY.json written next to the PUBLISHED.json this export read, so text and numbers come from one build.
         side = [os.path.join(os.path.dirname(p_), "WHY.json") for p_ in sorted(glob.glob(a.published))] if a.published else []
         side = [p_ for p_ in side if os.path.exists(p_)]
-        wp = os.environ.get("WHY_JSON") or (max(side, key=os.path.getmtime) if side else None) or _EX.find_why(a.week, [r for r in roots if r])
-        if wp:
-            recs = json.load(open(wp)).get("records") or []
+        # All of this week's WHY.json files (full publish + every post-inactives window), newest first; a window build only
+        # covers its own games, so earlier windows' write-ups must stay attachable. attach_to_slate keeps only records whose
+        # floor / prediction / ceiling equal the line's.
+        if os.environ.get("WHY_JSON"):
+            paths = [os.environ["WHY_JSON"]]
+        else:
+            paths = sorted(side, key=os.path.getmtime, reverse=True) + [p_ for p_ in _EX.find_whys(a.week, [r for r in roots if r]) if p_ not in side]
+        wp = ", ".join(paths)
+        if paths:
+            recs = _EX.load_whys(paths)
             trial = json.loads(json.dumps(out))  # attach on a copy; adopt only if clean
             _EX.attach_to_slate(trial, recs)
             bad = sorted({k for o in (trial["lines"] + trial["games"]) if o.get("why") for k in keys(o["why"]) if banned(k)})
