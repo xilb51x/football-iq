@@ -1,5 +1,5 @@
 {
- "_doc": "NoCodeBackend table definitions for the Football IQ operational layer. Generated from football.duckdb on 2026-11-12 (box). Names match DuckDB. Types: NCB Quick Create types: short text = VARCHAR(255) (keep values <= ~250 chars), long text = TEXT (~64 KB; the sync cuts at 60000), INT/BIGINT, DOUBLE; booleans stored as INT 0/1 and timestamps as ISO-8601 VARCHAR per CTO (NCB also offers BOOLEAN/DATETIME/TIMESTAMP/JSON; not used, to keep one convention). row_key = added single-column upsert key where the DuckDB table has a composite key. NCB adds its own id column. No views (the DuckDB `predictions` view is not mirrored). Create these in the NCB dashboard of the DEDICATED football instance (CTO), not the trading-system instance.",
+ "_doc": "NoCodeBackend table definitions for the Football IQ operational layer. Generated from football.duckdb on 2026-11-12 (box). Names match DuckDB. Types: NCB Quick Create types: short text = VARCHAR(255) (keep values <= ~250 chars), long text = TEXT (~64 KB; the sync cuts at 60000), INT/BIGINT, DOUBLE; booleans stored as INT 0/1 and timestamps as ISO-8601 VARCHAR per CTO (NCB also offers BOOLEAN/DATETIME/TIMESTAMP/JSON; not used, to keep one convention). row_key = added single-column upsert key where the DuckDB table has a composite key. NCB adds its own id column. No views (the DuckDB `predictions` view is not mirrored). Create these in the NCB dashboard of the DEDICATED football instance (CTO), not the trading-system instance. Stage 2 (Dec 1 2026): also defines coaches, referee_history, and source_snapshots for OC/DC tenure, referee crew history, and chunked backups of metric_state.json / WHY.json / METRICS_APPLIED.json. These three tables must be created in the footballdb dashboard before --apply can write them (NCB has no auto-create); the sync fails soft if they are missing.",
  "tables": {
   "games": {
    "upsert_key": "game_id",
@@ -992,10 +992,229 @@
      "note": "boolean 0/1"
     }
    ]
+  },
+  "coaches": {
+   "upsert_key": "row_key",
+   "sync_filter": "season >= 2026",
+   "rows_in_scope_now": 34,
+   "source": "football/data/coaches_2026.csv",
+   "created_in_ncb_ui": false,
+   "columns": [
+    {
+     "name": "row_key",
+     "type": "VARCHAR(255)",
+     "note": "upsert key = season||'|'||team||'|'||week_from",
+     "key": true
+    },
+    {
+     "name": "team",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 3
+    },
+    {
+     "name": "season",
+     "type": "INT"
+    },
+    {
+     "name": "week_from",
+     "type": "INT"
+    },
+    {
+     "name": "week_to",
+     "type": "INT"
+    },
+    {
+     "name": "hc",
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "hc_since",
+     "type": "INT"
+    },
+    {
+     "name": "oc",
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "oc_since",
+     "type": "INT"
+    },
+    {
+     "name": "dc",
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "dc_since",
+     "type": "INT"
+    },
+    {
+     "name": "off_play_caller",
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "off_play_caller_role",
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "off_pc_since",
+     "type": "INT"
+    },
+    {
+     "name": "def_play_caller",
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "def_play_caller_role",
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "def_pc_since",
+     "type": "INT"
+    },
+    {
+     "name": "notes",
+     "type": "TEXT",
+     "note": "some mid-season staff notes exceed 200 chars"
+    },
+    {
+     "name": "sources",
+     "type": "TEXT",
+     "note": "source citations can approach VARCHAR(255)"
+    },
+    {
+     "name": "updated_at_et",
+     "type": "VARCHAR(255)",
+     "note": "ISO-8601 timestamp text"
+    }
+   ],
+   "sync_from_duckdb": false
+  },
+  "referee_history": {
+   "upsert_key": "row_key",
+   "sync_filter": "season >= 2024",
+   "rows_in_scope_now": 609,
+   "source": "football/data/referee_history.csv",
+   "created_in_ncb_ui": false,
+   "columns": [
+    {
+     "name": "row_key",
+     "type": "VARCHAR(255)",
+     "note": "upsert key = game_key (nflverse game_id text, e.g. 2024_01_ARI_BUF)",
+     "key": true
+    },
+    {
+     "name": "game_key",
+     "type": "VARCHAR(255)",
+     "note": "NOT named game_id: NCB Quick Create auto-converts game_id to a bigint FK",
+     "max_len_seen": 15
+    },
+    {
+     "name": "season",
+     "type": "INT"
+    },
+    {
+     "name": "week",
+     "type": "INT"
+    },
+    {
+     "name": "referee",
+     "type": "VARCHAR(255)",
+     "max_len_seen": 16
+    },
+    {
+     "name": "pens",
+     "type": "INT",
+     "note": "accepted penalties in the game (football, not a market line)"
+    },
+    {
+     "name": "plays_g",
+     "type": "INT",
+     "note": "pass+run plays in the game"
+    },
+    {
+     "name": "updated_at_et",
+     "type": "VARCHAR(255)",
+     "note": "ISO-8601 timestamp text"
+    }
+   ],
+   "sync_from_duckdb": false
+  },
+  "source_snapshots": {
+   "upsert_key": "row_key",
+   "sync_filter": "season >= 2026",
+   "rows_in_scope_now": 0,
+   "source": "metric_state.json, WHY.json, METRICS_APPLIED.json, referee_priors, optional referee_assignments cache",
+   "created_in_ncb_ui": false,
+   "note": "Generic chunked JSON backup. metric_state.json is ~1 MB and WHY.json can be 0.4\u20131 MB, both above the NCB TEXT ~64 KB cap, so documents are split into 50,000-char chunks sharing one sha1. Reassemble by dataset+season+week+publish_window+source_name ordered by chunk_i.",
+   "columns": [
+    {
+     "name": "row_key",
+     "type": "VARCHAR(255)",
+     "note": "upsert key = dataset||'|'||season||'|'||week||'|'||publish_window||'|'||source_name||'|'||chunk_i",
+     "key": true
+    },
+    {
+     "name": "dataset",
+     "type": "VARCHAR(255)",
+     "note": "metric_state | referee_priors | why | metrics_applied | referee_assignments"
+    },
+    {
+     "name": "season",
+     "type": "INT"
+    },
+    {
+     "name": "week",
+     "type": "INT"
+    },
+    {
+     "name": "publish_window",
+     "type": "VARCHAR(255)",
+     "note": "NOT named window (MySQL reserved). Values: refit, full, tnf, 1pm, late, snf, mnf, ..."
+    },
+    {
+     "name": "source_name",
+     "type": "VARCHAR(255)",
+     "note": "metric_state.json | WHY.json | METRICS_APPLIED.json | ..."
+    },
+    {
+     "name": "chunk_i",
+     "type": "INT"
+    },
+    {
+     "name": "chunk_n",
+     "type": "INT"
+    },
+    {
+     "name": "sha1",
+     "type": "VARCHAR(255)",
+     "note": "sha1 of the full (unchunked) document; same on every chunk"
+    },
+    {
+     "name": "content_json",
+     "type": "TEXT",
+     "note": "one chunk, cut at 50,000 chars (NCB TEXT cap ~64 KB; sync hard-cuts at 60,000)"
+    },
+    {
+     "name": "built",
+     "type": "VARCHAR(255)"
+    },
+    {
+     "name": "n",
+     "type": "INT",
+     "note": "chunk_n repeated for convenience"
+    },
+    {
+     "name": "updated_at_et",
+     "type": "VARCHAR(255)",
+     "note": "ISO-8601 timestamp text"
+    }
+   ],
+   "sync_from_duckdb": false
   }
  },
  "_open_items": [
   "`window` (inactives) and `tbl` (load_log) look like SQL reserved words; NCB reserved status is untested. CTO rule is names = DuckDB; if NCB rejects them, rename in NCB only (e.g. window -> kick_window) and map in box/sync_duckdb_to_ncb.py + Notte sunday-inactives.",
-  "Confirm the read pagination parameter name (`page`) on the football instance."
+  "Confirm the read pagination parameter name (`page`) on the football instance.",
+  "Stage 2 tables coaches, referee_history, source_snapshots are NOT created in footballdb yet. Create them in the NCB dashboard (see docs/NCB-SCHEMA.md Stage 2) before the first --apply sync. Do not name columns game_id/pred_id/line_id (NCB auto-FK) or window (reserved; use publish_window)."
  ]
 }

@@ -136,6 +136,33 @@ jobs:
         run: |
           K="$IN_REQUEST_KEY"; [ -n "$K" ] || K="${IN_SEASON}w${IN_WEEK}:${IN_ACTION}"
           python3 ncb/mark_publish_done.py "$K" "gh-run-$GITHUB_RUN_ID"
+      - name: Sync Stage 2 write-ups and sources to football NCB (fail-soft)
+        # Backs up coaches, referee history, this window's WHY.json / METRICS_APPLIED.json, and the live
+        # referee-assignment cache when present. Fail-soft if Stage 2 NCB tables are not created yet.
+        # Recurring sync runs here (GitHub Actions), never on the Grok box. Secrets never printed.
+        if: ${{ success() && steps.publish.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
+          NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
+        run: |
+          set -e
+          if [ -z "$NOCODEBACKEND_API_KEY" ] || [ -z "$NCB_INSTANCE" ]; then
+            echo "SKIP NCB stage2 sync: NCB_FOOTBALL_KEY or NCB_FOOTBALL_INSTANCE secret is not set (values not printed)"
+            exit 0
+          fi
+          extra=()
+          [ -n "$IN_WINDOW" ] && extra+=(--publish-window "$IN_WINDOW")
+          [ "$IN_ACTION" = full ] && extra+=(--publish-window full)
+          ASSIGN=/workspace/football/cache/referee_assignments.json
+          [ -f "$ASSIGN" ] && extra+=(--referee-assignments "$ASSIGN")
+          python3 ncb/sync_stage2_metrics.py --apply \
+            --season "$IN_SEASON" --week "$IN_WEEK" \
+            --coaches "$GITHUB_WORKSPACE/football/data/coaches_2026.csv" \
+            --referee-history "$GITHUB_WORKSPACE/football/data/referee_history.csv" \
+            --football-root /workspace/football \
+            "${extra[@]}"
+          unset NOCODEBACKEND_API_KEY NCB_INSTANCE
       - name: Full-dist export -> Netlify Blobs (weekly full; no site deploy)
         id: fulldist
         # Re-export the model's full distribution for the week just built and put it at football/full_dist.json
