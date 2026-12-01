@@ -16,6 +16,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import metric_layer as ML  # noqa: E402
 import model_range as MR  # noqa: E402
 import feed_features as FF  # noqa: E402
+import coaches as CO  # noqa: E402
+import personnel_h2h as H2Hmod  # noqa: E402
 
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'out'; os.makedirs(OUT, exist_ok=True)
 _yr = next((a.split('=', 1)[1] if '=' in a else sys.argv[sys.argv.index(a) + 1] for a in sys.argv if a.startswith('--years')), '2021-2026')
@@ -299,7 +301,19 @@ def _ten(t, s, c):
     while LASTC.get((t, s - n)) == c: n += 1
     return n
 TG['hc_ten_raw'] = [_ten(t, s, c) for t, s, c in zip(TG.team, TG.season, TG.coach)]
-F['hc_ten'] = np.log1p(TG.hc_ten_raw); F['opp_hc_ten'] = np.log1p(opp_of('hc_ten_raw'))
+# F2: offensive play-caller tenure (this team) and opponent defensive play-caller tenure.
+# Head-coach tenure stays on TG.hc_ten_raw for the hot-seat flag and as the fallback.
+_COACH_TAB = CO.load_table()
+_off, _oppdef = [], []
+for t, o, s, w, hc in zip(TG.team, TG.opp, TG.season, TG.week, TG.hc_ten_raw):
+    feat = CO.feature_pair(_COACH_TAB, t, o, s, week=w, hc_ten=hc, opp_hc_ten=None)
+    _off.append(feat['off_pc_ten_raw'] if feat['off_pc_ten_raw'] is not None else hc)
+    _oppdef.append(feat['opp_dc_ten_raw'])
+TG['off_pc_ten_raw'] = _off
+# opponent HC tenure fallback when the opponent is not in the table
+_opp_hc = opp_of('hc_ten_raw')
+TG['opp_dc_ten_raw'] = [d if d is not None else h for d, h in zip(_oppdef, _opp_hc)]
+F['hc_ten'] = np.log1p(TG['off_pc_ten_raw'].astype(float)); F['opp_hc_ten'] = np.log1p(TG['opp_dc_ten_raw'].astype(float))
 # situational
 TG = TG.sort_values(['gkey', 'game_id', 'home'], kind='stable')
 gb = TG.groupby(['team', 'season'], sort=False)
@@ -475,12 +489,32 @@ A['state_split'] = np.where(A.position == 'QB', A.exp_trail, sp_ * A.exp_trail)
 A['wind_split'] = A.wind_split.fillna(0)
 print('player rows', len(A), f'{time.time()-t0:.0f}s', flush=True)
 
-# h2h per stat (ratio to the pre-game proxy, prior games vs this opponent)
+# h2h per stat: prior residuals vs this opponent, weighted up when the same QB, coach, and OL match
+# (games.csv starting QB / coach + snap-count top-5 OL). Walk-forward, shrunk n_eff/(n_eff+4).
+if 'coach' not in A.columns:
+    A = A.join(TGi[['coach']], on=['game_id', 'team'])
+# ol_key (events) = this completed game's snap top-5; ol_key_q (queries) = previous game only
+_ol_sets = {}
+try:
+    for (t_, k_), s_ in top5.items():
+        _ol_sets[(t_, int(k_))] = frozenset(s_)
+except Exception:  # noqa: BLE001
+    _ol_sets = {}
+
+# Query rows always use the previous game's OL (gkey < query) or a pre-kickoff depth-chart
+# set — never this game's own snaps (those are post-kickoff). Completed historical events
+# may keep the game's own snap top-5.
+A['ol_key'] = [H2Hmod.ol_set_for_event(_ol_sets, t, k) for t, k in zip(A.team, A.gkey)]
+A['ol_key_q'] = [H2Hmod.ol_set_for_query(_ol_sets, t, k) for t, k in zip(A.team, A.gkey)]
+
 def h2h(c):
-    ev = A[A['pred_' + c].notna() & A[c].notna()][['gsis', 'opp', 'gkey', c, 'pred_' + c]].copy()
-    ev['key'] = ev.gsis.astype(str) + '|' + ev.opp.astype(str); ev['r'] = (ev[c] / ev['pred_' + c].clip(lower=.5) - 1).clip(-1, 3); ev['one'] = 1.0
-    q = A[['gsis', 'opp', 'gkey']].copy(); q['key'] = q.gsis.astype(str) + '|' + q.opp.astype(str)
-    hc = asof_cum(ev, 'key', ['r', 'one'], q, 'key'); return hc.r / (hc.one + 4)
+    ev_df = A[A['pred_' + c].notna() & A[c].notna()][['gsis', 'opp', 'gkey', c, 'pred_' + c, 'qb_id', 'coach', 'ol_key']].copy()
+    ev_df['r'] = (ev_df[c] / ev_df['pred_' + c].clip(lower=.5) - 1).clip(-1, 3)
+    ev = ev_df.to_dict('records')
+    q = A[['gsis', 'opp', 'gkey', 'qb_id', 'coach']].copy()
+    q['ol_key'] = A['ol_key_q']
+    q = q.to_dict('records')
+    return pd.Series(H2Hmod.h2h_weighted(ev, q, k=4.0), index=A.index)
 H2H = {st: h2h(ML.COL[st]) for st in STATS[:-1]}
 
 # team-points rows
