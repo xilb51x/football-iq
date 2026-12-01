@@ -64,3 +64,6 @@ dashboard/netlify/lib/full_dist_data.json
 
 # UI sweep screenshots/reports (generated locally)
 dashboard/tests/ui_sweep_out/
+
+# runtime referee assignment cache (Football Zebras fetches)
+football/cache/
