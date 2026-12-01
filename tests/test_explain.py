@@ -11,6 +11,31 @@ FX = os.path.join(os.path.dirname(__file__), "fixtures", "why_w12_car_tb")
 FLAGS = os.path.join(REPO, "football", "config", "model_flags.json")
 
 
+STALE_WRITEUP = (
+    "removed in backtest R17",
+    "failed the keep rule",
+    "display only and do not move",
+    "no stadium factor is applied",
+    "No sourced chemistry metric",
+    "Tendencies are not sourced",
+    "2026 NGS, FTN, participation and PFR advanced stats are still 404",
+    "Not evaluated, so there is no head-to-head lean",
+    "Not sourced. Division-game familiarity",
+    "Dropped from team points in backtest R17",
+    "Dropped in backtest R17 with the other automated rush",
+    "IQ factor F2 is scored 0",
+    "Not in the pulled sources",
+    "These can appear in the game report when the data exists",
+)
+
+
+def _assert_not_stale(text, label=""):
+    for bad in STALE_WRITEUP:
+        assert bad not in (text or ""), (label, bad)
+
+
+
+
 def _recs(asof="Nov 26, 2026 1:05 PM ET (America/New_York)"):
     return E.build_from_files(
         os.path.join(FX, "VOLUME_ALL.md"),
@@ -143,7 +168,14 @@ def test_slate_copy_is_slim():
     assert set(w) == {"text", "asof"}
     assert "referee crew tendencies" not in w["text"] and "Game tab" in w["text"]
     assert "3.3 pressure trigger" in w["text"] and "8.1 weather" in w["text"]
-    assert "referee crew tendencies" in slate["games"][0]["why"]["text"]
+    # Game tab still reports the missing crew (fixture is NOT FOUND) but never the stale pre-R21 reasons.
+    gt = slate["games"][0]["why"]["text"]
+    assert "referee crew tendencies" in gt
+    assert "fail-closed" in gt
+    assert "R21 metric layer" in gt
+    for bad in STALE_WRITEUP:
+        assert bad not in gt, bad
+        assert bad not in w["text"], bad
 
 
 def test_multi_window_whys_attach_text_field_app_js_reads():
@@ -174,6 +206,109 @@ def test_multi_window_whys_attach_text_field_app_js_reads():
     assert a["why"]["text"] and a["why"]["asof"] == "full"   # older file still used when its numbers match
     assert b["why"]["text"] and b["why"]["asof"] == "mnf"    # newest file wins when numbers match
     assert slate["games"][0]["why"]["text"]
+
+
+
+def _metric_layer_payload():
+    """Minimal METRICS_APPLIED.json-shaped payload for Bryce Young pass att (CAR @ TB)."""
+    def feat(metric, metric_id, feature, input, weight, shrink, applied, delta, status="pbp", covered_by=None, fitted_delta=None, oos=None):
+        return dict(metric=metric, metric_id=metric_id, feature=feature, input=input, weight=weight, shrink=shrink,
+                    applied=applied, covered_by=covered_by, delta=delta,
+                    fitted_delta=fitted_delta if fitted_delta is not None else delta,
+                    oos=oos, status=status)
+    metrics = [
+        feat("Opponent pass/run defense", "opp_defense", "opp_pass", 0.0734, 0.02194, 1.0, True, 0.8),
+        feat("Opponent pass/run defense", "opp_defense", "opp_run", -0.4173, 0.00515, 0.25, True, 0.1, oos=-0.001),
+        feat("Pass rate over expected (PROE)", "proe", "proe", 2.222, -0.01922, 1.0, False, 0.0,
+             covered_by="volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced", fitted_delta=-0.4),
+        feat("Referee crew tendencies", "referee_crew", "ref_pen", 0.0, 0.00533, 0.25, True, 0.0),
+        feat("Referee crew tendencies", "referee_crew", "ref_plays", 0.0, 0.00124, 0.25, True, 0.0),
+        feat("QB-receiver chemistry", "qb_chemistry", "chem", 0.0, 0.0, 1.0, True, 0.0),
+        feat("Stadium kicking factor", "stadium_kicker", "kick_stadium", -0.0161, 0.00412, 0.25, True, -0.1),
+    ]
+    line = dict(game="2026_12_CAR_TB", team="CAR", name="Bryce Young", stat="pass att",
+                pred_in=35.0, mult=1.02, pred=36, floor=25, ceiling=44,
+                cap=dict(layer=0.10, shared=0.25, vol_ratio=1.0, lo=0.9, hi=1.1),
+                range=dict(method="model_range", floor_q=0.10, ceil_q=0.90, kind="normal"),
+                metrics=metrics, asof="2026-11-30 21:21 UTC", weights_through=202612)
+    return dict(ok=True, reason=None, built="2026-11-30 21:21 UTC", fit_through=202612, lines=[line],
+                rule="Football metrics only. No betting, line, odds or Kalshi data.")
+
+
+def test_game_and_player_without_metrics_applied_are_honest():
+    """No METRICS_APPLIED.json: write-ups must say the layer is wired-but-off, not the stale pre-R21 'not sourced' list."""
+    recs = _recs()
+    young = [r for r in recs if r.get("kind") != "game" and r.get("stat") == "pass att"][0]
+    game = [r for r in recs if r.get("kind") == "game"][0]
+    for rec in (young, game):
+        _assert_not_stale(rec.get("text"), rec.get("kind"))
+        mets = [g["metric"] for g in rec.get("checked_not_applied") or []]
+        assert "R21 metric layer" in mets
+        assert "true personnel groupings and coverage shells (2026 participation)" in mets
+        assert "PFF unit grades" in mets
+        assert "opponent pass/run defense quality" not in mets
+        assert "stadium kicker adjustment" not in mets
+        assert "QB chemistry / years-together terms" not in mets
+    assert "are wired in the R21 metric layer, but were not applied" in young["text"]
+    assert "METRICS_APPLIED.json missing" in young["text"]
+    assert "Other notes and remaining source gaps:" in game["text"]
+    assert "fail-closed" in game["text"]
+    assert "The R21 metric layer was applied" not in game["text"]
+
+
+def test_game_and_player_with_metric_layer_on():
+    """Layer on with METRICS_APPLIED.json: player card shows applied / control-only / shrunk / assignment-missing;
+    Game tab summarizes the layer and lists only genuine remaining gaps, not the stale pre-R21 list."""
+    # build_from_files only loads METRICS_APPLIED.json from the published dir; inject the payload via build_records.
+    vol = E.parse_volume_all(open(os.path.join(FX, "VOLUME_ALL.md")).read())
+    pub = E.parse_published_triplets(json.load(open(os.path.join(FX, "PUBLISHED.json"))))
+    game = E.parse_game_markdown(open(os.path.join(FX, "CAR_at_TB.md")).read())
+    recs = E.build_records(vol, pub, flags=E.load_flags(FLAGS), games=[game], asof="test",
+                           metric_layer=_metric_layer_payload())
+    young = [r for r in recs if r.get("kind") != "game"][0]
+    game = [r for r in recs if r.get("kind") == "game"][0]
+    t = young["text"]
+    _assert_not_stale(t, "player")
+    _assert_not_stale(game["text"], "game")
+    assert young.get("metric_layer")
+    assert "Every football metric we track" in t
+    assert "control only, not applied" in t
+    assert "shrunk ×0.25" in t
+    assert "assignment missing or neutral 0" in t
+    assert "Moved this line" in t
+    assert "no hit-rate target is involved" in t
+    assert "are wired in the R21 metric layer, but were not applied" not in t
+    mets = [g["metric"] for g in young.get("checked_not_applied") or []]
+    assert "R21 metric layer" not in mets
+    assert "PFF unit grades" in mets
+    assert "true personnel groupings and coverage shells (2026 participation)" in mets
+    assert "The R21 metric layer was applied to 1 player line" in game["text"]
+    assert "PFF unit grades" in game["text"]
+    assert "fail-closed" in game["text"]  # fixture crew is still NOT FOUND
+    # Slate copy keeps the layer section and still does not dump stale bullets.
+    slate = {"season": 2026, "week": 12,
+             "games": [{"game_id": "2026_12_CAR_TB", "away": "CAR", "home": "TB"}],
+             "lines": [{"line_id": "x", "game_id": "2026_12_CAR_TB", "team": "CAR", "player": "Bryce Young",
+                        "stat": "pass att", "floor": 25, "prediction": 35, "ceiling": 44}]}
+    E.attach_to_slate(slate, recs)
+    slim = slate["lines"][0]["why"]["text"]
+    _assert_not_stale(slim, "slim")
+    assert "Every football metric we track" in slim
+    assert "assignment missing or neutral 0" in slim
+    assert "Game tab" in slim
+    assert "PFF unit grades" not in slim  # generic remaining gaps stay on the Game tab
+    _assert_not_stale(slate["games"][0]["why"]["text"], "game-slate")
+
+
+def test_input_audit_no_stale_unwired_claims():
+    text = open(os.path.join(REPO, "football", "input_audit.py")).read()
+    _assert_not_stale(text, "input_audit")
+    assert "R21 metric layer" in text
+    assert "pbp_participation_2026" in text
+    assert "DISPLAY ONLY in the game file (PR #27)" not in text
+    assert "NOT AVAILABLE (nflverse 404 / paid)" not in text
+    assert "## Still unsourced or incomplete" in text or "Still unsourced or incomplete" in text
+
 
 
 if __name__ == "__main__":
