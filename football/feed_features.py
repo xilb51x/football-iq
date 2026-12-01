@@ -110,6 +110,55 @@ def _to_dt(value):
     return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
 
+
+def kickoff_asof(gameday, gametime=None, fallback_utc_hour=6):
+    """Pre-kickoff cutoff in UTC: actual kickoff when `gametime` is known, else a safe floor.
+
+    nflverse `gametime` is local Eastern Time on `gameday` (e.g. '09:30', '13:00').
+    Converted to UTC so an early international kickoff (~08:30 UTC) cannot see a
+    later same-day depth-chart snapshot. If gametime is missing, use gameday at
+    `fallback_utc_hour`:00 UTC (default 06:00, which is still before 08:30).
+    """
+    day = _to_dt(gameday)
+    if day is None:
+        return None
+    day = day.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    gt = None if gametime is None or (pd is not None and pd.isna(gametime)) else str(gametime).strip()
+    if gt and gt.lower() not in {"", "nan", "none", "nat"}:
+        try:
+            from zoneinfo import ZoneInfo
+            # accept HH:MM, HH:MM:SS, or a already-offset timestamp
+            if "T" in gt or " " in gt.strip()[:15] and "+" in gt:
+                kick = _to_dt(gt if "T" in gt or "+" in gt or "Z" in gt else f"{day.date()} {gt}")
+            else:
+                parts = gt.replace(".", ":").split(":")
+                hh, mm = int(parts[0]), int(parts[1]) if len(parts) > 1 else 0
+                eastern = datetime(day.year, day.month, day.day, hh, mm, tzinfo=ZoneInfo("America/New_York"))
+                kick = eastern.astimezone(timezone.utc)
+            if kick is not None:
+                return kick.astimezone(timezone.utc)
+        except Exception:  # noqa: BLE001
+            pass
+    return day.replace(hour=int(fallback_utc_hour), minute=0, second=0, microsecond=0)
+
+
+def ngs_league_mean_asof(df, asof_gkey, value_col, gkey_col="gkey"):
+    """Mean of `value_col` over rows with gkey strictly before asof. 0 if none exist.
+
+    Future weeks in `df` must not affect the result (no look-ahead, including week 1).
+    """
+    if df is None or len(df) == 0 or value_col not in df.columns:
+        return 0.0
+    d = df
+    if gkey_col not in d.columns and {"season", "week"}.issubset(d.columns):
+        d = d.copy()
+        d = d.assign(**{gkey_col: d["season"].astype(int) * 100 + d["week"].astype(int)})
+    prior = d.loc[d[gkey_col].astype(int) < int(asof_gkey), value_col].dropna()
+    if len(prior) == 0:
+        return 0.0
+    return float(prior.mean())
+
+
 def _gkey(season, week):
     return int(season) * 100 + int(week)
 

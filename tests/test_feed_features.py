@@ -202,3 +202,86 @@ def test_live_apply_accepts_older_shorter_feat_list(tmp_path):
     live2 = ML.Live(bad, season=2026, week=12)
     # still "ok" until apply sees the length mismatch
     assert live2.apply("CAR", "Bryce Young", "pass yds", 200, ctx={"range": {"kind": "normal", "sd": 10, "floor": 150, "ceil": 250}}) is None
+
+
+
+def test_kickoff_asof_blocks_post_kickoff_depth_chart_on_early_international_kick():
+    """An 08:30 UTC international kickoff must not see a 10:00 UTC same-day depth snapshot.
+
+    The old gameday 12:00 UTC cutoff would have leaked that snapshot.
+    04:30 America/New_York on 2026-10-25 (EDT) is 08:30 UTC.
+    """
+    import pandas as pd
+    asof = FF.kickoff_asof("2026-10-25", "04:30")
+    assert asof.hour == 8 and asof.minute == 30 and str(asof.tzinfo) in ("UTC", "utc") or asof.utcoffset().total_seconds() == 0
+    dc = pd.DataFrame([
+        # previous day, always safe
+        dict(dt="2026-10-24T07:01:16Z", team="PIT", player_name="Early One", gsis_id="00-0000001",
+             pos_grp="3WR 1TE", pos_abb="LT", pos_slot=1, pos_rank=1),
+        dict(dt="2026-10-24T07:01:16Z", team="PIT", player_name="Early Two", gsis_id="00-0000002",
+             pos_grp="3WR 1TE", pos_abb="LG", pos_slot=2, pos_rank=1),
+        dict(dt="2026-10-24T07:01:16Z", team="PIT", player_name="Early Three", gsis_id="00-0000003",
+             pos_grp="3WR 1TE", pos_abb="C", pos_slot=3, pos_rank=1),
+        dict(dt="2026-10-24T07:01:16Z", team="PIT", player_name="Early Four", gsis_id="00-0000004",
+             pos_grp="3WR 1TE", pos_abb="RG", pos_slot=4, pos_rank=1),
+        dict(dt="2026-10-24T07:01:16Z", team="PIT", player_name="Early Five", gsis_id="00-0000005",
+             pos_grp="3WR 1TE", pos_abb="RT", pos_slot=5, pos_rank=1),
+        # 07:01 UTC on gameday: still before 08:30 kickoff, allowed
+        dict(dt="2026-10-25T07:01:16Z", team="PIT", player_name="Morning LT", gsis_id="00-0000011",
+             pos_grp="3WR 1TE", pos_abb="LT", pos_slot=1, pos_rank=1),
+        dict(dt="2026-10-25T07:01:16Z", team="PIT", player_name="Morning LG", gsis_id="00-0000012",
+             pos_grp="3WR 1TE", pos_abb="LG", pos_slot=2, pos_rank=1),
+        dict(dt="2026-10-25T07:01:16Z", team="PIT", player_name="Morning C", gsis_id="00-0000013",
+             pos_grp="3WR 1TE", pos_abb="C", pos_slot=3, pos_rank=1),
+        dict(dt="2026-10-25T07:01:16Z", team="PIT", player_name="Morning RG", gsis_id="00-0000014",
+             pos_grp="3WR 1TE", pos_abb="RG", pos_slot=4, pos_rank=1),
+        dict(dt="2026-10-25T07:01:16Z", team="PIT", player_name="Morning RT", gsis_id="00-0000015",
+             pos_grp="3WR 1TE", pos_abb="RT", pos_slot=5, pos_rank=1),
+        # 10:00 UTC: AFTER 08:30 kickoff — must not leak (the old 12:00 UTC cutoff would have allowed this)
+        dict(dt="2026-10-25T10:00:00Z", team="PIT", player_name="LEAK LT", gsis_id="00-0000091",
+             pos_grp="3WR 1TE", pos_abb="LT", pos_slot=1, pos_rank=1),
+        dict(dt="2026-10-25T10:00:00Z", team="PIT", player_name="LEAK LG", gsis_id="00-0000092",
+             pos_grp="3WR 1TE", pos_abb="LG", pos_slot=2, pos_rank=1),
+        dict(dt="2026-10-25T10:00:00Z", team="PIT", player_name="LEAK C", gsis_id="00-0000093",
+             pos_grp="3WR 1TE", pos_abb="C", pos_slot=3, pos_rank=1),
+        dict(dt="2026-10-25T10:00:00Z", team="PIT", player_name="LEAK RG", gsis_id="00-0000094",
+             pos_grp="3WR 1TE", pos_abb="RG", pos_slot=4, pos_rank=1),
+        dict(dt="2026-10-25T10:00:00Z", team="PIT", player_name="LEAK RT", gsis_id="00-0000095",
+             pos_grp="3WR 1TE", pos_abb="RT", pos_slot=5, pos_rank=1),
+    ])
+    sl = FF.depth_asof(dc, "PIT", asof)
+    names = [r["name"] for r in FF.ol_starters(sl)]
+    assert names == ["Morning LT", "Morning LG", "Morning C", "Morning RG", "Morning RT"]
+    assert all("LEAK" not in n and "Early" not in n for n in names)
+    # missing gametime: safe 06:00 UTC cutoff, so the 07:01 UTC gameday snapshot is also excluded
+    fb = FF.kickoff_asof("2026-10-25", None)
+    assert fb.hour == 6
+    sl_fb = FF.depth_asof(dc, "PIT", fb)
+    fb_names = [r["name"] for r in FF.ol_starters(sl_fb)]
+    assert fb_names == ["Early One", "Early Two", "Early Three", "Early Four", "Early Five"]
+
+
+def test_ngs_week1_league_mean_ignores_future_weeks():
+    """Week-1 (no earlier NGS) must be 0, even if later weeks with huge values are in the frame."""
+    import pandas as pd
+    df = pd.DataFrame({
+        "season": [2026, 2026, 2026, 2026],
+        "week": [1, 2, 11, 12],
+        "gkey": [202601, 202602, 202611, 202612],
+        "avg_time_to_throw": [2.5, 2.7, 3.0, 99.0],  # 99.0 would dominate a leaked full-sample mean
+    })
+    # week 1: no earlier rows
+    assert FF.ngs_league_mean_asof(df, 202601, "avg_time_to_throw") == 0.0
+    # week 2: only week 1 (2.5), not 99
+    assert FF.ngs_league_mean_asof(df, 202602, "avg_time_to_throw") == pytest.approx(2.5)
+    # week 12: weeks 1,2,11 only — changing / including week 12 must not matter
+    without_future = FF.ngs_league_mean_asof(df[df.gkey < 202612], 202612, "avg_time_to_throw")
+    with_future = FF.ngs_league_mean_asof(df, 202612, "avg_time_to_throw")
+    assert with_future == pytest.approx(without_future)
+    assert with_future == pytest.approx((2.5 + 2.7 + 3.0) / 3)
+    assert with_future != pytest.approx(df.avg_time_to_throw.mean())
+    # r21 must not fall back to the full-frame mean
+    src = (ROOT / "backtest" / "r21" / "r21_bt.py").read_text()
+    assert "ng['_v'].mean()" not in src
+    assert "lg.fillna(0.0)" in src or "lg = lg.fillna(0.0)" in src
+    assert "kickoff_asof" in src

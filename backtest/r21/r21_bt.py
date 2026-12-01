@@ -28,7 +28,7 @@ PC = ['play_id', 'season', 'week', 'season_type', 'game_id', 'posteam', 'defteam
       'rush_attempt', 'qb_scramble', 'cp', 'epa', 'pass_oe', 'penalty', 'penalty_team', 'penalty_yards', 'special_teams_play', 'field_goal_attempt',
       'field_goal_result', 'kick_distance', 'game_seconds_remaining', 'score_differential', 'yardline_100', 'pass_touchdown', 'interception',
       'two_point_attempt', 'qb_hit_1_player_id', 'sack_player_id', 'half_sack_1_player_id', 'weather', 'qtr', 'fixed_drive', 'shotgun', 'no_huddle']
-SC = ['game_id', 'season', 'game_type', 'week', 'gameday', 'away_team', 'home_team', 'away_score', 'home_score', 'div_game', 'roof', 'stadium_id',
+SC = ['game_id', 'season', 'game_type', 'week', 'gameday', 'gametime', 'away_team', 'home_team', 'away_score', 'home_score', 'div_game', 'roof', 'stadium_id',
       'wind', 'away_coach', 'home_coach', 'referee', 'away_qb_id', 'home_qb_id']
 assert not [c for c in PC + SC if BAN.search(c)], 'betting column requested'
 t0 = time.time()
@@ -123,7 +123,7 @@ print('data', len(P), 'plays', len(SN), 'snap rows', f'{time.time()-t0:.0f}s', f
 SCH = SCH_ALL[SCH_ALL.season.isin(YEARS)].copy()
 def _tg(side):
     o = 'home' if side == 'away' else 'away'
-    d = SCH[['game_id', 'season', 'week', 'gameday', 'div_game', 'roof', 'stadium_id', 'wind', 'referee']].copy()
+    d = SCH[[c for c in ('game_id', 'season', 'week', 'gameday', 'gametime', 'div_game', 'roof', 'stadium_id', 'wind', 'referee') if c in SCH.columns]].copy()
     d['team'] = SCH[f'{side}_team']; d['opp'] = SCH[f'{o}_team']; d['home'] = int(side == 'home')
     d['pts'] = SCH[f'{side}_score']; d['pts_allowed'] = SCH[f'{o}_score']; d['coach'] = SCH[f'{side}_coach']; d['opp_coach'] = SCH[f'{o}_coach']
     d['qb_id'] = SCH[f'{side}_qb_id']; return d
@@ -332,8 +332,8 @@ if NGS is not None and len(NGS):
         _lg = (_cs['sum'] / _cs['count'].replace(0, np.nan))
         nc_ = asof_cum(ng, 'qb', ['_v', 'one'], TG, 'qb_id')
         lg = TG.gkey.map(_lg).astype(float)
-        # if a week has no earlier NGS, fall back to the mean of whatever is already earlier in the file
-        lg = lg.fillna(float(ng['_v'].mean()) if ng['_v'].notna().any() else 0.0)
+        # Week 1 (or any row with no earlier NGS) stays at 0 — never the full-sample mean (that would leak future weeks).
+        lg = lg.fillna(0.0)
         F[feat] = ((nc_['_v'] + 4 * lg) / (nc_['one'] + 4) - lg).where(nc_['one'] > 0, 0.0)
 # OL continuity / OL out (snap counts)
 SN['gkey'] = SN.season * 100 + SN.week
@@ -372,9 +372,11 @@ for t, g in TG.groupby('team'):
 # Upgrade ol_cont / ol_out from named LT/LG/C/RG/RT depth-chart starters when a pre-kickoff snapshot exists.
 if DC is not None and len(DC) and 'gameday' in TG.columns:
     try:
-        _games = TG[['game_id', 'team', 'gameday']].copy()
-        # 12:00 UTC on gameday is after the morning (07:01 UTC) snapshot and still pre-kickoff for afternoon/evening games.
-        _games['asof'] = pd.to_datetime(_games['gameday'].astype(str) + 'T12:00:00+00:00', utc=True, errors='coerce')
+        _games = TG[['game_id', 'team', 'gameday'] + (['gametime'] if 'gametime' in TG.columns else [])].copy()
+        # Actual kickoff (gametime, Eastern, converted to UTC) when present; otherwise gameday 06:00 UTC
+        # so an early international kickoff (~08:30 UTC) can never see a post-kickoff snapshot.
+        _gt = _games['gametime'] if 'gametime' in _games.columns else [None] * len(_games)
+        _games['asof'] = [FF.kickoff_asof(gd, gt) for gd, gt in zip(_games['gameday'], _gt)]
         _starters = FF.depth_starters_by_game(DC, _games)
         for t, g in TG.groupby('team'):
             gids = list(g.sort_values('gkey').game_id)
