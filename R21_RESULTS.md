@@ -1,6 +1,6 @@
 # Round 21 results: every audit metric wired, fitted walk-forward (GitHub Actions)
 
-Built 2026-12-01 12:42 UTC. Seasons 2021-2026 (2021 warm-up). Held-out for OOS effects: [2023, 2024, 2025, 2026]. Proxy prediction: trailing 8-game mean, >=3 prior active games.
+Built 2026-12-02 08:30 UTC. Seasons 2021-2026 (2021 warm-up). Held-out for OOS effects: [2023, 2024, 2025, 2026]. Proxy prediction: trailing 8-game mean, >=3 prior active games.
 Ridge lambda 0.05 x n on standardized features; shrink x0.25 for a feature whose OOS ablation on earlier weeks hurt; layer move capped +-10% (live: also inside the shared +-25% 11.4 cap with volume.py). Features the volume/game model already uses are fit as controls only (marked c, never applied).
 Stand-ins: starting QB: games.csv *_qb_id (nflverse pre-fills projected starters); OL out: official pre-kickoff injury report (Out/Doubtful), not game snaps; MODEL RANGE (live method) on the proxy: normal = adjusted pred +- 1.2816 x the player own last-16 game SD (floor of sqrt(pred) for counts, 0.25 x pred for yards, like volume.py); Poisson P10/P90 for pass TDs / INTs; team points = own last-16 SD (the live drive simulation is not re-run here); WEATHER FLAG: wind and precipitation are OBSERVED game weather (forecasts are not archived), so the backtest is slightly optimistic for them; both are volume-overlap features fit as controls only and never applied live
 Football data only (BAN regex asserted on every frame). Before = the RETIRED hit-fit formula (k fit through week 7, Poisson tau, A2 rec yds, sqrt ceiling) on the same proxy, shown only for comparison.
@@ -135,7 +135,7 @@ Weight = ridge coefficient per 1 SD of the feature, as a fraction of the predict
 - ftn_charting_2023: available (567781)
 - ftn_charting_2024: available (563180)
 - ftn_charting_2025: available (556492)
-- ftn_charting_2026: available (346382)
+- ftn_charting_2026: available (366589)
 - pfr_advstats_pass_2021: available (31021)
 - pfr_advstats_pass_2022: available (30328)
 - pfr_advstats_pass_2023: available (30594)
@@ -153,13 +153,13 @@ Weight = ridge coefficient per 1 SD of the feature, as a fraction of the predict
 - depth_charts_2023: available (485941)
 - depth_charts_2024: available (482923)
 - depth_charts_2025: available (2584724)
-- depth_charts_2026: available (3846051)
+- depth_charts_2026: available (3796578)
 - officials_csv: available (2068251)
 - injuries_2021: available (126242)
 - injuries_2022: available (129611)
 - injuries_2023: available (126566)
 - injuries_2024: available (139253)
 - injuries_2025: available (97472)
-- injuries_2026: available (73743)
+- injuries_2026: available (74063)
 
 State rows for the upcoming week (2026, 13): 248

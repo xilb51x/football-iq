@@ -1,6 +1,6 @@
 {
  "meta": {
-  "built": "2026-12-01 12:42 UTC",
+  "built": "2026-12-02 08:30 UTC",
   "years": [
    2021,
    2022,
@@ -54,7 +54,7 @@
   "ngs_passing": {
    "url": "https://github.com/nflverse/nflverse-data/releases/download/nextgen_stats/ngs_passing.parquet",
    "ok": true,
-   "bytes": 771274,
+   "bytes": 771299,
    "seasons": [
     2023,
     2024,
@@ -150,7 +150,7 @@
   "ftn_charting_2026": {
    "url": "https://github.com/nflverse/nflverse-data/releases/download/ftn_charting/ftn_charting_2026.parquet",
    "ok": true,
-   "bytes": 346382
+   "bytes": 366589
   },
   "pfr_advstats_pass_2021": {
    "url": "https://github.com/nflverse/nflverse-data/releases/download/pfr_advstats/advstats_week_pass_2021.parquet",
@@ -240,7 +240,7 @@
   "depth_charts_2026": {
    "url": "https://github.com/nflverse/nflverse-data/releases/download/depth_charts/depth_charts_2026.parquet",
    "ok": true,
-   "bytes": 3846051
+   "bytes": 3796578
   },
   "officials_csv": {
    "url": "https://github.com/nflverse/nfldata/raw/master/data/officials.csv",
@@ -275,7 +275,7 @@
   "injuries_2026": {
    "url": "https://github.com/nflverse/nflverse-data/releases/download/injuries/injuries_2026.parquet",
    "ok": true,
-   "bytes": 73743
+   "bytes": 74063
   }
  },
  "stats": {
@@ -420,43 +420,43 @@
    },
    "weights": {
     "ol_out": {
-     "beta": -0.0017709640274810592,
+     "beta": -0.0017709640274810587,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
     },
     "line_health": {
-     "beta": -0.0026672956223124313,
+     "beta": -0.0026672956223124295,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
     },
     "wind_split": {
-     "beta": 0.0044005103026664725,
+     "beta": 0.004400510302666472,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
     },
     "explosive": {
-     "beta": 0.008582361035560383,
+     "beta": 0.008582361035560388,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "state_split": {
-     "beta": 0.001407069535022754,
+     "beta": 0.001407069535022751,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
     },
     "matchup": {
-     "beta": 0.0017459650998223374,
+     "beta": 0.0017459650998223357,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "rz_share": {
-     "beta": 0.001446390723350666,
+     "beta": 0.0014463907233506663,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -468,13 +468,13 @@
      "covered_by": null
     },
     "ref_plays": {
-     "beta": 0.0003553187061037075,
+     "beta": 0.00035531870610370635,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "pace": {
-     "beta": 0.0016582601248427064,
+     "beta": 0.0016582601248427088,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
@@ -486,7 +486,7 @@
      "covered_by": null
     },
     "st_pen": {
-     "beta": -0.002714734933231716,
+     "beta": -0.0027147349332317158,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -498,25 +498,25 @@
      "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
     },
     "opp_pass": {
-     "beta": -0.001114601730756076,
+     "beta": -0.0011146017307560772,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "opp_run": {
-     "beta": 0.006064356771798249,
+     "beta": 0.006064356771798251,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "opp_pts": {
-     "beta": -0.0060348923500098415,
+     "beta": -0.006034892350009839,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "hc_ten": {
-     "beta": 0.002391043256705802,
+     "beta": 0.0023910432567058036,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -534,7 +534,7 @@
      "covered_by": null
     },
     "ftn_box": {
-     "beta": 0.002152520626982972,
+     "beta": 0.0021525206269829705,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -546,7 +546,7 @@
      "covered_by": null
     },
     "shotgun": {
-     "beta": -0.003893079041532325,
+     "beta": -0.003893079041532324,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -558,7 +558,7 @@
      "covered_by": null
     },
     "opp_pressure": {
-     "beta": 0.007690007091923039,
+     "beta": 0.007690007091923041,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
@@ -576,13 +576,13 @@
      "covered_by": null
     },
     "qb_agg": {
-     "beta": 0.006173557905093622,
+     "beta": 0.0061735579050936195,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "qb_cpoe": {
-     "beta": -0.0011284417224181051,
+     "beta": -0.0011284417224181054,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -606,13 +606,13 @@
      "covered_by": null
     },
     "lookahead": {
-     "beta": -0.0030060622256489057,
+     "beta": -0.0030060622256489053,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "revenge": {
-     "beta": -0.008287735232010594,
+     "beta": -0.008287735232010592,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -624,7 +624,7 @@
      "covered_by": null
     },
     "kick_stadium": {
-     "beta": 0.003783536455922876,
+     "beta": 0.0037835364559228764,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -642,31 +642,31 @@
      "covered_by": null
     },
     "ftn_rpo": {
-     "beta": 0.0011992697336569097,
+     "beta": 0.001199269733656909,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_screen": {
-     "beta": 0.001020210107035563,
+     "beta": 0.001020210107035562,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_intw": {
-     "beta": 0.0008582861173655651,
+     "beta": 0.000858286117365564,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "opp_blitz": {
-     "beta": 0.014897096094532054,
+     "beta": 0.014897096094532053,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "rush_epa": {
-     "beta": -0.016710303569258914,
+     "beta": -0.016710303569258917,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -692,7 +692,7 @@
      "n": 1946
     },
     "explosive": {
-     "mae_gain": 0.0008775128457705766,
+     "mae_gain": 0.0008775128457706186,
      "n": 1946
     },
     "state_split": {
@@ -700,19 +700,19 @@
      "n": 1946
     },
     "matchup": {
-     "mae_gain": -0.014886896357902153,
+     "mae_gain": -0.014886896357902125,
      "n": 1946
     },
     "rz_share": {
-     "mae_gain": -0.0012658722053015329,
+     "mae_gain": -0.0012658722053015038,
      "n": 1946
     },
     "ref_pen": {
-     "mae_gain": 8.235968307087055e-06,
+     "mae_gain": 8.235968307123568e-06,
      "n": 1946
     },
     "ref_plays": {
-     "mae_gain": -0.0005829157357349402,
+     "mae_gain": -0.0005829157357348727,
      "n": 1946
     },
     "pace": {
@@ -720,11 +720,11 @@
      "n": 1946
     },
     "ol_cont": {
-     "mae_gain": -0.0007479388779708919,
+     "mae_gain": -0.0007479388779708663,
      "n": 1946
     },
     "st_pen": {
-     "mae_gain": -0.001082217986012898,
+     "mae_gain": -0.0010822179860128724,
      "n": 1946
     },
     "proe": {
@@ -732,23 +732,23 @@
      "n": 1946
     },
     "opp_pass": {
-     "mae_gain": -0.0008863819218667871,
+     "mae_gain": -0.0008863819218667342,
      "n": 1946
     },
     "opp_run": {
-     "mae_gain": -0.00026725480121224713,
+     "mae_gain": -0.000267254801212196,
      "n": 1946
     },
     "opp_pts": {
-     "mae_gain": 0.004623864941055432,
+     "mae_gain": 0.004623864941055522,
      "n": 1946
     },
     "hc_ten": {
-     "mae_gain": -0.0009380127280469968,
+     "mae_gain": -0.0009380127280469384,
      "n": 1946
     },
     "opp_hc_ten": {
-     "mae_gain": -9.731986432113962e-05,
+     "mae_gain": -9.731986432106843e-05,
      "n": 1946
     },
     "personnel": {
@@ -756,19 +756,19 @@
      "n": 1946
     },
     "ftn_box": {
-     "mae_gain": -0.0010216783098204291,
+     "mae_gain": -0.0010216783098203853,
      "n": 1946
     },
     "ftn_back": {
-     "mae_gain": 0.000911237818220295,
+     "mae_gain": 0.0009112378182203278,
      "n": 1946
     },
     "shotgun": {
-     "mae_gain": -0.0005507729343991713,
+     "mae_gain": -0.0005507729343991275,
      "n": 1946
     },
     "no_huddle": {
-     "mae_gain": 0.0003765936893610063,
+     "mae_gain": 0.0003765936893610154,
      "n": 1946
     },
     "opp_pressure": {
@@ -776,47 +776,47 @@
      "n": 1946
     },
     "opp_cov": {
-     "mae_gain": -0.007473676776314599,
+     "mae_gain": -0.007473676776314533,
      "n": 1946
     },
     "qb_ttt": {
-     "mae_gain": -0.005070931447957999,
+     "mae_gain": -0.005070931447957913,
      "n": 1946
     },
     "qb_agg": {
-     "mae_gain": -0.0013022961559703316,
+     "mae_gain": -0.0013022961559702713,
      "n": 1946
     },
     "qb_cpoe": {
-     "mae_gain": -0.002650765822311838,
+     "mae_gain": -0.002650765822311785,
      "n": 1946
     },
     "qb_acay": {
-     "mae_gain": -0.001012811390529394,
+     "mae_gain": -0.0010128113905293191,
      "n": 1946
     },
     "h2h": {
-     "mae_gain": -0.0005572319990372453,
+     "mae_gain": -0.0005572319990371942,
      "n": 1946
     },
     "letdown": {
-     "mae_gain": 0.00012535039498759099,
+     "mae_gain": 0.00012535039498766764,
      "n": 1946
     },
     "lookahead": {
-     "mae_gain": -0.00021999823506268313,
+     "mae_gain": -0.00021999823506262838,
      "n": 1946
     },
     "revenge": {
-     "mae_gain": -0.002929704246141221,
+     "mae_gain": -0.002929704246141161,
      "n": 1946
     },
     "hotseat": {
-     "mae_gain": 0.001259752779899322,
+     "mae_gain": 0.0012597527798993786,
      "n": 1946
     },
     "kick_stadium": {
-     "mae_gain": -0.001064371482984554,
+     "mae_gain": -0.0010643714829844937,
      "n": 1946
     },
     "chem": {
@@ -824,27 +824,27 @@
      "n": 1946
     },
     "ftn_pa": {
-     "mae_gain": -0.006567509193850902,
+     "mae_gain": -0.006567509193850879,
      "n": 1946
     },
     "ftn_rpo": {
-     "mae_gain": -0.002077816520006436,
+     "mae_gain": -0.0020778165200063775,
      "n": 1946
     },
     "ftn_screen": {
-     "mae_gain": -0.0005449868875870591,
+     "mae_gain": -0.0005449868875869824,
      "n": 1946
     },
     "ftn_intw": {
-     "mae_gain": 0.000287869611634437,
+     "mae_gain": 0.00028786961163450634,
      "n": 1946
     },
     "opp_blitz": {
-     "mae_gain": -0.0015523978715363054,
+     "mae_gain": -0.0015523978715362087,
      "n": 1946
     },
     "rush_epa": {
-     "mae_gain": 8.259653625631432e-05,
+     "mae_gain": 8.259653625636361e-05,
      "n": 1946
     },
     "precip": {
@@ -1020,7 +1020,7 @@
      "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
     },
     "line_health": {
-     "beta": 0.0017730881053729822,
+     "beta": 0.0017730881053729837,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
@@ -1032,25 +1032,25 @@
      "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
     },
     "explosive": {
-     "beta": 0.008924981430323206,
+     "beta": 0.008924981430323204,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "state_split": {
-     "beta": -0.0007256755947103301,
+     "beta": -0.0007256755947103323,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
     },
     "matchup": {
-     "beta": -0.00483673439427133,
+     "beta": -0.004836734394271326,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "rz_share": {
-     "beta": 0.00021014961692822698,
+     "beta": 0.00021014961692822793,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1062,7 +1062,7 @@
      "covered_by": null
     },
     "ref_plays": {
-     "beta": -0.0004372815506569339,
+     "beta": -0.0004372815506569346,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1074,13 +1074,13 @@
      "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
     },
     "ol_cont": {
-     "beta": -0.0034830507109629527,
+     "beta": -0.003483050710962952,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "st_pen": {
-     "beta": -5.387543514522571e-05,
+     "beta": -5.387543514522565e-05,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1098,19 +1098,19 @@
      "covered_by": null
     },
     "opp_run": {
-     "beta": -0.0022641624347995225,
+     "beta": -0.0022641624347995203,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "opp_pts": {
-     "beta": -0.0004493719318322124,
+     "beta": -0.00044937193183221377,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "hc_ten": {
-     "beta": 0.005732898932930534,
+     "beta": 0.005732898932930535,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1128,31 +1128,31 @@
      "covered_by": null
     },
     "ftn_box": {
-     "beta": 0.0009959951678756458,
+     "beta": 0.0009959951678756432,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_back": {
-     "beta": -0.02688821495294026,
+     "beta": -0.026888214952940262,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "shotgun": {
-     "beta": -0.002300444070615354,
+     "beta": -0.002300444070615355,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "no_huddle": {
-     "beta": -0.010919233446752191,
+     "beta": -0.010919233446752193,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "opp_pressure": {
-     "beta": 0.0028094985522213625,
+     "beta": 0.002809498552221363,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
@@ -1164,19 +1164,19 @@
      "covered_by": null
     },
     "qb_ttt": {
-     "beta": -0.007597100640330546,
+     "beta": -0.007597100640330544,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "qb_agg": {
-     "beta": 0.01054118376350515,
+     "beta": 0.010541183763505152,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "qb_cpoe": {
-     "beta": -0.015506134954538462,
+     "beta": -0.015506134954538465,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -1200,7 +1200,7 @@
      "covered_by": null
     },
     "lookahead": {
-     "beta": -0.0069930696149259845,
+     "beta": -0.006993069614925983,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1212,13 +1212,13 @@
      "covered_by": null
     },
     "hotseat": {
-     "beta": -0.006096166643784447,
+     "beta": -0.006096166643784446,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "kick_stadium": {
-     "beta": 0.006180997755375969,
+     "beta": 0.0061809977553759715,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1230,7 +1230,7 @@
      "covered_by": null
     },
     "ftn_pa": {
-     "beta": 0.019207172151274352,
+     "beta": 0.019207172151274345,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1242,7 +1242,7 @@
      "covered_by": null
     },
     "ftn_screen": {
-     "beta": -0.0020038501695083958,
+     "beta": -0.002003850169508392,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1260,7 +1260,7 @@
      "covered_by": null
     },
     "rush_epa": {
-     "beta": -0.011102254689392833,
+     "beta": -0.011102254689392837,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1286,7 +1286,7 @@
      "n": 1946
     },
     "explosive": {
-     "mae_gain": 0.00013541738809527468,
+     "mae_gain": 0.00013541738809526828,
      "n": 1946
     },
     "state_split": {
@@ -1294,19 +1294,19 @@
      "n": 1946
     },
     "matchup": {
-     "mae_gain": -0.006147882780310675,
+     "mae_gain": -0.006147882780310674,
      "n": 1946
     },
     "rz_share": {
-     "mae_gain": -0.000682946471742581,
+     "mae_gain": -0.0006829464717425929,
      "n": 1946
     },
     "ref_pen": {
-     "mae_gain": -0.000827994599100756,
+     "mae_gain": -0.0008279945991007595,
      "n": 1946
     },
     "ref_plays": {
-     "mae_gain": 0.0006946337982514551,
+     "mae_gain": 0.0006946337982514487,
      "n": 1946
     },
     "pace": {
@@ -1314,11 +1314,11 @@
      "n": 1946
     },
     "ol_cont": {
-     "mae_gain": -0.0011172185084563759,
+     "mae_gain": -0.0011172185084563932,
      "n": 1946
     },
     "st_pen": {
-     "mae_gain": -0.0008710821518792429,
+     "mae_gain": -0.0008710821518792657,
      "n": 1946
     },
     "proe": {
@@ -1326,23 +1326,23 @@
      "n": 1946
     },
     "opp_pass": {
-     "mae_gain": -0.0002822806553358441,
+     "mae_gain": -0.0002822806553358432,
      "n": 1946
     },
     "opp_run": {
-     "mae_gain": -0.003313481750667098,
+     "mae_gain": -0.0033134817506671223,
      "n": 1946
     },
     "opp_pts": {
-     "mae_gain": -0.00012590650581759325,
+     "mae_gain": -0.00012590650581762063,
      "n": 1946
     },
     "hc_ten": {
-     "mae_gain": -0.0006143481134929997,
+     "mae_gain": -0.0006143481134930198,
      "n": 1946
     },
     "opp_hc_ten": {
-     "mae_gain": 0.00028875996150481243,
+     "mae_gain": 0.00028875996150480327,
      "n": 1946
     },
     "personnel": {
@@ -1350,19 +1350,19 @@
      "n": 1946
     },
     "ftn_box": {
-     "mae_gain": -0.0008652246293694104,
+     "mae_gain": -0.0008652246293694331,
      "n": 1946
     },
     "ftn_back": {
-     "mae_gain": 0.00020524541031809063,
+     "mae_gain": 0.00020524541031807512,
      "n": 1946
     },
     "shotgun": {
-     "mae_gain": -0.0002395401992499002,
+     "mae_gain": -0.00023954019924991388,
      "n": 1946
     },
     "no_huddle": {
-     "mae_gain": 0.0007144542217008188,
+     "mae_gain": 0.0007144542217008042,
      "n": 1946
     },
     "opp_pressure": {
@@ -1370,47 +1370,47 @@
      "n": 1946
     },
     "opp_cov": {
-     "mae_gain": 0.0034082299832386494,
+     "mae_gain": 0.0034082299832386273,
      "n": 1946
     },
     "qb_ttt": {
-     "mae_gain": -0.0002985795535323289,
+     "mae_gain": -0.00029857955353236446,
      "n": 1946
     },
     "qb_agg": {
-     "mae_gain": -0.0004846396118779862,
+     "mae_gain": -0.0004846396118780145,
      "n": 1946
     },
     "qb_cpoe": {
-     "mae_gain": 0.007931172667298243,
+     "mae_gain": 0.00793117266729823,
      "n": 1946
     },
     "qb_acay": {
-     "mae_gain": -5.5019288612669384e-05,
+     "mae_gain": -5.5019288612673036e-05,
      "n": 1946
     },
     "h2h": {
-     "mae_gain": 2.6430363591011278e-05,
+     "mae_gain": 2.6430363591009452e-05,
      "n": 1946
     },
     "letdown": {
-     "mae_gain": -0.00014352974045539536,
+     "mae_gain": -0.00014352974045542,
      "n": 1946
     },
     "lookahead": {
-     "mae_gain": 0.00028498626264507635,
+     "mae_gain": 0.00028498626264506356,
      "n": 1946
     },
     "revenge": {
-     "mae_gain": -0.004448882041697025,
+     "mae_gain": -0.004448882041697019,
      "n": 1946
     },
     "hotseat": {
-     "mae_gain": -0.00030757249268191603,
+     "mae_gain": -0.00030757249268189505,
      "n": 1946
     },
     "kick_stadium": {
-     "mae_gain": 0.0004550279931195946,
+     "mae_gain": 0.00045502799311960374,
      "n": 1946
     },
     "chem": {
@@ -1418,27 +1418,27 @@
      "n": 1946
     },
     "ftn_pa": {
-     "mae_gain": -0.0012638428124004252,
+     "mae_gain": -0.0012638428124004389,
      "n": 1946
     },
     "ftn_rpo": {
-     "mae_gain": -0.0005611091852240395,
+     "mae_gain": -0.0005611091852240641,
      "n": 1946
     },
     "ftn_screen": {
-     "mae_gain": -0.0005787078832206664,
+     "mae_gain": -0.0005787078832206692,
      "n": 1946
     },
     "ftn_intw": {
-     "mae_gain": 0.0011002841536230244,
+     "mae_gain": 0.0011002841536229926,
      "n": 1946
     },
     "opp_blitz": {
-     "mae_gain": 0.004931959929651862,
+     "mae_gain": 0.004931959929651842,
      "n": 1946
     },
     "rush_epa": {
-     "mae_gain": -0.00014559722898278705,
+     "mae_gain": -0.00014559722898279618,
      "n": 1946
     },
     "precip": {
@@ -1535,7 +1535,7 @@
      "mr_n": 548,
      "mr_missing": 0.0,
      "mr_floor_ratio": 0.5626254085655372,
-     "mr_ceil_ratio": 1.4395555804525273,
+     "mr_ceil_ratio": 1.4395555804525275,
      "mr_floor_zero": 0.010948905109489052,
      "mr_floor_med": 135.0,
      "mr_pred_med": 224.77151910994644,
@@ -1588,8 +1588,8 @@
      "floor_ratio_after": 0.5920252523057249,
      "mr_n": 351,
      "mr_missing": 0.0,
-     "mr_floor_ratio": 0.5734071420284482,
-     "mr_ceil_ratio": 1.4267622324993254,
+     "mr_floor_ratio": 0.5734071420284483,
+     "mr_ceil_ratio": 1.4267622324993257,
      "mr_floor_zero": 0.008547008547008548,
      "mr_floor_med": 140.0,
      "mr_pred_med": 229.25808341233017,
@@ -1608,37 +1608,37 @@
    },
    "weights": {
     "ol_out": {
-     "beta": -0.00935720110434566,
+     "beta": -0.009357201104345658,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
     },
     "line_health": {
-     "beta": -0.0024012705136018443,
+     "beta": -0.002401270513601847,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
     },
     "wind_split": {
-     "beta": 0.0067155747347683705,
+     "beta": 0.006715574734768369,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
     },
     "explosive": {
-     "beta": -0.01056295560114884,
+     "beta": -0.010562955601148843,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "state_split": {
-     "beta": -0.0077786414732664835,
+     "beta": -0.007778641473266484,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
     },
     "matchup": {
-     "beta": -0.020601998750491096,
+     "beta": -0.020601998750491086,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -1650,43 +1650,43 @@
      "covered_by": null
     },
     "ref_pen": {
-     "beta": 0.009373637207840079,
+     "beta": 0.009373637207840077,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "ref_plays": {
-     "beta": -0.007397323039585711,
+     "beta": -0.007397323039585714,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "pace": {
-     "beta": -0.0019654339756825195,
+     "beta": -0.0019654339756825204,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
     },
     "ol_cont": {
-     "beta": -0.0016576091238506845,
+     "beta": -0.0016576091238506843,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "st_pen": {
-     "beta": -0.0008328240762737384,
+     "beta": -0.0008328240762737377,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "proe": {
-     "beta": -0.031161645961451608,
+     "beta": -0.031161645961451614,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
     },
     "opp_pass": {
-     "beta": 0.029404186058327925,
+     "beta": 0.029404186058327928,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -1698,13 +1698,13 @@
      "covered_by": null
     },
     "opp_pts": {
-     "beta": 0.0019369085292603174,
+     "beta": 0.0019369085292603105,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "hc_ten": {
-     "beta": 0.0023406633361242046,
+     "beta": 0.002340663336124205,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1722,43 +1722,43 @@
      "covered_by": null
     },
     "ftn_box": {
-     "beta": 0.0027029201564391626,
+     "beta": 0.002702920156439163,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_back": {
-     "beta": -0.02485575045998503,
+     "beta": -0.024855750459985032,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "shotgun": {
-     "beta": -0.0006458476722158241,
+     "beta": -0.0006458476722158242,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "no_huddle": {
-     "beta": -0.017579937204698443,
+     "beta": -0.01757993720469844,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "opp_pressure": {
-     "beta": 0.00545547636729201,
+     "beta": 0.005455476367292009,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
     },
     "opp_cov": {
-     "beta": 0.013442033887017648,
+     "beta": 0.01344203388701765,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "qb_ttt": {
-     "beta": -0.00667743394834771,
+     "beta": -0.006677433948347709,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1776,13 +1776,13 @@
      "covered_by": null
     },
     "qb_acay": {
-     "beta": 0.0001861325366512512,
+     "beta": 0.00018613253665124906,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "h2h": {
-     "beta": 0.008709565768589249,
+     "beta": 0.00870956576858925,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1806,13 +1806,13 @@
      "covered_by": null
     },
     "hotseat": {
-     "beta": -0.006260820840213582,
+     "beta": -0.006260820840213581,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "kick_stadium": {
-     "beta": 0.01437748858670999,
+     "beta": 0.014377488586709996,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -1824,25 +1824,25 @@
      "covered_by": null
     },
     "ftn_pa": {
-     "beta": 0.02243536927433483,
+     "beta": 0.022435369274334826,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_rpo": {
-     "beta": 0.001428209780136223,
+     "beta": 0.001428209780136221,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_screen": {
-     "beta": 0.0003131539286088242,
+     "beta": 0.0003131539286088269,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_intw": {
-     "beta": 0.0017883418506603919,
+     "beta": 0.0017883418506603938,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1854,7 +1854,7 @@
      "covered_by": null
     },
     "rush_epa": {
-     "beta": -0.002743202340804708,
+     "beta": -0.0027432023408047114,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -1880,7 +1880,7 @@
      "n": 1946
     },
     "explosive": {
-     "mae_gain": -0.01325074546253653,
+     "mae_gain": -0.013250745462536953,
      "n": 1946
     },
     "state_split": {
@@ -1888,11 +1888,11 @@
      "n": 1946
     },
     "matchup": {
-     "mae_gain": 0.09929490278384986,
+     "mae_gain": 0.09929490278385036,
      "n": 1946
     },
     "rz_share": {
-     "mae_gain": -0.0054983317764141035,
+     "mae_gain": -0.005498331776414257,
      "n": 1946
     },
     "ref_pen": {
@@ -1900,7 +1900,7 @@
      "n": 1946
     },
     "ref_plays": {
-     "mae_gain": -0.0034382224924566305,
+     "mae_gain": -0.003438222492456813,
      "n": 1946
     },
     "pace": {
@@ -1908,11 +1908,11 @@
      "n": 1946
     },
     "ol_cont": {
-     "mae_gain": -0.0017700010158338089,
+     "mae_gain": -0.001770001015834101,
      "n": 1946
     },
     "st_pen": {
-     "mae_gain": -0.01321682199764603,
+     "mae_gain": -0.013216821997646322,
      "n": 1946
     },
     "proe": {
@@ -1920,23 +1920,23 @@
      "n": 1946
     },
     "opp_pass": {
-     "mae_gain": 0.18664660848609396,
+     "mae_gain": 0.18664660848609385,
      "n": 1946
     },
     "opp_run": {
-     "mae_gain": -0.032904223028017855,
+     "mae_gain": -0.03290422302801772,
      "n": 1946
     },
     "opp_pts": {
-     "mae_gain": 0.019257435257099824,
+     "mae_gain": 0.01925743525709978,
      "n": 1946
     },
     "hc_ten": {
-     "mae_gain": -0.008824975454019366,
+     "mae_gain": -0.008824975454019307,
      "n": 1946
     },
     "opp_hc_ten": {
-     "mae_gain": -0.0007964217416269223,
+     "mae_gain": -0.0007964217416269807,
      "n": 1946
     },
     "personnel": {
@@ -1944,19 +1944,19 @@
      "n": 1946
     },
     "ftn_box": {
-     "mae_gain": -0.0077685461020318815,
+     "mae_gain": -0.00776854610203202,
      "n": 1946
     },
     "ftn_back": {
-     "mae_gain": -0.042866327541518104,
+     "mae_gain": -0.042866327541518146,
      "n": 1946
     },
     "shotgun": {
-     "mae_gain": -0.00662340036044349,
+     "mae_gain": -0.006623400360443812,
      "n": 1946
     },
     "no_huddle": {
-     "mae_gain": 0.009224826518313111,
+     "mae_gain": 0.009224826518313198,
      "n": 1946
     },
     "opp_pressure": {
@@ -1964,47 +1964,47 @@
      "n": 1946
     },
     "opp_cov": {
-     "mae_gain": -0.01736839963924857,
+     "mae_gain": -0.01736839963924879,
      "n": 1946
     },
     "qb_ttt": {
-     "mae_gain": 0.0026568466355386296,
+     "mae_gain": 0.0026568466355383815,
      "n": 1946
     },
     "qb_agg": {
-     "mae_gain": -0.021232625266272617,
+     "mae_gain": -0.02123262526627282,
      "n": 1946
     },
     "qb_cpoe": {
-     "mae_gain": -8.324352004811106e-05,
+     "mae_gain": -8.324352004803804e-05,
      "n": 1946
     },
     "qb_acay": {
-     "mae_gain": 0.0010806198792782406,
+     "mae_gain": 0.0010806198792783722,
      "n": 1946
     },
     "h2h": {
-     "mae_gain": 0.004362156188255568,
+     "mae_gain": 0.0043621561882559185,
      "n": 1946
     },
     "letdown": {
-     "mae_gain": -0.0021814799158007105,
+     "mae_gain": -0.0021814799158010024,
      "n": 1946
     },
     "lookahead": {
-     "mae_gain": -0.0054286606634166715,
+     "mae_gain": -0.005428660663416891,
      "n": 1946
     },
     "revenge": {
-     "mae_gain": -0.012757950339385152,
+     "mae_gain": -0.012757950339385475,
      "n": 1946
     },
     "hotseat": {
-     "mae_gain": 0.011795154944987441,
+     "mae_gain": 0.011795154944987748,
      "n": 1946
     },
     "kick_stadium": {
-     "mae_gain": 0.030250448212159095,
+     "mae_gain": 0.030250448212158904,
      "n": 1946
     },
     "chem": {
@@ -2012,7 +2012,7 @@
      "n": 1946
     },
     "ftn_pa": {
-     "mae_gain": -0.021974229319992367,
+     "mae_gain": -0.02197422931999203,
      "n": 1946
     },
     "ftn_rpo": {
@@ -2020,19 +2020,19 @@
      "n": 1946
     },
     "ftn_screen": {
-     "mae_gain": -0.011493209336822758,
+     "mae_gain": -0.01149320933682305,
      "n": 1946
     },
     "ftn_intw": {
-     "mae_gain": 0.00708571663857374,
+     "mae_gain": 0.0070857166385733155,
      "n": 1946
     },
     "opp_blitz": {
-     "mae_gain": 0.10401686218108704,
+     "mae_gain": 0.10401686218108712,
      "n": 1946
     },
     "rush_epa": {
-     "mae_gain": -0.002574298895025574,
+     "mae_gain": -0.002574298895025545,
      "n": 1946
     },
     "precip": {
@@ -2067,7 +2067,7 @@
     "2022": {
      "n": 493,
      "mae_before": 0.9029218583985318,
-     "mae_after": 0.9161930434951729,
+     "mae_after": 0.9161930434951728,
      "floor_hit_before": 0.9148073022312373,
      "floor_hit_after": 0.9756592292089249,
      "floor_ratio_before": 0.3312067419152861,
@@ -2105,7 +2105,7 @@
      "mr_ceil_ratio": 2.1503878926925477,
      "mr_floor_zero": 0.9825918762088974,
      "mr_floor_med": 0.0,
-     "mr_pred_med": 1.3225601727021465,
+     "mr_pred_med": 1.3225601727021463,
      "mr_ceil_med": 3.0,
      "mr_floor_reached_info": 0.9980657640232108,
      "mr_ceil_cover_info": 0.9497098646034816,
@@ -2208,13 +2208,13 @@
      "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
     },
     "line_health": {
-     "beta": -0.004252356594146088,
+     "beta": -0.004252356594146076,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
     },
     "wind_split": {
-     "beta": 0.004601497741911153,
+     "beta": 0.0046014977419111544,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
@@ -2226,37 +2226,37 @@
      "covered_by": null
     },
     "state_split": {
-     "beta": 0.008013915941886642,
+     "beta": 0.008013915941886648,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
     },
     "matchup": {
-     "beta": -0.08172501246574802,
+     "beta": -0.08172501246574801,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "rz_share": {
-     "beta": 0.011786643818532304,
+     "beta": 0.011786643818532309,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ref_pen": {
-     "beta": 6.630997508340572e-05,
+     "beta": 6.6309975083406e-05,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ref_plays": {
-     "beta": -0.011165427071331223,
+     "beta": -0.011165427071331224,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "pace": {
-     "beta": 0.003347097371277162,
+     "beta": 0.0033470973712771634,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
@@ -2268,19 +2268,19 @@
      "covered_by": null
     },
     "st_pen": {
-     "beta": 0.011908494323951836,
+     "beta": 0.011908494323951834,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "proe": {
-     "beta": -0.031440194123448624,
+     "beta": -0.03144019412344862,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
     },
     "opp_pass": {
-     "beta": 0.014983020296820079,
+     "beta": 0.014983020296820082,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -2298,7 +2298,7 @@
      "covered_by": null
     },
     "hc_ten": {
-     "beta": 0.005436862239952615,
+     "beta": 0.005436862239952616,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -2316,25 +2316,25 @@
      "covered_by": null
     },
     "ftn_box": {
-     "beta": 0.014839322978346607,
+     "beta": 0.014839322978346605,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "ftn_back": {
-     "beta": -0.027882876655746434,
+     "beta": -0.02788287665574643,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "shotgun": {
-     "beta": 0.017761272687281584,
+     "beta": 0.01776127268728158,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "no_huddle": {
-     "beta": -0.011049066456044327,
+     "beta": -0.011049066456044325,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -2352,7 +2352,7 @@
      "covered_by": null
     },
     "qb_ttt": {
-     "beta": -0.004655358546159093,
+     "beta": -0.004655358546159091,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -2364,7 +2364,7 @@
      "covered_by": null
     },
     "qb_cpoe": {
-     "beta": -0.00846039122915807,
+     "beta": -0.008460391229158074,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -2382,7 +2382,7 @@
      "covered_by": null
     },
     "letdown": {
-     "beta": -0.010388033340176616,
+     "beta": -0.010388033340176617,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -2394,7 +2394,7 @@
      "covered_by": null
     },
     "revenge": {
-     "beta": -0.019475575970650066,
+     "beta": -0.01947557597065007,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -2418,43 +2418,43 @@
      "covered_by": null
     },
     "ftn_pa": {
-     "beta": 0.027529232538929374,
+     "beta": 0.027529232538929367,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_rpo": {
-     "beta": -0.025266699509530022,
+     "beta": -0.02526669950953002,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_screen": {
-     "beta": 0.021366318174879995,
+     "beta": 0.021366318174879984,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_intw": {
-     "beta": -0.018876177841732154,
+     "beta": -0.018876177841732147,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "opp_blitz": {
-     "beta": 0.010703026807277492,
+     "beta": 0.010703026807277489,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "rush_epa": {
-     "beta": 0.035460680358024146,
+     "beta": 0.03546068035802413,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "precip": {
-     "beta": -0.03193723515744359,
+     "beta": -0.03193723515744358,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "8.1 weather rule (heavy precipitation trigger)"
@@ -2474,7 +2474,7 @@
      "n": 1946
     },
     "explosive": {
-     "mae_gain": -0.0002046795765025431,
+     "mae_gain": -0.00020467957650254536,
      "n": 1946
     },
     "state_split": {
@@ -2486,15 +2486,15 @@
      "n": 1946
     },
     "rz_share": {
-     "mae_gain": -7.84882899617246e-05,
+     "mae_gain": -7.84882899617247e-05,
      "n": 1946
     },
     "ref_pen": {
-     "mae_gain": -0.00026570669358228215,
+     "mae_gain": -0.00026570669358228454,
      "n": 1946
     },
     "ref_plays": {
-     "mae_gain": -0.00013053485203370002,
+     "mae_gain": -0.00013053485203370059,
      "n": 1946
     },
     "pace": {
@@ -2502,11 +2502,11 @@
      "n": 1946
     },
     "ol_cont": {
-     "mae_gain": -0.00029137275509732443,
+     "mae_gain": -0.00029137275509732465,
      "n": 1946
     },
     "st_pen": {
-     "mae_gain": -0.0005175553457305841,
+     "mae_gain": -0.0005175553457305881,
      "n": 1946
     },
     "proe": {
@@ -2514,23 +2514,23 @@
      "n": 1946
     },
     "opp_pass": {
-     "mae_gain": 0.0006650054642522438,
+     "mae_gain": 0.0006650054642522448,
      "n": 1946
     },
     "opp_run": {
-     "mae_gain": 0.00012932780954658975,
+     "mae_gain": 0.00012932780954658983,
      "n": 1946
     },
     "opp_pts": {
-     "mae_gain": 0.00013817078852836702,
+     "mae_gain": 0.0001381707885283668,
      "n": 1946
     },
     "hc_ten": {
-     "mae_gain": -0.00021452804499009855,
+     "mae_gain": -0.00021452804499009947,
      "n": 1946
     },
     "opp_hc_ten": {
-     "mae_gain": 0.0015413380364696398,
+     "mae_gain": 0.0015413380364696391,
      "n": 1946
     },
     "personnel": {
@@ -2538,19 +2538,19 @@
      "n": 1946
     },
     "ftn_box": {
-     "mae_gain": 0.0012181587858163575,
+     "mae_gain": 0.001218158785816355,
      "n": 1946
     },
     "ftn_back": {
-     "mae_gain": 2.255026361606482e-07,
+     "mae_gain": 2.2550263616138988e-07,
      "n": 1946
     },
     "shotgun": {
-     "mae_gain": -0.0001245756243123116,
+     "mae_gain": -0.0001245756243123119,
      "n": 1946
     },
     "no_huddle": {
-     "mae_gain": -6.249096443533046e-05,
+     "mae_gain": -6.249096443532956e-05,
      "n": 1946
     },
     "opp_pressure": {
@@ -2558,47 +2558,47 @@
      "n": 1946
     },
     "opp_cov": {
-     "mae_gain": 0.0021834076862496878,
+     "mae_gain": 0.002183407686249686,
      "n": 1946
     },
     "qb_ttt": {
-     "mae_gain": -0.00015841182640608426,
+     "mae_gain": -0.00015841182640608507,
      "n": 1946
     },
     "qb_agg": {
-     "mae_gain": -0.0002498221418325878,
+     "mae_gain": -0.0002498221418325883,
      "n": 1946
     },
     "qb_cpoe": {
-     "mae_gain": -0.0001301908434029706,
+     "mae_gain": -0.0001301908434029716,
      "n": 1946
     },
     "qb_acay": {
-     "mae_gain": 0.00016361645044104793,
+     "mae_gain": 0.00016361645044104544,
      "n": 1946
     },
     "h2h": {
-     "mae_gain": -0.0004936549708178217,
+     "mae_gain": -0.0004936549708178238,
      "n": 1946
     },
     "letdown": {
-     "mae_gain": 4.3918646591526274e-05,
+     "mae_gain": 4.391864659152767e-05,
      "n": 1946
     },
     "lookahead": {
-     "mae_gain": -0.00018150539388300818,
+     "mae_gain": -0.0001815053938830092,
      "n": 1946
     },
     "revenge": {
-     "mae_gain": -4.364936265170652e-05,
+     "mae_gain": -4.3649362651709716e-05,
      "n": 1946
     },
     "hotseat": {
-     "mae_gain": -0.00020516938467623442,
+     "mae_gain": -0.00020516938467623761,
      "n": 1946
     },
     "kick_stadium": {
-     "mae_gain": -6.798150144063577e-05,
+     "mae_gain": -6.798150144063675e-05,
      "n": 1946
     },
     "chem": {
@@ -2606,27 +2606,27 @@
      "n": 1946
     },
     "ftn_pa": {
-     "mae_gain": -4.707118225988372e-05,
+     "mae_gain": -4.707118225988357e-05,
      "n": 1946
     },
     "ftn_rpo": {
-     "mae_gain": 4.216331492458158e-05,
+     "mae_gain": 4.2163314924581566e-05,
      "n": 1946
     },
     "ftn_screen": {
-     "mae_gain": 0.0001615651476545335,
+     "mae_gain": 0.00016156514765453223,
      "n": 1946
     },
     "ftn_intw": {
-     "mae_gain": -7.583071716178644e-05,
+     "mae_gain": -7.583071716178574e-05,
      "n": 1946
     },
     "opp_blitz": {
-     "mae_gain": -0.0007950057317703427,
+     "mae_gain": -0.0007950057317703415,
      "n": 1946
     },
     "rush_epa": {
-     "mae_gain": -0.000215343678665185,
+     "mae_gain": -0.00021534367866518305,
      "n": 1946
     },
     "precip": {
@@ -2688,7 +2688,7 @@
     "2023": {
      "n": 517,
      "mae_before": 0.7140738693930183,
-     "mae_after": 0.7230471084917811,
+     "mae_after": 0.723047108491781,
      "floor_hit_before": 0.9941972920696325,
      "floor_hit_after": 1.0,
      "floor_ratio_before": 0.0163197637519914,
@@ -2808,19 +2808,19 @@
      "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
     },
     "wind_split": {
-     "beta": 0.011063009713820415,
+     "beta": 0.01106300971382042,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
     },
     "explosive": {
-     "beta": 0.0179906744802916,
+     "beta": 0.017990674480291603,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "state_split": {
-     "beta": 0.023433743064542982,
+     "beta": 0.023433743064542985,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
@@ -2832,13 +2832,13 @@
      "covered_by": null
     },
     "rz_share": {
-     "beta": -0.01170168839323905,
+     "beta": -0.011701688393239054,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ref_pen": {
-     "beta": 0.000452938311346867,
+     "beta": 0.0004529383113468694,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -2850,19 +2850,19 @@
      "covered_by": null
     },
     "pace": {
-     "beta": 0.000781669716795905,
+     "beta": 0.0007816697167959046,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
     },
     "ol_cont": {
-     "beta": 0.0015497952683906438,
+     "beta": 0.0015497952683906416,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "st_pen": {
-     "beta": -0.014866974548332444,
+     "beta": -0.014866974548332442,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -2880,7 +2880,7 @@
      "covered_by": null
     },
     "opp_run": {
-     "beta": -0.003286174224836812,
+     "beta": -0.0032861742248368095,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -2892,7 +2892,7 @@
      "covered_by": null
     },
     "hc_ten": {
-     "beta": -0.01814544551715821,
+     "beta": -0.018145445517158208,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -2916,13 +2916,13 @@
      "covered_by": null
     },
     "ftn_back": {
-     "beta": -0.07062585213035759,
+     "beta": -0.07062585213035757,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "shotgun": {
-     "beta": -0.010102500941332752,
+     "beta": -0.010102500941332748,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -2946,7 +2946,7 @@
      "covered_by": null
     },
     "qb_ttt": {
-     "beta": -0.05871763908987549,
+     "beta": -0.058717639089875484,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -2958,7 +2958,7 @@
      "covered_by": null
     },
     "qb_cpoe": {
-     "beta": -0.0010686204499142213,
+     "beta": -0.0010686204499142221,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -2970,7 +2970,7 @@
      "covered_by": null
     },
     "h2h": {
-     "beta": -0.006022002369490347,
+     "beta": -0.0060220023694903466,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -2982,13 +2982,13 @@
      "covered_by": null
     },
     "lookahead": {
-     "beta": -0.009178933748764192,
+     "beta": -0.00917893374876419,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "revenge": {
-     "beta": 0.009021908792637012,
+     "beta": 0.009021908792637014,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -3000,7 +3000,7 @@
      "covered_by": null
     },
     "kick_stadium": {
-     "beta": 0.00243496557922183,
+     "beta": 0.002434965579221832,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -3012,43 +3012,43 @@
      "covered_by": null
     },
     "ftn_pa": {
-     "beta": 0.029595190283645406,
+     "beta": 0.029595190283645417,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_rpo": {
-     "beta": -0.018684648050166213,
+     "beta": -0.018684648050166217,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "ftn_screen": {
-     "beta": 0.012966457897231252,
+     "beta": 0.012966457897231254,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_intw": {
-     "beta": -0.006530491278419607,
+     "beta": -0.006530491278419606,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "opp_blitz": {
-     "beta": 0.022930459505521566,
+     "beta": 0.022930459505521562,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "rush_epa": {
-     "beta": -0.03389342082302373,
+     "beta": -0.03389342082302374,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "precip": {
-     "beta": -0.0042794182504274116,
+     "beta": -0.004279418250427411,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "8.1 weather rule (heavy precipitation trigger)"
@@ -3068,7 +3068,7 @@
      "n": 1946
     },
     "explosive": {
-     "mae_gain": -2.596975399227294e-05,
+     "mae_gain": -2.5969753992274406e-05,
      "n": 1946
     },
     "state_split": {
@@ -3076,19 +3076,19 @@
      "n": 1946
     },
     "matchup": {
-     "mae_gain": -0.0018074834542086268,
+     "mae_gain": -0.0018074834542086283,
      "n": 1946
     },
     "rz_share": {
-     "mae_gain": 2.8536435853433256e-05,
+     "mae_gain": 2.8536435853430745e-05,
      "n": 1946
     },
     "ref_pen": {
-     "mae_gain": -5.373396506980251e-05,
+     "mae_gain": -5.373396506980477e-05,
      "n": 1946
     },
     "ref_plays": {
-     "mae_gain": -0.00020691065123510586,
+     "mae_gain": -0.00020691065123510603,
      "n": 1946
     },
     "pace": {
@@ -3096,11 +3096,11 @@
      "n": 1946
     },
     "ol_cont": {
-     "mae_gain": 3.261047981112583e-05,
+     "mae_gain": 3.261047981112605e-05,
      "n": 1946
     },
     "st_pen": {
-     "mae_gain": 0.0001883336739527952,
+     "mae_gain": 0.00018833367395279334,
      "n": 1946
     },
     "proe": {
@@ -3108,23 +3108,23 @@
      "n": 1946
     },
     "opp_pass": {
-     "mae_gain": 1.0764855938450536e-05,
+     "mae_gain": 1.07648559384504e-05,
      "n": 1946
     },
     "opp_run": {
-     "mae_gain": -4.96225095318755e-05,
+     "mae_gain": -4.962250953187628e-05,
      "n": 1946
     },
     "opp_pts": {
-     "mae_gain": 0.0028196730085185925,
+     "mae_gain": 0.002819673008518593,
      "n": 1946
     },
     "hc_ten": {
-     "mae_gain": -0.00011291273821618555,
+     "mae_gain": -0.00011291273821618766,
      "n": 1946
     },
     "opp_hc_ten": {
-     "mae_gain": -3.358163293604261e-05,
+     "mae_gain": -3.358163293604347e-05,
      "n": 1946
     },
     "personnel": {
@@ -3132,19 +3132,19 @@
      "n": 1946
     },
     "ftn_box": {
-     "mae_gain": 9.72623194576454e-05,
+     "mae_gain": 9.726231945764444e-05,
      "n": 1946
     },
     "ftn_back": {
-     "mae_gain": 0.0011406699412443687,
+     "mae_gain": 0.0011406699412443676,
      "n": 1946
     },
     "shotgun": {
-     "mae_gain": -0.00017654047387418735,
+     "mae_gain": -0.0001765404738741874,
      "n": 1946
     },
     "no_huddle": {
-     "mae_gain": -0.0002771861072224936,
+     "mae_gain": -0.00027718610722249473,
      "n": 1946
     },
     "opp_pressure": {
@@ -3152,47 +3152,47 @@
      "n": 1946
     },
     "opp_cov": {
-     "mae_gain": -2.7299763693583955e-05,
+     "mae_gain": -2.7299763693584104e-05,
      "n": 1946
     },
     "qb_ttt": {
-     "mae_gain": 0.00012997465114315343,
+     "mae_gain": 0.0001299746511431531,
      "n": 1946
     },
     "qb_agg": {
-     "mae_gain": 0.00030265355097712406,
+     "mae_gain": 0.00030265355097712255,
      "n": 1946
     },
     "qb_cpoe": {
-     "mae_gain": -4.159547000748439e-05,
+     "mae_gain": -4.1595470007485376e-05,
      "n": 1946
     },
     "qb_acay": {
-     "mae_gain": -0.00014304616581651644,
+     "mae_gain": -0.00014304616581651753,
      "n": 1946
     },
     "h2h": {
-     "mae_gain": -4.245734238664871e-05,
+     "mae_gain": -4.2457342386648076e-05,
      "n": 1946
     },
     "letdown": {
-     "mae_gain": -4.1448670988568846e-06,
+     "mae_gain": -4.144867098857277e-06,
      "n": 1946
     },
     "lookahead": {
-     "mae_gain": -7.143527985757026e-05,
+     "mae_gain": -7.143527985757064e-05,
      "n": 1946
     },
     "revenge": {
-     "mae_gain": -1.5633222547359184e-05,
+     "mae_gain": -1.5633222547360166e-05,
      "n": 1946
     },
     "hotseat": {
-     "mae_gain": -4.139190935358299e-06,
+     "mae_gain": -4.139190935358014e-06,
      "n": 1946
     },
     "kick_stadium": {
-     "mae_gain": -4.044610569100456e-05,
+     "mae_gain": -4.04461056910067e-05,
      "n": 1946
     },
     "chem": {
@@ -3200,27 +3200,27 @@
      "n": 1946
     },
     "ftn_pa": {
-     "mae_gain": 4.740118161881487e-05,
+     "mae_gain": 4.7401181618814886e-05,
      "n": 1946
     },
     "ftn_rpo": {
-     "mae_gain": -0.000324099965805805,
+     "mae_gain": -0.00032409996580580594,
      "n": 1946
     },
     "ftn_screen": {
-     "mae_gain": -8.50510265558526e-05,
+     "mae_gain": -8.505102655585366e-05,
      "n": 1946
     },
     "ftn_intw": {
-     "mae_gain": -0.00018554162696804216,
+     "mae_gain": -0.00018554162696804278,
      "n": 1946
     },
     "opp_blitz": {
-     "mae_gain": -6.274101054049339e-05,
+     "mae_gain": -6.274101054049449e-05,
      "n": 1946
     },
     "rush_epa": {
-     "mae_gain": 0.0007099429730421301,
+     "mae_gain": 0.00070994297304213,
      "n": 1946
     },
     "precip": {
@@ -3390,49 +3390,49 @@
    },
    "weights": {
     "ol_out": {
-     "beta": 0.010689387967926185,
+     "beta": 0.010689387967926187,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
     },
     "line_health": {
-     "beta": 0.0036283074523838542,
+     "beta": 0.003628307452383852,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
     },
     "wind_split": {
-     "beta": -0.005328466154720439,
+     "beta": -0.0053284661547204435,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
     },
     "explosive": {
-     "beta": -0.010223092496408615,
+     "beta": -0.01022309249640862,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "state_split": {
-     "beta": 0.010999702357870117,
+     "beta": 0.010999702357870119,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
     },
     "matchup": {
-     "beta": -0.012696329542364418,
+     "beta": -0.012696329542364413,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "rz_share": {
-     "beta": -0.004689696976104036,
+     "beta": -0.004689696976104035,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ref_pen": {
-     "beta": -0.004188990381653219,
+     "beta": -0.004188990381653218,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -3450,7 +3450,7 @@
      "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
     },
     "ol_cont": {
-     "beta": 0.02223948956233761,
+     "beta": 0.022239489562337615,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -3462,7 +3462,7 @@
      "covered_by": null
     },
     "proe": {
-     "beta": 0.03212231761654015,
+     "beta": 0.03212231761654014,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
@@ -3474,7 +3474,7 @@
      "covered_by": null
     },
     "opp_run": {
-     "beta": 0.01204980043961711,
+     "beta": 0.012049800439617113,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -3486,7 +3486,7 @@
      "covered_by": null
     },
     "hc_ten": {
-     "beta": 0.010957328606441264,
+     "beta": 0.010957328606441266,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -3504,19 +3504,19 @@
      "covered_by": null
     },
     "ftn_box": {
-     "beta": 0.0005218106612185849,
+     "beta": 0.0005218106612185863,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_back": {
-     "beta": 0.006839652535387163,
+     "beta": 0.0068396525353871624,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "shotgun": {
-     "beta": -0.0019014967321318323,
+     "beta": -0.0019014967321318288,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -3528,13 +3528,13 @@
      "covered_by": null
     },
     "opp_pressure": {
-     "beta": -0.016510902803279867,
+     "beta": -0.016510902803279864,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
     },
     "opp_cov": {
-     "beta": 0.009126345084960926,
+     "beta": 0.009126345084960928,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -3546,7 +3546,7 @@
      "covered_by": null
     },
     "qb_agg": {
-     "beta": 0.003956706744235779,
+     "beta": 0.00395670674423578,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -3558,13 +3558,13 @@
      "covered_by": null
     },
     "qb_acay": {
-     "beta": -9.027701406852138e-05,
+     "beta": -9.027701406852064e-05,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "h2h": {
-     "beta": -0.0032998669681185665,
+     "beta": -0.003299866968118567,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -3582,7 +3582,7 @@
      "covered_by": null
     },
     "revenge": {
-     "beta": -0.00021571749464727356,
+     "beta": -0.0002157174946472735,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -3594,49 +3594,49 @@
      "covered_by": null
     },
     "kick_stadium": {
-     "beta": -0.014033258395017435,
+     "beta": -0.014033258395017439,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "chem": {
-     "beta": -0.003501536889102132,
+     "beta": -0.0035015368891021313,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_pa": {
-     "beta": -0.0041545948708206736,
+     "beta": -0.0041545948708206675,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_rpo": {
-     "beta": -0.006475283214006046,
+     "beta": -0.0064752832140060465,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_screen": {
-     "beta": 0.006566778378808363,
+     "beta": 0.006566778378808367,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_intw": {
-     "beta": 0.005257222617789754,
+     "beta": 0.005257222617789753,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "opp_blitz": {
-     "beta": -0.006696953105991321,
+     "beta": -0.00669695310599132,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "rush_epa": {
-     "beta": 0.009589569879996391,
+     "beta": 0.009589569879996384,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -3662,7 +3662,7 @@
      "n": 3267
     },
     "explosive": {
-     "mae_gain": -0.0018137034818356144,
+     "mae_gain": -0.0018137034818356192,
      "n": 3267
     },
     "state_split": {
@@ -3670,19 +3670,19 @@
      "n": 3267
     },
     "matchup": {
-     "mae_gain": 0.00011880280734425103,
+     "mae_gain": 0.00011880280734424422,
      "n": 3267
     },
     "rz_share": {
-     "mae_gain": 0.0004657259990812633,
+     "mae_gain": 0.0004657259990812571,
      "n": 3267
     },
     "ref_pen": {
-     "mae_gain": 6.692562085761651e-05,
+     "mae_gain": 6.692562085761461e-05,
      "n": 3267
     },
     "ref_plays": {
-     "mae_gain": -0.0007926128511557397,
+     "mae_gain": -0.0007926128511557574,
      "n": 3267
     },
     "pace": {
@@ -3690,11 +3690,11 @@
      "n": 3267
     },
     "ol_cont": {
-     "mae_gain": 0.003490721829468417,
+     "mae_gain": 0.003490721829468438,
      "n": 3267
     },
     "st_pen": {
-     "mae_gain": -8.435246511093663e-05,
+     "mae_gain": -8.435246511093636e-05,
      "n": 3267
     },
     "proe": {
@@ -3702,43 +3702,43 @@
      "n": 3267
     },
     "opp_pass": {
-     "mae_gain": -0.00039161541587515365,
+     "mae_gain": -0.00039161541587515034,
      "n": 3267
     },
     "opp_run": {
-     "mae_gain": 0.006235839965828387,
+     "mae_gain": 0.006235839965828381,
      "n": 3267
     },
     "opp_pts": {
-     "mae_gain": -0.0007140044479098151,
+     "mae_gain": -0.0007140044479098181,
      "n": 3267
     },
     "hc_ten": {
-     "mae_gain": -1.9464625308465877e-05,
+     "mae_gain": -1.9464625308469686e-05,
      "n": 3267
     },
     "opp_hc_ten": {
-     "mae_gain": 0.0002429918928557515,
+     "mae_gain": 0.000242991892855742,
      "n": 3267
     },
     "personnel": {
-     "mae_gain": 0.00010089406937578174,
+     "mae_gain": 0.00010089406937577575,
      "n": 3267
     },
     "ftn_box": {
-     "mae_gain": 4.284128587434048e-05,
+     "mae_gain": 4.2841285874348904e-05,
      "n": 3267
     },
     "ftn_back": {
-     "mae_gain": -0.001731382654144425,
+     "mae_gain": -0.0017313826541444281,
      "n": 3267
     },
     "shotgun": {
-     "mae_gain": -0.0004923824410945776,
+     "mae_gain": -0.0004923824410945719,
      "n": 3267
     },
     "no_huddle": {
-     "mae_gain": 0.003916557671163507,
+     "mae_gain": 0.003916557671163511,
      "n": 3267
     },
     "opp_pressure": {
@@ -3746,75 +3746,75 @@
      "n": 3267
     },
     "opp_cov": {
-     "mae_gain": 0.0017065108290451878,
+     "mae_gain": 0.001706510829045176,
      "n": 3267
     },
     "qb_ttt": {
-     "mae_gain": 0.00020492840994772475,
+     "mae_gain": 0.0002049284099477473,
      "n": 3267
     },
     "qb_agg": {
-     "mae_gain": -0.0005415657197404248,
+     "mae_gain": -0.0005415657197404308,
      "n": 3267
     },
     "qb_cpoe": {
-     "mae_gain": -0.0002558099342196299,
+     "mae_gain": -0.0002558099342196244,
      "n": 3267
     },
     "qb_acay": {
-     "mae_gain": 7.237499776283788e-05,
+     "mae_gain": 7.23749977628319e-05,
      "n": 3267
     },
     "h2h": {
-     "mae_gain": -0.00046100814366414986,
+     "mae_gain": -0.0004610081436641607,
      "n": 3267
     },
     "letdown": {
-     "mae_gain": -0.0008573625505652419,
+     "mae_gain": -0.0008573625505652421,
      "n": 3267
     },
     "lookahead": {
-     "mae_gain": 1.0643114099187509e-05,
+     "mae_gain": 1.0643114099177993e-05,
      "n": 3267
     },
     "revenge": {
-     "mae_gain": -5.424151446825554e-05,
+     "mae_gain": -5.42415144682675e-05,
      "n": 3267
     },
     "hotseat": {
-     "mae_gain": -6.790611087520292e-05,
+     "mae_gain": -6.790611087519178e-05,
      "n": 3267
     },
     "kick_stadium": {
-     "mae_gain": -0.001325120785644668,
+     "mae_gain": -0.0013251207856446862,
      "n": 3267
     },
     "chem": {
-     "mae_gain": -0.0002504718812957088,
+     "mae_gain": -0.00025047188129571126,
      "n": 3267
     },
     "ftn_pa": {
-     "mae_gain": 0.00039331282211503343,
+     "mae_gain": 0.000393312822115025,
      "n": 3267
     },
     "ftn_rpo": {
-     "mae_gain": -0.0012241882109595168,
+     "mae_gain": -0.0012241882109595215,
      "n": 3267
     },
     "ftn_screen": {
-     "mae_gain": -1.4723860229169972e-05,
+     "mae_gain": -1.4723860229190905e-05,
      "n": 3267
     },
     "ftn_intw": {
-     "mae_gain": -0.00037411124510653885,
+     "mae_gain": -0.000374111245106531,
      "n": 3267
     },
     "opp_blitz": {
-     "mae_gain": 0.002584789112724555,
+     "mae_gain": 0.0025847891127245633,
      "n": 3267
     },
     "rush_epa": {
-     "mae_gain": -0.00012294479675548648,
+     "mae_gain": -0.0001229447967554892,
      "n": 3267
     },
     "precip": {
@@ -3887,7 +3887,7 @@
      "mr_ceil_ratio": 1.8048972537015309,
      "mr_floor_zero": 0.32142857142857145,
      "mr_floor_med": 10.0,
-     "mr_pred_med": 48.14952113540241,
+     "mr_pred_med": 48.149521135402416,
      "mr_ceil_med": 90.0,
      "mr_floor_reached_info": 0.9029017857142857,
      "mr_ceil_cover_info": 0.8928571428571429,
@@ -3984,13 +3984,13 @@
    },
    "weights": {
     "ol_out": {
-     "beta": 0.014379046913619858,
+     "beta": 0.01437904691361986,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
     },
     "line_health": {
-     "beta": 0.0009348941711402833,
+     "beta": 0.0009348941711402799,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
@@ -4002,19 +4002,19 @@
      "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
     },
     "explosive": {
-     "beta": -0.02017333248399875,
+     "beta": -0.020173332483998753,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "state_split": {
-     "beta": 0.01864591032111233,
+     "beta": 0.018645910321112333,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
     },
     "matchup": {
-     "beta": -0.028542992257715907,
+     "beta": -0.028542992257715914,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4092,7 +4092,7 @@
      "covered_by": null
     },
     "personnel": {
-     "beta": 0.002348778006239646,
+     "beta": 0.0023487780062396457,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4104,13 +4104,13 @@
      "covered_by": null
     },
     "ftn_back": {
-     "beta": 0.001861251904608162,
+     "beta": 0.0018612519046081598,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "shotgun": {
-     "beta": -0.008642105384594199,
+     "beta": -0.008642105384594197,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -4128,31 +4128,31 @@
      "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
     },
     "opp_cov": {
-     "beta": 0.002831305477828288,
+     "beta": 0.0028313054778282888,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "qb_ttt": {
-     "beta": -0.00289063003165278,
+     "beta": -0.0028906300316527797,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "qb_agg": {
-     "beta": 0.004267326422596408,
+     "beta": 0.0042673264225964085,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "qb_cpoe": {
-     "beta": 0.024409893646129804,
+     "beta": 0.0244098936461298,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "qb_acay": {
-     "beta": -0.00847686972390086,
+     "beta": -0.008476869723900859,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4164,7 +4164,7 @@
      "covered_by": null
     },
     "letdown": {
-     "beta": -0.003961194507657367,
+     "beta": -0.003961194507657366,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4182,7 +4182,7 @@
      "covered_by": null
     },
     "hotseat": {
-     "beta": -0.0012059047790313787,
+     "beta": -0.0012059047790313798,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -4194,13 +4194,13 @@
      "covered_by": null
     },
     "chem": {
-     "beta": 0.003632970480431631,
+     "beta": 0.003632970480431632,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_pa": {
-     "beta": -0.005398271807737785,
+     "beta": -0.005398271807737776,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4212,7 +4212,7 @@
      "covered_by": null
     },
     "ftn_screen": {
-     "beta": 0.0018446761794187535,
+     "beta": 0.001844676179418754,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4224,7 +4224,7 @@
      "covered_by": null
     },
     "opp_blitz": {
-     "beta": -0.004000527355722075,
+     "beta": -0.0040005273557220744,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4236,7 +4236,7 @@
      "covered_by": null
     },
     "precip": {
-     "beta": 0.0017039026602142814,
+     "beta": 0.0017039026602142819,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "8.1 weather rule (heavy precipitation trigger)"
@@ -4256,7 +4256,7 @@
      "n": 3267
     },
     "explosive": {
-     "mae_gain": -0.003321042223157507,
+     "mae_gain": -0.0033210422231575204,
      "n": 3267
     },
     "state_split": {
@@ -4264,19 +4264,19 @@
      "n": 3267
     },
     "matchup": {
-     "mae_gain": -0.0024849807545969304,
+     "mae_gain": -0.0024849807545969218,
      "n": 3267
     },
     "rz_share": {
-     "mae_gain": 0.0005111231202124569,
+     "mae_gain": 0.0005111231202124547,
      "n": 3267
     },
     "ref_pen": {
-     "mae_gain": 0.0018969047940417673,
+     "mae_gain": 0.0018969047940417597,
      "n": 3267
     },
     "ref_plays": {
-     "mae_gain": -0.010481068140749708,
+     "mae_gain": -0.010481068140749705,
      "n": 3267
     },
     "pace": {
@@ -4284,11 +4284,11 @@
      "n": 3267
     },
     "ol_cont": {
-     "mae_gain": -0.002382216677163141,
+     "mae_gain": -0.0023822166771631397,
      "n": 3267
     },
     "st_pen": {
-     "mae_gain": 0.0010115787167947433,
+     "mae_gain": 0.0010115787167947815,
      "n": 3267
     },
     "proe": {
@@ -4296,43 +4296,43 @@
      "n": 3267
     },
     "opp_pass": {
-     "mae_gain": 0.004491447288767919,
+     "mae_gain": 0.004491447288767963,
      "n": 3267
     },
     "opp_run": {
-     "mae_gain": 0.1383445789911984,
+     "mae_gain": 0.13834457899119837,
      "n": 3267
     },
     "opp_pts": {
-     "mae_gain": 0.015466350925409968,
+     "mae_gain": 0.015466350925410008,
      "n": 3267
     },
     "hc_ten": {
-     "mae_gain": 0.005465434009148533,
+     "mae_gain": 0.005465434009148519,
      "n": 3267
     },
     "opp_hc_ten": {
-     "mae_gain": 0.0019850300739701608,
+     "mae_gain": 0.0019850300739701586,
      "n": 3267
     },
     "personnel": {
-     "mae_gain": -0.0017999666319758756,
+     "mae_gain": -0.0017999666319758955,
      "n": 3267
     },
     "ftn_box": {
-     "mae_gain": 0.008489442200062902,
+     "mae_gain": 0.00848944220006291,
      "n": 3267
     },
     "ftn_back": {
-     "mae_gain": -0.0029262317050428154,
+     "mae_gain": -0.0029262317050428423,
      "n": 3267
     },
     "shotgun": {
-     "mae_gain": -0.02279507332649556,
+     "mae_gain": -0.022795073326495545,
      "n": 3267
     },
     "no_huddle": {
-     "mae_gain": 0.03353250381797246,
+     "mae_gain": 0.0335325038179724,
      "n": 3267
     },
     "opp_pressure": {
@@ -4340,11 +4340,11 @@
      "n": 3267
     },
     "opp_cov": {
-     "mae_gain": -0.005160990929840178,
+     "mae_gain": -0.005160990929840243,
      "n": 3267
     },
     "qb_ttt": {
-     "mae_gain": 0.00213124931341131,
+     "mae_gain": 0.002131249313411238,
      "n": 3267
     },
     "qb_agg": {
@@ -4352,63 +4352,63 @@
      "n": 3267
     },
     "qb_cpoe": {
-     "mae_gain": 0.0011577686587303467,
+     "mae_gain": 0.001157768658730363,
      "n": 3267
     },
     "qb_acay": {
-     "mae_gain": -0.0014613077027832036,
+     "mae_gain": -0.0014613077027832667,
      "n": 3267
     },
     "h2h": {
-     "mae_gain": 0.005110128980944403,
+     "mae_gain": 0.0051101289809444206,
      "n": 3267
     },
     "letdown": {
-     "mae_gain": -0.0012370787919754023,
+     "mae_gain": -0.0012370787919753462,
      "n": 3267
     },
     "lookahead": {
-     "mae_gain": -0.0021940562366310726,
+     "mae_gain": -0.002194056236631134,
      "n": 3267
     },
     "revenge": {
-     "mae_gain": 7.248498165712015e-05,
+     "mae_gain": 7.248498165709732e-05,
      "n": 3267
     },
     "hotseat": {
-     "mae_gain": 0.010781322531442471,
+     "mae_gain": 0.010781322531442506,
      "n": 3267
     },
     "kick_stadium": {
-     "mae_gain": 7.63049827525001e-05,
+     "mae_gain": 7.630498275246584e-05,
      "n": 3267
     },
     "chem": {
-     "mae_gain": -1.7394589632627456e-05,
+     "mae_gain": -1.7394589632662797e-05,
      "n": 3267
     },
     "ftn_pa": {
-     "mae_gain": 0.0008114928276270069,
+     "mae_gain": 0.0008114928276270319,
      "n": 3267
     },
     "ftn_rpo": {
-     "mae_gain": -0.0010904956450822033,
+     "mae_gain": -0.0010904956450822124,
      "n": 3267
     },
     "ftn_screen": {
-     "mae_gain": -0.005003703271242972,
+     "mae_gain": -0.005003703271243009,
      "n": 3267
     },
     "ftn_intw": {
-     "mae_gain": 6.965546685141138e-05,
+     "mae_gain": 6.965546685141683e-05,
      "n": 3267
     },
     "opp_blitz": {
-     "mae_gain": 0.0014509436407030138,
+     "mae_gain": 0.0014509436407030513,
      "n": 3267
     },
     "rush_epa": {
-     "mae_gain": -0.013720079222804781,
+     "mae_gain": -0.013720079222804767,
      "n": 3267
     },
     "precip": {
@@ -4578,13 +4578,13 @@
    },
    "weights": {
     "ol_out": {
-     "beta": 0.00017337401422562451,
+     "beta": 0.0001733740142256244,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
     },
     "line_health": {
-     "beta": -0.0077672765766907586,
+     "beta": -0.007767276576690761,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
@@ -4596,7 +4596,7 @@
      "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
     },
     "explosive": {
-     "beta": 0.01511632262974224,
+     "beta": 0.015116322629742237,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -4608,7 +4608,7 @@
      "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
     },
     "matchup": {
-     "beta": 0.012047359610985213,
+     "beta": 0.012047359610985214,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4626,7 +4626,7 @@
      "covered_by": null
     },
     "ref_plays": {
-     "beta": 0.0029616796716190204,
+     "beta": 0.002961679671619021,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -4644,7 +4644,7 @@
      "covered_by": null
     },
     "st_pen": {
-     "beta": -0.0037047971992569245,
+     "beta": -0.003704797199256925,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -4656,7 +4656,7 @@
      "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
     },
     "opp_pass": {
-     "beta": 0.016696295842622135,
+     "beta": 0.01669629584262214,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -4668,19 +4668,19 @@
      "covered_by": null
     },
     "opp_pts": {
-     "beta": -0.011383257810304323,
+     "beta": -0.011383257810304321,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "hc_ten": {
-     "beta": -0.0004298617938876855,
+     "beta": -0.00042986179388768587,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "opp_hc_ten": {
-     "beta": 0.003420345682231821,
+     "beta": 0.0034203456822318205,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4692,7 +4692,7 @@
      "covered_by": null
     },
     "ftn_box": {
-     "beta": -0.007941110545557437,
+     "beta": -0.007941110545557436,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4704,7 +4704,7 @@
      "covered_by": null
     },
     "shotgun": {
-     "beta": -0.0039286903623614285,
+     "beta": -0.003928690362361428,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4722,7 +4722,7 @@
      "covered_by": "3.3 pressure trigger / 3.5 / 3.7"
     },
     "opp_cov": {
-     "beta": 0.014802058807530803,
+     "beta": 0.014802058807530797,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -4752,13 +4752,13 @@
      "covered_by": null
     },
     "h2h": {
-     "beta": -0.006146829185931418,
+     "beta": -0.006146829185931417,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "letdown": {
-     "beta": -0.00012399491800160913,
+     "beta": -0.00012399491800160889,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4782,7 +4782,7 @@
      "covered_by": null
     },
     "kick_stadium": {
-     "beta": 0.001066467310459803,
+     "beta": 0.0010664673104598013,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4794,19 +4794,19 @@
      "covered_by": null
     },
     "ftn_pa": {
-     "beta": 0.0007260139927322468,
+     "beta": 0.0007260139927322483,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "ftn_rpo": {
-     "beta": -0.00138119992761197,
+     "beta": -0.0013811999276119695,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_screen": {
-     "beta": 0.007497076857351047,
+     "beta": 0.007497076857351045,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -4818,13 +4818,13 @@
      "covered_by": null
     },
     "opp_blitz": {
-     "beta": 0.014858561804962714,
+     "beta": 0.014858561804962716,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "rush_epa": {
-     "beta": -0.00924296760258379,
+     "beta": -0.009242967602583791,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -4850,7 +4850,7 @@
      "n": 9760
     },
     "explosive": {
-     "mae_gain": 0.00013471453793556997,
+     "mae_gain": 0.00013471453793557157,
      "n": 9760
     },
     "state_split": {
@@ -4858,19 +4858,19 @@
      "n": 9760
     },
     "matchup": {
-     "mae_gain": -0.0004852066076812028,
+     "mae_gain": -0.0004852066076812005,
      "n": 9760
     },
     "rz_share": {
-     "mae_gain": -6.273024341733471e-05,
+     "mae_gain": -6.27302434173355e-05,
      "n": 9760
     },
     "ref_pen": {
-     "mae_gain": -0.0001884198830909048,
+     "mae_gain": -0.00018841988309090487,
      "n": 9760
     },
     "ref_plays": {
-     "mae_gain": 0.000569748485865258,
+     "mae_gain": 0.0005697484858652573,
      "n": 9760
     },
     "pace": {
@@ -4878,11 +4878,11 @@
      "n": 9760
     },
     "ol_cont": {
-     "mae_gain": -0.00012494430028407694,
+     "mae_gain": -0.00012494430028407575,
      "n": 9760
     },
     "st_pen": {
-     "mae_gain": 0.00016385801740408627,
+     "mae_gain": 0.00016385801740408706,
      "n": 9760
     },
     "proe": {
@@ -4890,43 +4890,43 @@
      "n": 9760
     },
     "opp_pass": {
-     "mae_gain": -0.00045911303103365403,
+     "mae_gain": -0.0004591130310336551,
      "n": 9760
     },
     "opp_run": {
-     "mae_gain": -0.00048237890948157143,
+     "mae_gain": -0.00048237890948157154,
      "n": 9760
     },
     "opp_pts": {
-     "mae_gain": 0.0010889908210879686,
+     "mae_gain": 0.0010889908210879693,
      "n": 9760
     },
     "hc_ten": {
-     "mae_gain": -2.7090081680249258e-05,
+     "mae_gain": -2.709008168024892e-05,
      "n": 9760
     },
     "opp_hc_ten": {
-     "mae_gain": 3.3883429839502344e-05,
+     "mae_gain": 3.388342983950379e-05,
      "n": 9760
     },
     "personnel": {
-     "mae_gain": -2.862169247488962e-05,
+     "mae_gain": -2.862169247488912e-05,
      "n": 9760
     },
     "ftn_box": {
-     "mae_gain": -0.0006002395707512585,
+     "mae_gain": -0.0006002395707512587,
      "n": 9760
     },
     "ftn_back": {
-     "mae_gain": -0.0002680013148915646,
+     "mae_gain": -0.0002680013148915653,
      "n": 9760
     },
     "shotgun": {
-     "mae_gain": -1.0634231390966527e-07,
+     "mae_gain": -1.0634231391025678e-07,
      "n": 9760
     },
     "no_huddle": {
-     "mae_gain": -3.926630030907793e-05,
+     "mae_gain": -3.926630030907786e-05,
      "n": 9760
     },
     "opp_pressure": {
@@ -4934,47 +4934,47 @@
      "n": 9760
     },
     "opp_cov": {
-     "mae_gain": 0.00042142095847954014,
+     "mae_gain": 0.0004214209584795404,
      "n": 9760
     },
     "qb_ttt": {
-     "mae_gain": 0.000478182622934656,
+     "mae_gain": 0.0004781826229346563,
      "n": 9760
     },
     "qb_agg": {
-     "mae_gain": -4.822179598538301e-05,
+     "mae_gain": -4.8221795985383764e-05,
      "n": 9760
     },
     "qb_cpoe": {
-     "mae_gain": -0.0007276394773808972,
+     "mae_gain": -0.0007276394773808984,
      "n": 9760
     },
     "qb_acay": {
-     "mae_gain": 6.125835571468438e-05,
+     "mae_gain": 6.125835571468533e-05,
      "n": 9760
     },
     "h2h": {
-     "mae_gain": 2.829536712265587e-05,
+     "mae_gain": 2.8295367122656073e-05,
      "n": 9760
     },
     "letdown": {
-     "mae_gain": -3.620043537236749e-05,
+     "mae_gain": -3.6200435372365945e-05,
      "n": 9760
     },
     "lookahead": {
-     "mae_gain": -4.489389930983053e-05,
+     "mae_gain": -4.489389930982884e-05,
      "n": 9760
     },
     "revenge": {
-     "mae_gain": -3.1906291561772015e-05,
+     "mae_gain": -3.1906291561771765e-05,
      "n": 9760
     },
     "hotseat": {
-     "mae_gain": -0.00010049869551453862,
+     "mae_gain": -0.00010049869551453992,
      "n": 9760
     },
     "kick_stadium": {
-     "mae_gain": -5.907807611036578e-05,
+     "mae_gain": -5.907807611036469e-05,
      "n": 9760
     },
     "chem": {
@@ -4982,27 +4982,27 @@
      "n": 9760
     },
     "ftn_pa": {
-     "mae_gain": -2.3203533430822382e-07,
+     "mae_gain": -2.3203533430954337e-07,
      "n": 9760
     },
     "ftn_rpo": {
-     "mae_gain": 2.6259144437303196e-05,
+     "mae_gain": 2.6259144437304243e-05,
      "n": 9760
     },
     "ftn_screen": {
-     "mae_gain": 0.0001063003629342434,
+     "mae_gain": 0.00010630036293424186,
      "n": 9760
     },
     "ftn_intw": {
-     "mae_gain": -3.329604161392379e-05,
+     "mae_gain": -3.329604161392361e-05,
      "n": 9760
     },
     "opp_blitz": {
-     "mae_gain": -0.0007510438287989399,
+     "mae_gain": -0.0007510438287989417,
      "n": 9760
     },
     "rush_epa": {
-     "mae_gain": 2.8743924554814986e-05,
+     "mae_gain": 2.8743924554815762e-05,
      "n": 9760
     },
     "precip": {
@@ -5178,7 +5178,7 @@
      "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
     },
     "line_health": {
-     "beta": -0.00385801861491352,
+     "beta": -0.0038580186149135207,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
@@ -5190,7 +5190,7 @@
      "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
     },
     "explosive": {
-     "beta": -0.007646641199912111,
+     "beta": -0.007646641199912114,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -5202,7 +5202,7 @@
      "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
     },
     "matchup": {
-     "beta": -0.0026986452840351734,
+     "beta": -0.0026986452840351777,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -5220,25 +5220,25 @@
      "covered_by": null
     },
     "ref_plays": {
-     "beta": 0.0029741425058155144,
+     "beta": 0.0029741425058155153,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "pace": {
-     "beta": -0.001096456234929271,
+     "beta": -0.0010964562349292716,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
     },
     "ol_cont": {
-     "beta": 0.01329693634993944,
+     "beta": 0.013296936349939443,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "st_pen": {
-     "beta": -0.007883570332569177,
+     "beta": -0.007883570332569178,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -5250,25 +5250,25 @@
      "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
     },
     "opp_pass": {
-     "beta": 0.037276865771819545,
+     "beta": 0.03727686577181955,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "opp_run": {
-     "beta": -0.005454884479463052,
+     "beta": -0.005454884479463054,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "opp_pts": {
-     "beta": -0.0016232807723816542,
+     "beta": -0.001623280772381654,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "hc_ten": {
-     "beta": 0.0013834840475561272,
+     "beta": 0.0013834840475561276,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -5280,19 +5280,19 @@
      "covered_by": null
     },
     "personnel": {
-     "beta": 0.0009328701501784602,
+     "beta": 0.00093287015017846,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_box": {
-     "beta": -0.0047869869252799065,
+     "beta": -0.004786986925279907,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_back": {
-     "beta": -0.0035307146477565918,
+     "beta": -0.0035307146477565905,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -5304,7 +5304,7 @@
      "covered_by": null
     },
     "no_huddle": {
-     "beta": -0.0007534374373019392,
+     "beta": -0.0007534374373019389,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -5328,7 +5328,7 @@
      "covered_by": null
     },
     "qb_agg": {
-     "beta": -0.018542071307723066,
+     "beta": -0.018542071307723063,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -5364,19 +5364,19 @@
      "covered_by": null
     },
     "revenge": {
-     "beta": -0.0025653473355387014,
+     "beta": -0.002565347335538702,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "hotseat": {
-     "beta": 0.001090749229466908,
+     "beta": 0.0010907492294669082,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "kick_stadium": {
-     "beta": 0.012377161111712475,
+     "beta": 0.012377161111712472,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -5388,7 +5388,7 @@
      "covered_by": null
     },
     "ftn_pa": {
-     "beta": 0.00015419966344599743,
+     "beta": 0.0001541996634459963,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -5418,13 +5418,13 @@
      "covered_by": null
     },
     "rush_epa": {
-     "beta": -0.0027783557589647428,
+     "beta": -0.0027783557589647406,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "precip": {
-     "beta": -0.031440242630090674,
+     "beta": -0.03144024263009068,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "8.1 weather rule (heavy precipitation trigger)"
@@ -5444,7 +5444,7 @@
      "n": 9760
     },
     "explosive": {
-     "mae_gain": -0.00016287549306572506,
+     "mae_gain": -0.00016287549306571216,
      "n": 9760
     },
     "state_split": {
@@ -5452,19 +5452,19 @@
      "n": 9760
     },
     "matchup": {
-     "mae_gain": -0.00023932688961226717,
+     "mae_gain": -0.0002393268896122577,
      "n": 9760
     },
     "rz_share": {
-     "mae_gain": -0.0011409002462961465,
+     "mae_gain": -0.0011409002462961244,
      "n": 9760
     },
     "ref_pen": {
-     "mae_gain": 0.0005392494434821851,
+     "mae_gain": 0.0005392494434822054,
      "n": 9760
     },
     "ref_plays": {
-     "mae_gain": 0.007934127065350611,
+     "mae_gain": 0.007934127065350618,
      "n": 9760
     },
     "pace": {
@@ -5472,11 +5472,11 @@
      "n": 9760
     },
     "ol_cont": {
-     "mae_gain": -0.0029213669061167,
+     "mae_gain": -0.0029213669061166577,
      "n": 9760
     },
     "st_pen": {
-     "mae_gain": 0.016932115473514735,
+     "mae_gain": 0.016932115473514767,
      "n": 9760
     },
     "proe": {
@@ -5484,43 +5484,43 @@
      "n": 9760
     },
     "opp_pass": {
-     "mae_gain": -0.012087828706306645,
+     "mae_gain": -0.012087828706306659,
      "n": 9760
     },
     "opp_run": {
-     "mae_gain": -0.004139289385922702,
+     "mae_gain": -0.004139289385922704,
      "n": 9760
     },
     "opp_pts": {
-     "mae_gain": 0.0010601279734507674,
+     "mae_gain": 0.0010601279734507858,
      "n": 9760
     },
     "hc_ten": {
-     "mae_gain": -0.0021496001445034957,
+     "mae_gain": -0.002149600144503477,
      "n": 9760
     },
     "opp_hc_ten": {
-     "mae_gain": 0.0005517872671141987,
+     "mae_gain": 0.0005517872671142027,
      "n": 9760
     },
     "personnel": {
-     "mae_gain": -0.0007193237959589202,
+     "mae_gain": -0.0007193237959589261,
      "n": 9760
     },
     "ftn_box": {
-     "mae_gain": -0.018138215443185873,
+     "mae_gain": -0.018138215443185845,
      "n": 9760
     },
     "ftn_back": {
-     "mae_gain": 0.0007651973241000494,
+     "mae_gain": 0.0007651973241000664,
      "n": 9760
     },
     "shotgun": {
-     "mae_gain": -0.001872537013835026,
+     "mae_gain": -0.0018725370138350148,
      "n": 9760
     },
     "no_huddle": {
-     "mae_gain": -0.0005530907936561802,
+     "mae_gain": -0.0005530907936561471,
      "n": 9760
     },
     "opp_pressure": {
@@ -5532,71 +5532,71 @@
      "n": 9760
     },
     "qb_ttt": {
-     "mae_gain": 0.0015689147703623152,
+     "mae_gain": 0.001568914770362332,
      "n": 9760
     },
     "qb_agg": {
-     "mae_gain": -0.0017269283865026506,
+     "mae_gain": -0.0017269283865026647,
      "n": 9760
     },
     "qb_cpoe": {
-     "mae_gain": 0.0036832487843376192,
+     "mae_gain": 0.0036832487843376288,
      "n": 9760
     },
     "qb_acay": {
-     "mae_gain": 0.001903666838486486,
+     "mae_gain": 0.0019036668384865,
      "n": 9760
     },
     "h2h": {
-     "mae_gain": -2.5416336604566267e-05,
+     "mae_gain": -2.5416336604540334e-05,
      "n": 9760
     },
     "letdown": {
-     "mae_gain": -0.0001955704093442603,
+     "mae_gain": -0.0001955704093442505,
      "n": 9760
     },
     "lookahead": {
-     "mae_gain": -0.0011226249937242951,
+     "mae_gain": -0.0011226249937242464,
      "n": 9760
     },
     "revenge": {
-     "mae_gain": -0.0009329660320855858,
+     "mae_gain": -0.0009329660320855574,
      "n": 9760
     },
     "hotseat": {
-     "mae_gain": -0.000408217476124557,
+     "mae_gain": -0.00040821747612452603,
      "n": 9760
     },
     "kick_stadium": {
-     "mae_gain": -0.0016579505448231515,
+     "mae_gain": -0.0016579505448231402,
      "n": 9760
     },
     "chem": {
-     "mae_gain": 0.03966822734137873,
+     "mae_gain": 0.03966822734137877,
      "n": 9760
     },
     "ftn_pa": {
-     "mae_gain": -0.001138342078217192,
+     "mae_gain": -0.0011383420782171993,
      "n": 9760
     },
     "ftn_rpo": {
-     "mae_gain": -0.0016645420895644205,
+     "mae_gain": -0.0016645420895644045,
      "n": 9760
     },
     "ftn_screen": {
-     "mae_gain": 0.007690291338644693,
+     "mae_gain": 0.007690291338644705,
      "n": 9760
     },
     "ftn_intw": {
-     "mae_gain": -0.007878212698925942,
+     "mae_gain": -0.00787821269892595,
      "n": 9760
     },
     "opp_blitz": {
-     "mae_gain": -0.006714771723832655,
+     "mae_gain": -0.006714771723832616,
      "n": 9760
     },
     "rush_epa": {
-     "mae_gain": 0.007185482751476511,
+     "mae_gain": 0.007185482751476535,
      "n": 9760
     },
     "precip": {
@@ -5631,7 +5631,7 @@
     "2022": {
      "n": 860,
      "mae_before": 31.84521594684385,
-     "mae_after": 31.988474158915096,
+     "mae_after": 31.988474158915093,
      "floor_hit_before": 0.641860465116279,
      "floor_hit_after": 0.8651162790697674,
      "floor_ratio_before": 0.6907285415797739,
@@ -5639,7 +5639,7 @@
      "mr_n": 860,
      "mr_missing": 0.0,
      "mr_floor_ratio": 0.3477396631377009,
-     "mr_ceil_ratio": 1.669502651894823,
+     "mr_ceil_ratio": 1.6695026518948228,
      "mr_floor_zero": 0.16627906976744186,
      "mr_floor_med": 20.0,
      "mr_pred_med": 66.67348404837594,
@@ -5685,7 +5685,7 @@
     "2024": {
      "n": 903,
      "mae_before": 29.090331171228183,
-     "mae_after": 29.09601424817874,
+     "mae_after": 29.096014248178744,
      "floor_hit_before": 0.6522702104097453,
      "floor_hit_after": 0.8615725359911407,
      "floor_ratio_before": 0.6885140898931881,
@@ -5772,43 +5772,43 @@
      "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
     },
     "line_health": {
-     "beta": -4.027679036664879e-05,
+     "beta": -4.027679036665244e-05,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
     },
     "wind_split": {
-     "beta": -0.009433243587018402,
+     "beta": -0.009433243587018405,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
     },
     "explosive": {
-     "beta": -0.015354412268317314,
+     "beta": -0.015354412268317318,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "state_split": {
-     "beta": 0.015488220105102977,
+     "beta": 0.015488220105102974,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py game script from our projected margin (LEAD/TRAIL)"
     },
     "matchup": {
-     "beta": -0.02237634681667722,
+     "beta": -0.022376346816677224,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "rz_share": {
-     "beta": -0.0017736862513354087,
+     "beta": -0.0017736862513354102,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ref_pen": {
-     "beta": -0.003135341463484902,
+     "beta": -0.0031353414634849013,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -5856,7 +5856,7 @@
      "covered_by": null
     },
     "opp_pts": {
-     "beta": 0.0174353147042648,
+     "beta": 0.017435314704264803,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -5874,7 +5874,7 @@
      "covered_by": null
     },
     "personnel": {
-     "beta": -0.009574972251098615,
+     "beta": -0.009574972251098613,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -5886,13 +5886,13 @@
      "covered_by": null
     },
     "ftn_back": {
-     "beta": 0.0057237493106380745,
+     "beta": 0.005723749310638073,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "shotgun": {
-     "beta": -0.005511929839043069,
+     "beta": -0.005511929839043067,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -5922,13 +5922,13 @@
      "covered_by": null
     },
     "qb_agg": {
-     "beta": -0.006827045316489952,
+     "beta": -0.0068270453164899535,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "qb_cpoe": {
-     "beta": 0.022757659883242607,
+     "beta": 0.02275765988324261,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -5946,13 +5946,13 @@
      "covered_by": null
     },
     "letdown": {
-     "beta": -0.006752217808616945,
+     "beta": -0.006752217808616943,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "lookahead": {
-     "beta": -0.00037299316636494847,
+     "beta": -0.0003729931663649486,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -5964,13 +5964,13 @@
      "covered_by": null
     },
     "hotseat": {
-     "beta": 0.0010865904437221152,
+     "beta": 0.0010865904437221145,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "kick_stadium": {
-     "beta": -0.008793175056171007,
+     "beta": -0.008793175056171009,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -5982,19 +5982,19 @@
      "covered_by": null
     },
     "ftn_pa": {
-     "beta": -0.004936713960428672,
+     "beta": -0.004936713960428664,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_rpo": {
-     "beta": -0.0029595129590908676,
+     "beta": -0.0029595129590908667,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_screen": {
-     "beta": -0.005925168016268901,
+     "beta": -0.0059251680162689035,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -6006,19 +6006,19 @@
      "covered_by": null
     },
     "opp_blitz": {
-     "beta": -0.0031093446120153377,
+     "beta": -0.003109344612015337,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "rush_epa": {
-     "beta": -0.019195958229548924,
+     "beta": -0.019195958229548928,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "precip": {
-     "beta": -0.0015920049312867402,
+     "beta": -0.00159200493128674,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "8.1 weather rule (heavy precipitation trigger)"
@@ -6038,7 +6038,7 @@
      "n": 3267
     },
     "explosive": {
-     "mae_gain": 0.0004897975879342353,
+     "mae_gain": 0.0004897975879341173,
      "n": 3267
     },
     "state_split": {
@@ -6046,11 +6046,11 @@
      "n": 3267
     },
     "matchup": {
-     "mae_gain": 0.005433556945755055,
+     "mae_gain": 0.005433556945755116,
      "n": 3267
     },
     "rz_share": {
-     "mae_gain": -0.0006738148029588055,
+     "mae_gain": -0.0006738148029588702,
      "n": 3267
     },
     "ref_pen": {
@@ -6058,7 +6058,7 @@
      "n": 3267
     },
     "ref_plays": {
-     "mae_gain": -0.0070987162017368734,
+     "mae_gain": -0.007098716201736917,
      "n": 3267
     },
     "pace": {
@@ -6066,11 +6066,11 @@
      "n": 3267
     },
     "ol_cont": {
-     "mae_gain": -0.004299657620583141,
+     "mae_gain": -0.004299657620583161,
      "n": 3267
     },
     "st_pen": {
-     "mae_gain": -0.0029767709051934555,
+     "mae_gain": -0.0029767709051934893,
      "n": 3267
     },
     "proe": {
@@ -6078,43 +6078,43 @@
      "n": 3267
     },
     "opp_pass": {
-     "mae_gain": 0.0021139777745024864,
+     "mae_gain": 0.0021139777745024383,
      "n": 3267
     },
     "opp_run": {
-     "mae_gain": 0.08543984569425632,
+     "mae_gain": 0.0854398456942562,
      "n": 3267
     },
     "opp_pts": {
-     "mae_gain": 0.01403791013188043,
+     "mae_gain": 0.01403791013188039,
      "n": 3267
     },
     "hc_ten": {
-     "mae_gain": -0.004250666922411004,
+     "mae_gain": -0.004250666922411097,
      "n": 3267
     },
     "opp_hc_ten": {
-     "mae_gain": 3.717112592325617e-05,
+     "mae_gain": 3.717112592321865e-05,
      "n": 3267
     },
     "personnel": {
-     "mae_gain": -0.004768599967938621,
+     "mae_gain": -0.004768599967938761,
      "n": 3267
     },
     "ftn_box": {
-     "mae_gain": 0.005669019345682274,
+     "mae_gain": 0.005669019345682231,
      "n": 3267
     },
     "ftn_back": {
-     "mae_gain": -0.002550396810859738,
+     "mae_gain": -0.002550396810859783,
      "n": 3267
     },
     "shotgun": {
-     "mae_gain": -0.02080642181993418,
+     "mae_gain": -0.020806421819934355,
      "n": 3267
     },
     "no_huddle": {
-     "mae_gain": -0.0057899071173004545,
+     "mae_gain": -0.005789907117300492,
      "n": 3267
     },
     "opp_pressure": {
@@ -6122,75 +6122,75 @@
      "n": 3267
     },
     "opp_cov": {
-     "mae_gain": 0.0022445443081114597,
+     "mae_gain": 0.0022445443081114584,
      "n": 3267
     },
     "qb_ttt": {
-     "mae_gain": 0.003308020534961039,
+     "mae_gain": 0.003308020534961042,
      "n": 3267
     },
     "qb_agg": {
-     "mae_gain": -0.013637805571715985,
+     "mae_gain": -0.013637805571715981,
      "n": 3267
     },
     "qb_cpoe": {
-     "mae_gain": -0.0027882811199836377,
+     "mae_gain": -0.0027882811199836767,
      "n": 3267
     },
     "qb_acay": {
-     "mae_gain": -0.0006170455622294653,
+     "mae_gain": -0.0006170455622296083,
      "n": 3267
     },
     "h2h": {
-     "mae_gain": 0.034643369524947794,
+     "mae_gain": 0.03464336952494767,
      "n": 3267
     },
     "letdown": {
-     "mae_gain": -0.007946218045395118,
+     "mae_gain": -0.007946218045395182,
      "n": 3267
     },
     "lookahead": {
-     "mae_gain": -0.001385399150728572,
+     "mae_gain": -0.0013853991507285803,
      "n": 3267
     },
     "revenge": {
-     "mae_gain": 0.0074482613204201,
+     "mae_gain": 0.007448261320420096,
      "n": 3267
     },
     "hotseat": {
-     "mae_gain": 0.012370474984163661,
+     "mae_gain": 0.01237047498416359,
      "n": 3267
     },
     "kick_stadium": {
-     "mae_gain": -0.01028843305980045,
+     "mae_gain": -0.010288433059800501,
      "n": 3267
     },
     "chem": {
-     "mae_gain": 0.0036330549171672407,
+     "mae_gain": 0.003633054917167129,
      "n": 3267
     },
     "ftn_pa": {
-     "mae_gain": 0.0005586283284550014,
+     "mae_gain": 0.0005586283284550922,
      "n": 3267
     },
     "ftn_rpo": {
-     "mae_gain": -0.003105381388486137,
+     "mae_gain": -0.003105381388486226,
      "n": 3267
     },
     "ftn_screen": {
-     "mae_gain": -0.010673075844326,
+     "mae_gain": -0.010673075844326061,
      "n": 3267
     },
     "ftn_intw": {
-     "mae_gain": 0.0004495119629444922,
+     "mae_gain": 0.00044951196294442964,
      "n": 3267
     },
     "opp_blitz": {
-     "mae_gain": 0.0012642488520843598,
+     "mae_gain": 0.0012642488520842787,
      "n": 3267
     },
     "rush_epa": {
-     "mae_gain": -0.009271012986697967,
+     "mae_gain": -0.00927101298669806,
      "n": 3267
     },
     "precip": {
@@ -6225,7 +6225,7 @@
     "2022": {
      "n": 542,
      "mae_before": 7.427121771217712,
-     "mae_after": 7.47067104339532,
+     "mae_after": 7.4706710433953205,
      "floor_hit_before": 0.9003690036900369,
      "floor_hit_after": 0.9003690036900369,
      "floor_ratio_before": 0.49987563220296827,
@@ -6333,7 +6333,7 @@
     "2026": {
      "n": 358,
      "mae_before": 8.037360335195531,
-     "mae_after": 7.787835805677302,
+     "mae_after": 7.787835805677303,
      "floor_hit_before": 0.8938547486033519,
      "floor_hit_after": 0.8910614525139665,
      "floor_ratio_before": 0.5006033021245399,
@@ -6366,13 +6366,13 @@
      "covered_by": "IQ factor F1 (OL starter out) and the inactives cascade"
     },
     "line_health": {
-     "beta": -0.001206308939725118,
+     "beta": -0.0012063089397251134,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "3.3 pressure trigger conditions (OL hit/sack rate)"
     },
     "wind_split": {
-     "beta": 0.0017297889494112238,
+     "beta": 0.0017297889494112249,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "8.1 weather rule (wind) and the career wind-split exception"
@@ -6402,7 +6402,7 @@
      "covered_by": null
     },
     "ref_pen": {
-     "beta": -0.004350646887567505,
+     "beta": -0.004350646887567507,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -6414,31 +6414,31 @@
      "covered_by": null
     },
     "pace": {
-     "beta": 0.008046289995362737,
+     "beta": 0.008046289995362738,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py opponent pace (plays allowed, pass rate faced, R17)"
     },
     "ol_cont": {
-     "beta": 0.009867280255276323,
+     "beta": 0.009867280255276327,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "st_pen": {
-     "beta": 0.002958123316644428,
+     "beta": 0.002958123316644427,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "proe": {
-     "beta": 0.0019986652245252436,
+     "beta": 0.0019986652245252427,
      "shrink": 1.0,
      "applied": false,
      "covered_by": "volume.py neutral-state pass rate (F14.17 / F14.26) and opponent pass rate faced"
     },
     "opp_pass": {
-     "beta": 0.04167824571412536,
+     "beta": 0.04167824571412537,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -6474,7 +6474,7 @@
      "covered_by": null
     },
     "ftn_box": {
-     "beta": 0.00025267431327071665,
+     "beta": 0.00025267431327071475,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -6486,7 +6486,7 @@
      "covered_by": null
     },
     "shotgun": {
-     "beta": 0.0004574614628820112,
+     "beta": 0.0004574614628820122,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
@@ -6510,7 +6510,7 @@
      "covered_by": null
     },
     "qb_ttt": {
-     "beta": -0.005323052425624595,
+     "beta": -0.0053230524256245955,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -6522,7 +6522,7 @@
      "covered_by": null
     },
     "qb_cpoe": {
-     "beta": 0.009446704687737313,
+     "beta": 0.009446704687737315,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -6552,13 +6552,13 @@
      "covered_by": null
     },
     "revenge": {
-     "beta": 0.00962355380547951,
+     "beta": 0.009623553805479508,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "hotseat": {
-     "beta": -0.006217241842864526,
+     "beta": -0.0062172418428645265,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -6576,37 +6576,37 @@
      "covered_by": null
     },
     "ftn_pa": {
-     "beta": 0.01114181675131085,
+     "beta": 0.011141816751310856,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_rpo": {
-     "beta": 0.005650376403936322,
+     "beta": 0.005650376403936323,
      "shrink": 1.0,
      "applied": true,
      "covered_by": null
     },
     "ftn_screen": {
-     "beta": -0.0006451430337337041,
+     "beta": -0.0006451430337337101,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "ftn_intw": {
-     "beta": 0.0020103293378192087,
+     "beta": 0.0020103293378192074,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "opp_blitz": {
-     "beta": -0.014395489053425185,
+     "beta": -0.014395489053425187,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
     },
     "rush_epa": {
-     "beta": 0.009992374791921676,
+     "beta": 0.009992374791921678,
      "shrink": 0.25,
      "applied": true,
      "covered_by": null
@@ -6648,7 +6648,7 @@
      "n": 1990
     },
     "ref_pen": {
-     "mae_gain": 0.000524907580741959,
+     "mae_gain": 0.0005249075807419305,
      "n": 1990
     },
     "ref_plays": {
@@ -6660,11 +6660,11 @@
      "n": 1990
     },
     "ol_cont": {
-     "mae_gain": -0.00023804796657322165,
+     "mae_gain": -0.00023804796657323952,
      "n": 1990
     },
     "st_pen": {
-     "mae_gain": -0.0010430309278978303,
+     "mae_gain": -0.0010430309278978587,
      "n": 1990
     },
     "proe": {
@@ -6672,11 +6672,11 @@
      "n": 1990
     },
     "opp_pass": {
-     "mae_gain": 0.028628751938404872,
+     "mae_gain": 0.02862875193840485,
      "n": 1990
     },
     "opp_run": {
-     "mae_gain": 0.0008416315063355152,
+     "mae_gain": 0.0008416315063355179,
      "n": 1990
     },
     "opp_pts": {
@@ -6684,11 +6684,11 @@
      "n": 1990
     },
     "hc_ten": {
-     "mae_gain": -0.0007862917017487717,
+     "mae_gain": -0.0007862917017488074,
      "n": 1990
     },
     "opp_hc_ten": {
-     "mae_gain": 0.027818451360193047,
+     "mae_gain": 0.02781845136019304,
      "n": 1990
     },
     "personnel": {
@@ -6696,19 +6696,19 @@
      "n": 1990
     },
     "ftn_box": {
-     "mae_gain": -0.001041296673480482,
+     "mae_gain": -0.0010412966734804946,
      "n": 1990
     },
     "ftn_back": {
-     "mae_gain": -0.00012654239020801872,
+     "mae_gain": -0.00012654239020803835,
      "n": 1990
     },
     "shotgun": {
-     "mae_gain": 0.0005929276185640586,
+     "mae_gain": 0.0005929276185640318,
      "n": 1990
     },
     "no_huddle": {
-     "mae_gain": -0.0023255572274796443,
+     "mae_gain": -0.002325557227479648,
      "n": 1990
     },
     "opp_pressure": {
@@ -6716,23 +6716,23 @@
      "n": 1990
     },
     "opp_cov": {
-     "mae_gain": 0.012901887889523244,
+     "mae_gain": 0.0129018878895232,
      "n": 1990
     },
     "qb_ttt": {
-     "mae_gain": -0.00023736409682178128,
+     "mae_gain": -0.00023736409682180806,
      "n": 1990
     },
     "qb_agg": {
-     "mae_gain": 0.012306609801632324,
+     "mae_gain": 0.012306609801632298,
      "n": 1990
     },
     "qb_cpoe": {
-     "mae_gain": 0.0011108688057723049,
+     "mae_gain": 0.0011108688057722906,
      "n": 1990
     },
     "qb_acay": {
-     "mae_gain": -0.0037667883477951344,
+     "mae_gain": -0.0037667883477951716,
      "n": 1990
     },
     "h2h": {
@@ -6740,23 +6740,23 @@
      "n": 1990
     },
     "letdown": {
-     "mae_gain": 0.0019794883484035904,
+     "mae_gain": 0.0019794883484035995,
      "n": 1990
     },
     "lookahead": {
-     "mae_gain": -0.005274893789392502,
+     "mae_gain": -0.005274893789392519,
      "n": 1990
     },
     "revenge": {
-     "mae_gain": -0.0005888347544654894,
+     "mae_gain": -0.0005888347544655278,
      "n": 1990
     },
     "hotseat": {
-     "mae_gain": -0.0008860769939138892,
+     "mae_gain": -0.0008860769939139196,
      "n": 1990
     },
     "kick_stadium": {
-     "mae_gain": 0.00825637495543103,
+     "mae_gain": 0.008256374955431025,
      "n": 1990
     },
     "chem": {
@@ -6764,27 +6764,27 @@
      "n": 1990
     },
     "ftn_pa": {
-     "mae_gain": -0.001894108852866127,
+     "mae_gain": -0.001894108852866134,
      "n": 1990
     },
     "ftn_rpo": {
-     "mae_gain": -0.001000076820873612,
+     "mae_gain": -0.0010000768208736459,
      "n": 1990
     },
     "ftn_screen": {
-     "mae_gain": -0.0009375291196050561,
+     "mae_gain": -0.0009375291196050631,
      "n": 1990
     },
     "ftn_intw": {
-     "mae_gain": -0.0003344323856144416,
+     "mae_gain": -0.00033443238561446924,
      "n": 1990
     },
     "opp_blitz": {
-     "mae_gain": 0.0012479021095351797,
+     "mae_gain": 0.0012479021095351628,
      "n": 1990
     },
     "rush_epa": {
-     "mae_gain": -0.0034399687283256696,
+     "mae_gain": -0.0034399687283256965,
      "n": 1990
     },
     "precip": {
