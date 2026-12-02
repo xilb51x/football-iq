@@ -1,33 +1,28 @@
 {
  "season": 2026,
  "week": 12,
- "generated_at_et": "2026-11-30 15:46",
- "games_graded": 14,
- "pending": [
-  {
-   "game_id": "2026_12_CAR_TB",
-   "reason": "not played yet (kickoff Mon 11-30 20:15 ET)",
-   "stale": false
-  }
- ],
+ "generated_at_et": "2026-12-02 00:34",
+ "games_graded": 15,
+ "pending": [],
  "gaps": [
   {
    "game_id": "2026_12_GB_LA",
    "alert": false,
-   "age_h": 115.8,
+   "age_h": 148.6,
    "reason": "final game with no pre-kickoff frozen row and no pre-kickoff published projection found (older than 72h: reported, no longer alerts)"
   }
  ],
  "rec_yds": {
   "A2": {
-   "n": 7,
-   "floor_hit": 0.8571,
+   "n": 13,
+   "floor_hit": 0.8462,
    "ci90": [
-    0.548,
-    0.967
+    0.625,
+    0.948
    ],
-   "verdict": "OK so far (n=7 < 30, watch)",
+   "verdict": "OK so far (n=13 < 30, watch)",
    "games": [
+    "2026_12_CAR_TB",
     "2026_12_LV_CLE"
    ]
   },
@@ -60,6 +55,7 @@
  "graded_game_ids": [
   "2026_12_ATL_MIN",
   "2026_12_BAL_HOU",
+  "2026_12_CAR_TB",
   "2026_12_CHI_DET",
   "2026_12_DEN_PIT",
   "2026_12_KC_BUF",
@@ -74,29 +70,29 @@
   "2026_12_WAS_ARI"
  ],
  "totals": {
-  "winner_right": "10/14",
-  "margin_mae": 9.2,
-  "total_mae": 13.71,
+  "winner_right": "11/15",
+  "margin_mae": 9.77,
+  "total_mae": 13.47,
   "floor_hit": [
-   0.8414839797639123,
-   593
+   0.8436532507739938,
+   646
   ],
   "pred_hit": [
-   0.5767284991568297,
-   593
+   0.5851393188854489,
+   646
   ],
   "within_range": [
-   0.7386172006745363,
-   593
+   0.7198142414860681,
+   646
   ],
   "above_ceiling": [
-   0.10286677908937605,
-   593
+   0.1238390092879257,
+   646
   ],
   "td_hit": [
-   0.4117647058823529,
-   17
+   0.47368421052631576,
+   19
   ]
  },
- "rec_yds_flag": "OK so far (n=7 < 30, watch)"
+ "rec_yds_flag": "OK so far (n=13 < 30, watch)"
 }

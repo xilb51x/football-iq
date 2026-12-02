@@ -13,3 +13,4 @@ game_id,model_version,variant,pred_winner,actual_winner,winner_right,pred_home_m
 2026_12_SEA_SF,published-45872947281,old,SF,SF,True,5.2,3.0,2.2,50.0,37.0,13.0,
 2026_12_WAS_ARI,published-45872947281,old,WAS,WAS,True,-1.8,-10.0,8.2,41.0,44.0,3.0,
 2026_12_LV_CLE,published-46327656361_post_inactives,A2,LV,LV,True,-0.4,-3.0,2.6,46.0,29.0,17.0,
+2026_12_CAR_TB,published-46539350549_post_inactives,A2,CAR,CAR,True,-0.3,-18.0,17.7,48.0,58.0,10.0,turnovers: TB gave it away 3x; script: margin off by 17.7

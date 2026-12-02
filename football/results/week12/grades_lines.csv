@@ -654,3 +654,58 @@ game_id,team,player,stat,floor,prediction,ceiling,actual,status,floor_hit,pred_h
 2026_12_LV_CLE,CLE,,team sacks,3.0,6.0,10.0,6.0,ok,True,True,True,False,,False,,,A2,published-46327656361_post_inactives
 2026_12_LV_CLE,CLE,,team total yards,205.0,315.0,415.0,325.0,ok,True,True,True,False,,False,,,A2,published-46327656361_post_inactives
 2026_12_LV_CLE,CLE,Quinshon Judkins,anytime TD,,1.0,,0.0,ok,,,,,False,False,,,A2,published-46327656361_post_inactives
+2026_12_CAR_TB,CAR,Bryce Young,pass att,22.0,35.0,44.0,29.0,ok,True,False,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Bryce Young,completions,12.0,20.0,26.0,22.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Bryce Young,pass yds,100.0,225.0,320.0,304.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Bryce Young,pass TD,1.0,2.0,3.0,2.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Bryce Young,INT,0.0,1.0,2.0,0.0,ok,True,False,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Chuba Hubbard,rush att,5.0,16.0,30.0,25.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Chuba Hubbard,rush yds,10.0,70.0,140.0,198.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Chuba Hubbard,receptions,1.0,3.0,4.0,4.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Trevor Etienne,rush att,2.0,5.0,9.0,2.0,ok,True,False,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Trevor Etienne,rush yds,10.0,15.0,35.0,-3.0,ok,False,False,False,False,,True,game_script|volume,script: blowout (+18 vs +0.3 projected),A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Trevor Etienne,receptions,1.0,1.0,2.0,0.0,ok,False,False,False,False,,True,game_script|volume,"script: led (+18 vs +0.3 projected), clock-killing",A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Trevor Etienne,rec yds,5.0,10.0,35.0,0.0,ok,False,False,False,False,,True,game_script|volume,"script: led (+18 vs +0.3 projected), clock-killing",A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Trevor Etienne,rush+rec yds,15.0,25.0,55.0,-3.0,ok,False,False,False,False,,True,game_script,script: blowout (+18 vs +0.3 projected),A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Tetairoa McMillan,receptions,1.0,4.0,6.0,6.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Tetairoa McMillan,rec yds,10.0,50.0,80.0,77.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Tetairoa McMillan,rush+rec yds,35.0,50.0,90.0,77.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Jalen Coker,receptions,1.0,3.0,5.0,6.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Jalen Coker,rec yds,5.0,35.0,60.0,162.0,ok,True,True,False,True,,True,efficiency,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Jalen Coker,rush+rec yds,25.0,35.0,70.0,162.0,ok,True,True,False,True,,True,randomness,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Darren Waller,receptions,1.0,3.0,4.0,1.0,ok,True,False,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Darren Waller,rush+rec yds,20.0,30.0,60.0,14.0,ok,False,False,False,False,,False,game_script,injury: practice Limited Participation in Practice (?); script: blowout (+18 vs +0.3 projected),A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Tommy Tremble,receptions,1.0,2.0,3.0,1.0,ok,True,False,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Tommy Tremble,rush+rec yds,15.0,20.0,45.0,5.0,ok,False,False,False,False,,True,game_script,injury: practice Limited Participation in Practice (?); script: blowout (+18 vs +0.3 projected),A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,John Metchie III,receptions,1.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,John Metchie III,rec yds,5.0,15.0,25.0,5.0,ok,True,False,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Mitchell Evans,receptions,1.0,2.0,4.0,3.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,,team points,10.0,23.0,35.0,38.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,,team FGs,1.0,2.0,3.0,1.0,ok,True,False,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,,team sacks,1.0,3.0,6.0,6.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,,team total yards,215.0,330.0,430.0,494.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,CAR,Chuba Hubbard,anytime TD,,1.0,,1.0,ok,,,,,True,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Baker Mayfield,pass att,10.0,26.0,33.0,46.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Baker Mayfield,completions,6.0,16.0,21.0,31.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Baker Mayfield,pass yds,25.0,140.0,215.0,323.0,ok,True,True,False,True,,True,efficiency,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Baker Mayfield,INT,0.0,1.0,2.0,2.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Bucky Irving,rush att,9.0,19.0,30.0,15.0,ok,True,False,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Bucky Irving,rush yds,35.0,85.0,170.0,144.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Bucky Irving,receptions,1.0,2.0,3.0,2.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Kenny Gainwell,receptions,1.0,2.0,3.0,4.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Emeka Egbuka,receptions,1.0,3.0,5.0,7.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Emeka Egbuka,rec yds,10.0,30.0,60.0,74.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Emeka Egbuka,rush+rec yds,20.0,30.0,60.0,74.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Cade Otton,receptions,1.0,2.0,3.0,5.0,ok,True,True,False,True,,True,volume,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Cade Otton,rush+rec yds,15.0,20.0,45.0,60.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Chris Godwin Jr.,receptions,1.0,2.0,3.0,5.0,ok,True,True,False,True,,True,volume,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Chris Godwin Jr.,rec yds,5.0,20.0,35.0,39.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Chris Godwin Jr.,rush+rec yds,15.0,20.0,45.0,39.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Ted Hurst III,receptions,1.0,2.0,3.0,3.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Ted Hurst III,rush+rec yds,15.0,20.0,45.0,46.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Tez Johnson,receptions,1.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,,team points,14.0,23.0,31.0,20.0,ok,True,False,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,,team FGs,1.0,2.0,3.0,0.0,ok,False,False,False,False,,True,game_script|turnovers,script: blowout (-18 vs -0.3 projected); turnovers: team gave it away 3x,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,,team sacks,2.0,4.0,7.0,2.0,ok,True,False,True,False,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,,team total yards,180.0,280.0,375.0,439.0,ok,True,True,False,True,,False,,,A2,published-46539350549_post_inactives
+2026_12_CAR_TB,TB,Bucky Irving,anytime TD,,1.0,,1.0,ok,,,,,True,False,,,A2,published-46539350549_post_inactives

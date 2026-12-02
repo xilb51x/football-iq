@@ -166,5 +166,17 @@
   "model_version": "published-46327656361_post_inactives",
   "lines": 47,
   "sha": "8c8810a"
+ },
+ "2026_12_CAR_TB": {
+  "source": "football-publish artifact",
+  "run": 46539350549,
+  "artifact": "football-publish-window-mnf-46539350549",
+  "kind": "post_inactives",
+  "variant": "A2",
+  "asof_et": "2026-11-30 18:46",
+  "kickoff_et": "2026-11-30 20:15",
+  "model_version": "published-46539350549_post_inactives",
+  "lines": 55,
+  "sha": "4ab5599"
  }
 }
