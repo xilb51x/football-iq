@@ -88,6 +88,22 @@ METRICS = [
          source="nflverse pbp: offense rush EPA/carry vs league plus opponent rush EPA allowed vs league"),
     dict(id="weather_precip", audit="Weather 8.1 precipitation effect size", label="Precipitation", feats=["precip"], status="pbp",
          source="backtest: nflverse pbp game weather text (rain/snow/showers) outdoors; live: the hourly forecast line (weather.gov / Open-Meteo)"),
+    # ---- Stage 3 free sources (football/free_sources.py). Walk-forward, shrunk, 0 when a feed is missing; fitted by the same ridge.
+    dict(id="ngs_rush_rec", audit="Free source: NGS rushing and receiving", label="NGS rushing and receiving tracking",
+         feats=["ngs_ryoe", "ngs_box8", "ngs_ttlos", "ngs_sep", "ngs_cush", "ngs_yacoe", "ngs_aysh"], status="partial-data",
+         source="nflverse nextgen_stats ngs_rushing / ngs_receiving (regular season, weeks before the target week only): rush yards over expected per attempt, share of attempts against 8+ defenders, time to line of scrimmage; separation, cushion, YAC above expectation, share of intended air yards. Volume-weighted, shrunk to the earlier-weeks league mean; 0 when the player has no earlier NGS row"),
+    dict(id="espn_trench_win_rates", audit="Free source: ESPN trench win rates", label="ESPN trench win rates (free OL / DL line-grade stand-in)",
+         feats=["ol_pbwr", "ol_rbwr", "opp_dl_prwr", "opp_dl_rswr"], status="partial-data",
+         source="ESPN weekly team win rates (pass-block, run-block, pass-rush, run-stop), a free stand-in for PFF line grades. Own offensive line and the opposing front as deviations from the league in the latest snapshot from a strictly earlier week. No free history exists before the 2026 snapshots, so the feature is held at 0 until enough weeks have accumulated (coverage gate)"),
+    dict(id="sdv_defense_situational", audit="Free source: SportsDataVerse defense and situational feeds", label="Havoc, NGS pass rush, base front and situational splits",
+         feats=["opp_havoc", "opp_blitz_ngs", "opp_qbsep", "opp_front34", "sit_third", "sit_rz", "pu_3d_oe", "pu_rz_td"], status="partial-data",
+         source="SportsDataVerse release assets (direct URLs): ESPN advanced defensive havoc rate, NGS gamecenter pass-rusher blitz count and separation to QB, ESPN depth-chart base front (3-4 vs 4-3, latest snapshot strictly before kickoff), ESPN situational third-down / red-zone success rate, ESPN player usage third-down conversion over expected and red-zone TD rate. Earlier games only, shrunk"),
+    dict(id="participation_priors", audit="Free source: prior-season participation priors", label="Personnel and coverage priors (last season, decaying)",
+         feats=["pers11", "pers12", "pers21", "opp_man", "opp_cov3", "opp_cov4", "opp_rush5"], status="partial-data",
+         source="nflverse pbp_participation from the PREVIOUS season: team 11 / 12 / 21 personnel usage and opposing Cover 3 / Cover 4 / man / 5+ rusher rates, shrunk to the league and blended with live proxies (snap-count WR / TE / RB on field) that take over as this season's games accumulate. True 2026 play-by-play participation (personnel, coverage shell) is not published until after the season"),
+    dict(id="sleeper_context", audit="Free source: Sleeper injury body part and volume projection", label="Sleeper injury body part and volume projection (context)",
+         feats=[], status="partial-data",
+         source="Sleeper public API: injury status and body part, plus a football-volume projection (attempts, targets, yards, TDs). Context only: shown with the player, never fitted or applied, so it cannot move a number. Market-ID fields in the payload are dropped by a whitelist"),
 ]
 FEATS = [f for m in METRICS for f in m["feats"]]
 FEAT_METRIC = {f: m["id"] for m in METRICS for f in m["feats"]}

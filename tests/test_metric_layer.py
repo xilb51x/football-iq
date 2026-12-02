@@ -16,7 +16,11 @@ AUDIT_ITEMS = ["Depth charts", "Line health", "Career weather splits", "Explosiv
                "Opponent pass/run defense quality", "Opponent points allowed", "Play-caller identity / DC tenure (F2)",
                "Personnel grouping matchups (5.3)", "NGS / FTN / PFF pressure, blitz, coverage", "Head-to-head, same personnel",
                "Situational 8.6", "Stadium kicker adjustment", "QB chemistry / years-together", "3.8 blitz rate", "FTN charting (play action / RPO / screen / INT-worthy)",
-               "3.9 rush-EPA matchup notch", "Weather 8.1 precipitation effect size"]
+               "3.9 rush-EPA matchup notch", "Weather 8.1 precipitation effect size",
+               # Stage 3 free sources
+               "Free source: NGS rushing and receiving", "Free source: ESPN trench win rates",
+               "Free source: SportsDataVerse defense and situational feeds", "Free source: prior-season participation priors",
+               "Free source: Sleeper injury body part and volume projection"]
 
 
 def test_registry_covers_every_audit_gap_once():

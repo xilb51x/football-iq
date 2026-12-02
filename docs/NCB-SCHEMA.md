@@ -25,7 +25,7 @@ Dedicated **football NCB instance** (CTO provisions it; NOT the trading-system i
 | predictions_frozen_lines | yes, key `line_id` | - (box predict.py) | `season >= 2026` (1486 rows now) |
 | coaches | `ncb/sync_stage2_metrics.py`, key `row_key` | - | `season >= 2026` (34 rows now; mid-season staff changes keep separate week_from/week_to rows) |
 | referee_history | `ncb/sync_stage2_metrics.py`, key `row_key` | - | `season >= 2024` (609 rows now) |
-| source_snapshots | `ncb/sync_stage2_metrics.py`, key `row_key` | - | chunked JSON: `metric_state`, `referee_priors`, `why`, `metrics_applied`, optional `referee_assignments` |
+| source_snapshots | `ncb/sync_stage2_metrics.py`, key `row_key` | - | chunked JSON: `metric_state`, `referee_priors`, `free_sources`, `why`, `metrics_applied`, optional `referee_assignments` |
 
 ## Tables (generated from football.duckdb, Nov 12 2026; full machine-readable form: ncb/tables.json)
 
@@ -322,10 +322,12 @@ Source: `football/data/referee_history.csv` (game_id, season, week, referee, pen
 
 Live referee crew assignments (Football Zebras / ESPN, used when `games.csv` referee is empty) are stored as a `source_snapshots` document (`dataset=referee_assignments`) when the publish-time cache file is present. Fitted crew priors from the R21 refit are stored as `dataset=referee_priors` (and also inside `metric_state`).
 
+Stage 3 free-source last-good backups (`ncb/sync_stage2_metrics.py --free-sources-snapshot`) are stored in the same table as `dataset=free_sources`, `publish_window=refit`, one document per `source_name`: `espn_trench.json` (weekly ESPN team win-rate history), `participation_priors.json` (prior-season personnel / coverage priors), `sleeper.json` (injury body part and volume projection, context only). They reuse the chunking, idempotent `row_key` upserts and the circuit breaker; no new table. Football data only, keys are checked by the no-market guard (plus a Kalshi / sportsbook key check) before anything is written. The refit job itself reads its last-good copy from the `football-metrics` data branch (`free_sources_snapshot.json`), not from NCB.
+
 ### source_snapshots  — upsert key `row_key`
 Chunked JSON backup for documents larger than the NCB TEXT cap (~64 KB; sync cuts at 60,000, chunks at 50,000). Week 13 `metric_state.json` is ~1.0 MB; a full-slate `WHY.json` can be 0.4–1.0 MB. Reassemble one document by filtering `dataset`, `season`, `week`, `publish_window`, `source_name` and concatenating `content_json` ordered by `chunk_i` (verify `sha1` is the same on every chunk).
 
-`dataset` values: `metric_state`, `referee_priors`, `why`, `metrics_applied`, `referee_assignments`. `publish_window` is `refit` for the weekly fit, `full` for the pre-inactives publish, or the window name (`tnf`, `1pm`, `late`, `snf`, `mnf`, ...).
+`dataset` values: `metric_state`, `referee_priors`, `free_sources`, `why`, `metrics_applied`, `referee_assignments`. `publish_window` is `refit` for the weekly fit, `full` for the pre-inactives publish, or the window name (`tnf`, `1pm`, `late`, `snf`, `mnf`, ...).
 
 | column | NCB type | note |
 |---|---|---|

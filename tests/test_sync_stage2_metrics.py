@@ -439,3 +439,88 @@ def test_drop_stale_snapshot_chunks_referee_assignments(tmp_path):
 
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-q"]))
+
+
+# ---- Stage 3 free-source last-good backup (same source_snapshots table, same breaker; no new tables) ----------------------
+def _free_snapshot(tmp_path, **over):
+    snap = {"version": 1, "built": "2026-12-02 11:00 UTC", "rule": "Football data only. No betting, line, odds or Kalshi data.",
+            "espn_trench": {"2026": {"12": {"teams": {"KC": {"ol_pbwr": 0.5, "ol_rbwr": 0.7, "dl_prwr": 0.5, "dl_rswr": 0.3}}, "fetched": "x"}}},
+            "participation_priors": {"2025": {"league": {"p11": 0.56}, "teams": {"KC": {"p11": 0.57}}}},
+            "sleeper": {"week": 13, "injuries": {"00-0000001": {"status": "Questionable", "body_part": "Hamstring"}}, "rejected_fields": ["kalshi_id"]},
+            "status": [{"name": "nflverse_ngs_rush", "ok": True}]}
+    snap.update(over)
+    p = tmp_path / "free_sources_snapshot.json"
+    p.write_text(json.dumps(snap))
+    return p
+
+
+def test_free_sources_snapshot_backs_up_three_parts_idempotently(tmp_path):
+    p = _free_snapshot(tmp_path)
+    ncb = FakeNCB(secret="SUPER-SECRET-NCB-KEY-VALUE")
+    args = _args(apply=True, dry_run=False, season=2026, week=13, free_sources_snapshot=str(p))
+    rc, out = _run(args, ncb)
+    assert rc == 0
+    rows = [r for r in ncb.tables["source_snapshots"].values() if r["dataset"] == "free_sources"]
+    assert {r["source_name"] for r in rows} == {"espn_trench.json", "participation_priors.json", "sleeper.json"}
+    assert all(r["publish_window"] == "refit" and r["season"] == 2026 and r["week"] == 13 for r in rows)
+    trench = next(r for r in rows if r["source_name"] == "espn_trench.json")
+    assert json.loads(trench["content_json"])["2026"]["12"]["teams"]["KC"]["ol_pbwr"] == 0.5
+    assert set(ncb.tables) == set(list(S.STAGE2_TABLES) + ["load_log"])          # no new NCB table
+    ncb.ops.clear()
+    rc2, out2 = _run(args, ncb)
+    assert rc2 == 0
+    assert not any(op[0] in ("created", "updated") and op[1] == "source_snapshots" and op[2].get("dataset") == "free_sources" for op in ncb.ops)
+    assert "SUPER-SECRET-NCB-KEY-VALUE" not in out + out2
+
+
+def test_free_sources_snapshot_dry_run_writes_nothing(tmp_path):
+    p = _free_snapshot(tmp_path)
+    ncb = FakeNCB(dry=True)
+    rc, out = _run(_args(season=2026, week=13, free_sources_snapshot=str(p)), ncb)
+    assert rc == 0 and ncb.tables["source_snapshots"] == {}
+
+
+def test_free_sources_snapshot_skips_market_keys_missing_file_and_empty_parts(tmp_path):
+    bad = _free_snapshot(tmp_path, sleeper={"week": 13, "kalshi_id": "K1"}, espn_trench={}, participation_priors={})
+    ncb = FakeNCB()
+    rc, out = _run(_args(apply=True, dry_run=False, season=2026, week=13, free_sources_snapshot=str(bad)), ncb)
+    assert rc == 0 and "no-market guard hit keys" in out and "free_sources.espn_trench: empty" in out
+    assert not [r for r in ncb.tables["source_snapshots"].values() if r["dataset"] == "free_sources"]
+    rc2, out2 = _run(_args(apply=True, dry_run=False, free_sources_snapshot=str(tmp_path / "nope.json")), FakeNCB())
+    assert rc2 == 0 and "SKIP free_sources" in out2
+
+
+def test_free_sources_snapshot_shrinks_and_drops_stale_chunks(tmp_path):
+    big = {"2026": {str(w): {"teams": {f"T{i}": {"ol_pbwr": 0.123456789} for i in range(2000)}} for w in range(3)}}
+    p = _free_snapshot(tmp_path, espn_trench=big, participation_priors={}, sleeper={})
+    ncb = FakeNCB()
+    args = _args(apply=True, dry_run=False, season=2026, week=13, free_sources_snapshot=str(p))
+    _run(args, ncb)
+    chunks = [r for r in ncb.tables["source_snapshots"].values() if r["dataset"] == "free_sources"]
+    assert len(chunks) >= 2 and all(len(r["content_json"]) <= S.TEXT_MAX for r in chunks)
+    _free_snapshot(tmp_path, espn_trench={"2026": {"12": {"teams": {}}}}, participation_priors={}, sleeper={})
+    ncb.ops.clear()
+    _run(args, ncb)
+    chunks = [r for r in ncb.tables["source_snapshots"].values() if r["dataset"] == "free_sources"]
+    assert len(chunks) == 1 and any(op[0] == "deleted" for op in ncb.ops)
+
+
+def test_free_sources_snapshot_reuses_the_circuit_breaker(tmp_path):
+    big = {"2026": {str(w): {"teams": {f"T{i}": {"ol_pbwr": 0.123456789} for i in range(2000)}} for w in range(4)}}
+    p = _free_snapshot(tmp_path, espn_trench=big)
+    boom = RuntimeError("ncb POST /create/source_snapshots 503: backend down")
+    ncb = FakeNCB(upsert_errors=[boom] * 12, secret="SUPER-SECRET-NCB-KEY-VALUE")
+    rc, out = _run(_args(apply=True, dry_run=False, season=2026, week=13, free_sources_snapshot=str(p), max_consecutive_failures=3), ncb)
+    assert rc == 1 and "CIRCUIT BREAKER" in out
+    assert ncb.upsert_attempts == 3                                            # stopped after 3 consecutive failures; later chunks / parts never sent
+    assert "SUPER-SECRET-NCB-KEY-VALUE" not in out
+
+
+def test_free_sources_snapshot_real_module_output_passes_the_guard(tmp_path):
+    sys.path.insert(0, str(ROOT / "football"))
+    import free_sources as FS
+    teams = {t: dict(ol_pbwr=0.5, ol_rbwr=0.7, dl_prwr=0.5, dl_rswr=0.3) for t in sorted(FS.NFL_TEAMS)}
+    snap = FS.build_snapshot(dict(status=FS.Status(), trench_history={"2026": {"12": {"teams": teams}}}, priors={},
+                                  sleeper=dict(week=13, injuries={}, projections={}, rejected_fields=["kalshi_id", "oddsjam_id"])), built="x")
+    for part, payload in FS.split_snapshot(snap).items():
+        assert S.banned_keys_in(payload) == [], part
