@@ -547,7 +547,7 @@ def run(args, ncb=None):
             print(f"SKIP free_sources: snapshot unreadable or not found ({args.free_sources_snapshot})")
         else:
             built = str(snap.get("built") or "")
-            for part in ("espn_trench", "participation_priors", "sleeper"):
+            for part in ("espn_trench", "participation_priors", "sharp_personnel", "sharp_coverage", "sleeper"):
                 payload = snap.get(part)
                 if not payload:
                     print(f"SKIP free_sources.{part}: empty (nothing to back up)")

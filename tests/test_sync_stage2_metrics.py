@@ -454,14 +454,21 @@ def _free_snapshot(tmp_path, **over):
     return p
 
 
-def test_free_sources_snapshot_backs_up_three_parts_idempotently(tmp_path):
-    p = _free_snapshot(tmp_path)
+def test_free_sources_snapshot_backs_up_parts_idempotently(tmp_path):
+    p = _free_snapshot(
+        tmp_path,
+        sharp_personnel={"2026": {"12": {"teams": {"KC": {"p11": 0.53, "plays": 659}}, "updated": "2026-12-01T12:15:48"}}},
+        sharp_coverage={"2026": {"12": {"teams": {"KC": {"man": 0.204, "zone": 0.753, "middle_closed": 0.40, "middle_open": 0.567}}}}},
+    )
     ncb = FakeNCB(secret="SUPER-SECRET-NCB-KEY-VALUE")
     args = _args(apply=True, dry_run=False, season=2026, week=13, free_sources_snapshot=str(p))
     rc, out = _run(args, ncb)
     assert rc == 0
     rows = [r for r in ncb.tables["source_snapshots"].values() if r["dataset"] == "free_sources"]
-    assert {r["source_name"] for r in rows} == {"espn_trench.json", "participation_priors.json", "sleeper.json"}
+    assert {r["source_name"] for r in rows} == {
+        "espn_trench.json", "participation_priors.json", "sleeper.json", "sharp_personnel.json", "sharp_coverage.json"}
+    sharp = next(r for r in rows if r["source_name"] == "sharp_personnel.json")
+    assert json.loads(sharp["content_json"])["2026"]["12"]["teams"]["KC"]["p11"] == 0.53
     assert all(r["publish_window"] == "refit" and r["season"] == 2026 and r["week"] == 13 for r in rows)
     trench = next(r for r in rows if r["source_name"] == "espn_trench.json")
     assert json.loads(trench["content_json"])["2026"]["12"]["teams"]["KC"]["ol_pbwr"] == 0.5
