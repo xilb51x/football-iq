@@ -151,7 +151,9 @@ except Exception as e:  # noqa: BLE001
     print('free_sources: collect failed ->', str(e)[:160], flush=True)
     FSD = dict(status=FS.Status())
     FSD['status'].fail('collect', e)
-SOURCES['free_sources'] = FSD['status'].as_list()
+for _i in FSD['status'].as_list():  # one dict per source (the report below expects ok / error / seasons / bytes keys)
+    SOURCES[f"free:{_i['name']}"] = dict(ok=bool(_i['ok']), error=None if _i['ok'] else _i.get('reason'),
+                                          seasons=_i.get('seasons'), bytes=_i.get('fallback') or _i.get('skipped'))
 FS_COV = {}
 ESPN2G = {str(int(e)): g for e, g in zip(PL.espn_id, PL.gsis_id) if e == e and g == g}
 G2ESPN = {g: e for e, g in ESPN2G.items()}

@@ -875,6 +875,8 @@ def test_r21_script_wires_free_sources_fail_soft_and_keeps_the_ban_assertions():
     assert "except Exception" in t.split("FS.collect(")[1][:400] or "except Exception" in t.split("FS.collect(")[0][-200:]
     new_lines = [ln for ln in t.splitlines() if "FS." in ln or "free_sources" in ln or "FSD" in ln]
     assert new_lines and not [ln for ln in new_lines if re.search(r"hit[ _-]?rate|target[ _]rate", ln.lower())]
+    # every SOURCES value must be a dict (the report loop calls .get on each; a list here crashed the first CI run)
+    assert "SOURCES['free_sources'] =" not in t and 'SOURCES[f"free:{_i[\'name\']}"] = dict(' in t
     assert "assert not [c for c in fr.columns if BAN.search(str(c))]" in t
 
 
