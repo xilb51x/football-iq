@@ -217,13 +217,18 @@ def banned_keys_in(obj, path=""):
     return found
 
 
+# 'book' only as its own word (book, book_odds, dk_book, ...), so facebook / bookkeeping / notebook are not flagged; kalshi, sportsbook and
+# bookmaker are always flagged. The repo no_market_guard (odds, spread, draftkings, ...) still runs on every key as well.
+KALSHI_KEY_RE = re.compile(r"kalshi|sportsbook|bookmak|(?<![a-z])book(?![a-z])", re.I)
+
+
 def kalshi_keys_in(obj, path=""):
     """Kalshi / sportsbook / bookmaker-looking keys (the repo no_market_guard regex has no Kalshi term; Sleeper payloads carry kalshi_id)."""
     found = []
     if isinstance(obj, dict):
         for k, v in obj.items():
             loc = f"{path}.{k}" if path else str(k)
-            if re.search(r"kalshi|sportsbook|book", str(k), re.I):
+            if KALSHI_KEY_RE.search(str(k)):
                 found.append(loc)
             found.extend(kalshi_keys_in(v, loc))
     elif isinstance(obj, list):

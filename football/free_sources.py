@@ -16,8 +16,12 @@ Rules this module enforces (and tests/test_free_sources.py proves):
     snapshots strictly before kickoff. League means are earlier-weeks-only. Week 1 or missing history -> 0.0, never a full-sample mean.
   * SHRUNK. Every rate is blended toward its league prior with an explicit k; priors fade as live games accumulate.
   * FAIL-SOFT. Any 404 / timeout / schema drift is recorded in `Status` and that feature stays 0.0 (neutral). Nothing raises into R21.
-  * SPARSE GUARD. A feature with too little history across the fitted rows is zeroed everywhere (`coverage_gate`) rather than
-    letting the ridge standardize a handful of non-zero rows into a large z-score.
+  * SPARSE GUARD. A feature without enough real data is zeroed everywhere (`coverage_gate`) rather than letting the ridge standardize
+    a handful of non-zero rows into a large z-score: it needs `min_rows` rows with data, and coverage is judged inside the feed's own
+    active window (from its first data gkey), so a 2026-only feed self-enables as 2026 weeks accumulate. Player features count only
+    rows with REAL earlier history, never the neutral zero-fill.
+  * OUTAGE FAST-FAIL. The Fetcher has a run-wide deadline (10 min) and a per-host consecutive-failure trip, so a dead upstream cannot
+    eat the 120 min refit timeout; everything it skips stays neutral / last-good.
   * No secrets, no auth, no account. Weekly polite fetch (min interval per host), the Sleeper players file at most once per run.
 Runs only inside the GitHub Actions refit (backtest/r21/r21_bt.py); never a cron or script on any other machine.
 """
@@ -136,11 +140,21 @@ def check_url(url):
     return url
 
 
-def _urllib_open(url, timeout):
+def _urllib_open(url, timeout, max_bytes=150_000_000):
+    """One GET. The body is read in chunks and abandoned as soon as it passes `max_bytes` (never buffered unboundedly)."""
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 - allowlisted https only
-            return r.read()
+            buf, total = [], 0
+            while True:
+                chunk = r.read(min(1 << 20, max_bytes + 1 - total))
+                if not chunk:
+                    break
+                buf.append(chunk)
+                total += len(chunk)
+                if total > max_bytes:
+                    raise FetchError(f"body too large {url}")
+            return b"".join(buf)
     except urllib.error.HTTPError as e:
         if e.code in (400, 401, 403, 404, 410):
             raise FetchError(f"HTTP {e.code} {url}") from e
@@ -148,37 +162,69 @@ def _urllib_open(url, timeout):
 
 
 class Fetcher:
-    """Allowlisted, polite, retrying GET with an injectable opener (tests pass a fake). One instance per run."""
+    """Allowlisted, polite, retrying GET with an injectable opener (tests pass a fake). One instance per run.
 
-    def __init__(self, opener=None, sleep=time.sleep, clock=time.monotonic, timeout=90, retries=2, min_interval=1.0, max_bytes=150_000_000):
-        self.opener, self.sleep, self.clock = opener or _urllib_open, sleep, clock
+    Outage protection (so a dead upstream fails fast instead of eating the 120 min refit timeout):
+      * `deadline_s`: wall-clock budget for ALL fetches in this run, counted from the first request (default 10 minutes). Each attempt's
+        timeout is capped to what is left. After it, every get() raises FetchError immediately and the features stay neutral / last-good.
+      * `host_fail_limit`: after this many consecutive hard failures on one host (retries exhausted, network / 5xx / empty body), that host
+        is tripped and later requests to it fail instantly. A success resets the count. A 404 / 403 is an absent file, not an outage, and
+        does not count."""
+
+    def __init__(self, opener=None, sleep=time.sleep, clock=time.monotonic, timeout=90, retries=2, min_interval=1.0, max_bytes=150_000_000,
+                 deadline_s=600.0, host_fail_limit=3):
+        self.sleep, self.clock = sleep, clock
+        self.opener = opener or (lambda url, to: _urllib_open(url, to, max_bytes=max_bytes))
         self.timeout, self.retries, self.min_interval, self.max_bytes = timeout, retries, min_interval, max_bytes
+        self.deadline_s, self.host_fail_limit = deadline_s, host_fail_limit
         self._last, self.calls, self.memo = {}, [], {}
+        self._t0, self._fails, self.tripped = None, {}, set()
+
+    def _remaining(self):
+        if self._t0 is None:
+            self._t0 = self.clock()
+        return self.deadline_s - (self.clock() - self._t0)
 
     def get(self, url):
         check_url(url)
         host = urllib.parse.urlsplit(url).hostname
+        if self._remaining() <= 0:
+            raise FetchError(f"fetch deadline of {self.deadline_s:.0f}s exceeded, skipping {url}")
+        if host in self.tripped:
+            raise FetchError(f"host {host} tripped after {self.host_fail_limit} consecutive failures, skipping {url}")
         err = None
         for i in range(self.retries + 1):
+            left = self._remaining()
+            if left <= 0:
+                err = err or TimeoutError("deadline")
+                break
             wait = self.min_interval - (self.clock() - self._last.get(host, -1e9))
             if wait > 0:
-                self.sleep(wait)
+                self.sleep(min(wait, max(left, 0.0)))
             self._last[host] = self.clock()
             try:
                 self.calls.append(url)
-                data = self.opener(url, self.timeout)
+                data = self.opener(url, max(1.0, min(float(self.timeout), self._remaining())))
             except FetchError:
                 raise
             except Exception as e:  # noqa: BLE001
                 err = e
-                self.sleep(2.0 * (i + 1))
+                self.sleep(min(2.0 * (i + 1), max(self._remaining(), 0.0)))
                 continue
             if not isinstance(data, (bytes, bytearray)) or not data:
+                self._hard_fail(host)
                 raise FetchError(f"empty body {url}")
             if len(data) > self.max_bytes:
                 raise FetchError(f"body too large {url}")
+            self._fails[host] = 0
             return bytes(data)
+        self._hard_fail(host)
         raise FetchError(f"{type(err).__name__}: {str(err)[:100]} {url}")
+
+    def _hard_fail(self, host):
+        self._fails[host] = self._fails.get(host, 0) + 1
+        if self._fails[host] >= self.host_fail_limit:
+            self.tripped.add(host)
 
 
 class Status:
@@ -280,14 +326,17 @@ def load_ngs_extra(raw, kind):
 
 
 # ---- walk-forward helpers ----------------------------------------------------------------------------------------------
-def walkforward_dev(events, key, val, wgt, queries, qkey, k=20.0, qgkey="gkey"):
+def walkforward_dev(events, key, val, wgt, queries, qkey, k=20.0, qgkey="gkey", return_history=False):
     """Shrunk, volume-weighted mean of `val` over the key's events with gkey STRICTLY BEFORE each query row, minus the league
-    mean of all strictly earlier events. 0.0 when the key has no earlier event. Never reads an event at/after the query gkey."""
+    mean of all strictly earlier events. 0.0 when the key has no earlier event. Never reads an event at/after the query gkey.
+    return_history=True also returns a boolean Series: True where the key really had an earlier event (False = the 0.0 is a zero-fill)."""
     out = np.zeros(len(queries))
+    hist = np.zeros(len(queries), bool)
     ev = events[[key, "gkey", val, wgt]].dropna()
     ev = ev[ev[wgt] > 0]
     if ev.empty or queries.empty:
-        return pd.Series(out, index=queries.index)
+        res = pd.Series(out, index=queries.index)
+        return (res, pd.Series(hist, index=queries.index)) if return_history else res
     ev = ev.assign(_sv=ev[val] * ev[wgt], _sw=ev[wgt], _ks=ev[key].astype(str), gkey=ev["gkey"].astype("int64"))
     per = ev.groupby(["_ks", "gkey"], sort=False)[["_sv", "_sw"]].sum().reset_index().sort_values(["_ks", "gkey"], kind="stable")
     per[["_sv", "_sw"]] = per.groupby("_ks", sort=False)[["_sv", "_sw"]].cumsum()
@@ -302,7 +351,9 @@ def walkforward_dev(events, key, val, wgt, queries, qkey, k=20.0, qgkey="gkey"):
     s, w = m["_sv"].fillna(0).values, m["_sw"].fillna(0).values
     dev = np.where(w > 0, (s + k * lgm) / (w + k) - lgm, 0.0)
     out[m["pos"].values] = dev
-    return pd.Series(out, index=queries.index)
+    hist[m["pos"].values] = w > 0
+    res = pd.Series(out, index=queries.index)
+    return (res, pd.Series(hist, index=queries.index)) if return_history else res
 
 
 def prior_dev_team(df, col, key="team", win=10, k=3.0):
@@ -817,11 +868,14 @@ def prior_features(TG, priors_by_season, snap=None, k0=PRIOR_K0):
 
 
 # ---- player-level features ---------------------------------------------------------------------------------------------
-def player_features(A, data, id_map=None):
+def player_features(A, data, id_map=None, with_history=False):
     """NGS rushing / receiving and ESPN usage features for player rows A (needs gsis, gkey, position). Walk-forward and shrunk.
-    Returns (frame, eligible) where eligible[feat] is the boolean mask of rows the feature can apply to (others hold 0.0)."""
+    Returns (frame, eligible) where eligible[feat] is the boolean mask of rows the feature can apply to (others hold 0.0).
+    with_history=True returns (frame, eligible, history): history[feat] is a boolean array over A, True only where the player had a REAL
+    earlier row in the feed (a rookie / unqualified player's neutral 0.0 is a zero-fill and is False), so coverage is not reported as 100%."""
     out = pd.DataFrame(np.nan, index=A.index, columns=PLAYER_FEATS)
     elig = {}
+    hist = {f: np.zeros(len(A), bool) for f in PLAYER_FEATS}
     rb = A["position"].isin(["RB", "FB"]).values
     rec = A["position"].isin(["WR", "TE", "RB", "FB"]).values
     for kind, mp, mask in (("rush", NGS_RUSH_MAP, rb), ("rec", NGS_REC_MAP, rec)):
@@ -830,9 +884,9 @@ def player_features(A, data, id_map=None):
             elig[feat] = mask
             if df is None or df.empty:
                 continue
-            q = A.loc[mask]
-            res = walkforward_dev(df, "player_gsis_id", val, wgt, q, "gsis", k=NGS_K[feat])
+            res, h = walkforward_dev(df, "player_gsis_id", val, wgt, A.loc[mask], "gsis", k=NGS_K[feat], return_history=True)
             out.loc[mask, feat] = res.values
+            hist[feat][mask] = h.values
     pu = data.get("adv_player_usage")
     skill = rec
     for feat in SDV_PLAYER_FEATS:
@@ -842,29 +896,62 @@ def player_features(A, data, id_map=None):
         pu["rz_td_rate"] = np.where(pu["rz_touches"] > 0, pu["rz_touchdowns"] / pu["rz_touches"].where(pu["rz_touches"] > 0), np.nan)
         q = A.loc[skill]
         if pu["third_down_over_expected"].notna().any():
-            out.loc[skill, "pu_3d_oe"] = walkforward_dev(pu, "gsis", "third_down_over_expected", "third_down_opportunities", q, "gsis", k=20.0).values
-        out.loc[skill, "pu_rz_td"] = walkforward_dev(pu, "gsis", "rz_td_rate", "rz_touches", q, "gsis", k=10.0).values
-    return out, elig
+            res, h = walkforward_dev(pu, "gsis", "third_down_over_expected", "third_down_opportunities", q, "gsis", k=20.0, return_history=True)
+            out.loc[skill, "pu_3d_oe"] = res.values
+            hist["pu_3d_oe"][skill] = h.values
+        res, h = walkforward_dev(pu, "gsis", "rz_td_rate", "rz_touches", q, "gsis", k=10.0, return_history=True)
+        out.loc[skill, "pu_rz_td"] = res.values
+        hist["pu_rz_td"][skill] = h.values
+    return (out, elig, hist) if with_history else (out, elig)
 
 
-def coverage_gate(df, cols, completed, min_cov=0.5, eligible=None):
-    """Sparse-feature guard. A feature whose non-NaN share of the completed (fit) rows is below `min_cov` is set to 0.0 on EVERY row
-    (inert in the ridge: sd = 0) and reported; otherwise NaN -> 0.0 neutral. Mutates df; returns {col: {coverage, active}}."""
+# Minimum non-null completed rows before a feature may enter the fit. Players: plenty of rows per week. Teams: 32 rows per league week,
+# so 160 = five full league weeks (a 2026-only feed, e.g. the ESPN snapshots, self-enables after about five weeks of data).
+MIN_ROWS = 200
+TEAM_MIN_ROWS = 160
+
+
+def coverage_gate(df, cols, completed, min_cov=0.5, eligible=None, gkeys=None, min_rows=MIN_ROWS, history=None):
+    """Sparse-feature guard. Mutates df; returns {col: {coverage, active, rows, with_data, window_start, min_rows}}.
+
+    A feature is ACTIVE (NaN -> 0.0 neutral, kept) only when, over the completed (fit) rows it applies to,
+      * it has at least `min_rows` rows with real data, and
+      * with `gkeys` (per-row season*100+week) the share of rows with data is >= `min_cov` measured inside the ACTIVE WINDOW: from the
+        first gkey where the feed has data onward. A feed that only exists for 2026 is therefore judged on 2026 rows, not diluted by
+        the 2021-2025 rows it never covered, and self-enables as weeks accumulate. Without gkeys the whole fit set is the window.
+    Otherwise the feature is set to 0.0 on EVERY row (sd = 0, inert in the ridge).
+    history={col: bool array}: rows with REAL history (player features, where the walk-forward value is a neutral 0.0 for a player with no
+    earlier row). It replaces `notna` as the 'has data' test so coverage is reported honestly; pass min_cov=0.0 there, since unqualified /
+    rookie rows are legitimately neutral and only the row count should gate."""
     rep = {}
     completed = np.asarray(completed, bool)
+    gk = None if gkeys is None else np.asarray(gkeys)
     for c in cols:
         if c not in df.columns:
-            df[c] = np.nan  # absent feature: zero coverage, so it is created inert (0.0) below
-        m = completed if eligible is None or c not in eligible else (completed & np.asarray(eligible[c], bool))
-        cov = float(df.loc[m, c].notna().mean()) if m.any() else 0.0
-        active = cov >= min_cov
+            df[c] = np.nan  # absent feature: no data, so it is created inert (0.0) below
+        el = None if eligible is None or c not in eligible else np.asarray(eligible[c], bool)
+        base = completed if el is None else (completed & el)
+        has = np.asarray(history[c], bool) if history is not None and c in history else df[c].notna().values
+        start = None
+        win = base
+        if gk is not None:
+            seen = base & has
+            if seen.any():
+                start = int(gk[seen].min())
+                win = base & (gk >= start)
+            else:
+                win = np.zeros(len(df), bool)
+        n_win = int(win.sum())
+        n_with = int((win & has).sum())
+        cov = n_with / n_win if n_win else 0.0
+        active = n_with >= max(int(min_rows), 1) and cov >= min_cov
         if active:
             df[c] = df[c].fillna(0.0)
-            if eligible is not None and c in eligible:
-                df.loc[~np.asarray(eligible[c], bool), c] = 0.0
+            if el is not None:
+                df.loc[~el, c] = 0.0
         else:
             df[c] = 0.0
-        rep[c] = dict(coverage=round(cov, 3), active=bool(active), rows=int(m.sum()))
+        rep[c] = dict(coverage=round(cov, 3), active=bool(active), rows=n_win, with_data=n_with, window_start=start, min_rows=int(min_rows))
     return rep
 
 

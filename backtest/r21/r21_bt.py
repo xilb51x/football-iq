@@ -389,7 +389,7 @@ except Exception as e:  # noqa: BLE001
     _fs_team = pd.DataFrame(index=TG.index)
 for c in FS.TEAM_FEATS:
     F[c] = _fs_team[c] if c in _fs_team else np.nan
-FS_COV.update(FS.coverage_gate(F, FS.TEAM_FEATS, TG.pts.notna().values))
+FS_COV.update(FS.coverage_gate(F, FS.TEAM_FEATS, TG.pts.notna().values, gkeys=TG.gkey.values, min_rows=FS.TEAM_MIN_ROWS))
 print('free_sources team coverage', {k: v['coverage'] for k, v in FS_COV.items()}, flush=True)
 # OL continuity / OL out (snap counts)
 SN['gkey'] = SN.season * 100 + SN.week
@@ -479,13 +479,13 @@ FX = F.join(TG[['game_id', 'team']]).set_index(['game_id', 'team'])
 A = A.join(FX, on=['game_id', 'team'])
 # Stage 3 player-level free features (NGS rushing / receiving, ESPN usage); earlier weeks only, 0.0 for ineligible positions
 try:
-    _fsp, _fse = FS.player_features(A, FSD, id_map=ESPN2G)
+    _fsp, _fse, _fsh = FS.player_features(A, FSD, id_map=ESPN2G, with_history=True)
 except Exception as e:  # noqa: BLE001
     print('free_sources: player features failed ->', str(e)[:160], flush=True)
-    _fsp, _fse = pd.DataFrame(np.nan, index=A.index, columns=FS.PLAYER_FEATS), {}
+    _fsp, _fse, _fsh = pd.DataFrame(np.nan, index=A.index, columns=FS.PLAYER_FEATS), {}, {}
 for c in FS.PLAYER_FEATS:
     A[c] = _fsp[c].values
-FS_COV.update(FS.coverage_gate(A, FS.PLAYER_FEATS, A.offense_snaps.notna().values, eligible=_fse))
+FS_COV.update(FS.coverage_gate(A, FS.PLAYER_FEATS, A.offense_snaps.notna().values, eligible=_fse, gkeys=A.gkey.values, history=_fsh, min_cov=0.0))
 A['exp_trail'] = pd.Series(EXP_TRAIL.reindex(TG.index).values, index=pd.MultiIndex.from_frame(TG[['game_id', 'team']])).reindex(list(zip(A.game_id, A.team))).values
 gbA = A.groupby('gsis', sort=False)
 STATS = ML.STATS
@@ -830,9 +830,10 @@ for m in ML.METRICS:
 L += ['', '## Band quantiles (fixed, never refit)', '', f"- every stat: floor q {MR.FLOOR_Q}, ceiling q {MR.CEIL_Q}"]
 L += ['', '## Source probes (stage 2 inputs)', ''] + [f"- {k}: {'available' if v.get('ok') else 'NOT available'} ({v.get('error') or v.get('seasons') or v.get('bytes')})" for k, v in SOURCES.items()]
 L += ['', '## Stage 3 free sources (football only; walk-forward; 0 when unavailable)', '',
-      'Features held at 0 for lack of history are marked inactive. Context-only Sleeper data is never fitted.', '',
-      '| feature | coverage of fitted rows | active |', '|---|---|---|']
-L += [f"| {k} | {v['coverage']:.0%} | {'yes' if v['active'] else 'no (held at 0)'} |" for k, v in FS_COV.items()]
+      'Features without enough real data are held at 0 (inactive). Coverage is measured inside the feed\'s own active window (from its first',
+      'data week); player features count only rows with real earlier history. Context-only Sleeper data is never fitted.', '',
+      '| feature | coverage in active window | rows with data | window start | active |', '|---|---|---|---|---|']
+L += [f"| {k} | {v['coverage']:.0%} | {v['with_data']}/{v['rows']} (min {v['min_rows']}) | {v['window_start'] or '-'} | {'yes' if v['active'] else 'no (held at 0)'} |" for k, v in FS_COV.items()]
 L += ['', 'Source health: ' + '; '.join(f"{i['name']}={'ok' if i['ok'] else 'FAILED'}" for i in FSD['status'].as_list())]
 L += ['', f"State rows for the upcoming week {NEXT}: {len(STATE['rows'])}"]
 open(f'{OUT}/R21_RESULTS.md', 'w').write('\n'.join(L) + '\n')

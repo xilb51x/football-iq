@@ -476,7 +476,7 @@ def test_player_usage_features_use_id_map_and_earlier_weeks():
 def test_coverage_gate_zeroes_sparse_features_everywhere_and_fills_dense_ones():
     df = pd.DataFrame(dict(a=[np.nan] * 8 + [0.3, -0.2], b=[0.1, np.nan, 0.2, 0.3, np.nan, 0.1, 0.4, 0.5, 0.6, 0.2]))
     done = np.array([True] * 9 + [False])
-    rep = FS.coverage_gate(df, ["a", "b", "c"], done, min_cov=0.5)
+    rep = FS.coverage_gate(df, ["a", "b", "c"], done, min_cov=0.5, min_rows=1)
     assert not rep["a"]["active"] and (df["a"] == 0).all()                  # 1/9 non-NaN -> inert on every row (no spurious z-scores)
     assert rep["b"]["active"] and df["b"].notna().all() and df.loc[1, "b"] == 0.0
     assert not rep["c"]["active"] and (df["c"] == 0).all()                  # absent feature is created as neutral 0
@@ -486,7 +486,7 @@ def test_coverage_gate_zeroes_sparse_features_everywhere_and_fills_dense_ones():
 def test_coverage_gate_respects_eligibility_masks():
     df = pd.DataFrame(dict(f=[0.5, 0.4, np.nan, np.nan]))
     elig = {"f": np.array([True, True, False, False])}
-    rep = FS.coverage_gate(df, ["f"], np.ones(4, bool), eligible=elig)
+    rep = FS.coverage_gate(df, ["f"], np.ones(4, bool), eligible=elig, min_rows=1)
     assert rep["f"]["active"] and rep["f"]["rows"] == 2 and list(df.f) == [0.5, 0.4, 0.0, 0.0]
 
 
@@ -923,14 +923,370 @@ def test_end_to_end_offline_feature_block_matches_r21_usage():
     for c in FS.TEAM_FEATS:
         F[c] = team[c]
     done = TG.pts.notna().values
-    rep = FS.coverage_gate(F, FS.TEAM_FEATS, done)
+    F0 = F.copy()
+    rep0 = FS.coverage_gate(F0, FS.TEAM_FEATS, done, gkeys=TG.gkey.values)              # default min_rows=200: this toy frame is far too small
+    assert not any(r["active"] for r in rep0.values()) and (F0 == 0).all().all()
+    rep = FS.coverage_gate(F, FS.TEAM_FEATS, done, gkeys=TG.gkey.values, min_rows=10)
     assert F.notna().all().all() and rep["opp_havoc"]["active"]
-    assert not rep["ol_pbwr"]["active"]                       # snapshots exist for one season of two (< 50% of fitted rows): held at 0
-    assert (F["ol_pbwr"] == 0).all()
+    assert rep["ol_pbwr"]["active"] and rep["ol_pbwr"]["window_start"] == 202602         # 2026-only feed judged inside its own window
     A = pd.DataFrame(dict(gsis=["00-0000001", "00-0000002"] * 2, position=["RB", "WR"] * 2, gkey=[202605, 202605, 202608, 202608]))
     pf, el = FS.player_features(A, data)
     rep2 = FS.coverage_gate(pf, FS.PLAYER_FEATS, np.array([True, True, False, False]), eligible=el)
     assert pf.notna().all().all() and (pf.loc[1, ["ngs_ryoe", "ngs_box8", "ngs_ttlos"]] == 0).all()    # WR rows hold 0.0 for rushing features
     for r in list(rep.values()) + list(rep2.values()):
-        assert set(r) == {"coverage", "active", "rows"}
+        assert set(r) == {"coverage", "active", "rows", "with_data", "window_start", "min_rows"}
     assert not [c for c in F.columns if ML.BAN.search(c)] and not [c for c in pf.columns if ML.BAN.search(c)]
+
+
+# ====================================================================================================================
+# CTO polish (PR #67 review): active-window coverage gate, honest player coverage, fetcher outage fast-fail, small hardening
+# ====================================================================================================================
+def _league_tg(weeks=12, seasons=(2025, 2026), done_through=None):
+    TG = make_tg(seasons=seasons, weeks=range(1, weeks + 1), teams=tuple(TEAMS),
+                 pts_before=None if done_through is None else done_through)
+    return TG
+
+
+def _trench_frame(TG, snap_weeks):
+    h = FS.history_merge(*[FS.history_add({}, fake_snap(w)) for w in snap_weeks])
+    # give the snapshots real variation so the deviation is non-trivial
+    for w in h["2026"]:
+        for i, t in enumerate(sorted(h["2026"][w]["teams"])):
+            h["2026"][w]["teams"][t]["ol_pbwr"] = 0.4 + 0.005 * i
+    return FS.trench_features(TG, h)
+
+
+def test_gate_2026_only_feed_self_enables_inside_its_active_window():
+    TG = _league_tg(12)
+    F = _trench_frame(TG, range(1, 12))                       # snapshots through week 11 -> data on 2026 weeks 2..12
+    done = TG.pts.notna().values
+    assert (F.notna().sum() == 11 * 32).all()
+    # the old whole-fit-set measure would be 352 / 768 = 46% and stay off all season
+    assert F["ol_pbwr"].notna().sum() / len(TG) < 0.5
+    G = F.copy()
+    rep = FS.coverage_gate(G, FS.TRENCH_FEATS, done, gkeys=TG.gkey.values, min_rows=FS.TEAM_MIN_ROWS)
+    for c in FS.TRENCH_FEATS:
+        assert rep[c]["active"] and rep[c]["coverage"] == 1.0 and rep[c]["with_data"] == 352 and rep[c]["window_start"] == 202602
+        assert rep[c]["rows"] == 352                                           # 2025 rows and 2026 week 1 are outside the window
+    assert G.notna().all().all() and G["ol_pbwr"].abs().sum() > 0
+    legacy = FS.coverage_gate(F.copy(), FS.TRENCH_FEATS, done, min_rows=1)    # no gkeys: whole fit set, coverage 46% < 50%
+    assert not legacy["ol_pbwr"]["active"] and legacy["ol_pbwr"]["coverage"] == pytest.approx(352 / 768, abs=1e-3)
+
+
+def test_gate_self_enables_as_weeks_accumulate_not_before():
+    TG = _league_tg(12)
+    F0 = _trench_frame(TG, [1])                                               # one snapshot is carried forward to every later week
+    states = []
+    for wk in range(2, 10):                                                   # 2026 weeks completed so far
+        done = (TG.gkey.values <= 202600 + wk)
+        F = F0.copy()
+        rep = FS.coverage_gate(F, ["ol_pbwr"], done, gkeys=TG.gkey.values, min_rows=FS.TEAM_MIN_ROWS)
+        states.append((wk, rep["ol_pbwr"]["with_data"], rep["ol_pbwr"]["active"]))
+        if not rep["ol_pbwr"]["active"]:
+            assert (F["ol_pbwr"] == 0).all()                                   # inert everywhere while below min_rows
+        else:
+            assert (F["ol_pbwr"] != 0).any()
+    assert [n for _, n, _ in states] == [32 * k for k in range(1, 9)]          # rows with data = completed weeks since the feed began
+    assert [a for _, _, a in states] == [False, False, False, False, True, True, True, True]   # 160 rows (5 weeks) enables, 128 does not
+
+
+def test_gate_min_rows_boundary_and_only_completed_rows_count():
+    df = pd.DataFrame(dict(f=np.r_[np.full(10, np.nan), np.linspace(-1, 1, 20)]))
+    gk = np.r_[np.full(10, 202501), np.full(20, 202601)]
+    done = np.r_[np.ones(25, bool), np.zeros(5, bool)]                        # last 5 are upcoming rows with data
+    rep = FS.coverage_gate(df.copy(), ["f"], done, gkeys=gk, min_rows=15)
+    assert rep["f"]["with_data"] == 15 and rep["f"]["active"]                 # upcoming rows are not evidence
+    assert not FS.coverage_gate(df.copy(), ["f"], done, gkeys=gk, min_rows=16)["f"]["active"]
+
+
+def test_gate_still_rejects_a_feed_that_stops_covering_its_own_window():
+    # data for 2026 weeks 1-3, then nothing for 6 more weeks: coverage inside the window is 33%
+    n = 9 * 32
+    df = pd.DataFrame(dict(f=np.r_[np.random.default_rng(0).normal(size=3 * 32), np.full(6 * 32, np.nan)]))
+    gk = np.repeat(202601 + np.arange(9), 32)
+    rep = FS.coverage_gate(df, ["f"], np.ones(n, bool), gkeys=gk, min_rows=50)
+    assert rep["f"]["with_data"] == 96 and rep["f"]["coverage"] == pytest.approx(1 / 3, abs=1e-3) and not rep["f"]["active"]
+    assert (df["f"] == 0).all()
+
+
+def test_gate_feed_with_no_data_has_no_window_and_is_inert():
+    df = pd.DataFrame(dict(f=[np.nan] * 400))
+    rep = FS.coverage_gate(df, ["f"], np.ones(400, bool), gkeys=np.full(400, 202601), min_rows=1)
+    assert rep["f"]["window_start"] is None and rep["f"]["with_data"] == 0 and not rep["f"]["active"] and (df["f"] == 0).all()
+
+
+def test_r21_script_passes_gkeys_and_team_min_rows_to_the_gate():
+    t = (ROOT / "backtest" / "r21" / "r21_bt.py").read_text()
+    assert "gkeys=TG.gkey.values, min_rows=FS.TEAM_MIN_ROWS" in t
+    assert "gkeys=A.gkey.values, history=_fsh, min_cov=0.0" in t and "with_history=True" in t
+    assert FS.TEAM_MIN_ROWS == 160 and FS.MIN_ROWS == 200
+    md = t.split("## Stage 3 free sources")[1][:900]
+    assert "active window" in md and "rows with data" in md
+
+
+# ---- 2. player coverage counts real history ---------------------------------------------------------------------------
+def test_walkforward_dev_return_history_flags_zero_fills():
+    q = pd.DataFrame(dict(pid=["a", "a", "b", "zz"], gkey=[202601, 202603, 202603, 202603]))
+    dev, hist = FS.walkforward_dev(_events(), "pid", "v", "n", q, "pid", k=10.0, return_history=True)
+    assert list(hist) == [False, True, True, False]                             # first week and unknown player are zero-fills
+    assert dev.iloc[0] == 0.0 and dev.iloc[3] == 0.0 and dev.iloc[1] != 0.0
+    assert isinstance(FS.walkforward_dev(_events(), "pid", "v", "n", q, "pid"), pd.Series)       # default return type unchanged
+    d2, h2 = FS.walkforward_dev(_events().iloc[0:0], "pid", "v", "n", q, "pid", return_history=True)
+    assert not h2.any() and (d2 == 0).all()
+
+
+def test_player_features_with_history_matches_two_tuple_and_reports_real_history():
+    data = {"ngs_rush": FS.load_ngs_extra(gz_csv(ngs_df("rush", players=("00-0000001",))), "rush")}
+    A = pd.DataFrame(dict(gsis=["00-0000001", "00-0000001", "00-9999999", "00-0000001"], position=["RB", "RB", "RB", "WR"],
+                          gkey=[202601, 202604, 202604, 202604]))
+    out2, el2 = FS.player_features(A, data)
+    out3, el3, hist = FS.player_features(A, data, with_history=True)
+    assert out2.equals(out3) and set(hist) == set(FS.PLAYER_FEATS)
+    assert list(hist["ngs_ryoe"]) == [False, True, False, False]               # wk1 nothing earlier; unknown RB; WR not eligible
+    assert out3.loc[2, "ngs_ryoe"] == 0.0 and not hist["ngs_ryoe"][2]          # the 0.0 is a zero-fill and is not counted
+    assert not hist["pu_3d_oe"].any()                                           # feed absent -> no history at all
+
+
+def test_player_gate_reports_actual_history_not_100_percent():
+    rng = np.random.default_rng(1)
+    n_hist, n_new = 150, 450                                                   # a rookie-heavy week: only 25% have a real earlier row
+    A = pd.DataFrame(dict(gsis=[f"h{i}" for i in range(n_hist)] + [f"n{i}" for i in range(n_new)], position="RB", gkey=202607))
+    pf = pd.DataFrame(0.0, index=A.index, columns=FS.PLAYER_FEATS)
+    pf.loc[:n_hist - 1, "ngs_ryoe"] = rng.normal(size=n_hist)                  # walkforward_dev zero-fills the other 450
+    hist = {"ngs_ryoe": np.r_[np.ones(n_hist, bool), np.zeros(n_new, bool)]}
+    el = {"ngs_ryoe": np.ones(len(A), bool)}
+    naive = FS.coverage_gate(pf.copy(), ["ngs_ryoe"], np.ones(len(A), bool), eligible=el, gkeys=A.gkey.values, min_cov=0.0)
+    assert naive["ngs_ryoe"]["coverage"] == 1.0                                # the bug being fixed: notna() sees 0.0 everywhere
+    real = FS.coverage_gate(pf.copy(), ["ngs_ryoe"], np.ones(len(A), bool), eligible=el, gkeys=A.gkey.values, history=hist, min_cov=0.0)
+    r = real["ngs_ryoe"]
+    assert r["coverage"] == pytest.approx(0.25) and r["with_data"] == n_hist and r["rows"] == len(A)
+    assert not r["active"]                                                      # 150 real-history rows < MIN_ROWS (200)
+    more = FS.coverage_gate(pf.copy(), ["ngs_ryoe"], np.ones(len(A), bool), eligible=el, gkeys=A.gkey.values, history=hist, min_cov=0.0, min_rows=100)
+    assert more["ngs_ryoe"]["active"] and more["ngs_ryoe"]["coverage"] == pytest.approx(0.25)    # low coverage alone does not gate players
+
+
+def test_player_gate_with_empty_history_is_inert_even_when_values_exist():
+    df = pd.DataFrame(dict(x=np.linspace(0, 1, 300)))
+    rep = FS.coverage_gate(df, ["x"], np.ones(300, bool), history={"x": np.zeros(300, bool)}, min_cov=0.0)
+    assert rep["x"]["with_data"] == 0 and not rep["x"]["active"] and (df["x"] == 0).all()
+
+
+# ---- 3. fetcher outage fast-fail --------------------------------------------------------------------------------------
+class Clock:
+    def __init__(self):
+        self.t = 1000.0
+
+    def now(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+
+def test_fetcher_run_deadline_stops_all_requests_and_caps_attempt_timeouts():
+    c = Clock()
+    seen = []
+
+    def slow_fail(url, timeout):
+        seen.append(timeout)
+        c.t += timeout                                                          # every attempt burns its whole timeout
+        raise OSError("upstream hung")
+
+    f = FS.Fetcher(opener=slow_fail, sleep=c.sleep, clock=c.now, timeout=90, retries=2, min_interval=0.0, deadline_s=200.0, host_fail_limit=99)
+    urls = [FS.ngs_url("rush"), FS.ngs_url("rec"), FS.sdv_url("depthcharts", 2026), FS.sdv_url("adv_defensive", 2026)]
+    msgs = []
+    for u in urls:
+        with pytest.raises(FS.FetchError) as e:
+            f.get(u)
+        msgs.append(str(e.value))
+    assert max(seen) <= 90 and sum(seen) <= 200.0 + 1e-6 + 6 * 1.0 + 1e-6      # never ran past the budget (plus 1 s attempt floor)
+    n_calls = len(f.calls)
+    assert any("deadline" in m for m in msgs)
+    with pytest.raises(FS.FetchError, match="deadline"):
+        f.get(FS.ngs_url("rush"))
+    assert len(f.calls) == n_calls                                              # after the deadline no request is even attempted
+    assert c.t - 1000.0 <= 200.0 + 3 * 90                                       # worst overshoot is one capped attempt, not retries * timeout
+
+
+def test_fetcher_default_deadline_is_ten_minutes_and_host_limit_three():
+    f = FS.Fetcher()
+    assert f.deadline_s == 600.0 and f.host_fail_limit == 3
+
+
+def test_fetcher_trips_a_host_after_consecutive_failures_and_isolates_hosts():
+    c = Clock()
+    log = []
+
+    def op(url, timeout):
+        log.append(url)
+        if "github.com" in url:
+            raise OSError("503")
+        return b"ok"
+
+    f = FS.Fetcher(opener=op, sleep=c.sleep, clock=c.now, retries=0, min_interval=0.0, host_fail_limit=3)
+    for k in (FS.ngs_url("rush"), FS.ngs_url("rec"), FS.sdv_url("depthcharts", 2026)):
+        with pytest.raises(FS.FetchError):
+            f.get(k)
+    assert "github.com" in f.tripped and len(log) == 3
+    with pytest.raises(FS.FetchError, match="tripped"):
+        f.get(FS.sdv_url("adv_defensive", 2026))
+    assert len(log) == 3                                                         # fail fast: no network call
+    assert f.get(FS.SLEEPER_PLAYERS_URL) == b"ok"                                # another host is unaffected
+
+
+def test_fetcher_host_trip_resets_on_success_and_ignores_404s():
+    c = Clock()
+    mode = {"m": "fail"}
+
+    def op(url, timeout):
+        if mode["m"] == "404":
+            raise FS.FetchError("HTTP 404")
+        if mode["m"] == "fail":
+            raise OSError("boom")
+        if mode["m"] == "empty":
+            return b""
+        return b"ok"
+
+    f = FS.Fetcher(opener=op, sleep=c.sleep, clock=c.now, retries=0, min_interval=0.0, host_fail_limit=3)
+    u = [FS.sdv_url("adv_defensive", y) for y in range(2020, 2030)]
+    mode["m"] = "404"
+    for k in u[:6]:                                                              # absent files are normal and never trip the host
+        with pytest.raises(FS.FetchError):
+            f.get(k)
+    assert not f.tripped
+    mode["m"] = "fail"
+    for k in u[:2]:
+        with pytest.raises(FS.FetchError):
+            f.get(k)
+    mode["m"] = "ok"
+    assert f.get(u[2]) == b"ok" and f._fails["github.com"] == 0                  # success resets the consecutive count
+    mode["m"] = "fail"
+    for k in u[3:5]:
+        with pytest.raises(FS.FetchError):
+            f.get(k)
+    assert not f.tripped                                                         # 2 + success + 2 never reached 3 in a row
+    mode["m"] = "empty"
+    with pytest.raises(FS.FetchError):
+        f.get(u[5])
+    assert "github.com" in f.tripped                                             # an empty body counts as a hard failure (3rd in a row)
+
+
+def test_collect_total_outage_fails_fast_with_few_requests_and_neutral_features():
+    c = Clock()
+    calls = []
+
+    def down(url, timeout):
+        calls.append(url)
+        raise OSError("connection reset")
+
+    f = FS.Fetcher(opener=down, sleep=c.sleep, clock=c.now, retries=2, min_interval=1.0)
+    d = FS.collect([2021, 2022, 2023, 2024, 2025, 2026], (2026, 13), fetcher=f, seed_path=None)
+    gh = [u for u in calls if "github.com" in u]
+    assert len(gh) <= 3 * (2 + 1)                                               # github.com tripped after 3 failed requests, not ~40 feeds
+    assert len(calls) <= 3 * 3 + 3 + 3                                          # + one ESPN request and one Sleeper request
+    assert c.t - 1000.0 < 600.0                                                 # whole outage run stays inside the deadline
+    assert all(d.get(k) is None for k in ("ngs_rush", "ngs_rec", "adv_defensive", "pass_rushers", "depthcharts")) and d["priors"] == {}
+    st = d["status"].as_list()
+    assert st and not any(i["ok"] for i in st if i["name"].startswith(("nflverse", "sdv")))
+    assert any("tripped" in i.get("reason", "") for i in st)
+    TG = make_tg(seasons=(2026,), weeks=range(1, 4))
+    out = FS.team_features(TG, d)
+    FS.coverage_gate(out, FS.TEAM_FEATS, TG.pts.notna().values)
+    assert (out == 0).all().all()
+
+
+def test_collect_falls_back_to_last_good_during_an_outage(tmp_path):
+    c = Clock()
+    lg = tmp_path / "lg"
+    lg.mkdir()
+    (lg / "free_sources_snapshot.json").write_text(json.dumps(dict(participation_priors={"2025": _priors(2025)}, espn_trench=FS.history_add({}, fake_snap(12)))))
+
+    def down(url, timeout):
+        raise OSError("down")
+
+    d = FS.collect([2025, 2026], (2026, 13), fetcher=FS.Fetcher(opener=down, sleep=c.sleep, clock=c.now, retries=0, min_interval=0.0), last_good_dir=str(lg))
+    assert 2025 in d["priors"] and "12" in d["trench_history"]["2026"]
+
+
+# ---- 4. hardening -----------------------------------------------------------------------------------------------------
+class _Resp:
+    def __init__(self, chunks):
+        self.chunks, self.reads, self.bytes = chunks, 0, 0
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def read(self, n=-1):
+        self.reads += 1
+        try:
+            b = next(self.chunks)
+        except StopIteration:
+            return b""
+        b = b[:n] if n and n > 0 else b
+        self.bytes += len(b)
+        return b
+
+
+def test_urllib_open_never_buffers_past_max_bytes(monkeypatch):
+    import itertools
+    resp = _Resp(itertools.repeat(b"x" * 4096))                                  # an endless body
+    monkeypatch.setattr(FS.urllib.request, "urlopen", lambda req, timeout=None: resp)
+    with pytest.raises(FS.FetchError, match="too large"):
+        FS._urllib_open(FS.ngs_url("rush"), 5, max_bytes=10_000)
+    assert resp.bytes <= 10_000 + 4096 and resp.reads <= 5                       # stopped right after the cap, did not read on forever
+    small = _Resp(iter([b"abc", b"def"]))
+    monkeypatch.setattr(FS.urllib.request, "urlopen", lambda req, timeout=None: small)
+    assert FS._urllib_open(FS.ngs_url("rush"), 5, max_bytes=100) == b"abcdef"
+    exact = _Resp(iter([b"x" * 100]))
+    monkeypatch.setattr(FS.urllib.request, "urlopen", lambda req, timeout=None: exact)
+    assert len(FS._urllib_open(FS.ngs_url("rush"), 5, max_bytes=100)) == 100      # exactly the cap is allowed
+
+
+def test_urllib_open_http_errors_and_default_fetcher_passes_its_cap(monkeypatch):
+    import urllib.error
+
+    def boom(code):
+        def f(req, timeout=None):
+            raise urllib.error.HTTPError(req.full_url, code, "x", {}, None)
+        return f
+    monkeypatch.setattr(FS.urllib.request, "urlopen", boom(404))
+    with pytest.raises(FS.FetchError):
+        FS._urllib_open(FS.ngs_url("rush"), 5)
+    monkeypatch.setattr(FS.urllib.request, "urlopen", boom(503))
+    with pytest.raises(OSError):
+        FS._urllib_open(FS.ngs_url("rush"), 5)
+    monkeypatch.setattr(FS.urllib.request, "urlopen", lambda req, timeout=None: _Resp(iter([b"y" * 50])))
+    f = FS.Fetcher(max_bytes=20, sleep=lambda s: None, clock=lambda: 1e6)       # default opener closes over max_bytes
+    with pytest.raises(FS.FetchError, match="too large"):
+        f.get(FS.ngs_url("rush"))
+
+
+def _sync_module():
+    import importlib.util
+    sys.path.insert(0, str(ROOT / "ncb"))
+    sys.path.insert(0, str(ROOT / "football-db"))
+    spec = importlib.util.spec_from_file_location("sync_stage2_for_fs", ROOT / "ncb" / "sync_stage2_metrics.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_kalshi_key_check_blocks_betting_keys_but_not_ordinary_words():
+    S = _sync_module()
+    blocked = ["kalshi_id", "Kalshi", "sportsbook", "sportsbook_line", "bookmaker", "bookmaker_id", "book", "book_odds", "dk_book", "odds_book", "BOOK_id"]
+    for k in blocked:
+        assert S.kalshi_keys_in({k: 1}) == [k], k
+    ok = ["facebook", "facebook_url", "bookkeeping", "bookkeeping_notes", "notebook", "ebook_reader", "handbook", "full_name", "injury_body_part"]
+    for k in ok:
+        assert S.kalshi_keys_in({k: 1}) == [], k
+    nested = {"a": [{"x": 1, "facebook": 2}, {"oddsjam_id": 3, "kalshi_id": 4}], "b": {"notebook": 1, "sportsbook": 2}}
+    assert sorted(S.kalshi_keys_in(nested)) == ["a[1].kalshi_id", "b.sportsbook"]     # oddsjam_id is the repo no_market_guard's job
+    assert S.banned_keys_in({"oddsjam_id": 1, "draftkings_x": 2, "home_spread": 3}) != []    # the existing guard is untouched
+    # every key our own snapshots use passes both checks
+    teams = {t: dict(ol_pbwr=0.5, ol_rbwr=0.7, dl_prwr=0.5, dl_rswr=0.3) for t in TEAMS}
+    snap = FS.build_snapshot(dict(status=FS.Status(), trench_history={"2026": {"12": {"teams": teams}}}, priors={}, sleeper=dict(week=13, injuries={}, projections={}, rejected_fields=["kalshi_id"])), built="x")
+    for part in FS.split_snapshot(snap).values():
+        assert S.kalshi_keys_in(part) == [] and S.banned_keys_in(part) == []
