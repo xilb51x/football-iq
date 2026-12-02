@@ -1,6 +1,6 @@
 # Round 21 results: every audit metric wired, fitted walk-forward (GitHub Actions)
 
-Built 2026-12-02 16:59 UTC. Seasons 2021-2026 (2021 warm-up). Held-out for OOS effects: [2023, 2024, 2025, 2026]. Proxy prediction: trailing 8-game mean, >=3 prior active games.
+Built 2026-12-02 22:37 UTC. Seasons 2021-2026 (2021 warm-up). Held-out for OOS effects: [2023, 2024, 2025, 2026]. Proxy prediction: trailing 8-game mean, >=3 prior active games.
 Ridge lambda 0.05 x n on standardized features; shrink x0.25 for a feature whose OOS ablation on earlier weeks hurt; layer move capped +-10% (live: also inside the shared +-25% 11.4 cap with volume.py). Features the volume/game model already uses are fit as controls only (marked c, never applied).
 Stand-ins: starting QB: games.csv *_qb_id (nflverse pre-fills projected starters); OL out: official pre-kickoff injury report (Out/Doubtful), not game snaps; MODEL RANGE (live method) on the proxy: normal = adjusted pred +- 1.2816 x the player own last-16 game SD (floor of sqrt(pred) for counts, 0.25 x pred for yards, like volume.py); Poisson P10/P90 for pass TDs / INTs; team points = own last-16 SD (the live drive simulation is not re-run here); WEATHER FLAG: wind and precipitation are OBSERVED game weather (forecasts are not archived), so the backtest is slightly optimistic for them; both are volume-overlap features fit as controls only and never applied live
 Football data only (BAN regex asserted on every frame). Before = the RETIRED hit-fit formula (k fit through week 7, Poisson tau, A2 rec yds, sqrt ceiling) on the same proxy, shown only for comparison.
@@ -129,13 +129,21 @@ Weight = ridge coefficient per 1 SD of the feature, as a fraction of the predict
 | Havoc, NGS pass rush, base front and situational splits | sit_rz | partial-data | +0.002s / -0.002 | -0.006s / +0.000 | -0.001s / -0.021 | -0.009s / -0.000 | +0.015s / +0.000 | -0.002 / -0.001 | +0.007 / +0.005 | +0.002s / -0.000 | +0.006s / -0.002 | +0.016s / +0.008 | -0.008 / +0.004 |
 | Havoc, NGS pass rush, base front and situational splits | pu_3d_oe | partial-data | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.020s / +0.001 | +0.028 / +0.004 | +0.006s / +0.000 | -0.003 / +0.002 | +0.023 / +0.008 | +0.000 / +0.000 |
 | Havoc, NGS pass rush, base front and situational splits | pu_rz_td | partial-data | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.010 / +0.002 | +0.008 / +0.004 | +0.006s / -0.001 | +0.005s / -0.010 | +0.010 / +0.001 | +0.000 / +0.000 |
-| Personnel and coverage priors (last season, decaying) | pers11 | partial-data | -0.002s / -0.001 | -0.003 / +0.001 | +0.010s / -0.050 | +0.018s / -0.000 | -0.043s / -0.000 | -0.003s / -0.000 | -0.010s / -0.011 | -0.012s / -0.000 | -0.010s / -0.003 | -0.008s / -0.018 | +0.030s / -0.001 |
-| Personnel and coverage priors (last season, decaying) | pers12 | partial-data | -0.006s / -0.002 | -0.004s / -0.001 | +0.008s / -0.005 | -0.003s / -0.000 | -0.047s / -0.000 | -0.009s / -0.002 | -0.010s / -0.009 | -0.010s / -0.000 | -0.005s / -0.004 | -0.008s / -0.011 | +0.020s / -0.000 |
-| Personnel and coverage priors (last season, decaying) | pers21 | partial-data | -0.008s / -0.005 | -0.003s / -0.003 | +0.009s / -0.005 | +0.017 / +0.000 | -0.049s / -0.000 | +0.003s / -0.003 | -0.009s / -0.004 | -0.012s / -0.000 | -0.012s / -0.007 | -0.000s / -0.003 | +0.024 / +0.005 |
-| Personnel and coverage priors (last season, decaying) | opp_man | partial-data | +0.008s / -0.001 | -0.001s / +0.001 | +0.013s / +0.001 | +0.010s / -0.000 | -0.063 / +0.000 | -0.010s / -0.000 | -0.014s / +0.000 | -0.009s / +0.000 | +0.005s / -0.001 | -0.019s / -0.005 | +0.005 / +0.001 |
-| Personnel and coverage priors (last season, decaying) | opp_cov3 | partial-data | +0.001s / -0.000 | +0.000s / -0.001 | +0.013s / -0.004 | +0.008s / -0.000 | -0.053s / -0.000 | +0.005 / -0.001 | +0.006s / -0.004 | -0.005s / -0.000 | +0.002s / +0.000 | -0.001s / -0.008 | +0.021 / +0.006 |
-| Personnel and coverage priors (last season, decaying) | opp_cov4 | partial-data | -0.006s / +0.001 | -0.012 / +0.001 | -0.017 / +0.192 | -0.002s / -0.000 | -0.030s / -0.000 | -0.009s / -0.000 | -0.009 / -0.017 | -0.009s / -0.000 | -0.017 / +0.010 | -0.014 / -0.017 | -0.007s / -0.005 |
-| Personnel and coverage priors (last season, decaying) | opp_rush5 | partial-data | -0.009 / -0.003 | -0.007 / -0.004 | -0.002 / -0.007 | +0.017s / -0.001 | -0.022s / -0.000 | -0.003 / +0.000 | +0.006s / -0.010 | +0.000s / -0.000 | -0.002s / -0.001 | +0.005s / -0.005 | +0.001s / -0.001 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | pers11 | partial-data | -0.002s / -0.001 | -0.003 / +0.001 | +0.010s / -0.050 | +0.018s / -0.000 | -0.043s / -0.000 | -0.003s / -0.000 | -0.010s / -0.011 | -0.012s / -0.000 | -0.010s / -0.003 | -0.008s / -0.018 | +0.030s / -0.001 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | pers12 | partial-data | -0.006s / -0.002 | -0.004s / -0.001 | +0.008s / -0.005 | -0.003s / -0.000 | -0.047s / -0.000 | -0.009s / -0.002 | -0.010s / -0.009 | -0.010s / -0.000 | -0.005s / -0.004 | -0.008s / -0.011 | +0.020s / -0.000 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | pers21 | partial-data | -0.008s / -0.005 | -0.003s / -0.003 | +0.009s / -0.005 | +0.017 / +0.000 | -0.049s / -0.000 | +0.003s / -0.003 | -0.009s / -0.004 | -0.012s / -0.000 | -0.012s / -0.007 | -0.000s / -0.003 | +0.024 / +0.005 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | opp_man | partial-data | +0.008s / -0.001 | -0.001s / +0.001 | +0.013s / +0.001 | +0.010s / -0.000 | -0.063 / +0.000 | -0.010s / -0.000 | -0.014s / +0.000 | -0.009s / +0.000 | +0.005s / -0.001 | -0.019s / -0.005 | +0.005 / +0.001 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | opp_cov3 | partial-data | +0.001s / -0.000 | +0.000s / -0.001 | +0.013s / -0.004 | +0.008s / -0.000 | -0.053s / -0.000 | +0.005 / -0.001 | +0.006s / -0.004 | -0.005s / -0.000 | +0.002s / +0.000 | -0.001s / -0.008 | +0.021 / +0.006 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | opp_cov4 | partial-data | -0.006s / +0.001 | -0.012 / +0.001 | -0.017 / +0.192 | -0.002s / -0.000 | -0.030s / -0.000 | -0.009s / -0.000 | -0.009 / -0.017 | -0.009s / -0.000 | -0.017 / +0.010 | -0.014 / -0.017 | -0.007s / -0.005 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | opp_rush5 | partial-data | -0.009 / -0.003 | -0.007 / -0.004 | -0.002 / -0.007 | +0.017s / -0.001 | -0.022s / -0.000 | -0.003 / +0.000 | +0.006s / -0.010 | +0.000s / -0.000 | -0.002s / -0.001 | +0.005s / -0.005 | +0.001s / -0.001 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | pers13 | partial-data | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | pers22 | partial-data | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | pers_2te | partial-data | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | pers_2rb | partial-data | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | pers_3wr | partial-data | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | opp_zone | partial-data | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | opp_mid_closed | partial-data | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 |
+| Personnel and coverage (Sharp Football 2026, 2025 priors as fallback) | opp_mid_open | partial-data | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 | +0.000 / +0.000 |
 
 ## Band quantiles (fixed, never refit)
 
@@ -155,7 +163,7 @@ Weight = ridge coefficient per 1 SD of the feature, as a fraction of the predict
 - pbp_participation_2025: available (4741443)
 - pfr_advstats_rush_2025: available (43492)
 - pbp_participation_2026: NOT available (HTTP Error 404: Not Found)
-- pfr_advstats_rush_2026: available (30430)
+- pfr_advstats_rush_2026: available (31518)
 - ftn_charting_2021: NOT available (HTTP Error 404: Not Found)
 - ftn_charting_2022: available (501910)
 - ftn_charting_2023: available (567781)
@@ -167,13 +175,13 @@ Weight = ridge coefficient per 1 SD of the feature, as a fraction of the predict
 - pfr_advstats_pass_2023: available (30594)
 - pfr_advstats_pass_2024: available (27663)
 - pfr_advstats_pass_2025: available (28520)
-- pfr_advstats_pass_2026: available (22564)
+- pfr_advstats_pass_2026: available (23039)
 - pfr_advstats_def_2021: available (166280)
 - pfr_advstats_def_2022: available (157000)
 - pfr_advstats_def_2023: available (157972)
 - pfr_advstats_def_2024: available (156075)
 - pfr_advstats_def_2025: available (155798)
-- pfr_advstats_def_2026: available (106254)
+- pfr_advstats_def_2026: available (111016)
 - depth_charts_2021: available (485823)
 - depth_charts_2022: available (493072)
 - depth_charts_2023: available (485941)
@@ -216,6 +224,10 @@ Weight = ridge coefficient per 1 SD of the feature, as a fraction of the predict
 - free:nflverse_participation_2025: available (None)
 - free:espn_trench_live: available (have a snapshot through the previous week)
 - free:espn_trench_history: available ({'2026': [12]})
+- free:sharp_personnel_live: available (None)
+- free:sharp_personnel_live_saved: available (None)
+- free:sharp_coverage_live: available (None)
+- free:sharp_coverage_live_saved: available (None)
 - free:sleeper_players: available (None)
 - free:sleeper_projections: available (None)
 - officials_csv: available (2068251)
@@ -250,6 +262,14 @@ data week); player features count only rows with real earlier history. Context-o
 | opp_cov3 | 100% | 3076/3076 (min 160) | 202101 | yes |
 | opp_cov4 | 100% | 3076/3076 (min 160) | 202101 | yes |
 | opp_rush5 | 100% | 3076/3076 (min 160) | 202101 | yes |
+| pers13 | 0% | 0/0 (min 160) | - | no (held at 0) |
+| pers22 | 0% | 0/0 (min 160) | - | no (held at 0) |
+| pers_2te | 0% | 0/0 (min 160) | - | no (held at 0) |
+| pers_2rb | 0% | 0/0 (min 160) | - | no (held at 0) |
+| pers_3wr | 0% | 0/0 (min 160) | - | no (held at 0) |
+| opp_zone | 0% | 0/0 (min 160) | - | no (held at 0) |
+| opp_mid_closed | 0% | 0/0 (min 160) | - | no (held at 0) |
+| opp_mid_open | 0% | 0/0 (min 160) | - | no (held at 0) |
 | ngs_ryoe | 79% | 5925/7533 (min 200) | 202101 | yes |
 | ngs_box8 | 79% | 5984/7533 (min 200) | 202101 | yes |
 | ngs_ttlos | 79% | 5984/7533 (min 200) | 202101 | yes |
@@ -260,6 +280,6 @@ data week); player features count only rows with real earlier history. Context-o
 | pu_3d_oe | 91% | 25572/28119 (min 200) | 202102 | yes |
 | pu_rz_td | 86% | 24174/28119 (min 200) | 202102 | yes |
 
-Source health: nflverse_ngs_rush=ok; nflverse_ngs_rec=ok; sdv_adv_defensive_2021=ok; sdv_adv_defensive_2022=ok; sdv_adv_defensive_2023=ok; sdv_adv_defensive_2024=ok; sdv_adv_defensive_2025=ok; sdv_adv_defensive_2026=ok; sdv_adv_situational_2021=ok; sdv_adv_situational_2022=ok; sdv_adv_situational_2023=ok; sdv_adv_situational_2024=ok; sdv_adv_situational_2025=ok; sdv_adv_situational_2026=ok; sdv_pass_rushers_2021=ok; sdv_pass_rushers_2022=ok; sdv_pass_rushers_2023=ok; sdv_pass_rushers_2024=ok; sdv_pass_rushers_2025=ok; sdv_pass_rushers_2026=ok; sdv_adv_player_usage_2021=ok; sdv_adv_player_usage_2022=ok; sdv_adv_player_usage_2023=ok; sdv_adv_player_usage_2024=ok; sdv_adv_player_usage_2025=ok; sdv_adv_player_usage_2026=ok; sdv_depthcharts_2026=ok; sdv_team_tendencies_2026=ok; nflverse_participation_2020=ok; nflverse_participation_2021=ok; nflverse_participation_2022=ok; nflverse_participation_2023=ok; nflverse_participation_2024=ok; nflverse_participation_2025=ok; espn_trench_live=ok; espn_trench_history=ok; sleeper_players=ok; sleeper_projections=ok
+Source health: nflverse_ngs_rush=ok; nflverse_ngs_rec=ok; sdv_adv_defensive_2021=ok; sdv_adv_defensive_2022=ok; sdv_adv_defensive_2023=ok; sdv_adv_defensive_2024=ok; sdv_adv_defensive_2025=ok; sdv_adv_defensive_2026=ok; sdv_adv_situational_2021=ok; sdv_adv_situational_2022=ok; sdv_adv_situational_2023=ok; sdv_adv_situational_2024=ok; sdv_adv_situational_2025=ok; sdv_adv_situational_2026=ok; sdv_pass_rushers_2021=ok; sdv_pass_rushers_2022=ok; sdv_pass_rushers_2023=ok; sdv_pass_rushers_2024=ok; sdv_pass_rushers_2025=ok; sdv_pass_rushers_2026=ok; sdv_adv_player_usage_2021=ok; sdv_adv_player_usage_2022=ok; sdv_adv_player_usage_2023=ok; sdv_adv_player_usage_2024=ok; sdv_adv_player_usage_2025=ok; sdv_adv_player_usage_2026=ok; sdv_depthcharts_2026=ok; sdv_team_tendencies_2026=ok; nflverse_participation_2020=ok; nflverse_participation_2021=ok; nflverse_participation_2022=ok; nflverse_participation_2023=ok; nflverse_participation_2024=ok; nflverse_participation_2025=ok; espn_trench_live=ok; espn_trench_history=ok; sharp_personnel_live=ok; sharp_personnel_live_saved=ok; sharp_coverage_live=ok; sharp_coverage_live_saved=ok; sleeper_players=ok; sleeper_projections=ok
 
 State rows for the upcoming week (2026, 13): 248
