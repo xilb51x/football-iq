@@ -52,7 +52,8 @@ WIRED_R21 = (
     "opponent pass/run defense, opponent points allowed, rush EPA, stadium kicker factor, situational spots, "
     "OL continuity / depth-chart starters, special-teams penalties, PROE / pace, QB-WR chemistry, "
     "referee crew tendencies, FTN blitz / box / backfield / PA / RPO / screen / INT-worthy, PFR pressure / blitz, "
-    "NGS passing metrics, OC/DC play-caller tenure, and same-personnel H2H"
+    "NGS passing metrics, NGS rushing and receiving, ESPN trench win rates, SportsDataVerse defense / situational feeds, "
+    "prior-season participation priors, OC/DC play-caller tenure, and same-personnel H2H"
 )
 
 # Genuinely still unsourced even when the layer is on. Do not put wired Stage 2 features here
@@ -60,9 +61,9 @@ WIRED_R21 = (
 # Referee crew is a per-game gap only, added when the assignment is unknown for that game.
 GENUINE_GAPS = [
     {"metric": "true personnel groupings and coverage shells (2026 participation)",
-     "reason": "2026 nflverse pbp_participation is still 404. The R21 layer uses a snap-count personnel proxy, FTN box/backfield, PBP shotgun/no_huddle, and the depth-chart package (e.g. 3WR 1TE) when present. True 11/12/21 personnel and coverage shells (Cover 2/3/4) are not applied."},
+     "reason": "True 2026 play-by-play personnel and coverage shells are not published until after the season (2026 nflverse pbp_participation is still 404). The R21 layer uses the 2025 participation priors (11/12/21 personnel, Cover 1/2/3/4, man/zone, pass rushers) as a decaying prior, blended with live 2026 proxies: snap-count WR/TE/RB on field, FTN box/blitz, NGS 8+ in the box, and the depth-chart base front. Those are priors and proxies, not the true 2026 shells."},
     {"metric": "PFF unit grades",
-     "reason": "PFF grades are paid and are not used."},
+     "reason": "PFF grades are paid and are not used. The free stand-in is ESPN's team pass-block / run-block / pass-rush / run-stop win rates (team level, not player grades), applied once enough weekly snapshots have accumulated."},
 ]
 
 # Game-tab "Metrics actively used" list (James t253u). role is the usual live treatment.
@@ -99,6 +100,17 @@ ACTIVE_METRIC_GROUPS = [
      "note": "hc_ten is this team's offensive play-caller, opp_hc_ten is the opponent defensive play-caller; HC fallback if a team/week is missing"},
     {"label": "same-personnel H2H", "role": "applied",
      "note": "h2h weighted up when the same QB, coach, and OL continuity match"},
+    # Stage 3 free sources: all walk-forward and shrunk, 0 when a feed is missing.
+    {"label": "NGS rushing and receiving", "role": "applied",
+     "note": "ngs_ryoe, ngs_box8, ngs_ttlos, ngs_sep, ngs_cush, ngs_yacoe, ngs_aysh from earlier weeks only (0 when the player has no earlier NGS row)"},
+    {"label": "ESPN trench win rates (free OL/DL line-grade stand-in)", "role": "applied",
+     "note": "ol_pbwr, ol_rbwr, opp_dl_prwr, opp_dl_rswr from the latest earlier-week ESPN snapshot; held at 0 until enough weekly snapshots exist, so it may not move a number yet"},
+    {"label": "SportsDataVerse havoc, pass rush, base front and situational splits", "role": "applied",
+     "note": "opp_havoc, opp_blitz_ngs, opp_qbsep, opp_front34 (pre-kickoff depth chart), sit_third, sit_rz, pu_3d_oe, pu_rz_td; earlier games only"},
+    {"label": "2025 participation priors plus live 2026 proxies", "role": "applied",
+     "note": "pers11, pers12, pers21, opp_man, opp_cov3, opp_cov4, opp_rush5: last season's rates, decaying toward live 2026 proxies as weeks accumulate. These are priors and proxies, not true 2026 shells"},
+    {"label": "Sleeper injury body part and volume projection", "role": "context",
+     "note": "shown with the player; never fitted or applied"},
 ]
 # Backward-compatible alias: older callers/tests may still mention GAPS. It is the genuine-gap list only.
 GAPS = GENUINE_GAPS
@@ -847,12 +859,14 @@ def render_active_metrics(groups=None):
         "Metrics actively used",
         "The R21 metric layer is on. Every group below is wired and used. "
         "Applied groups can move the prediction; control-only groups are fit so they are not "
-        "double-counted with the volume/game model.",
+        "double-counted with the volume/game model. A group whose free feed has too little history yet is held at 0 "
+        "(and says so below) until enough weeks have accumulated.",
     ]
     buckets = [
         ("Applied", "applied"),
         ("Control-only (already in the volume/game model)", "control-only"),
         ("Mixed (part applied, part control-only)", "mixed"),
+        ("Context only (shown, never applied)", "context"),
     ]
     for title, role in buckets:
         chunk = [g for g in groups if g.get("role") == role]

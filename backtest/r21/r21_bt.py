@@ -18,6 +18,7 @@ import model_range as MR  # noqa: E402
 import feed_features as FF  # noqa: E402
 import coaches as CO  # noqa: E402
 import personnel_h2h as H2Hmod  # noqa: E402
+import free_sources as FS  # noqa: E402  (Stage 3 free football-only sources; fail-soft)
 
 OUT = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'out'; os.makedirs(OUT, exist_ok=True)
 _yr = next((a.split('=', 1)[1] if '=' in a else sys.argv[sys.argv.index(a) + 1] for a in sys.argv if a.startswith('--years')), '2021-2026')
@@ -74,7 +75,7 @@ SCH_ALL = SCH_ALL[SCH_ALL.game_type == 'REG'].copy()
 for c in ('away_team', 'home_team'): SCH_ALL[c] = SCH_ALL[c].replace(NORM)
 SN = pd.concat([snaps(y) for y in YEARS]); SN = SN[SN.game_type == 'REG'].copy()
 SN['team'] = SN.team.replace(NORM); SN['opponent'] = SN.opponent.replace(NORM)
-PL = pd.read_csv(io.BytesIO(get(f'{REL}/players/players.csv')), usecols=['gsis_id', 'pfr_id', 'display_name', 'position'], low_memory=False)
+PL = pd.read_csv(io.BytesIO(get(f'{REL}/players/players.csv')), usecols=['gsis_id', 'pfr_id', 'display_name', 'position', 'espn_id'], low_memory=False)
 # source probes (stage 2 inputs; recorded, never required)
 NGSB = probe('ngs_passing', FF.feed_urls(Y1, 'ngs'))
 for y in YEARS:
@@ -140,6 +141,20 @@ if len(cur): NEXT = (int(Y1), int(cur.week.min()))
 TG = TG[done | ((TG.season == Y1) & (TG.week == (NEXT[1] if NEXT else -1)))].copy()
 TG = TG.sort_values(['gkey', 'game_id', 'home'], kind='stable').reset_index(drop=True)
 print('next week', NEXT, flush=True)
+
+# ================= Stage 3 free sources (football/free_sources.py): collected once, every failure is recorded and the feature stays 0.
+_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
+_LAST_GOOD = next((sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == '--last-good' and i + 1 < len(sys.argv)), None)
+try:
+    FSD = FS.collect(YEARS, NEXT, last_good_dir=_LAST_GOOD, seed_path=os.path.join(_ROOT, 'football', 'data', 'espn_trench_2026.json'))
+except Exception as e:  # noqa: BLE001
+    print('free_sources: collect failed ->', str(e)[:160], flush=True)
+    FSD = dict(status=FS.Status())
+    FSD['status'].fail('collect', e)
+SOURCES['free_sources'] = FSD['status'].as_list()
+FS_COV = {}
+ESPN2G = {str(int(e)): g for e, g in zip(PL.espn_id, PL.gsis_id) if e == e and g == g}
+G2ESPN = {g: e for e, g in ESPN2G.items()}
 
 pl = P[P.play_type.isin(['pass', 'run']) & P.posteam.notna()].copy()
 pl['db'] = (pl.qb_dropback == 1).astype(float)
@@ -363,6 +378,17 @@ if NGS is not None and len(NGS):
         # Week 1 (or any row with no earlier NGS) stays at 0 — never the full-sample mean (that would leak future weeks).
         lg = lg.fillna(0.0)
         F[feat] = ((nc_['_v'] + 4 * lg) / (nc_['one'] + 4) - lg).where(nc_['one'] > 0, 0.0)
+# Stage 3 team-level free features (walk-forward, shrunk). TG is ordered by gkey here. A feature with too little history across the
+# completed rows is zeroed everywhere (coverage gate) so the ridge never standardizes a handful of non-zero rows.
+try:
+    _fs_team = FS.team_features(TG, FSD, snap=SN)
+except Exception as e:  # noqa: BLE001
+    print('free_sources: team features failed ->', str(e)[:160], flush=True)
+    _fs_team = pd.DataFrame(index=TG.index)
+for c in FS.TEAM_FEATS:
+    F[c] = _fs_team[c] if c in _fs_team else np.nan
+FS_COV.update(FS.coverage_gate(F, FS.TEAM_FEATS, TG.pts.notna().values))
+print('free_sources team coverage', {k: v['coverage'] for k, v in FS_COV.items()}, flush=True)
 # OL continuity / OL out (snap counts)
 SN['gkey'] = SN.season * 100 + SN.week
 ol = SN[SN.position.isin(['T', 'G', 'C', 'OL', 'OT', 'OG'])]
@@ -449,6 +475,15 @@ TGi = TG.set_index(['game_id', 'team'])
 A = A.join(TGi[['opp', 'qb_id', 'wind_split_raw']], on=['game_id', 'team'])
 FX = F.join(TG[['game_id', 'team']]).set_index(['game_id', 'team'])
 A = A.join(FX, on=['game_id', 'team'])
+# Stage 3 player-level free features (NGS rushing / receiving, ESPN usage); earlier weeks only, 0.0 for ineligible positions
+try:
+    _fsp, _fse = FS.player_features(A, FSD, id_map=ESPN2G)
+except Exception as e:  # noqa: BLE001
+    print('free_sources: player features failed ->', str(e)[:160], flush=True)
+    _fsp, _fse = pd.DataFrame(np.nan, index=A.index, columns=FS.PLAYER_FEATS), {}
+for c in FS.PLAYER_FEATS:
+    A[c] = _fsp[c].values
+FS_COV.update(FS.coverage_gate(A, FS.PLAYER_FEATS, A.offense_snaps.notna().values, eligible=_fse))
 A['exp_trail'] = pd.Series(EXP_TRAIL.reindex(TG.index).values, index=pd.MultiIndex.from_frame(TG[['game_id', 'team']])).reindex(list(zip(A.game_id, A.team))).values
 gbA = A.groupby('gsis', sort=False)
 STATS = ML.STATS
@@ -721,6 +756,25 @@ for st in STATS:
                                pos_lo=float(pool_lo[i, jq]), pos_hi=float(pool_hi[i, jh]), proxy_pred=float(p[i]), mult=float(mult[i]))
     print(st, 'rows', out['rows'], json.dumps(out['by_season'].get(Y1, {})), f'{time.time()-t0:.0f}s', flush=True)
 STATE['fit_through'] = max([w.get('week', 0) for w in STATE['weights'].values()] or [0])
+# Stage 3 context (never fitted): free-source health, coverage gates, and Sleeper injury body part on the upcoming-week rows
+try:
+    _sl = FSD.get('sleeper') or {}
+    _inj = {}
+    for _k, _v in (_sl.get('injuries') or {}).items():
+        _g = _k if not _k.startswith('espn:') else ESPN2G.get(_k[5:])
+        if _g: _inj[_g] = _v
+    for _row in STATE['rows'].values():
+        _v = _inj.get(_row.get('gsis'))
+        if _v and (_v.get('status') or _v.get('body_part')):
+            _row['sleeper_injury'] = dict(status=_v.get('status'), body_part=_v.get('body_part'))
+    STATE['free_sources'] = dict(
+        rule='Football data only. Context and walk-forward features; Sleeper is never fitted. No betting, line, odds or Kalshi data.',
+        status=[{k: v for k, v in i.items() if k != 'url'} for i in FSD['status'].as_list()], coverage=FS_COV,
+        trench_snapshots={s_: sorted(int(w_) for w_ in ws_) for s_, ws_ in (FSD.get('trench_history') or {}).items()},
+        participation_prior_seasons=sorted(int(y_) for y_ in (FSD.get('priors') or {})),
+        sleeper_week=_sl.get('week'), sleeper_injured_with_body_part=sum(1 for v_ in _inj.values() if v_.get('body_part')))
+except Exception as e:  # noqa: BLE001
+    print('free_sources: state context failed ->', str(e)[:160], flush=True)
 # CTO PR #56: BAN regex re-run on every derived frame and on every key/string field of the outputs
 for nm_, fr in (('TG', TG), ('F', F), ('A', A), ('T', T)):
     assert not [c for c in fr.columns if BAN.search(str(c))], f'betting column in derived frame {nm_}'
@@ -734,6 +788,10 @@ def _keys(o, path=''):
 _keys(RES); _keys(STATE)
 json.dump(RES, open(f'{OUT}/r21_results.json', 'w'), indent=1, default=float)
 json.dump(STATE, open(f'{OUT}/metric_state.json', 'w'), default=float)
+try:  # last-good backup of the free feeds (published to football-metrics, mirrored into NCB source_snapshots by ncb_sync)
+    json.dump(FS.build_snapshot(FSD, built=RES['meta']['built'], coverage=FS_COV), open(f'{OUT}/free_sources_snapshot.json', 'w'), default=float)
+except Exception as e:  # noqa: BLE001
+    print('free_sources: snapshot not written ->', str(e)[:160], flush=True)
 # ---------- markdown
 L = ['# Round 21 results: every audit metric wired, fitted walk-forward (GitHub Actions)', '',
      f"Built {RES['meta']['built']}. Seasons {YEARS[0]}-{YEARS[-1]} ({YEARS[0]} warm-up). Held-out for OOS effects: {HELD}. Proxy prediction: {RES['meta']['proxy']}.",
@@ -769,6 +827,11 @@ for m in ML.METRICS:
         L.append(f"| {m['label']} | {f} | {m['status']} | " + ' | '.join(cells) + ' |')
 L += ['', '## Band quantiles (fixed, never refit)', '', f"- every stat: floor q {MR.FLOOR_Q}, ceiling q {MR.CEIL_Q}"]
 L += ['', '## Source probes (stage 2 inputs)', ''] + [f"- {k}: {'available' if v.get('ok') else 'NOT available'} ({v.get('error') or v.get('seasons') or v.get('bytes')})" for k, v in SOURCES.items()]
+L += ['', '## Stage 3 free sources (football only; walk-forward; 0 when unavailable)', '',
+      'Features held at 0 for lack of history are marked inactive. Context-only Sleeper data is never fitted.', '',
+      '| feature | coverage of fitted rows | active |', '|---|---|---|']
+L += [f"| {k} | {v['coverage']:.0%} | {'yes' if v['active'] else 'no (held at 0)'} |" for k, v in FS_COV.items()]
+L += ['', 'Source health: ' + '; '.join(f"{i['name']}={'ok' if i['ok'] else 'FAILED'}" for i in FSD['status'].as_list())]
 L += ['', f"State rows for the upcoming week {NEXT}: {len(STATE['rows'])}"]
 open(f'{OUT}/R21_RESULTS.md', 'w').write('\n'.join(L) + '\n')
 print('done', f'{time.time()-t0:.0f}s')

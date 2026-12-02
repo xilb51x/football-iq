@@ -7,3 +7,5 @@
 - No betting, line, odds, or Kalshi columns.
 
 `football/cache/` holds runtime Football Zebras fetches and is not committed.
+
+`espn_trench_2026.json` seeds the free ESPN trench win-rate history (team PBWR / RBWR / PRWR / RSWR as fractions, 32 teams per snapshot, keyed by the "Through Week N games" stamp). It is a one-time seed of the week-12 article (Dec 1 2026); the R21 refit appends one snapshot per week from the public ESPN page and keeps the latest good history on the `football-metrics` branch (`free_sources_snapshot.json`) and in NCB `source_snapshots`. Football data only, no betting, line, odds or Kalshi columns. A feature only reads a snapshot from a strictly earlier week than the game it describes.

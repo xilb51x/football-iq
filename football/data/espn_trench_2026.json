@@ -1,0 +1,201 @@
+{
+ "2026": {
+  "12": {
+   "fetched": "2026-12-02T15:00:00Z",
+   "teams": {
+    "ARI": {
+     "dl_prwr": 0.49,
+     "dl_rswr": 0.29,
+     "ol_pbwr": 0.38,
+     "ol_rbwr": 0.71
+    },
+    "ATL": {
+     "dl_prwr": 0.53,
+     "dl_rswr": 0.32,
+     "ol_pbwr": 0.49,
+     "ol_rbwr": 0.73
+    },
+    "BAL": {
+     "dl_prwr": 0.47,
+     "dl_rswr": 0.3,
+     "ol_pbwr": 0.51,
+     "ol_rbwr": 0.72
+    },
+    "BUF": {
+     "dl_prwr": 0.45,
+     "dl_rswr": 0.28,
+     "ol_pbwr": 0.59,
+     "ol_rbwr": 0.77
+    },
+    "CAR": {
+     "dl_prwr": 0.49,
+     "dl_rswr": 0.3,
+     "ol_pbwr": 0.49,
+     "ol_rbwr": 0.7
+    },
+    "CHI": {
+     "dl_prwr": 0.48,
+     "dl_rswr": 0.26,
+     "ol_pbwr": 0.57,
+     "ol_rbwr": 0.72
+    },
+    "CIN": {
+     "dl_prwr": 0.49,
+     "dl_rswr": 0.29,
+     "ol_pbwr": 0.49,
+     "ol_rbwr": 0.74
+    },
+    "CLE": {
+     "dl_prwr": 0.5,
+     "dl_rswr": 0.34,
+     "ol_pbwr": 0.49,
+     "ol_rbwr": 0.72
+    },
+    "DAL": {
+     "dl_prwr": 0.43,
+     "dl_rswr": 0.28,
+     "ol_pbwr": 0.55,
+     "ol_rbwr": 0.72
+    },
+    "DEN": {
+     "dl_prwr": 0.5,
+     "dl_rswr": 0.31,
+     "ol_pbwr": 0.47,
+     "ol_rbwr": 0.74
+    },
+    "DET": {
+     "dl_prwr": 0.57,
+     "dl_rswr": 0.28,
+     "ol_pbwr": 0.58,
+     "ol_rbwr": 0.75
+    },
+    "GB": {
+     "dl_prwr": 0.46,
+     "dl_rswr": 0.28,
+     "ol_pbwr": 0.32,
+     "ol_rbwr": 0.72
+    },
+    "HOU": {
+     "dl_prwr": 0.49,
+     "dl_rswr": 0.31,
+     "ol_pbwr": 0.48,
+     "ol_rbwr": 0.71
+    },
+    "IND": {
+     "dl_prwr": 0.39,
+     "dl_rswr": 0.26,
+     "ol_pbwr": 0.51,
+     "ol_rbwr": 0.74
+    },
+    "JAX": {
+     "dl_prwr": 0.56,
+     "dl_rswr": 0.27,
+     "ol_pbwr": 0.54,
+     "ol_rbwr": 0.73
+    },
+    "KC": {
+     "dl_prwr": 0.5,
+     "dl_rswr": 0.29,
+     "ol_pbwr": 0.49,
+     "ol_rbwr": 0.74
+    },
+    "LA": {
+     "dl_prwr": 0.51,
+     "dl_rswr": 0.33,
+     "ol_pbwr": 0.55,
+     "ol_rbwr": 0.76
+    },
+    "LAC": {
+     "dl_prwr": 0.48,
+     "dl_rswr": 0.33,
+     "ol_pbwr": 0.42,
+     "ol_rbwr": 0.74
+    },
+    "LV": {
+     "dl_prwr": 0.43,
+     "dl_rswr": 0.26,
+     "ol_pbwr": 0.64,
+     "ol_rbwr": 0.73
+    },
+    "MIA": {
+     "dl_prwr": 0.47,
+     "dl_rswr": 0.27,
+     "ol_pbwr": 0.47,
+     "ol_rbwr": 0.71
+    },
+    "MIN": {
+     "dl_prwr": 0.64,
+     "dl_rswr": 0.28,
+     "ol_pbwr": 0.52,
+     "ol_rbwr": 0.74
+    },
+    "NE": {
+     "dl_prwr": 0.5,
+     "dl_rswr": 0.3,
+     "ol_pbwr": 0.57,
+     "ol_rbwr": 0.76
+    },
+    "NO": {
+     "dl_prwr": 0.49,
+     "dl_rswr": 0.31,
+     "ol_pbwr": 0.5,
+     "ol_rbwr": 0.73
+    },
+    "NYG": {
+     "dl_prwr": 0.52,
+     "dl_rswr": 0.29,
+     "ol_pbwr": 0.51,
+     "ol_rbwr": 0.75
+    },
+    "NYJ": {
+     "dl_prwr": 0.48,
+     "dl_rswr": 0.24,
+     "ol_pbwr": 0.53,
+     "ol_rbwr": 0.72
+    },
+    "PHI": {
+     "dl_prwr": 0.44,
+     "dl_rswr": 0.31,
+     "ol_pbwr": 0.52,
+     "ol_rbwr": 0.71
+    },
+    "PIT": {
+     "dl_prwr": 0.49,
+     "dl_rswr": 0.32,
+     "ol_pbwr": 0.51,
+     "ol_rbwr": 0.72
+    },
+    "SEA": {
+     "dl_prwr": 0.55,
+     "dl_rswr": 0.32,
+     "ol_pbwr": 0.5,
+     "ol_rbwr": 0.72
+    },
+    "SF": {
+     "dl_prwr": 0.5,
+     "dl_rswr": 0.29,
+     "ol_pbwr": 0.61,
+     "ol_rbwr": 0.74
+    },
+    "TB": {
+     "dl_prwr": 0.52,
+     "dl_rswr": 0.3,
+     "ol_pbwr": 0.53,
+     "ol_rbwr": 0.73
+    },
+    "TEN": {
+     "dl_prwr": 0.42,
+     "dl_rswr": 0.3,
+     "ol_pbwr": 0.4,
+     "ol_rbwr": 0.73
+    },
+    "WAS": {
+     "dl_prwr": 0.49,
+     "dl_rswr": 0.28,
+     "ol_pbwr": 0.57,
+     "ol_rbwr": 0.7
+    }
+   }
+  }
+ }
+}

@@ -217,6 +217,21 @@ def banned_keys_in(obj, path=""):
     return found
 
 
+def kalshi_keys_in(obj, path=""):
+    """Kalshi / sportsbook / bookmaker-looking keys (the repo no_market_guard regex has no Kalshi term; Sleeper payloads carry kalshi_id)."""
+    found = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            loc = f"{path}.{k}" if path else str(k)
+            if re.search(r"kalshi|sportsbook|book", str(k), re.I):
+                found.append(loc)
+            found.extend(kalshi_keys_in(v, loc))
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj[:50]):
+            found.extend(kalshi_keys_in(v, f"{path}[{i}]"))
+    return found
+
+
 def find_why_paths(football_root, week, publish_window=None):
     """Return existing WHY.json / METRICS_APPLIED.json pairs for this week (full + windows)."""
     root = pathlib.Path(football_root)
@@ -518,6 +533,30 @@ def run(args, ncb=None):
     elif args.metric_state:
         print(f"SKIP metric_state: file not found ({args.metric_state})")
 
+    # --- Stage 3 free-source last-good snapshots (ESPN trench history, participation priors, Sleeper context).
+    # Same table (source_snapshots), same chunking, same circuit breaker; no new NCB tables. Football data only (guard on every part).
+    if args.free_sources_snapshot:
+        fp = pathlib.Path(args.free_sources_snapshot)
+        snap = load_json(fp) if fp.is_file() else None
+        if snap is None:
+            print(f"SKIP free_sources: snapshot unreadable or not found ({args.free_sources_snapshot})")
+        else:
+            built = str(snap.get("built") or "")
+            for part in ("espn_trench", "participation_priors", "sleeper"):
+                payload = snap.get(part)
+                if not payload:
+                    print(f"SKIP free_sources.{part}: empty (nothing to back up)")
+                    continue
+                bad = banned_keys_in(payload) + kalshi_keys_in(payload)
+                if bad:
+                    print(f"SKIP free_sources.{part}: no-market guard hit keys {bad[:8]}")
+                    continue
+                rows = list(snapshot_rows("free_sources", season or 0, week or 0, "refit", f"{part}.json", payload, built=built))
+                _up(SNAPSHOT_TABLE, "row_key", rows)
+                if rows and circuit is None:
+                    drop_stale_snapshot_chunks(ncb, "free_sources", season or 0, week or 0, "refit",
+                                               f"{part}.json", rows[0]["chunk_n"], missing, apply)
+
     # --- live referee assignment cache (optional, publish-time)
     if args.referee_assignments:
         p = pathlib.Path(args.referee_assignments)
@@ -604,6 +643,7 @@ def build_parser():
     ap.add_argument("--coaches", default=str(REPO / "football/data/coaches_2026.csv"))
     ap.add_argument("--referee-history", default=str(REPO / "football/data/referee_history.csv"))
     ap.add_argument("--metric-state", default="", help="path to metric_state.json (R21 artifact)")
+    ap.add_argument("--free-sources-snapshot", default="", help="path to free_sources_snapshot.json (Stage 3 last-good backup)")
     ap.add_argument("--why", default="", help="path to a WHY.json")
     ap.add_argument("--metrics-applied", default="", help="path to a METRICS_APPLIED.json")
     ap.add_argument("--referee-assignments", default="", help="optional live cache JSON")
