@@ -3,7 +3,8 @@
 #   metric_state.json (fitted weights, shrink flags, upcoming-week feature rows, per-player bands) that thresholds.py reads (fail-soft, default OFF).
 # DATA: public nflverse play-by-play, games.csv, snap counts, players, injuries, NGS passing / rushing / receiving, and the Stage 3 free
 #   sources (football/free_sources.py: ESPN trench win rates, SportsDataVerse release assets by direct URL, prior-season participation priors,
-#   Sleeper public API as context only). Football only: no betting/line/odds/Kalshi (asserted). Every free feed is fail-soft (0 when missing).
+#   Sharp Football 2026 personnel and coverage team tables for the active season only, Sleeper public API as context only).
+#   Football only: no betting/line/odds/Kalshi (asserted). Every free feed is fail-soft (0 when missing).
 # SECURITY (CTO review of PR #56, blocker 4):
 #   - triggers: schedule + workflow_dispatch only (no push trigger on any branch); scheduled runs only fire from main after merge.
 #   - job `refit` has contents: read and checkout persist-credentials: false, so pip and the fit script never see a write token.

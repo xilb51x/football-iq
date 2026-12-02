@@ -166,7 +166,8 @@ def fetcher(routes, **kw):
 
 # ------------------------------------------------------------------------------------------------------------ URL + fetch
 def test_url_allowlist_accepts_only_football_assets():
-    ok = [FS.ngs_url("rush"), FS.ngs_url("rec"), FS.ESPN_TRENCH_URL, FS.SLEEPER_PLAYERS_URL, FS.SLEEPER_PROJ_URL.format(season=2026, week=13),
+    ok = [FS.ngs_url("rush"), FS.ngs_url("rec"), FS.ESPN_TRENCH_URL, FS.SHARP_PERSONNEL_URL, FS.SHARP_COVERAGE_URL,
+          FS.SLEEPER_PLAYERS_URL, FS.SLEEPER_PROJ_URL.format(season=2026, week=13),
           FS.participation_url(2025)] + [FS.sdv_url(k, 2026) for k in FS.SDV_ASSETS]
     for u in ok:
         assert FS.check_url(u) == u
@@ -174,6 +175,8 @@ def test_url_allowlist_accepts_only_football_assets():
            "https://api.github.com/repos/sportsdataverse/sportsdataverse-data/releases",   # unauthenticated listing is never used
            "https://github.com/someone/else/releases/download/a/b.csv",
            "https://www.espn.com/nfl/odds", "https://api.sleeper.app/v1/user/abc",
+           "https://www.sharpfootballanalysis.com/stats-nfl/nfl-odds/",
+           "https://www.sharpfootballanalysis.com/betting/",
            "https://evil.example.com/x", "https://github.com/nflverse/nflverse-data/releases/download/betting_odds/spread_lines.csv"]
     for u in bad:
         with pytest.raises(FS.FetchError):
@@ -674,6 +677,156 @@ def test_team_features_is_fail_soft_and_complete():
     assert full.loc[TG.season == 2025, "pers11"].isna().all()               # no 2024 priors -> neutral for the 2025 rows
 
 
+# --------------------------------------------------------------------------------------------- Sharp Football team tables
+FIX_SHARP = ROOT / "tests" / "fixtures" / "sharp"
+
+
+def _sharp_hist(kind, asof, **overrides):
+    """32-team snapshot. overrides[team] updates that team's rates."""
+    if kind == "personnel":
+        base = dict(p11=0.50, p12=0.22, p13=0.10, p21=0.08, p22=0.04, p2te=0.34, p2rb=0.12, p3wr=0.52, plays=640)
+        fields = FS.SHARP_PERS_FIELDS
+    else:
+        base = dict(man=0.18, zone=0.75, middle_closed=0.48, middle_open=0.48)
+        fields = FS.SHARP_COV_FIELDS
+    teams = {t: dict(base) for t in FS.NFL_TEAMS}
+    for t, rec in overrides.items():
+        teams[t].update(rec)
+    league = {}
+    for k in fields:
+        if k == "plays":
+            continue
+        if kind == "personnel":
+            w = sum(teams[t]["plays"] for t in teams)
+            league[k] = sum(teams[t][k] * teams[t]["plays"] for t in teams) / w
+        else:
+            league[k] = sum(teams[t][k] for t in teams) / 32.0
+    snap = dict(season=2026, asof_week=asof, updated="2026-12-01T12:15:48", teams=teams, league=league)
+    return FS.history_add({}, snap)
+
+
+def test_sharp_fixtures_match_the_dec_1_2026_team_tables():
+    pers = FS.parse_sharp_personnel((FIX_SHARP / "offensive_personnel_2026.html").read_text(), expect_season=2026)
+    cov = FS.parse_sharp_coverage((FIX_SHARP / "coverage_schemes_2026.html").read_text(), expect_season=2026)
+    assert pers["updated"].startswith("2026-12-01") and cov["updated"].startswith("2026-12-01")
+    assert set(pers["teams"]) == FS.NFL_TEAMS and set(cov["teams"]) == FS.NFL_TEAMS
+    assert pers["teams"]["PHI"]["p11"] == pytest.approx(0.79)
+    assert pers["teams"]["PHI"]["plays"] == 641
+    assert pers["teams"]["KC"]["p12"] == pytest.approx(0.35) and pers["teams"]["LV"]["p2te"] == pytest.approx(0.61)
+    assert pers["teams"]["LA"]["p13"] == pytest.approx(0.41)          # LAR Los Angeles Rams -> LA
+    assert pers["teams"]["LAC"]["p21"] == pytest.approx(0.25)
+    assert cov["teams"]["CLE"]["man"] == pytest.approx(0.427)
+    assert cov["teams"]["MIN"]["zone"] == pytest.approx(0.861)
+    assert cov["teams"]["KC"]["middle_closed"] == pytest.approx(0.400)
+    assert cov["teams"]["KC"]["middle_open"] == pytest.approx(0.567)
+    blob = json.dumps({"personnel": pers, "coverage": cov}).lower()
+    for bad in ("odds", "spread", "moneyline", "betting", "sportsbook", "futures", "kalshi"):
+        assert bad not in blob
+    assert FS._filter_sharp_history(FS.history_add({}, FS.stamp_sharp_week(pers, 13)), "personnel")["2026"]["13"]["teams"]["PHI"]["plays"] == 641
+
+
+def test_sharp_parser_strips_market_columns_and_rejects_drift():
+    html = (FIX_SHARP / "offensive_personnel_2026.html").read_text()
+    base = FS.parse_sharp_personnel(html, expect_season=2026)
+    head = "<tr><th>#</th><th>Offense</th><th>11</th><th>12</th><th>13</th><th>21</th><th>22</th><th>2+ TE</th><th>2+ RB</th><th>3+ WR</th><th>Plays</th><th>Betting Odds</th><th>Opening Line</th></tr>"
+    body = []
+    names = {v: k for k, v in FS.TEAM_NAME_TO_ABBR.items()}
+    for i, (ab, rec) in enumerate(sorted(base["teams"].items()), start=1):
+        cells = [f"{rec['p11']*100:.0f}%", f"{rec['p12']*100:.0f}%", f"{rec['p13']*100:.0f}%", f"{rec['p21']*100:.0f}%",
+                 f"{rec['p22']*100:.0f}%", f"{rec['p2te']*100:.0f}%", f"{rec['p2rb']*100:.0f}%", f"{rec['p3wr']*100:.0f}%", str(rec["plays"])]
+        body.append("<tr><td>{}</td><td>{} {}</td>{}<td>-110</td><td>-3.5</td></tr>".format(i, ab, names[ab], "".join(f"<td>{c}</td>" for c in cells)))
+    page = ("<html><body><h1>NFL Offensive Personnel Usage</h1><p>2026-12-01T12:15:48-05:00</p><p>2026 personnel grouping</p>"
+            f"<table>{head}{''.join(body)}</table><p>This paragraph mentions betting and odds and must not be stored.</p></body></html>")
+    parsed = FS.parse_sharp_personnel(page, expect_season=2026)
+    assert parsed["teams"]["PHI"]["p11"] == pytest.approx(base["teams"]["PHI"]["p11"])
+    stored = json.dumps(parsed).lower()
+    assert "odds" not in stored and "line" not in stored and "-3.5" not in stored and "-110" not in stored
+    with pytest.raises(FS.SchemaError):
+        FS.parse_sharp_personnel(html, expect_season=2025)
+    broken = html.replace("PHI Philadelphia Eagles", "NOT_A_TEAM Nowhere")
+    with pytest.raises(FS.SchemaError):
+        FS.parse_sharp_personnel(broken, expect_season=2026)
+    with pytest.raises(FS.SchemaError):
+        FS.parse_sharp_personnel("<html><p>no table</p></html>", expect_season=2026)
+    cov = (FIX_SHARP / "coverage_schemes_2026.html").read_text().replace("2026-12-01T12:45:03-05:00", "")
+    with pytest.raises(FS.SchemaError):
+        FS.parse_sharp_coverage(cov, expect_season=2026)
+
+
+def test_sharp_rates_apply_only_after_the_snapshot_and_never_to_earlier_seasons():
+    TG = make_tg(seasons=(2025, 2026), weeks=range(1, 9))
+    pri = {2025: _priors(2025)}
+    base = FS.prior_features(TG, pri, snap=None)
+    early = _sharp_hist("personnel", 3, KC=dict(p11=0.40, plays=640))
+    late = _sharp_hist("personnel", 7, KC=dict(p11=0.90, plays=700))
+    pers = FS.history_merge(early, late)
+    cov = FS.history_merge(_sharp_hist("coverage", 3, LA=dict(man=0.70)), _sharp_hist("coverage", 7, LA=dict(man=0.05)))
+    out = FS.apply_sharp_rates(base, TG, pri, {"personnel": pers, "coverage": cov})
+    kc = TG.team == "KC"
+    # week == asof is not readable; week 3 still the pure 2025 prior. Week 4 reads asof 3, not asof 7.
+    assert out.loc[kc & (TG.season == 2026) & (TG.week == 3), "pers11"].iloc[0] == pytest.approx(base.loc[kc & (TG.season == 2026) & (TG.week == 3), "pers11"].iloc[0])
+    week4 = out.loc[kc & (TG.season == 2026) & (TG.week == 4), "pers11"].iloc[0]
+    week8 = out.loc[kc & (TG.season == 2026) & (TG.week == 8), "pers11"].iloc[0]
+    snap4 = pers["2026"]["3"]
+    snap8 = pers["2026"]["7"]
+    lg4 = sum(t["p11"] * t["plays"] for t in snap4["teams"].values()) / sum(t["plays"] for t in snap4["teams"].values())
+    lg8 = sum(t["p11"] * t["plays"] for t in snap8["teams"].values()) / sum(t["plays"] for t in snap8["teams"].values())
+    pk, plg = pri[2025]["teams"]["KC"]["p11"], pri[2025]["league"]["p11"]
+    assert week4 == pytest.approx(FS.sharp_deviation(0.40, 640, lg4, pk, plg))
+    assert week8 == pytest.approx(FS.sharp_deviation(0.90, 700, lg8, pk, plg))
+    assert week4 != pytest.approx(week8)
+    # 2025 rows ignore the 2026 table entirely (no 2024 prior -> still missing)
+    assert out.loc[TG.season == 2025, "pers11"].isna().all()
+    assert out.loc[TG.season == 2025, "pers13"].isna().all()
+    assert out.loc[(TG.season == 2026) & (TG.week <= 3), "pers13"].isna().all()
+    assert out.loc[(TG.season == 2026) & (TG.week == 4), "pers13"].notna().all()
+    # coverage is the opponent's rate: KC faces LA
+    man4 = out.loc[kc & (TG.season == 2026) & (TG.week == 4), "opp_man"].iloc[0]
+    la_man = cov["2026"]["3"]["teams"]["LA"]["man"]
+    la_lg = sum(t["man"] for t in cov["2026"]["3"]["teams"].values()) / 32.0
+    la_prior, man_lg = pri[2025]["teams"]["LA"]["man"], pri[2025]["league"]["man"]
+    assert man4 == pytest.approx(FS.sharp_deviation(la_man, 640, la_lg, la_prior, man_lg))
+    # Cover 3 stays on the participation prior even when Sharp is present
+    assert out.loc[kc & (TG.season == 2026) & (TG.week == 8), "opp_cov3"].iloc[0] == pytest.approx(
+        base.loc[kc & (TG.season == 2026) & (TG.week == 8), "opp_cov3"].iloc[0])
+    bare = FS.apply_sharp_rates(base, TG, pri, None)
+    assert np.allclose(bare[FS.PRIOR_FEATS].fillna(-9), base.fillna(-9)) and bare["pers13"].isna().all()
+
+
+def test_sharp_blend_puts_the_live_rate_ahead_of_the_prior():
+    # 640 plays vs k0=6: the Sharp deviation is almost the whole feature
+    dev = FS.sharp_deviation(0.79, 640, 0.57, 0.40, 0.55)
+    sharp_only = 0.79 - 0.57
+    prior_only = 0.40 - 0.55
+    assert dev == pytest.approx((640 * sharp_only + 6 * prior_only) / 646)
+    assert abs(dev - sharp_only) < abs(dev - prior_only)
+
+
+def test_collect_sharp_is_polite_and_falls_back_to_last_good(tmp_path):
+    hist_p = _sharp_hist("personnel", 12)
+    hist_c = _sharp_hist("coverage", 12)
+    lg = tmp_path / "lg"
+    lg.mkdir()
+    (lg / "free_sources_snapshot.json").write_text(json.dumps(dict(sharp_personnel=hist_p, sharp_coverage=hist_c)))
+    f = fetcher(full_routes())
+    d = FS.collect([2026], (2026, 13), fetcher=f, last_good_dir=str(lg), seed_path=None)
+    assert not any("sharpfootballanalysis.com" in c for c in f.opener.calls)
+    assert d["status"].get("sharp_personnel_live")["skipped"]
+    assert "12" in d["sharp"]["personnel"]["2026"] and "12" in d["sharp"]["coverage"]["2026"]
+    # a failed live fetch keeps the older snapshot and does not raise
+    (lg / "free_sources_snapshot.json").write_text(json.dumps(dict(sharp_personnel=_sharp_hist("personnel", 10), sharp_coverage=_sharp_hist("coverage", 10))))
+    routes = full_routes()
+    routes["sharpfootballanalysis.com/stats-nfl/nfl-offensive-personnel"] = b"<html><p>captcha</p></html>"
+    routes["sharpfootballanalysis.com/stats-nfl/nfl-coverage-schemes"] = b"<html><p>captcha</p></html>"
+    d2 = FS.collect([2026], (2026, 13), fetcher=fetcher(routes), last_good_dir=str(lg), seed_path=None)
+    assert d2["sharp"]["personnel"]["2026"].keys() == {"10"}
+    assert d2["status"].get("sharp_personnel_live")["ok"] and d2["status"].get("sharp_personnel_live").get("fallback")
+    bad = {"2026": {"10": {"teams": {"KC": {"p11": 0.5}}}}}
+    (lg / "free_sources_snapshot.json").write_text(json.dumps(dict(sharp_personnel=bad, sharp_coverage=bad)))
+    d3 = FS.collect([2026], (2026, 13), fetcher=fetcher(routes), last_good_dir=str(lg), seed_path=None)
+    assert d3["sharp"]["personnel"] == {}                                     # invalid last-good is ignored, not trusted
+
+
 # ------------------------------------------------------------------------------------------------------------------ Sleeper
 def test_sleeper_players_whitelist_drops_market_ids_and_free_text():
     pl, rej = FS.parse_sleeper_players(json.dumps(sleeper_players()).encode())
@@ -743,6 +896,8 @@ def full_routes(year=2026, week_html=12, years=(2025, 2026)):
                                                                         rz_touches=1.0, rz_touchdowns=0.0))),
          "/pbp_participation/": parquet_bytes(participation_df()),
          "espn.com/nfl/story": espn_html(week=week_html).encode(),
+         "sharpfootballanalysis.com/stats-nfl/nfl-offensive-personnel": (ROOT / "tests/fixtures/sharp/offensive_personnel_2026.html").read_bytes(),
+         "sharpfootballanalysis.com/stats-nfl/nfl-coverage-schemes": (ROOT / "tests/fixtures/sharp/coverage_schemes_2026.html").read_bytes(),
          "/v1/players/nfl": json.dumps(sleeper_players()).encode(),
          "/projections/nfl/2026/13": json.dumps(sleeper_proj(None)).encode()}
     return r
@@ -755,6 +910,9 @@ def test_collect_happy_path_records_every_source_and_never_calls_listing_api():
     names = {i["name"]: i for i in st.as_list()}
     assert names["nflverse_ngs_rush"]["ok"] and names["nflverse_ngs_rec"]["ok"] and names["sdv_depthcharts_2026"]["ok"]
     assert names["espn_trench_live"]["ok"] and 12 in names["espn_trench_history"]["seasons"]["2026"]
+    assert names["sharp_personnel_live"]["ok"] and names["sharp_coverage_live"]["ok"]
+    assert set(d["sharp"]["personnel"]["2026"]) == {"12"} and set(d["sharp"]["coverage"]["2026"]) == {"12"}
+    assert d["sharp"]["personnel"]["2026"]["12"]["teams"]["PHI"]["p11"] == pytest.approx(0.79)
     assert set(d["priors"]) == {2024, 2025}
     assert d["sleeper"]["projections"] and d["trench_history"]["2026"]["12"]["teams"]
     assert not any("api.github.com" in c for c in f.opener.calls)
@@ -830,7 +988,7 @@ def test_collect_priors_fall_back_to_last_good_snapshot(tmp_path):
 def test_collect_with_no_upcoming_week_skips_live_trench_and_sleeper():
     f = fetcher(full_routes())
     d = FS.collect([2026], None, fetcher=f, seed_path=None)
-    assert d.get("sleeper") is None and not any("sleeper" in c or "espn.com" in c for c in f.opener.calls)
+    assert d.get("sleeper") is None and not any("sleeper" in c or "espn.com" in c or "sharpfootballanalysis.com" in c for c in f.opener.calls)
 
 
 def test_load_last_good_missing_or_corrupt(tmp_path):
@@ -843,7 +1001,7 @@ def test_load_last_good_missing_or_corrupt(tmp_path):
 def test_build_snapshot_is_football_only_and_scan_rejects_market_keys():
     d = dict(status=FS.Status(), trench_history=FS.history_add({}, fake_snap(12)), priors={2025: _priors(2025)}, sleeper=dict(week=13, injuries={}, projections={}, rejected_fields=["kalshi_id"]))
     snap = FS.build_snapshot(d, built="x", coverage={"a": {"coverage": 1.0}})
-    assert set(FS.split_snapshot(snap)) == {"espn_trench", "participation_priors", "sleeper"}
+    assert set(FS.split_snapshot(snap)) == {"espn_trench", "participation_priors", "sharp_personnel", "sharp_coverage", "sleeper"}
     assert "Football data only" in snap["rule"]
     with pytest.raises(ValueError):
         FS._scan_keys({"ok": {"home_spread": 1}})
@@ -905,6 +1063,8 @@ def test_explain_text_is_honest_about_participation_and_lists_the_new_groups():
     labels = {g["label"]: g for g in EX.ACTIVE_METRIC_GROUPS}
     assert any("ESPN trench win rates" in k and "line-grade" in k for k in labels)
     assert any("2025 participation priors" in k for k in labels)
+    assert any("Sharp Football" in k for k in labels)
+    assert "Sharp Football" in r and "falls back" in r.lower()
     assert next(g for k, g in labels.items() if k.startswith("Sleeper"))["role"] == "context"
     txt = EX.render_active_metrics()
     assert "ESPN trench win rates" in txt and "Context only (shown, never applied)" in txt and "NGS rushing and receiving" in txt
@@ -1183,7 +1343,8 @@ def test_collect_total_outage_fails_fast_with_few_requests_and_neutral_features(
     d = FS.collect([2021, 2022, 2023, 2024, 2025, 2026], (2026, 13), fetcher=f, seed_path=None)
     gh = [u for u in calls if "github.com" in u]
     assert len(gh) <= 3 * (2 + 1)                                               # github.com tripped after 3 failed requests, not ~40 feeds
-    assert len(calls) <= 3 * 3 + 3 + 3                                          # + one ESPN request and one Sleeper request
+    # github.com trips after 3 gets. ESPN, Sleeper players, and the two Sharp pages are separate gets (3 attempts each).
+    assert len(calls) <= 3 * 3 + 3 + 3 + 3 * 2
     assert c.t - 1000.0 < 600.0                                                 # whole outage run stays inside the deadline
     assert all(d.get(k) is None for k in ("ngs_rush", "ngs_rec", "adv_defensive", "pass_rushers", "depthcharts")) and d["priors"] == {}
     st = d["status"].as_list()

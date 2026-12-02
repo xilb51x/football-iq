@@ -53,7 +53,7 @@ WIRED_R21 = (
     "OL continuity / depth-chart starters, special-teams penalties, PROE / pace, QB-WR chemistry, "
     "referee crew tendencies, FTN blitz / box / backfield / PA / RPO / screen / INT-worthy, PFR pressure / blitz, "
     "NGS passing metrics, NGS rushing and receiving, ESPN trench win rates, SportsDataVerse defense / situational feeds, "
-    "prior-season participation priors, OC/DC play-caller tenure, and same-personnel H2H"
+    "prior-season participation priors, Sharp Football 2026 personnel and coverage rates, OC/DC play-caller tenure, and same-personnel H2H"
 )
 
 # Genuinely still unsourced even when the layer is on. Do not put wired Stage 2 features here
@@ -61,7 +61,7 @@ WIRED_R21 = (
 # Referee crew is a per-game gap only, added when the assignment is unknown for that game.
 GENUINE_GAPS = [
     {"metric": "true personnel groupings and coverage shells (2026 participation)",
-     "reason": "True 2026 play-by-play personnel and coverage shells are not published until after the season (2026 nflverse pbp_participation is still 404). The R21 layer uses the 2025 participation priors (11/12/21 personnel, Cover 1/2/3/4, man/zone, pass rushers) as a decaying prior, blended with live 2026 proxies: snap-count WR/TE/RB on field, FTN box/blitz, NGS 8+ in the box, and the depth-chart base front. Those are priors and proxies, not the true 2026 shells."},
+     "reason": "True 2026 play-by-play personnel and coverage shells are not published until after the season (2026 nflverse pbp_participation is still 404). When Sharp Football's live 2026 team tables are available, weeks strictly after that snapshot use those rates (11/12/13/21/22, 2+ TE, 2+ RB, 3+ WR, man, zone, middle closed, middle open), blended ahead of the 2025 participation priors. If Sharp is unreachable or the markup changes, the layer falls back to the 2025 participation priors plus live 2026 proxies: snap-count WR/TE/RB on field, FTN box/blitz, NGS 8+ in the box, and the depth-chart base front. Cover 3, Cover 4, and 5+ rushers stay on the 2025 prior, because Sharp does not publish those splits. 2025 and earlier seasons never read the 2026 tables. These are team rates, not the true 2026 play-by-play shells."},
     {"metric": "PFF unit grades",
      "reason": "PFF grades are paid and are not used. The free stand-in is ESPN's team pass-block / run-block / pass-rush / run-stop win rates (team level, not player grades), applied once enough weekly snapshots have accumulated."},
 ]
@@ -107,8 +107,8 @@ ACTIVE_METRIC_GROUPS = [
      "note": "ol_pbwr, ol_rbwr, opp_dl_prwr, opp_dl_rswr from the latest earlier-week ESPN snapshot; held at 0 until enough weekly snapshots exist, so it may not move a number yet"},
     {"label": "SportsDataVerse havoc, pass rush, base front and situational splits", "role": "applied",
      "note": "opp_havoc, opp_blitz_ngs, opp_qbsep, opp_front34 (pre-kickoff depth chart), sit_third, sit_rz, pu_3d_oe, pu_rz_td; earlier games only"},
-    {"label": "2025 participation priors plus live 2026 proxies", "role": "applied",
-     "note": "pers11, pers12, pers21, opp_man, opp_cov3, opp_cov4, opp_rush5: last season's rates, decaying toward live 2026 proxies as weeks accumulate. These are priors and proxies, not true 2026 shells"},
+    {"label": "Sharp Football 2026 personnel and coverage, with 2025 participation priors as fallback", "role": "applied",
+     "note": "pers11, pers12, pers21, and opp_man use the live Sharp Football 2026 team rates on weeks strictly after a snapshot, blended ahead of the 2025 participation prior. pers13, pers22, pers_2te, pers_2rb, pers_3wr, opp_zone, opp_mid_closed, and opp_mid_open are the rest of that table and stay 0 until enough earlier-week snapshots exist. opp_cov3, opp_cov4, and opp_rush5 stay on the decaying 2025 prior. If Sharp is unreachable or the markup changes, 11/12/21 and man fall back to the 2025 prior plus live proxies. 2025 and earlier seasons never use the 2026 tables"},
     {"label": "Sleeper injury body part and volume projection", "role": "context",
      "note": "shown with the player; never fitted or applied"},
 ]

@@ -5,7 +5,9 @@
   3. SportsDataVerse release assets (direct asset URLs only): NGS gamecenter pass rushers, ESPN depth charts,
      ESPN advanced defensive / situational / player usage, team tendencies (context only)
   4. Prior-season nflverse pbp_participation priors (11/12/21 personnel, Cover 1/2/3/4, man/zone, pass rushers),
-     blended with live 2026 proxies and decayed as the season accumulates
+     blended with live 2026 proxies and decayed as the season accumulates. For the active 2026 season only, Sharp
+     Football's live team personnel and coverage tables replace that prior on weeks strictly after a snapshot
+     (2025 and earlier stay on pbp_participation; a failed Sharp fetch keeps the prior)
   5. Sleeper public API: injury body part + an optional football volume projection (context only)
 
 Rules this module enforces (and tests/test_free_sources.py proves):
@@ -47,11 +49,14 @@ try:
 except ImportError:  # pragma: no cover - package-style import
     from football import feed_features as FF
 
-UA = "football-iq-free-sources/1.0 (read-only; weekly; fail-soft)"
+UA = "Mozilla/5.0 (compatible; football-iq-free-sources/1.0; read-only; weekly; fail-soft)"
 NFLVERSE_REL = FF.REL
 SDV_REL = "https://github.com/sportsdataverse/sportsdataverse-data/releases/download"
 ESPN_TRENCH_URL = ("https://www.espn.com/nfl/story/_/id/49742016/"
                    "2026-win-rates-team-player-rankings-pass-rush-run-stop-blocking")
+# Team personnel and coverage rates only. No other Sharp Football page is allowlisted.
+SHARP_PERSONNEL_URL = "https://www.sharpfootballanalysis.com/stats-nfl/nfl-offensive-personnel/"
+SHARP_COVERAGE_URL = "https://www.sharpfootballanalysis.com/stats-nfl/nfl-coverage-schemes/"
 SLEEPER_PLAYERS_URL = "https://api.sleeper.app/v1/players/nfl"
 SLEEPER_PROJ_URL = "https://api.sleeper.com/projections/nfl/{season}/{week}?season_type=regular"
 
@@ -59,6 +64,7 @@ SLEEPER_PROJ_URL = "https://api.sleeper.com/projections/nfl/{season}/{week}?seas
 ALLOWED = {
     "github.com": re.compile(r"^/(nflverse/nflverse-data|sportsdataverse/sportsdataverse-data)/releases/download/[\w.\-]+/[\w.\-]+$"),
     "www.espn.com": re.compile(r"^/nfl/story/_/id/\d+/[\w\-]+$"),
+    "www.sharpfootballanalysis.com": re.compile(r"^/stats-nfl/nfl-(?:offensive-personnel|coverage-schemes)/?$"),
     "api.sleeper.app": re.compile(r"^/v1/players/nfl$"),
     "api.sleeper.com": re.compile(r"^/projections/nfl/\d{4}/\d{1,2}$"),
 }
@@ -82,7 +88,9 @@ TRENCH_FEATS = ["ol_pbwr", "ol_rbwr", "opp_dl_prwr", "opp_dl_rswr"]
 SDV_TEAM_FEATS = ["opp_havoc", "opp_blitz_ngs", "opp_qbsep", "opp_front34", "sit_third", "sit_rz"]
 SDV_PLAYER_FEATS = ["pu_3d_oe", "pu_rz_td"]
 PRIOR_FEATS = ["pers11", "pers12", "pers21", "opp_man", "opp_cov3", "opp_cov4", "opp_rush5"]
-TEAM_FEATS = TRENCH_FEATS + SDV_TEAM_FEATS + PRIOR_FEATS
+# Sharp-only columns. 11/12/21 and man overwrite PRIOR_FEATS on weeks after a 2026 snapshot; these have no prior-season feature.
+SHARP_ONLY_FEATS = ["pers13", "pers22", "pers_2te", "pers_2rb", "pers_3wr", "opp_zone", "opp_mid_closed", "opp_mid_open"]
+TEAM_FEATS = TRENCH_FEATS + SDV_TEAM_FEATS + PRIOR_FEATS + SHARP_ONLY_FEATS
 PLAYER_FEATS = NGS_FEATS + SDV_PLAYER_FEATS
 ALL_FEATS = TEAM_FEATS + PLAYER_FEATS
 
@@ -142,7 +150,11 @@ def check_url(url):
 
 def _urllib_open(url, timeout, max_bytes=150_000_000):
     """One GET. The body is read in chunks and abandoned as soon as it passes `max_bytes` (never buffered unboundedly)."""
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+    req = urllib.request.Request(url, headers={
+        "User-Agent": UA,
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+    })
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 - allowlisted https only
             buf, total = [], 0
@@ -495,7 +507,12 @@ def parse_espn_trench(html, expect_season=None):
 def history_add(history, snap, fetched=None):
     """history = {"<season>": {"<asof_week>": {"teams": {...}, "fetched": iso}}}; returns a new dict (never mutates)."""
     h = {s: dict(w) for s, w in (history or {}).items()}
-    h.setdefault(str(snap["season"]), {})[str(snap["asof_week"])] = dict(teams=snap["teams"], fetched=fetched or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    rec = dict(teams=snap["teams"], fetched=fetched or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
+    if snap.get("updated"):
+        rec["updated"] = str(snap["updated"])[:40]
+    if isinstance(snap.get("league"), dict):
+        rec["league"] = {str(k): float(v) for k, v in snap["league"].items() if not is_market_key(k)}
+    h.setdefault(str(snap["season"]), {})[str(snap["asof_week"])] = rec
     return h
 
 
@@ -867,6 +884,360 @@ def prior_features(TG, priors_by_season, snap=None, k0=PRIOR_K0):
     return out
 
 
+# ---- 4b. Sharp Football live 2026 team personnel and coverage -----------------------------------------------------------
+# The pages publish one season-to-date table (no per-week archive). A snapshot is stamped asof_week = upcoming_week - 1
+# at fetch time and is readable only by later weeks of THAT season. 2025 and earlier never see it. Completed weeks from
+# before the first snapshot keep the pbp_participation prior, so a December table cannot leak into September rows.
+SHARP_COVERAGE_BLEND_PLAYS = 600.0  # coverage page has rates and no play count; personnel plays override this when present
+_SHARP_MARKET_HEADER = re.compile(r"\b(?:betting|odds|lines?)\b", re.I)
+_SHARP_ISO = re.compile(r"(20\d{2})-(\d{2})-(\d{2})T(\d{2}:\d{2}:\d{2})")
+SHARP_PERS_FIELDS = ("p11", "p12", "p13", "p21", "p22", "p2te", "p2rb", "p3wr", "plays")
+SHARP_COV_FIELDS = ("man", "zone", "middle_closed", "middle_open")
+_SHARP_PERS_HEADER = {
+    "11": "p11", "12": "p12", "13": "p13", "21": "p21", "22": "p22",
+    "2+ te": "p2te", "2+ rb": "p2rb", "3+ wr": "p3wr", "plays": "plays",
+}
+_SHARP_COV_HEADER = {
+    "man rate": "man", "zone rate": "zone", "middle closed rate": "middle_closed", "middle open rate": "middle_open",
+}
+_SHARP_OFF_MAP = {
+    "p11": "pers11", "p12": "pers12", "p13": "pers13", "p21": "pers21", "p22": "pers22",
+    "p2te": "pers_2te", "p2rb": "pers_2rb", "p3wr": "pers_3wr",
+}
+_SHARP_DEF_MAP = {"man": "opp_man", "zone": "opp_zone", "middle_closed": "opp_mid_closed", "middle_open": "opp_mid_open"}
+_SHARP_PRIOR_KEYS = {"p11": "p11", "p12": "p12", "p13": "p13", "p21": "p21", "p22": "p22", "man": "man"}
+
+
+def _header_key(cell):
+    return " ".join(str(cell).split()).lower()
+
+
+def _market_header(cell):
+    text = " ".join(str(cell).split())
+    return bool(_SHARP_MARKET_HEADER.search(text) or is_market_key(text))
+
+
+def _drop_market_columns(table):
+    """Drop whole-word betting / line / odds columns before any football value is kept."""
+    if not table or not table[0]:
+        return table
+    keep = [i for i, h in enumerate(table[0]) if not _market_header(h)]
+    if len(keep) == len(table[0]):
+        return table
+    return [[row[i] for i in keep if i < len(row)] for row in table]
+
+
+def _sharp_tables(html):
+    p = _TableParser()
+    p.feed(html)
+    p.close()
+    text = " ".join(" ".join(p.text).split())
+    return [_drop_market_columns(t) for t in p.tables], text
+
+
+def _sharp_stamp(html):
+    """Season from the newest ISO timestamp on the page. January/February still belong to the prior NFL season."""
+    stamps = _SHARP_ISO.findall(html or "")
+    if not stamps:
+        raise SchemaError("sharp: update timestamp not found")
+    y, mo, d, tm = max(stamps)
+    year, month = int(y), int(mo)
+    if not 1 <= month <= 12:
+        raise SchemaError("sharp: bad update month")
+    season = year if month >= 3 else year - 1
+    return season, f"{y}-{mo}-{d}T{tm}"
+
+
+def sharp_team(cell):
+    """'PHI Philadelphia Eagles', 'Philadelphia Eagles', or 'PHI' -> abbr. Mismatched abbr and name is rejected."""
+    s = " ".join(str(cell).split())
+    if s in TEAM_NAME_TO_ABBR:
+        return TEAM_NAME_TO_ABBR[s]
+    parts = s.split(" ", 1)
+    ab = norm_team(parts[0]) if parts else None
+    if ab in NFL_TEAMS:
+        if len(parts) == 1:
+            return ab
+        if TEAM_NAME_TO_ABBR.get(parts[1]) == ab:
+            return ab
+    return None
+
+
+def _sharp_rate_column(cells, label):
+    """Percent cells ('56%') and bare percent-points ('42.7') both become fractions. A column is scaled as a whole."""
+    parsed, saw_pct = [], False
+    for c in cells:
+        raw = str(c).strip().replace(",", "")
+        m = re.fullmatch(r"(\d{1,3}(?:\.\d+)?)\s*%?", raw)
+        if not m:
+            raise SchemaError(f"sharp: bad rate cell {raw[:20]!r} in {label}")
+        parsed.append(float(m.group(1)))
+        saw_pct = saw_pct or raw.endswith("%")
+    if saw_pct and any(not str(c).strip().endswith("%") for c in cells):
+        raise SchemaError(f"sharp: mixed percent markup in {label}")
+    if saw_pct or (parsed and float(np.median(parsed)) > 1.5):
+        parsed = [v / 100.0 for v in parsed]
+    if any(v < 0.0 or v > 1.0 for v in parsed):
+        raise SchemaError(f"sharp: rate outside 0-1 in {label}")
+    return parsed
+
+
+def _sharp_find_table(tables, required, name_headers):
+    for t in tables:
+        if not t or not t[0]:
+            continue
+        hdr = [_header_key(h) for h in t[0]]
+        if any(h in name_headers for h in hdr) and required <= set(hdr):
+            return t
+    return None
+
+
+def _parse_sharp_team_table(html, kind, expect_season):
+    season, updated = _sharp_stamp(html)
+    if expect_season is not None and int(season) != int(expect_season):
+        raise SchemaError(f"sharp {kind}: page is season {season}, expected {expect_season}")
+    tables, text = _sharp_tables(html)
+    if str(season) not in text:
+        raise SchemaError(f"sharp {kind}: season year not in page text")
+    if kind == "personnel":
+        header_map, fields, name_ok = _SHARP_PERS_HEADER, SHARP_PERS_FIELDS, {"offense", "team"}
+        if "personnel" not in text.lower():
+            raise SchemaError("sharp personnel: page is not the personnel table")
+    else:
+        header_map, fields, name_ok = _SHARP_COV_HEADER, SHARP_COV_FIELDS, {"team", "offense", "defense"}
+        if "coverage" not in text.lower():
+            raise SchemaError("sharp coverage: page is not the coverage table")
+    tbl = _sharp_find_table(tables, set(header_map), name_ok)
+    if tbl is None:
+        raise SchemaError(f"sharp {kind}: team table not found")
+    hdr = [_header_key(h) for h in tbl[0]]
+    name_i = next(i for i, h in enumerate(hdr) if h in name_ok)
+    col_i = {header_map[h]: i for i, h in enumerate(hdr) if h in header_map}
+    if set(col_i) != set(fields):
+        raise SchemaError(f"sharp {kind}: missing columns")
+    teams = {}
+    columns = {k: [] for k in fields if k != "plays"}
+    play_cells = []
+    names = []
+    for row in tbl[1:]:
+        if len(row) != len(hdr):
+            raise SchemaError(f"sharp {kind}: ragged row")
+        ab = sharp_team(row[name_i])
+        if ab is None:
+            raise SchemaError(f"sharp {kind}: unknown team {row[name_i][:40]!r}")
+        if ab in teams:
+            raise SchemaError(f"sharp {kind}: duplicate team {ab}")
+        names.append(ab)
+        for k, i in col_i.items():
+            if k == "plays":
+                play_cells.append(row[i])
+            else:
+                columns[k].append(row[i])
+    if len(names) != 32:
+        raise SchemaError(f"sharp {kind}: expected 32 teams, got {len(names)}")
+    rates = {k: _sharp_rate_column(v, k) for k, v in columns.items()}
+    plays = None
+    if kind == "personnel":
+        plays = []
+        for c in play_cells:
+            m = re.fullmatch(r"\d{2,4}", str(c).strip().replace(",", ""))
+            if not m:
+                raise SchemaError("sharp personnel: bad play count")
+            n = int(m.group(0))
+            if not 30 <= n <= 2500:
+                raise SchemaError("sharp personnel: implausible play count")
+            plays.append(n)
+        bundle = [rates["p11"][i] + rates["p12"][i] + rates["p13"][i] + rates["p21"][i] + rates["p22"][i] for i in range(32)]
+        if min(bundle) < 0.85 or max(bundle) > 1.05:
+            raise SchemaError("sharp personnel: 11/12/13/21/22 do not cover the play")
+        if not 0.35 <= float(np.mean(rates["p11"])) <= 0.80:
+            raise SchemaError("sharp personnel: 11 personnel mean outside range")
+    else:
+        man, zone = np.array(rates["man"]), np.array(rates["zone"])
+        closed, open_ = np.array(rates["middle_closed"]), np.array(rates["middle_open"])
+        if not 0.75 <= float((man + zone).mean()) <= 1.05 or not 0.75 <= float((closed + open_).mean()) <= 1.05:
+            raise SchemaError("sharp coverage: man/zone or middle rates do not look like shares")
+        if float(man.std()) < 0.01 or float(zone.std()) < 0.01:
+            raise SchemaError("sharp coverage: rates have no team spread")
+    for i, ab in enumerate(names):
+        rec = {k: float(rates[k][i]) for k in rates}
+        if plays is not None:
+            rec["plays"] = int(plays[i])
+        if any(is_market_key(k) for k in rec):
+            raise SchemaError(f"sharp {kind}: market key in team row")
+        teams[ab] = rec
+    league = {}
+    if plays is not None:
+        w = np.array(plays, float)
+        for k in rates:
+            league[k] = float(np.average(rates[k], weights=w))
+    else:
+        for k in rates:
+            league[k] = float(np.mean(rates[k]))
+    assert_no_market(list(league), f"sharp {kind}")
+    return dict(season=int(season), updated=updated, teams=teams, league=league)
+
+
+def parse_sharp_personnel(html, expect_season=None):
+    """Strict parse of the Sharp Football offensive-personnel team table. Raises SchemaError on markup drift."""
+    return _parse_sharp_team_table(html, "personnel", expect_season)
+
+
+def parse_sharp_coverage(html, expect_season=None):
+    """Strict parse of the Sharp Football coverage-scheme team table. Raises SchemaError on markup drift."""
+    return _parse_sharp_team_table(html, "coverage", expect_season)
+
+
+def stamp_sharp_week(snap, asof_week):
+    """The live table is information through the last completed week, never through the week about to be played."""
+    w = int(asof_week)
+    if not 0 <= w <= 22:
+        raise SchemaError(f"sharp: implausible asof week {w}")
+    return dict(snap, asof_week=w)
+
+
+def _filter_sharp_history(history, kind):
+    """Keep last-good weeks that are still 32-team football tables. Anything else is ignored, not trusted."""
+    need = SHARP_PERS_FIELDS if kind == "personnel" else SHARP_COV_FIELDS
+    out = {}
+    for s, weeks in (history or {}).items():
+        if not isinstance(weeks, dict):
+            continue
+        for w, snap in weeks.items():
+            teams = snap.get("teams") if isinstance(snap, dict) else None
+            try:
+                w_i = int(w)
+            except (TypeError, ValueError):
+                continue
+            if not isinstance(teams, dict) or set(teams) != NFL_TEAMS or not 0 <= w_i <= 22:
+                continue
+            ok = True
+            for rec in teams.values():
+                if not isinstance(rec, dict) or any(k not in rec for k in need) or any(is_market_key(k) for k in rec):
+                    ok = False
+                    break
+                for k in need:
+                    try:
+                        v = float(rec[k])
+                    except (TypeError, ValueError):
+                        ok = False
+                        break
+                    if k == "plays":
+                        ok = 30 <= v <= 2500
+                    elif not 0.0 <= v <= 1.0:
+                        ok = False
+                    if not ok:
+                        break
+                if not ok:
+                    break
+            if ok:
+                out.setdefault(str(int(s)) if str(s).isdigit() else str(s), {})[str(w_i)] = snap
+    return out
+
+
+def _sharp_snap(history, season, week):
+    """Latest snapshot of this season with asof_week strictly before `week`. Other seasons are invisible."""
+    block = (history or {}).get(str(int(season))) or {}
+    earlier = []
+    for w in block:
+        try:
+            wi = int(w)
+        except (TypeError, ValueError):
+            continue
+        if wi < int(week):
+            earlier.append(wi)
+    if not earlier:
+        return None
+    return block.get(str(max(earlier)))
+
+
+def sharp_deviation(rate, n, league, prior=None, prior_league=None, k0=PRIOR_K0):
+    """Sharp team rate minus the Sharp league rate, blended ahead of a participation prior when one exists.
+
+    (n * sharp_dev + k0 * prior_dev) / (n + k0). A season-to-date play count (hundreds) dominates k0=6, so the live
+    rate leads and the prior only stabilizes a short sample. No prior -> the Sharp deviation itself."""
+    try:
+        rate, n, league = float(rate), float(n), float(league)
+    except (TypeError, ValueError):
+        return np.nan
+    if n <= 0 or not all(np.isfinite(x) for x in (rate, n, league)):
+        return np.nan
+    if prior is None or prior_league is None:
+        return rate - league
+    try:
+        prior, prior_league = float(prior), float(prior_league)
+    except (TypeError, ValueError):
+        return rate - league
+    if not np.isfinite(prior) or not np.isfinite(prior_league):
+        return rate - league
+    return (n * (rate - league) + k0 * (prior - prior_league)) / (n + k0)
+
+
+def _prior_pair(pri, team, key):
+    src = _SHARP_PRIOR_KEYS.get(key)
+    if not pri or src is None:
+        return None, None
+    try:
+        return float(pri["teams"][team][src]), float(pri["league"][src])
+    except (KeyError, TypeError, ValueError):
+        return None, None
+
+
+def _sharp_league_from_teams(snap, keys, weighted):
+    teams = snap["teams"]
+    order = list(teams)
+    league = {}
+    weights = np.array([float(teams[t]["plays"]) for t in order], float) if weighted else None
+    for k in keys:
+        vals = np.array([float(teams[t][k]) for t in order], float)
+        league[k] = float(np.average(vals, weights=weights)) if weighted else float(vals.mean())
+    return league
+
+
+def apply_sharp_rates(prior_out, TG, priors_by_season, sharp):
+    """Overwrite 2026 personnel/coverage features from a strictly earlier Sharp snapshot. Other seasons are unchanged.
+
+    pers11 / pers12 / pers21 / opp_man (and pers13 / pers22 when the prior has them) blend the Sharp rate ahead of the
+    season-1 participation prior. The extra Sharp columns have no participation feature and stay missing until a
+    snapshot applies. opp_cov3 / opp_cov4 / opp_rush5 are never touched (Sharp does not publish those splits)."""
+    out = prior_out.reindex(TG.index).copy() if isinstance(prior_out, pd.DataFrame) else pd.DataFrame(index=TG.index)
+    for c in SHARP_ONLY_FEATS:
+        if c not in out.columns:
+            out[c] = np.nan
+    sharp = sharp or {}
+    ph, ch = sharp.get("personnel") or {}, sharp.get("coverage") or {}
+    if not ph and not ch:
+        return out
+    priors_by_season = priors_by_season or {}
+    for (s, w), idx in TG.groupby(["season", "week"]).groups.items():
+        ps, cs = _sharp_snap(ph, s, w), _sharp_snap(ch, s, w)
+        if ps is None and cs is None:
+            continue
+        pri = priors_by_season.get(int(s) - 1)
+        sub = TG.loc[idx]
+        if ps is not None:
+            lg = _sharp_league_from_teams(ps, [k for k in SHARP_PERS_FIELDS if k != "plays"], weighted=True)
+            for i, team in zip(sub.index, sub["team"]):
+                rec = ps["teams"].get(team)
+                if not rec:
+                    continue
+                n = float(rec["plays"])
+                for key, feat in _SHARP_OFF_MAP.items():
+                    prior, prior_lg = _prior_pair(pri, team, key)
+                    out.at[i, feat] = sharp_deviation(rec[key], n, lg[key], prior, prior_lg)
+        if cs is not None:
+            lg = _sharp_league_from_teams(cs, SHARP_COV_FIELDS, weighted=False)
+            for i, opp in zip(sub.index, sub["opp"]):
+                rec = cs["teams"].get(opp)
+                if not rec:
+                    continue
+                n = float(ps["teams"][opp]["plays"]) if ps is not None and opp in ps["teams"] else SHARP_COVERAGE_BLEND_PLAYS
+                for key, feat in _SHARP_DEF_MAP.items():
+                    prior, prior_lg = _prior_pair(pri, opp, key)
+                    out.at[i, feat] = sharp_deviation(rec[key], n, lg[key], prior, prior_lg)
+    return out
+
+
 # ---- player-level features ---------------------------------------------------------------------------------------------
 def player_features(A, data, id_map=None, with_history=False):
     """NGS rushing / receiving and ESPN usage features for player rows A (needs gsis, gkey, position). Walk-forward and shrunk.
@@ -967,9 +1338,15 @@ def team_features(TG, data, snap=None):
     except Exception as e:  # noqa: BLE001
         print("free_sources: sdv features failed ->", str(e)[:100])
     try:
-        parts.append(prior_features(TG, data.get("priors"), snap))
+        pri = prior_features(TG, data.get("priors"), snap)
     except Exception as e:  # noqa: BLE001
         print("free_sources: participation priors failed ->", str(e)[:100])
+        pri = pd.DataFrame(index=TG.index, columns=PRIOR_FEATS)
+    try:
+        pri = apply_sharp_rates(pri, TG, data.get("priors"), data.get("sharp"))
+    except Exception as e:  # noqa: BLE001
+        print("free_sources: sharp football rates failed ->", str(e)[:100])
+    parts.append(pri)
     out = pd.concat(parts, axis=1) if parts else pd.DataFrame(index=TG.index)
     for c in TEAM_FEATS:
         if c not in out:
@@ -1159,6 +1536,41 @@ def collect(years, next_week, fetcher=None, last_good_dir=None, seed_path=None, 
     else:
         st.fail("espn_trench_history", "no seed, last-good or live snapshot")
 
+    # Sharp Football team tables (active season only). asof_week = upcoming week - 1, so this fetch cannot describe
+    # a week that has not finished, and it is never applied to 2025 or earlier. Failure keeps the participation prior.
+    y_week = None if next_week is None else int(next_week[1] if isinstance(next_week, tuple) else next_week)
+    pers_hist = _filter_sharp_history(lg.get("sharp_personnel") if isinstance(lg.get("sharp_personnel"), dict) else {}, "personnel")
+    cov_hist = _filter_sharp_history(lg.get("sharp_coverage") if isinstance(lg.get("sharp_coverage"), dict) else {}, "coverage")
+
+    def _take_sharp(name, url, parser, hist):
+        if y_week is None:
+            st.ok(name, skipped="no upcoming week")
+            return hist
+        if not trench_should_fetch(hist, y1, y_week):
+            st.ok(name, skipped="have a snapshot through the previous week")
+            return hist
+        snap = grab(name, url, parser)
+        if not snap:
+            if hist:
+                st.ok(name, fallback="last-good snapshot")
+            return hist
+        try:
+            hist = history_add(hist, stamp_sharp_week(snap, y_week - 1))
+            st.ok(name + "_saved", asof_week=y_week - 1, updated=snap.get("updated"), teams=len(snap["teams"]))
+        except Exception as e:  # noqa: BLE001
+            st.fail(name, e, url=url)
+        return hist
+
+    pers_hist = _take_sharp("sharp_personnel_live", SHARP_PERSONNEL_URL,
+                            lambda b: parse_sharp_personnel(b.decode("utf-8", "ignore"), expect_season=y1), pers_hist)
+    cov_hist = _take_sharp("sharp_coverage_live", SHARP_COVERAGE_URL,
+                           lambda b: parse_sharp_coverage(b.decode("utf-8", "ignore"), expect_season=y1), cov_hist)
+    if y_week is not None and not pers_hist:
+        st.fail("sharp_personnel_history", "no last-good or live snapshot; 2025 participation priors remain")
+    if y_week is not None and not cov_hist:
+        st.fail("sharp_coverage_history", "no last-good or live snapshot; 2025 participation priors remain")
+    data["sharp"] = {"personnel": pers_hist, "coverage": cov_hist}
+
     # Sleeper (context only)
     if next_week is not None:
         s, w = (next_week if isinstance(next_week, tuple) else (y1, next_week))
@@ -1176,6 +1588,8 @@ def build_snapshot(data, built=None, coverage=None):
                 rule="Football data only. No betting, line, odds or Kalshi data.",
                 espn_trench=data.get("trench_history") or {},
                 participation_priors={str(k): v for k, v in (data.get("priors") or {}).items()},
+                sharp_personnel=(data.get("sharp") or {}).get("personnel") or {},
+                sharp_coverage=(data.get("sharp") or {}).get("coverage") or {},
                 sleeper=data.get("sleeper") or {},
                 coverage=coverage or {},
                 status=data["status"].as_list() if data.get("status") else [])
@@ -1199,4 +1613,6 @@ def split_snapshot(snap):
     """Named parts for the NCB backup (each small enough to chunk)."""
     return {"espn_trench": snap.get("espn_trench") or {},
             "participation_priors": snap.get("participation_priors") or {},
+            "sharp_personnel": snap.get("sharp_personnel") or {},
+            "sharp_coverage": snap.get("sharp_coverage") or {},
             "sleeper": snap.get("sleeper") or {}}
