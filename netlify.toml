@@ -1,10 +1,11 @@
 # Football IQ dashboard (Netlify). Only the dashboard is deployed: page = dashboard/web, functions = dashboard/netlify/functions.
 # The project must be set to Private (Project configuration > General > Visitor access): functions also refuse anyone
-# who is not signed in to Netlify. No build step.
+# who is not signed in to Netlify. The only build step stamps dashboard/web/version.json from COMMIT_REF (or git SHA)
+# so the header can show the deployed build; the page itself stays static.
 [build]
   base = "dashboard"
   publish = "web"
-  command = ""
+  command = "node scripts/stamp-version.mjs"
 
 [functions]
   directory = "netlify/functions"

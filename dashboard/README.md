@@ -14,7 +14,7 @@ football.duckdb (box)                       Netlify (project football-iq-dash, P
 ```
 
 ## Hosting (Netlify)
-- `netlify.toml` (repo root): base `dashboard`, page `dashboard/web`, functions `dashboard/netlify/functions`. No build step.
+- `netlify.toml` (repo root): base `dashboard`, page `dashboard/web`, functions `dashboard/netlify/functions`. Build command stamps `web/version.json` (short commit SHA) for the header label; there is no frontend bundle step.
 - **Access:** set the project to **Private** (Project configuration > General > Visitor access > Project visibility).
   Netlify then asks for your Netlify login before anything loads. Netlify's Private protection does not pass a user to
   functions (`context.user` is Netlify Identity only), so it is not proof of who is posting (`netlify/lib/auth.mjs`):
@@ -56,9 +56,11 @@ football.duckdb (box)                       Netlify (project football-iq-dash, P
 ```
 /usr/bin/python3 dashboard/export_slate.py                 # latest frozen week -> dashboard/data/slate.json
 python3 -m http.server -d dashboard/web 8080                # local look (sample data; Send is disabled)
+node dashboard/scripts/stamp-version.mjs                    # optional: write web/version.json (git SHA); otherwise the header shows "build dev"
 python3 dashboard/tests/make_sample.py                      # exporter test, exit 0 = pass
 cd dashboard && npm install && npx --yes tsx tests/netlify_functions_test.mts   # function tests, exit 0 = pass
 node dashboard/tests/kalshi_strikes_test.mjs                              # strike picker helpers, exit 0 = pass
+node dashboard/tests/build_label_test.mjs                                 # header version-label formatter, exit 0 = pass
 ```
 `data/slate.json` is runtime output and is git-ignored. The exporter refuses to write if any key trips
 `no_market_guard.banned()`. Player lines only. Default week = the week of the next game that hasn't kicked off.

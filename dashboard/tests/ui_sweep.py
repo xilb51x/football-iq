@@ -170,6 +170,7 @@ SNAPSHOT_JS = r"""() => {
   return {
     url: location.href,
     week: txt('weekLabel'),
+    build: txt('buildLabel'),
     meta: txt('meta'),
     banner: $('banner') && !hidden('banner') ? txt('banner') : '',
     view: hidden('viewBets') ? 'picker' : 'bets',
@@ -1108,7 +1109,7 @@ def summarize(all_vp):
         boot = vp.get("boot_snap") or {}
         lines.append(f"## {vp['viewport']}")
         lines.append("")
-        lines.append(f"- Week label: {boot.get('week')} · {boot.get('meta')}")
+        lines.append(f"- Week label: {boot.get('week')} · {boot.get('build')} · {boot.get('meta')}")
         lines.append(f"- Games shown: {boot.get('game_count')} · players {boot.get('player_count')} · pick buttons {boot.get('pick_count')}")
         inv = vp["inventory"]
         c = Counter(i["group"] for i in inv)
