@@ -1,6 +1,7 @@
 """CTO review tests for improve-r19 (14 tests from the CTO review, test_window_gaps_documented adapted to the fix
 for review item 4, plus 4 tests for the review fixes). Run from the repo root: python3 -m pytest -q tests
-Each fix is tested against the branch file AND the origin/main file to show the bug and the fix."""
+The R19 fixes are on main: window_merge keeps top-level keys, and espn_wx does not truncate a summary
+before the fetch. These tests assert that behavior on the working tree."""
 import ast, json, os, subprocess, sys, types, datetime as dt, textwrap
 from zoneinfo import ZoneInfo
 import pytest
@@ -25,17 +26,16 @@ def _mk(d, items, extra):
     for fn in ('INDEX.md', 'MESSAGE.md'): open(f'{d}/{fn}', 'w').write('x')
     json.dump(dict(order=order, items=items, **extra), open(f'{d}/PUBLISHED.json', 'w'))
 
-@pytest.mark.parametrize('ref,expect', [(None, True), ('origin/main', False)])
-def test_window_merge_keeps_triplet(tmp_path, ref, expect):
+def test_window_merge_keeps_triplet(tmp_path):
     it = lambda a, h: {'a': a, 'h': h, 'game': 'g', 'player': 'p', 'stat': 'rec yds', 'floor': 10, 'median': 20, 'ceiling': 30}
     _mk(tmp_path / 'new', [it('AAA', 'BBB'), it('CCC', 'DDD')], {'triplet': True, 'lower_probability': {'x': 1}})
     _mk(tmp_path / 'pub', [it('AAA', 'BBB'), it('CCC', 'DDD')], {'triplet': True})
     json.dump({'window': '1pm', 'pulled': '2026-11-15 11:35', 'games': [['AAA', 'BBB']]}, open(tmp_path / 'w.json', 'w'))
-    (tmp_path / 'wm.py').write_text(src('football/window_merge.py', ref))
+    (tmp_path / 'wm.py').write_text(src('football/window_merge.py'))
     env = dict(os.environ, NEW=str(tmp_path / 'new'), PUB=str(tmp_path / 'pub'), MERGED=str(tmp_path / 'm'), WINDOW=str(tmp_path / 'w.json'))
     r = subprocess.run([sys.executable, 'wm.py'], cwd=tmp_path, env=env, capture_output=True, text=True); assert r.returncode == 0, r.stderr
     out = json.load(open(tmp_path / 'm' / 'PUBLISHED.json'))
-    assert ('triplet' in out) is expect and ('lower_probability' in out) is expect
+    assert 'triplet' in out and 'lower_probability' in out
     assert out['window']['window'] == '1pm' and len(out['items']) == 2
 
 # ---------- bug 2: 0-byte ESPN summary crash (gen.py espn_wx/_grass) ----------
@@ -57,12 +57,6 @@ def test_espn_wx_branch_survives_timeout_and_zero_byte(tmp_path, monkeypatch):
     open('espn/2.json', 'w').close()                                              # pre-existing 0-byte file
     assert g['espn_wx']('2') is None                                              # refetch attempted, no crash
     assert g['_grass']('2') == 'surface NOT FOUND' and g['_grass']('3') == 'surface NOT FOUND'
-
-def test_espn_wx_main_had_the_bug(tmp_path, monkeypatch):
-    import urllib.request as u; monkeypatch.setattr(u, 'urlopen', _Boom())
-    g = _gen('origin/main', tmp_path, None)
-    assert g['espn_wx']('1') is None and os.path.getsize('espn/1.json') == 0    # main truncates before the fetch
-    with pytest.raises(json.JSONDecodeError): g['espn_wx']('1')                   # ... and then crashes on it
 
 def test_espn_wx_branch_writes_on_success(tmp_path, monkeypatch):
     import urllib.request as u, io

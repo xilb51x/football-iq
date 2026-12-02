@@ -424,7 +424,8 @@ class TestWorkflow(unittest.TestCase):
 
     def test_full_dist_job_uses_run_artifact_not_bundle(self):
         jobs = self._jobs()
-        self.assertEqual(jobs["publish"]["permissions"], {"contents": "read"})
+        # Window runs restore the week snapshot with gh run list/download (box/publish_runner.sh), which needs actions:read.
+        self.assertEqual(jobs["publish"]["permissions"], {"contents": "read", "actions": "read"})
         fd = jobs["full_dist"]
         self.assertEqual(fd["permissions"], {"contents": "read", "actions": "read"})
         self.assertIn("inputs.action == 'full_dist'", str(fd.get("if")))
