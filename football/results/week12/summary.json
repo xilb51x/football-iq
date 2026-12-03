@@ -1,14 +1,14 @@
 {
  "season": 2026,
  "week": 12,
- "generated_at_et": "2026-12-02 07:47",
+ "generated_at_et": "2026-12-03 12:02",
  "games_graded": 15,
  "pending": [],
  "gaps": [
   {
    "game_id": "2026_12_GB_LA",
    "alert": false,
-   "age_h": 155.8,
+   "age_h": 184.0,
    "reason": "final game with no pre-kickoff frozen row and no pre-kickoff published projection found (older than 72h: reported, no longer alerts)"
   }
  ],
