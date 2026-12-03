@@ -1,0 +1,409 @@
+# Football IQ — knowledge transfer
+
+Operator document for a reader with no prior chat. Paths, workflow names, flags, and commands below were taken from this repo. Do not invent a second copy of a number that this file does not cite.
+
+Companion docs (deeper, sometimes older): `knowledge/RULES.md`, `docs/ARCHITECTURE.md`, `docs/NCB-SCHEMA.md`, `docs/STAGE3-FREE-SOURCES.md`, `dashboard/README.md`, `code/notte/README.md`, `STATUS.md`. Where those disagree with the code, the code wins. Known stale spots are called out below (`docs/NCB-SCHEMA.md` still says the metric layer is 43 features; the gameday Notte function still has the previous Netlify site id).
+
+## 1. Executive overview and architecture
+
+| Piece | Where it actually lives |
+|---|---|
+| Repo | `xilb51x/football-iq` (private). Git holds code, config, docs, backtest reports. It does not hold `*.duckdb`, `*.pkl`, or `.env`. |
+| Live board | Netlify project whose Blobs client is `dashboard/football-deploy-box/blobs.mjs`. Site ID `36d4d633-e8b6-411c-a9a6-5f492192dba4` (comment in that file still says `football-iq-dash-james`; `STATUS.md` records the id change from `fd0a87e5-6bc5-4a22-8b14-43ff11b347e7`). Operator URL: `https://football-iq-dash.netlify.app`. |
+| Weekly numbers | Netlify Blobs store `football`, keys `slate.json` and `full_dist.json`. Written by GitHub Actions. The site is **not** redeployed for a new slate. |
+| Build stamp | `netlify.toml` build command is `node scripts/stamp-version.mjs` (base `dashboard`, publish `web`). It writes `dashboard/web/version.json` from `COMMIT_REF` / `CACHED_COMMIT_REF`, else `git rev-parse HEAD`, else `{commit:"dev", source:"dev"}`. |
+| Warehouse | DuckDB at `/workspace/football-db/football.duckdb` on the runner (from the inputs bundle). Not in git. Rebuild path: `football-db/update.py`. |
+| Operational DB | NoCodeBackend instance id `778050_footballdb` (the string the Stage 2 tests and `docs/NCB-SCHEMA.md` use). **Not** `778050_tradingdb`. |
+| Model inputs | Private GitHub release `football-inputs-latest`, asset `football-inputs.tar.gz`, built by `box/build_inputs_bundle.sh --upload`. |
+| Fitted weights | Data branch `football-metrics` (never merged to `main`). Written only by `.github/workflows/football-metrics-r21.yml`. |
+| Graded results | Data branch `football-results`. Written by `.github/workflows/football-grade.yml`. |
+
+```
+nflverse / ESPN / weather.gov / Sharp / Sleeper / SportsDataVerse
+        |  (market columns stripped; fail-soft)
+        v
+football/run.sh
+  week_check -> refresh/order/data_refresh/wx -> injury_fresh
+  -> stale_qb_check --strict -> gate -> gen -> volume -> user_stats
+  -> thresholds (reads metric_state.json) -> slate -> published_sync -> verify
+        |
+        v
+football/weekN/PUBLISHED.json + WHY.json + METRICS_APPLIED.json
+        |
+        +--> football-db/predict.py freeze (new version *_post_inactives; never --force-late)
+        +--> dashboard/export_slate.py -> Blobs football/slate.json
+        +--> dashboard/football-deploy-box/publish_full_dist_blob.py -> Blobs football/full_dist.json
+        +--> ncb/ (load_log gh:publish-done; Stage 2 snapshots)
+
+Notte football-publish-dispatch  --workflow_dispatch-->  football-publish.yml
+Notte football-gameday-report    --reads Blobs + ESPN--> Pushover + GitHub issue (no model run)
+football-metrics-r21.yml         --refit--> football-metrics branch + NCB Stage 2
+football-grade.yml               --after games--> football-results + NCB prediction_grades
+```
+
+**Runtime rule.** Recurring jobs, live NCB writes, and live slate pushes run in GitHub Actions or Notte. They do not run on the Grok / local box. Headers on `football-metrics-r21.yml`, `football-grade.yml`, and `football-db.yml` say this outright (`knowledge/RULES.md` rule 5). A local `./run.sh` or `sync_stage2_metrics.py` without `--apply` is a dry read. Do not point a laptop at the live NCB instance or at Netlify Blobs.
+
+**Football vs betting.** This repo owns football projections, grading, and the dashboard's football numbers. Parlay Bot / the trade bot (repo `xilb51x/trading-system`, Notte `football-trade-bot`) owns slips, prices, and order placement. The dashboard may ask Kalshi for **listed strikes** only after a person builds a slip (`GET /api/kalshi-strikes`, `dashboard/netlify/lib/kalshi_strikes.mjs`). That feed is execution data. It must not enter `football/`, backtests, grading, or `slate.json` (`dashboard/README.md`, `knowledge/RULES.md` #1 and #7).
+
+### Dashboard access (do not collapse these)
+
+`dashboard/README.md` and `dashboard/netlify/lib/auth.mjs`:
+
+- `GET /data/slate.json` and `GET /data/game-status.json` are football numbers / status only. They are not passcode-gated.
+- `POST /api/slips` and `GET /api/slips` (My bets) need header `X-Slip-Passcode` equal to the Netlify env secret `SLIP_PASSCODE` (12+ characters, functions scope, never committed).
+- `GET /api/slips/:id` needs `SITE_PROTECTION=private` or a Netlify Identity user in `ALLOWED_USER_IDS`.
+- `SITE_PROTECTION=private` alone does not open POST or the list.
+
+### NCB tables (11)
+
+Defined in `ncb/tables.json` and `docs/NCB-SCHEMA.md`. NCB has no auto-create API.
+
+| Table | Upsert key | Writer |
+|---|---|---|
+| `games` | `game_id` | `box/sync_duckdb_to_ncb.py`; Notte nightly writes final scores |
+| `game_script` | `row_key` | box sync |
+| `inactives` | `row_key` | box sync; Notte sunday-inactives (column `inactive_window`, not `window`) |
+| `injuries` | `row_key` | box sync |
+| `load_log` | `row_key` | everyone: `gh:publish-done`, `gh:grade-done`, `notte:publish-dispatch`, `report:gameday`, … |
+| `prediction_grades` | `grade_id` | `football-db/grade.py` / `tools/football_grade.py` |
+| `predictions_frozen` | `pred_id` | `football-db/predict.py` via the publish runner |
+| `predictions_frozen_lines` | `line_id` | same |
+| `coaches` | `row_key` | `ncb/sync_stage2_metrics.py` from `football/data/coaches_2026.csv` |
+| `referee_history` | `row_key` | same, from `football/data/referee_history.csv` |
+| `source_snapshots` | `row_key` | same: chunked `metric_state`, `referee_priors`, `free_sources`, `why`, `metrics_applied`, optional `referee_assignments` |
+
+`row_key` is the single-column upsert key added because DuckDB keys are composite. NCB also adds its own `id`. Do not send columns named `game_id` / `pred_id` / `line_id` on the Stage 2 tables (NCB Quick Create turns those names into bigint FKs) and do not use a column named `window` (reserved; the sync uses `publish_window`).
+
+## 2. Non-negotiable owner rules
+
+Full text: `knowledge/RULES.md`. Short form: `football/rules/rulebook.md`.
+
+### Football-only data
+
+Never ingest, store, test, cite, or display spreads, totals, odds, moneylines, DraftKings, FanDuel, Linemate, or Kalshi fields in projections, backtests, survivor picks, reviews, or dashboard football output. Bet slips and P&L are betting data too (Nov 17 2026). Reviews grade frozen projections against box scores only.
+
+Automated checks (run them; do not re-implement a looser one):
+
+| Check | What it flags |
+|---|---|
+| `football/market_guard.py` | Drops `MARKET_COLS` (`spread_line`, `total_line`, `vegas_*`, moneylines, over/under odds, …) and ESPN keys `pickcenter`, `odds`, `againstTheSpread`. `check()` exits if any remain in sched/pbp/pickles/ESPN JSON. |
+| `football-db/no_market_guard.py` `banned()` | Exact set `DROP_EXACT` **or** `DROP_RE` (spread, moneyline, odds, vegas, implied, total_line, over/under, pickcenter, ATS, handle, sportsbook, draftkings, fanduel, linemate, opening/closing line, …). Also flags table names matching odds/linemate/betting/sportsbook/market_lines/props. Allows `total`, `result`, `wp`, `yardline_100`, `offense_line` (those are football results, not lines). Exit 0 clean, 1 banned, 2 DB missing. |
+| `football/feed_features.py` `BAN` and `football/metric_layer.py` `BAN` | `spread\|total_line\|odds\|moneyline\|vegas\|_line$\|over_under\|implied\|kalshi\|book` (case-insensitive). Asserted on every loaded frame. |
+| `football/free_sources.py` | URL allowlist `ALLOWED` (https + exact host/path). Extra regex `_EXTRA_BAN`. Sharp HTML drops columns whose header matches whole-word `\b(?:betting\|odds\|lines?)\b` (`_SHARP_MARKET_HEADER` / `_drop_market_columns`). Sleeper players are whitelist-parsed; `kalshi_id` and `oddsjam_id` are dropped and listed in `rejected_fields`. |
+| `ncb/sync_stage2_metrics.py` | `banned_keys_in` plus `KALSHI_KEY_RE` = `kalshi\|sportsbook\|bookmak\|(?<![a-z])book(?![a-z])`. The `book` alternative is whole-word so `facebook` / `notebook` do not trip. Any hit aborts the sync. |
+| `tools/repo_market_scan.py` | Before every push. CSV/JSON keys via `banned()`, plus a text token regex (includes `\b(over\|under\|o\|u) ?\d{2}\.5\b`, `\bO/U\b`, `\bATS\b`). Exit 0 = clean. Files that *state* the rule are on `ALLOW`. |
+| `box/sync_duckdb_to_ncb.py` | Aborts if any synced column is `banned()`. |
+| `dashboard/export_slate.py` | Refuses the slate if any key is `banned()`. |
+| `tools/secret_scan.py` | Fails on token-shaped strings (`ghp_`/`gho_`/`github_pat_`, `nfp_`, PEM, AWS, Slack, `sk-`). `--git` scans tracked files. The bundle script runs `--values-only` against `/workspace/.secrets` and prints the **file name**, never the value. |
+
+### No hit-rate targets or gates
+
+James, Nov 30 2026 (`knowledge/RULES.md` #3): floors and ceilings are the model's own range. Nothing is gated, dropped, or rewritten because a category's historical hit rate is low or high.
+
+Live path (`football/model_range.py`, consumed by `football/thresholds.py`):
+
+- `FLOOR_Q = 0.10`, `CEIL_Q = 0.90`, `METHOD = "model_range_p10_p90"`.
+- Volume stats: read `volume.py`'s 20th/50th/80th band as a normal (`Z_BAND = 0.84`) and extend to the 10th/90th (`Z_FLOOR` / `Z_CEIL`).
+- Team points: drive-level Monte Carlo 10th/90th.
+- Pass TDs, INTs, team FGs, team sacks: Poisson. Floor = largest `n` with `P(X >= n) >= 0.90`.
+- A missing distribution publishes a blank `"no model range"`. It does not guess.
+- A floor of `0` is a real floor. The old `count_floor_1` / `drop_zero_floor` rules are retired (`model_range.floor_fix` comment; `explain.floor_ceiling_record` ignores them).
+- `football/config/model_flags.json` still contains `publish_conservative.tau` / `k` from the hit-rate era. Those keys are a retired record. Do not wire them back into published floors.
+- `explain.hit_rate()` may attach graded history with `info_only: true`. It must not move a number. `knowledge/RULES.md` still allows showing hit rates for information only.
+
+### Transparency and UI
+
+| Rule | Code |
+|---|---|
+| Per-line "Why these numbers" under each player | `football/explain.py` writes `WHY.json` (templates, no LLM). `dashboard/web/app.js` renders a button per player and one on the game header. One write-up per player-stat, plus a game tab. |
+| Game tab: "Metrics actively used" plus only genuine gaps | `explain.ACTIVE_METRIC_GROUPS` / `render_active_metrics()`. `GENUINE_GAPS` is only (1) true 2026 play-by-play personnel/coverage shells (nflverse `pbp_participation` still 404; Sharp is a team-rate stand-in) and (2) PFF grades (paid; ESPN trench win rates are the free stand-in). Wired R21 metrics must never be labeled "not sourced". A referee crew is a per-game gap only when that game's crew is unknown. |
+| Large Over/Under tap targets | `dashboard/web/style.css`: phone-first, `.pick` min-height 64px, `.ou-row` two equal columns. Over N means N or more; Under N means fewer than N. |
+| Games stay up with a `LIVE` badge until final | `dashboard/web/app.js` (`t168` / `t173`). Status from `GET /data/game-status.json` (`dashboard/netlify/functions/game_status.mts` → ESPN scoreboard, status fields only). `state=="in"` → badge `LIVE`. Hide only when `final`. If the status fetch fails, "over" falls back to kickoff + 4.5 h. Adding legs stays open until final (`slips.mjs` uses kickoff time for send-safety, not the badge). |
+| Drop longest rec/rush/comp and PPR | `football/config/output_flags.json` `"publish_longest_ppr": false`. `football/pub_lib.py` drops `Long rush`, `Long rec`, `PPR pts`. `backtest/grading.py` `DROPPED_CATS` excludes them unless `include_dropped=True`. `football/verify.py` fails the build if a dropped line reappears. |
+| Quarter / half leader cut | `football/thresholds.py` `_lead0` / `_lead`: if `abs(projected margin) < 0.05` the line is `even (projected margin …)`, otherwise a named leader. |
+| Capped coast-to-coast travel | `football/gen.py`: `CIRC_PTS = -1.5` for an East-Coast team on a 3-time-zone westward trip with kickoff 8 PM ET or later; other travel flags are `-1` each; `tvval()` caps the sum at `-3.0`. Player efficiency uses `CIRC_EFF = 0.93` (`volume.py`). The points hit is applied to 2nd-half drives in the quarter sim (`thresholds.py`). |
+
+### Game-day safety gates
+
+- **Weather.** `football/wx_fresh.py` (called from `gate.py`). Outdoor and retractable-roof games need a successful hourly row in `wx.json` (weather.gov, or Open-Meteo for an overridden venue abroad). Domes/closed roofs are exempt. Neutral site with no override is exempt. A failed or missing pull always fails the gate. "Kickoff hour not in the forecast yet" and "pull older than 6 hours" (`STALE_H = 6`) fail the build once inside 6 hours of kickoff, so a Wednesday pull cannot be reused at the post-inactives rebuild. The gameday Notte job does **not** pull weather; a failed gate means the window never gets a `*_post_inactives` freeze, and alert (a) fires.
+- **QB identity.** `football/stale_qb_check.py --strict` (also called inside `football/run.sh` and `football-publish.yml` `action=verify`). FAIL if the depth-chart QB1 is stale or the projected QB has drifted and there is no dated note, or the note has no date, or `checked_iso` (or per-team `QB_CHECKED`) is older than `QB_NOTE_MAX_AGE_H` (default 48). Exit 1 on any FAIL when `--strict` is set. Unblocking procedure is in section 5.
+- **Pushover timing.** `code/notte/_src/football-gameday-report.py`: the only report is the post-inactives report, sent once every game in the window has a same-day `*_post_inactives` freeze (~60–75 min before kickoff). There is no 3-hours-before report (James, Nov 22 2026). Alert if a window is still not frozen `DEADLINE_MIN = 40` minutes before first kickoff, or if a `football-publish` run failed in the last 4 hours. Delivery: Pushover summary + a GitHub issue titled `Football IQ report` / `FOOTBALL ALERT`. Deduped by NCB `load_log` `tbl=report:gameday`. Run inputs (names only): `pushover_user`, `pushover_token`, `gh_token`, `ncb_api_key`, `ncb_instance`, `netlify_token`.
+
+### Governance and security
+
+- Do not merge to `main`. Do not run a Netlify production deploy. Both need explicit approval from James and a CTO review. Scheduled workflows (`football-metrics-r21`, `football-grade`, `football-db`, `notte-usage-check`) only fire from the default branch, so a merge **is** a production schedule change.
+- Disable jobs; do not delete them (`STATUS.md`: box jobs were set `enabled: false`, never deleted). Same for branches: leave them in place.
+- Never commit or print a secret value. Names and homes only:
+
+| Name | Home |
+|---|---|
+| `NETLIFY_TOKEN` | GitHub Actions secret. Live publish writes it to a 0600 file `NETLIFY_TOKEN_FILE` and unsets the env var. `blobs.mjs` reads the file (default path on a box: `/workspace/.secrets/netlify_token`). |
+| `NCB_FOOTBALL_KEY`, `NCB_FOOTBALL_INSTANCE` | GitHub Actions secrets. Workflows map them to `NOCODEBACKEND_API_KEY` and `NCB_INSTANCE`, then unset them. `ncb/client.py` refuses to start if they are missing and never prints them. `mark_publish_done.py` exits if `NCB_INSTANCE` does not contain `football`. |
+| `NOTTE_API_KEY` | GitHub Actions secret for `notte-usage-check.yml` only. |
+| `SLIP_PASSCODE`, `SITE_PROTECTION`, `ALLOWED_USER_IDS` | Netlify site env (functions). |
+| `gh_token`, `ncb_api_key`, `ncb_instance`, `netlify_token`, `pushover_user`, `pushover_token` | Notte schedule variables (`code/notte/*/schedule.json` lists names). Notte functions cannot use `os.environ`. |
+| `FOOTBALL_PUBLISH_ENABLED`, `FOOTBALL_PUBLISH_LIVE`, `FOOTBALL_DB_LIVE` | GitHub Actions **repository variables** (not secrets). Live slate push requires both publish flags `true`. |
+| `QB_NOTE_MAX_AGE_H`, `FDB`, `FOOTBALL_ROOT`, `DRY`, `NO_PUSH`, `SHADOW` | Process env. Not credentials. |
+
+Repo variables and the Notte function ids are in `code/notte/FUNCTION-IDS.json` (publish-dispatch `cbc81180-0fa8-4ea8-a06d-8ab88e5f626e`; gameday-report `4f910a90-18d0-442a-9fea-942a7b62b102`). `code/notte/README.md` says the four original functions' git `schedule.json` files are `"state": "disabled"` until James approves; FUNCTION-IDS records which schedules were later turned on in Notte. Edit `_src/*.py`, then `python3 code/notte/_shared/build.py` (`--check` fails if a `main.py` uses `import os` / `subprocess` / `lambda`).
+
+## 3. Model and data pipeline (R21)
+
+Live adjustment is `football/metric_layer.py`. The fit is `backtest/r21/r21_bt.py`, GitHub Actions only. Publish reads `metric_state.json`; the publish path does not fetch feeds. Callers wrap the layer in try/except (fail-soft, multiplier 1.0 if `VPC.pkl` or the state file is missing).
+
+```
+mult = 1 + clip(sum_j s_j * b_j * (x_j - mu_j) / sd_j, -cap, +cap)
+```
+
+- Ridge on the ratio residual `actual/prediction - 1`, refit each week on earlier weeks only. `LAM = 0.05 * n` in `backtest/r21/r21_bt.py`.
+- `s_j = 1`, or `SHRINK = 0.25` when that feature's own out-of-sample ablation on earlier weeks hurt. Nothing is dropped from the fit.
+- Layer cap `CAP = 0.10`. Shared with `volume.py` rule 11.4: `SHARED_CAP = 0.25` of the unmodified median. Volume stats with no volume-ratio lookup are pinned at multiplier 1.0.
+- Features in `OVERLAP` (`pace`, `proe`, `state_split`, `wind_split`, `precip`, `opp_pressure`, `line_health`, `ol_out`) are fit as controls and do not move a player line. `TEAM_OVERLAP` (`opp_pts`, `matchup`, `explosive`) are controls on team points only.
+
+### Fitted feature count
+
+`FEATS` is built from `METRICS[*]["feats"]`. **77 names, all unique.** Two groups have an empty `feats` list and are not fitted: `player_bands` (backtest comparison only) and `sleeper_context` (shown, never applied).
+
+Older notes say 43 or 69. Both are subsets of the current 77:
+
+- 43 = the pre-Stage-3 names (what `docs/NCB-SCHEMA.md` still says).
+- 69 = those 43 plus Stage 3 except the 8 Sharp-only columns.
+- 77 = 69 + `SHARP_ONLY_FEATS` (`pers13`, `pers22`, `pers_2te`, `pers_2rb`, `pers_3wr`, `opp_zone`, `opp_mid_closed`, `opp_mid_open`).
+
+| Group id | Features |
+|---|---|
+| `depth_chart_ol_out` | `ol_out` (control) |
+| `line_health` | `line_health` (control) |
+| `career_weather_split` | `wind_split` (control) |
+| `explosive` | `explosive` (control on team points) |
+| `game_state_split` | `state_split` (control) |
+| `unit_matchup` | `matchup` (control on team points) |
+| `redzone_share` | `rz_share` |
+| `referee_crew` | `ref_pen`, `ref_plays` |
+| `seconds_per_play` | `pace` (control) |
+| `ol_continuity` | `ol_cont` |
+| `st_penalties` | `st_pen` |
+| `proe` | `proe` (control) |
+| `opp_defense` | `opp_pass`, `opp_run` |
+| `opp_points_allowed` | `opp_pts` |
+| `play_caller_tenure` | `hc_ten`, `opp_hc_ten` |
+| `personnel` | `personnel`, `ftn_box`, `ftn_back`, `shotgun`, `no_huddle` |
+| `ngs_pressure_coverage` | `opp_pressure` (control), `opp_cov`, `qb_ttt`, `qb_agg`, `qb_cpoe`, `qb_acay` |
+| `h2h` | `h2h` |
+| `situational` | `letdown`, `lookahead`, `revenge`, `hotseat` |
+| `stadium_kicker` | `kick_stadium` |
+| `qb_chemistry` | `chem` |
+| `ftn_charting` | `ftn_pa`, `ftn_rpo`, `ftn_screen`, `ftn_intw` |
+| `blitz_38` | `opp_blitz` |
+| `rush_epa_39` | `rush_epa` |
+| `weather_precip` | `precip` (control) |
+| `ngs_rush_rec` | `ngs_ryoe`, `ngs_box8`, `ngs_ttlos`, `ngs_sep`, `ngs_cush`, `ngs_yacoe`, `ngs_aysh` |
+| `espn_trench_win_rates` | `ol_pbwr`, `ol_rbwr`, `opp_dl_prwr`, `opp_dl_rswr` |
+| `sdv_defense_situational` | `opp_havoc`, `opp_blitz_ngs`, `opp_qbsep`, `opp_front34`, `sit_third`, `sit_rz`, `pu_3d_oe`, `pu_rz_td` |
+| `participation_priors` | `pers11`, `pers12`, `pers21`, `opp_man`, `opp_cov3`, `opp_cov4`, `opp_rush5`, plus the 8 Sharp-only names above |
+
+### Sources and what is live vs prior
+
+| Source | Module | Walk-forward rule | If it fails |
+|---|---|---|---|
+| nflverse PBP, `games.csv` (referee, coaches, stadium, QB ids), snap counts, players, injuries | `football/feed_features.py`, `football-db/fetch_nflverse.py` | Rows with `gkey` strictly before the game. Schedule, referee assignment, starting QB, inactive OL, and weather are pre-kickoff inputs. | Empty frame / neutral 0. Other features stay. |
+| NGS passing / rushing / receiving | `feed_features.ngs_features_asof`, `free_sources.load_ngs_extra`. URLs under `https://github.com/nflverse/nflverse-data/releases/download`. | Weeks before the target week. `week==0` aggregate rows dropped. | 0 for a player with no earlier row. |
+| FTN charting | `feed_features.py` (`n_blitzers` clipped 0..11) | Earlier games only. | Stays at the walk-forward prior. A Sunday lag does not zero the other features. |
+| PFR advstats | `feed_features.py` | Same. | Falls through to the PBP proxy (pressure, blitz). |
+| Depth charts | nflverse `depth_charts`; OL = named LT/LG/C/RG/RT | Latest snapshot strictly before kickoff. | Snap-count top-5 fallback. |
+| ESPN trench win rates | `free_sources.ESPN_TRENCH_URL` (one story URL) | Latest "Through Week N" with N < game week. | Last-good snapshot. Held at 0 until `coverage_gate` passes. |
+| SportsDataVerse MIT release assets | Direct `github.com/.../releases/download/...` URLs only. No `api.github.com` listing. | Earlier games; depth-chart front from the latest pre-kickoff snapshot. `espn_nfl_team_tendencies` is context, not a fitted feature. | 0 on schema or HTTP failure. |
+| 2025 `pbp_participation` priors | `free_sources.build_participation_priors` | **Previous season only.** 2026 true PBP participation is 404 until after the season. | 0, then live proxies (snap WR/TE/RB, FTN box, NGS 8+ box, depth-chart front). |
+| Sharp Football 2026 personnel and coverage | `SHARP_PERSONNEL_URL`, `SHARP_COVERAGE_URL`. Those two paths only. | Active season only. Snapshot stamped `asof_week = upcoming_week - 1` and readable only when `asof_week < game week` in 2026. 11/12/21 and man blend ahead of the 2025 prior `(n * sharp + 6 * prior) / (n + 6)`. Cover 3, Cover 4, and 5+ rushers stay on the prior (Sharp does not publish them). 2025 and earlier never see Sharp. | Markup change raises `SchemaError`; last-good snapshot, else the 2025 prior. Sharp-only columns stay 0 with no earlier snapshot. |
+| Sleeper public API | `api.sleeper.app/v1/players/nfl` (once per run) and `api.sleeper.com/projections/nfl/{season}/{week}` | Context only. | Omitted. Same-week last-good injuries may be reused with `stale=True`. Never fitted. |
+| Coaches | `football/data/coaches_2026.csv` via `tools/refresh_coaches_2026.py` | `hc_ten` = this team's offensive play-caller tenure; `opp_hc_ten` = opponent's defensive play-caller. | `games.csv` head-coach tenure. |
+| Referee crews | `football/referee_assignments.py` + `football/data/referee_history.csv` | Prior games only, shrink k=8. nflverse officials when populated, else Football Zebras, else ESPN game-summary officials. | Fail-closed to 0 when the crew is unknown. |
+
+### Alignment, leakage, and fail-soft
+
+- Backtest and live use the same helpers: a game never reads its own row or a later week. League means are earlier-weeks-only. Week 1 or missing history is 0.0, never a full-sample mean.
+- `coverage_gate`: team features need `TEAM_MIN_ROWS = 160` (five league weeks × 32) and coverage ≥ 0.5 inside the feed's own active window (from the first week the feed has data, so 2021–2025 rows do not dilute a 2026-only feed). Player features (`ngs_*`, `pu_*`) need `MIN_ROWS = 200` and count only rows with a real earlier history (`min_cov = 0`). A feature that fails is set to 0 on every row (ridge sees sd = 0).
+- `Fetcher`: allowlisted HTTPS, 1s min interval per host, `timeout=90`, `retries=2`, `max_bytes=150_000_000` (body read in chunks and abandoned past the cap), run-wide `deadline_s=600`, `host_fail_limit=3` consecutive hard failures (network / 5xx / empty body). A 404/403/410 is an absent file and does not trip the host. After the deadline or a trip, later `get()` raises immediately and features stay neutral or last-good.
+- Last-good: `football-metrics` branch file `free_sources_snapshot.json`, checked out to `_lastgood` at the start of the refit (`continue-on-error: true` so the first run still works). NCB `source_snapshots` `dataset=free_sources` is the other copy.
+- ESPN trench features stay inert until about five completed league weeks of snapshots exist after the first one (`docs/STAGE3-FREE-SOURCES.md`: first snapshot week 12 → data rows from week 13 → self-enable around week 17). Until then they are honestly 0, not a silent prior.
+
+Tests that lock this: `tests/test_metric_layer.py`, `tests/test_free_sources.py`, `tests/test_explain.py`, `tests/test_feed_features.py`, `tests/test_sync_stage2_metrics.py`, `tests/test_wx_fresh.py`, `tests/test_qb_reconfirm.py`. The R21 workflow runs the first three before the fit.
+
+## 4. Directory and file map
+
+| Path | Entry points |
+|---|---|
+| `football/` | `run.sh` (the publish pipeline). `gate.py`, `gen.py`, `volume.py`, `user_stats.py`, `thresholds.py`, `slate.py`, `published_sync.py`, `verify.py`. Gates: `stale_qb_check.py`, `injury_fresh.py`, `wx_fresh.py`, `wx.py`. Windows: `postinactives.py`. Model: `metric_layer.py`, `model_range.py`, `feed_features.py`, `free_sources.py`, `explain.py`. Config: `config/model_flags.json`, `config/output_flags.json`. Notes: `notes/week<N>.json`. Data: `data/coaches_2026.csv`, `data/referee_history.csv`. |
+| `football-db/` | `update.py`, `fetch_nflverse.py`, `predict.py`, `grade.py`, `game_script.py`, `review.py`, `no_market_guard.py`, `floor_hitrate.py`. Query CLI `fdb`. |
+| `dashboard/` | `export_slate.py`, `full_dist.py`, `web/` (static page), `scripts/stamp-version.mjs`, `netlify/functions/` (`slate`, `slips`, `kalshi_strikes`, `game_status`), `football-deploy-box/` (`blobs.mjs`, `push_slate_netlify.py`, `publish_full_dist_blob.py`). |
+| `ncb/` | `tables.json`, `client.py`, `sync_stage2_metrics.py`, `mark_publish_done.py`. |
+| `box/` | `publish_runner.sh`, `build_inputs_bundle.sh`, `refreeze_post_inactives.sh`, `sync_duckdb_to_ncb.py`, `window_frozen_live.py`, `nightly_fallback.sh`. |
+| `backtest/` | `grading.py` (James rule). `r21/r21_bt.py` (the live fit). Historical `IMPROVE_ROUND*` reports. |
+| `tools/` | `football_grade.py`, `repo_market_scan.py`, `secret_scan.py`, `refresh_coaches_2026.py`. |
+| `code/notte/` | `_src/` is the editable source. `main.py` is generated. Dispatch: `_src/football-publish-dispatch.py`. Reports: `_src/football-gameday-report.py`. |
+| `.github/workflows/` | See the table in section 5. There is no workflow file named `ci.yml`. Tests run inside `football-metrics-r21.yml` and `football-grade.yml`. |
+| `ops/box-scheduler/` | Reference copies of retired box jobs. Not the live scheduler. |
+| `knowledge/` | `RULES.md` and the longer rulebooks. |
+| `docs/` | This file plus architecture, schema, Stage 3, routines. |
+
+## 5. Operational runbooks
+
+Workflows (all under `.github/workflows/`):
+
+| File | Trigger | What it is allowed to write |
+|---|---|---|
+| `football-publish.yml` | `workflow_dispatch` only. Notte `football-publish-dispatch` calls it. Runs only if `FOOTBALL_PUBLISH_ENABLED=true`. | Live (`FOOTBALL_PUBLISH_LIVE=true`): Blobs + NCB freezes. Shadow: artifact only. Never deploys the site. |
+| `football-metrics-r21.yml` | Cron 11:00 UTC Tue/Thu/Sun (06:00 ET in EST) and `workflow_dispatch`. No `push` trigger. | `publish` job (main only) pushes `metric_state.json`, `R21_RESULTS.md`, `r21_results.json`, `free_sources_snapshot.json` to `football-metrics`. |
+| `football-grade.yml` | Cron 08:00 UTC Fri/Sat/Sun/Mon/Tue and 15:00 UTC Tue/Wed, plus `workflow_dispatch`, plus pushes to `dryrun/football-grade` limited to grader paths. | `football-results` branch, NCB `prediction_grades`, `load_log`. Reads the state release; does not save DuckDB back. |
+| `football-db.yml` | Many crons. Live only if `FOOTBALL_DB_LIVE=true`. | State release + optional Netlify push. One concurrency group, one DuckDB writer. |
+| `football-backtest-r20.yml` | Branch `backtest/r20` or dispatch. | Artifact only. |
+| `football-floor-dryrun.yml` | Branch `dryrun/r20-floor`. | Artifact only. No slate, no secrets. |
+| `notte-usage-check.yml` | Daily 13:30 UTC. | GitHub issue if usage > 2× `ops/notte_usage_estimates.json`. |
+
+### Weekly publish lifecycle
+
+Notte `football-publish-dispatch` (`decide()` in `code/notte/_src/football-publish-dispatch.py`):
+
+1. **Wednesday 21:00–21:59 ET** (or `action=full`): dispatch `football-publish.yml` with `action=full`, `season`, `week`. Pre-inactives lines for every game that is not final.
+2. **Game days, every 15 min:** first not-final window whose kickoff is 75–100 minutes out → `action=window`, `publish_window` one of `thu_early`, `thu_late`, `tnf`, `fri`, `sat`, `early`, `1pm`, `late`, `snf`, `mnf`.
+3. **Watchdog:** Thursday 12:00 ET onward, if NCB `load_log` has no `gh:publish-done` row for `{season}w{week}`, `alert=slate_missing`.
+4. Dedup key: `load_log` `tbl=notte:publish-dispatch`, `request_key={season}w{week}:{action}[:{window}:{YYYYMMDD}]`.
+
+Inside `football-publish.yml` (inputs validated before any `run:` script sees them):
+
+- Download `football-inputs-latest` / `football-inputs.tar.gz` into `/workspace`.
+- Overlay every git-tracked `football/*.py` and `football/*.sh` (and `football/rules/`) onto the bundle. Git is the source of truth for code. The bundle is the source of truth for pickles and DuckDB.
+- If `football/notes/week${IN_WEEK}.json` exists in git, copy it over the bundle notes.
+- `action=window`: `box/publish_runner.sh` is retried **6 times, 4 minutes apart** (~T-65). Exit 2 is permanent (no retry). A window already `*_post_inactives` frozen on the live slate is skipped (`box/window_frozen_live.py`).
+- `action=full`: after the slate push, re-export `full_dist.json` and upload it (3 tries, 15s/30s backoff). Shadow runs pass `--no-upload` and have no Netlify token.
+- `action=full_dist`: does not rebuild and does not download the inputs bundle. It re-uploads a previous run's artifact only when `full_dist.meta.json` matches (`live`, `run_id`, `slate_sha256`, `generated_at`).
+- `action=verify`: `stale_qb_check.py --strict`, optional `DRY=1` window, export, `no_market_guard.py`. Writes nothing shared.
+- `action=push`: export + Blobs push only.
+- On success, `ncb/mark_publish_done.py` writes `load_log` `tbl=gh:publish-done`. Full-dist is a **separate** mark (`{season}w{week}:full_dist`) so a blob failure does not make Notte re-dispatch the whole publish.
+- Stage 2 NCB sync is its own job, `continue-on-error` style isolation: it does not hold the `football-publish` concurrency lock (see the workflow header and the `ncb_sync` job).
+
+Manual dispatch (repo variable must already be enabled; this does not merge or deploy):
+
+```
+gh workflow run football-publish.yml -R xilb51x/football-iq --ref main \
+  -f action=full -f season=2026 -f week=12
+gh workflow run football-publish.yml -R xilb51x/football-iq --ref main \
+  -f action=window -f publish_window=snf -f season=2026 -f week=12
+```
+
+Use the real week. Do not pass `--force-late`. Frozen rows are never overwritten; a post-inactives freeze may replace a pre-inactives freeze of the same game only (`dashboard/football-deploy-box/push_slate_netlify.py`).
+
+### Unblocking `stale_qb_check --strict`
+
+The gate reads `football/notes/week<N>.json` where `N` is `week.json`'s week (the publish workflow restores `football/notes/week${IN_WEEK}.json` from git before the check). Tracked examples: `football/notes/week7.json`, `week8.json`, `week11.json`, `week12.json`. There is no `week13.json` in git; copy the week 12 shape.
+
+Required shape (week 12):
+
+```json
+{
+  "_note": "who checked, when, and that window re-runs still re-confirm against official inactives",
+  "checked_iso": "2026-11-29T18:39:43-05:00",
+  "checked_by": "who, clock, and the dated sources used",
+  "ROOF": {},
+  "QB": {
+    "ARI": ["J.Johnson", "Josh Johnson", "Dated sentence with a real source and a calendar date.", true]
+  }
+}
+```
+
+- Key = team abbr. Value = `[short_name, full_name, dated_source_text, is_new_starter]` and an optional 5th role string (`"returning"` on week 12).
+- `short_name` must be the `gen.py` passer key (the `[0]` element is what the gate compares to last-2-games attempts).
+- `dated_source_text` must match `(Jan|…|Dec) <day>` or `YYYY-MM-DD`. A note with no date is a FAIL.
+- `checked_iso` must be an ISO timestamp newer than 48 hours (`QB_NOTE_MAX_AGE_H`) at run time. Optional `QB_CHECKED` object overrides the file timestamp per team (`stale_qb_check.note_checked_iso`).
+- Cite official inactives, the team site, NFL.com, or ESPN. Do not cite a betting line.
+
+Then commit the note on a branch (do not merge without approval) and re-dispatch `football-publish.yml` for that week. The gameday `FIXES` list says the same thing: confirm the starter, update the note, re-run. Never `--force-late`.
+
+If official inactives are simply not posted yet, the window retries 6×4 min. Last resort is a hand file `inactives/manual_<window>.csv` and `postinactives.py --window <w> --file inactives/manual_<w>.csv` (`code/notte/_src/football-gameday-report.py` `FIXES`).
+
+### Model refit and NCB sync
+
+```
+gh workflow run football-metrics-r21.yml -R xilb51x/football-iq --ref main \
+  -f commit=true -f years=2021-2026
+```
+
+- `commit=false` (the default) runs the fit and uploads the `r21-metrics` artifact only.
+- `commit=true` **or** the cron, and only on `main`: job `publish` pushes the four files to `refs/heads/football-metrics`. Job `refit` has `contents: read` and `persist-credentials: false`.
+- Job `ncb_sync` needs `publish`, `continue-on-error: true`, and calls:
+
+```
+python3 ncb/sync_stage2_metrics.py --apply \
+  --metric-state /tmp/r21/metric_state.json \
+  --coaches football/data/coaches_2026.csv \
+  --referee-history football/data/referee_history.csv \
+  --free-sources-snapshot /tmp/r21/free_sources_snapshot.json
+```
+
+Local / default is a dry run (no network) unless `--apply`. `--dry-run` wins over `--apply`. The script:
+
+- Refuses an instance id that does not contain `football`.
+- Upserts on `row_key`.
+- Splits JSON into `CHUNK = 50000` character pieces (`chunk_i` / `chunk_n`) because NCB text is ~64 KB. After a shrink it deletes leftover higher-index chunks.
+- Opens a circuit after `DEFAULT_MAX_CONSECUTIVE_FAILURES = 3` consecutive HTTP/network failures on a table.
+- If `coaches` / `referee_history` / `source_snapshots` are not created in the dashboard yet, it logs that and skips the dataset (exit 0). Row-level errors still exit 1.
+- Runs `banned()` and `kalshi_keys_in` on every payload.
+
+Do not run `--apply` from a laptop.
+
+### Dashboard code deploy vs data push
+
+| You changed | What to do |
+|---|---|
+| Projections, inactives, weather, QB notes | Dispatch `football-publish.yml`. It writes Blobs. No Netlify deploy. |
+| `full_dist.json` failed to upload but the publish artifact is good | Dispatch `action=full_dist` with that `run_id`. |
+| `dashboard/web/*`, `dashboard/netlify/**`, `netlify.toml`, `stamp-version.mjs` | A Netlify **site** deploy is required, and only after James + CTO approval. The build runs `node scripts/stamp-version.mjs`, which stamps `web/version.json` with the 7-char SHA (`source: "netlify"` when `COMMIT_REF` is set). |
+| `football/*.py` used by the model | The next publish overlays git onto the bundle. A site deploy does nothing for those files. Ship the code by the approved merge path, then dispatch publish. Do not rely on the tarball, which can be days older (see section 6). |
+
+### Post-week grading and root cause
+
+`tools/football_grade.py` via `football-grade.yml`. Only FINAL games. A projection timestamped at or after kickoff is never used. One version per game: `*_post_inactives` preferred, else the latest pre-kickoff source.
+
+Numeric rule is `backtest/grading.py` `DEFAULT_RULE='james'` (Oct 23 2026):
+
+- Every numeric player/team stat: **HIT if actual >= projected, MISS if actual < projected.** No tolerance. This includes sacks, turnovers, and other lower-is-better counts. Do not flip them.
+- Margin: model's favoured side won by at least the projected margin (`GRADE_MT=direction`). Total: actual >= projected. `GRADE_MT=tol7` is the old ±7 and is not the default.
+- Yes/no and picks (winner, anytime TD, leaders, HT/FT, …): right/wrong.
+- Longest and PPR: not counted.
+
+Wide miss (`tools/football_grade.py`): actual below the floor by ≥ 35% of the floor (`WIDE_SHORT = 0.35`), or above the ceiling by ≥ 50% of the ceiling (`WIDE_CEIL = 0.50`). Anytime TD is not a wide miss. DNP is `missed_inactive`, not a wide miss.
+
+`root_cause_tags` returns a subset of `TAG_ORDER`: `missed_inactive`, `stale_role`, `game_script`, `volume`, `efficiency`, `weather`, `turnovers`, `randomness`. Volume stats always get `volume`. A non-volume line gets `volume` when its companion volume actual is under 80% of that companion's prediction, otherwise `efficiency`. `randomness` is used only when nothing else fired.
+
+Output on `football-results`: `football/results/weekNN/{REPORT.md,summary.json,grades_games.csv,grades_lines.csv,sources.json}`. A failed run writes `load_log` `tbl=gh:grade-alert` and a red Actions run. Dispatch with `week`, `games` (`CHI@DET`), `ncb_sync` (`apply|dry|off`), `commit_results`.
+
+Manual local grade (read-only; do not `--apply` NCB from a laptop): `python3 tools/football_grade.py` with the flags in that file's header. The historical box command `football-db/grade.py --week N` still exists and is what `box/nightly_fallback.sh` calls.
+
+## 6. Troubleshooting and known edge cases
+
+| Symptom | Cause | What to do |
+|---|---|---|
+| `STALE-QB CHECK FAIL` / `GATE FAIL` on a QB | No `football/notes/week<N>.json`, note has no calendar date, or `checked_iso` older than 48h. | Section 5. Re-dispatch publish after the note is on the ref the workflow checks out (`main` for the live dispatcher). |
+| Weather gate FAIL at the window | No hourly row, or the Wednesday pull is >6h old once inside 6h of kickoff. | `wx.py` must run inside the rebuild (`run.sh` does this unless `--no-fetch`). Do not bypass `wx_fresh.py`. The Pushover "not frozen 40 min out" alert is the backstop. |
+| ESPN week looks like week 18 in the middle of the season | `current_week()` that calls the scoreboard with `dates=<season>` returns the last week. | `football-publish-dispatch.live_week()` calls the scoreboard with **no** dates/week params. Do not "fix" it by passing `dates=`. |
+| Game stays `LIVE` or flips late | ESPN `status.type.completed` lags. | The board hides a game only when `final` is true (`game_status.mts`). Send-safety still uses kickoff + 4.5 h if status is missing (`app.js` `isOver`). Do not drop the game early. |
+| Sharp features all 0, or a refit log line `sharp: …` | Markup drift (`SchemaError`) or the page was down. | Expected fail-soft: last-good snapshot, else 2025 participation prior. Do not scrape a new Sharp URL; only the two paths in `ALLOWED` are legal. |
+| Sharp `asof_week` does not match the page's "updated" time | **Open follow-up.** `_sharp_stamp()` reads the newest ISO timestamp on the page for the **season** (and stores `updated`). `stamp_sharp_week(snap, y_week - 1)` then overwrites the week with the refit run's upcoming week minus 1. The page timestamp is not the week label. | Do not treat `updated` as `asof_week`. A change here needs a walk-forward check so a December table cannot leak into September rows (the comment above `SHARP_COVERAGE_BLEND_PLAYS`). |
+| ESPN trench features do not move numbers | Coverage gate. No free history before the 2026 snapshots; they stay 0 until ~5 completed league weeks of rows exist (`TEAM_MIN_ROWS=160`). | Honest zero. Do not backfill from a paid grade. |
+| `week requested, week.json is …` | The inputs bundle's `week.json` was last week. | `box/publish_runner.sh` runs `week_check.py --fix` and `data_refresh.py` before the check. If it still fails, the schedule file in the bundle is stale — refresh the bundle (below), do not hand-edit `week.json` on the runner. |
+| Code fix "didn't ship" | The tarball `football-inputs-latest` still has the box's old `football/*.py`. | Publish overlays git `football/*.py` and `football/*.sh` after extract. Notes for the requested week are copied from git when present. New data files and pickles are **not** overlaid. Rebuild with `box/build_inputs_bundle.sh --upload` from the approved runner (it runs `no_market_guard.py` and `secret_scan.py` before upload). |
+| NCB sync skipped | Secrets unset, or the three Stage 2 tables are not created in the footballdb dashboard. | The job is `continue-on-error: true` and exits 0 on a missing table. Create the tables from `ncb/tables.json` / `docs/NCB-SCHEMA.md` in the **football** instance. Do not create them on `778050_tradingdb`. |
+| Gameday report reads an empty slate | `code/notte/_src/football-gameday-report.py` still has `SITE_ID = "fd0a87e5-6bc5-4a22-8b14-43ff11b347e7"`. The Blobs writer uses `36d4d633-e8b6-411c-a9a6-5f492192dba4`. | Treat this as a real drift. Fixing it is a Notte redeploy (`build.py`, then CTO), not a silent edit of the deployed function. |
+| `NO-MARKET GUARD FAIL` | A banned column landed in DuckDB, a JSON key, or a Sharp header. | Remove the field. Do not add it to `DROP_EXACT` to make the build pass. |
+| Double publish | Notte retries. | `load_log` request_key dedup, plus `window_frozen_live.py` skip, plus `push_slate_netlify.py` refuses to un-freeze a game. |
+
+### Pre-merge checklist
+
+- [ ] `python3 tools/repo_market_scan.py` exits 0.
+- [ ] `python3 tools/secret_scan.py . --git` exits 0 (no values printed).
+- [ ] No new hit-rate tau, k, or "drop this leg" gate.
+- [ ] Floors still come from `model_range.py`. A 0 floor is allowed.
+- [ ] `publish_longest_ppr` still false.
+- [ ] No Kalshi/odds field added under `football/`, `backtest/`, or `slate.json`.
+- [ ] NCB target still the football instance.
+- [ ] PR is open. `main` is untouched. Netlify production was not deployed.
