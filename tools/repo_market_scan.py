@@ -19,7 +19,7 @@ ALLOW = {  # files that state the rule, strip/guard market fields, or document t
  "backtest/HYPOTHESES.md", "backtest/LOG.md", "backtest/IMPROVE_ROUND5_20261025.md", "backtest/round8_prepared/elo_pick.py",
  "backtest/r18/r18_volfloor.py", "backtest/r19/r19_lib.py", "football/postinactives.py", "docs/BROWSERACT-INACTIVES.md", "backtest/improve_round12_20261026/README_BETTING_DATA_BARRED.md", "backtest/full_review_w6.py",
  "football-db/backtest/make_report.py", "football-db/backtest/baseline_report.md",
- "docs/EXCLUSIONS.md", "docs/NCB-SCHEMA.md", "docs/ROUTINES.md", "README.md", "code/notte/README.md", "STAGING-REPORT.md",
+ "docs/EXCLUSIONS.md", "docs/NCB-SCHEMA.md", "docs/ROUTINES.md", "docs/KNOWLEDGE_TRANSFER.md", "README.md", "code/notte/README.md", "STAGING-REPORT.md",
  "box/sync_duckdb_to_ncb.py", "tools/repo_market_scan.py", "knowledge/team/kpis_football-iq-bot.md"}
 ALLOW_PREFIX = ("code/notte/",)   # Notte sources only name the ESPN keys they DROP (strip_market)
 TOK = re.compile(r"spread_line|total_line|moneyline|money_line|vegas_|over_odds|under_odds|implied_total|money_pct|bets_pct|"
