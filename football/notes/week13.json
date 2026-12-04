@@ -1,0 +1,96 @@
+{
+ "_note": "WEEK 13 QB/starter notes (INJURY-FIRST rule). Entry = [short, full, dated sources, is_new_starter, role]. Written Thu Dec 3 2026 evening ET to unblock the Week 13 action=full publish after run 47016186093 failed stale_qb_check --strict (hard FAIL ARI, LAC, MIA, MIN, NE, NYG, PHI, SF; soft FLAG CLE, NO, PIT). TNF KC and LAR starters re-confirmed from official inactives. Sunday entries use official team sites, NFL.com Thursday injury reports, and ESPN depth charts pulled Dec 3 2026; Friday final injury reports and Sunday inactives should re-confirm any starter still pending game status (especially LAC Herbert concussion protocol and SF Purdy ankle).",
+ "checked_iso": "2026-12-03T19:04:57-05:00",
+ "checked_by": "Grok Bot Thu Dec 3 2026 ~7:04 PM ET verification of Week 13 starters from official team sites, official NFL.com Week 13 injury reports, official TNF inactives, and ESPN depth charts. Football-only sources.",
+ "ROOF": {},
+ "QB": {
+  "ARI": [
+   "K.Slovis",
+   "Kedon Slovis",
+   "Kedon Slovis is expected to make his first NFL start Sun Dec 6 2026 vs PHI: official azcardinals.com injury report Dec 3, 2026 3:43 PM ET says it was another DNP for QB Carson Beck (back), paving the way for Slovis to earn his first career start (https://www.azcardinals.com/news/injury-report-week-13-vs-eagles). Official azcardinals.com Dec 2, 2026 5:01 PM ET and ESPN Josh Weinfuss Dec 2 2026: HC Mike LaFleur said the Cardinals are proceeding as if Slovis will start; Beck remains day-to-day (https://www.azcardinals.com/news/kedon-slovis-expected-qb-starter-for-cardinals-with-carson-beck-s-back-still-an-issue; https://www.espn.com/nfl/story/_/id/50666540/cardinals-proceeding-kedon-slovis-start-vs-eagles). Official NFL.com Week 13 injury report (PHI at ARI, pulled Thu Dec 3 2026 evening) lists Beck as Did Not Participate, with no game-status designation yet. Josh Johnson started Weeks 11-12 and was replaced by Slovis in the Week 12 fourth quarter. Re-check Friday's final injury report and Sunday inactives.",
+   true
+  ],
+  "CLE": [
+   "S.Sanders",
+   "Shedeur Sanders",
+   "Shedeur Sanders starts Sun Dec 6 2026 vs CIN (second start of 2026): official clevelandbrowns.com Nov 30, 2026 4:08 PM ET says HC Todd Monken confirmed Sanders will become the starting quarterback after Deshaun Watson sustained a season-ending injury in Week 12 vs LV and will have surgery to repair a fractured left tibial plateau and later ligaments (https://www.clevelandbrowns.com/news/shedeur-sanders-becomes-starting-quarterback-for-the-browns-ahead-of-week-13). Watson was subsequently placed on injured reserve (AP, early Dec 2026). ESPN depth-chart QB1 is Sanders, with Dillon Gabriel second; Watson is no longer listed with a 2026 jersey (pulled Thu Dec 3 2026). Official NFL.com Week 13 injury report (CIN at CLE, pulled Thu Dec 3 2026 evening) does not list Sanders.",
+   true
+  ],
+  "KC": [
+   "P.Mahomes",
+   "Patrick Mahomes",
+   "Patrick Mahomes starts Thu Dec 3 2026 at LAR (TNF 8:15 PM ET): official chiefs.com Week 13 inactives Dec 3, 2026 5:51 PM ET list QB Garrett Nussmeier as the inactive emergency 3rd QB and do not list Mahomes or backup Justin Fields (https://www.chiefs.com/news/week-13-inactive-players-chiefs-vs-rams). Official therams.com final Week 13 injury report Dec 2, 2026 and official NFL.com Week 13 injury report (KC at LAR) list Mahomes as a full participant Mon-Wed with no game-status designation. ESPN depth-chart QB1 is Mahomes (pulled Thu Dec 3 2026). Arrival photos on the same chiefs.com inactives page show Mahomes and Fields at SoFi Stadium before kickoff.",
+   false,
+   "returning"
+  ],
+  "LAC": [
+   "J.Herbert",
+   "Justin Herbert",
+   "Justin Herbert is expected to start Sun Dec 6 2026 at TB, pending concussion-protocol clearance and Friday's final injury report: official chargers.com Week 13 injury report Dec 3, 2026 2:35 PM PT lists Herbert (concussion) as a full participant Thursday after limited Wednesday, with no game-status designation yet (https://www.chargers.com/news/justin-herbert-fantasy-buccaneers-injury-report-2026). Official NFL.com Week 13 injury report (LAC at TB, pulled Thu Dec 3 2026 evening) also lists Herbert as Full Participation in Practice with no game status. ESPN/AP Dec 2 2026: Herbert returned to limited practice Wednesday but had not yet cleared concussion protocol; HC Jim Harbaugh said Mon Nov 30 2026 that DJ Uiagalelei would start if Herbert is not cleared (https://www.espn.com/nfl/story/_/id/50670317/chargers-qb-justin-herbert-returns-practice-limited-basis; https://www.chargers.com/news/injury-update-justin-herbert-kimani-vidal-omarion-hampton-fantasy-week-13). Uiagalelei started Week 12 at NE while Herbert sat. ESPN depth-chart QB1 is Herbert, QB2 Uiagalelei (pulled Thu Dec 3 2026). Re-check Friday's final injury report and Sunday inactives; if Herbert is not cleared, Uiagalelei starts.",
+   false,
+   "returning"
+  ],
+  "LAR": [
+   "M.Stafford",
+   "Matthew Stafford",
+   "Matthew Stafford starts Thu Dec 3 2026 vs KC (TNF 8:15 PM ET): official chiefs.com Week 13 inactives Dec 3, 2026 5:51 PM ET list Rams QB Ty Simpson as the inactive emergency 3rd QB and do not list Stafford or backup Stetson Bennett IV (https://www.chiefs.com/news/week-13-inactive-players-chiefs-vs-rams). Official therams.com final Week 13 injury report Dec 2, 2026 11:51 AM PT lists Stafford (right elbow) as a full participant Mon-Wed with no game-status designation (https://www.therams.com/news/rams-injury-report-week-13-2026-vs-chiefs-coleman-shelton-ruled-out-steve-avila-good-to-go-for-thursday-night-football). Official NFL.com Week 13 injury report (KC at LAR) also lists Stafford as a full participant with no game status. ESPN depth-chart QB1 is Stafford (pulled Thu Dec 3 2026).",
+   false,
+   "returning"
+  ],
+  "MIA": [
+   "K.McCord",
+   "Kyle McCord",
+   "Kyle McCord starts Sun Dec 6 2026 at DEN: ESPN depth-chart QB1 is McCord, with Brady Cook second and Malik Willis third (pulled Thu Dec 3 2026). Willis has been on injured reserve (groin) and is first eligible to return in Week 14, so he is not available for Week 13. McCord started Weeks 11-12. Official NFL.com Week 13 injury report (MIA at DEN, pulled Thu Dec 3 2026 evening) does not list McCord. Re-check official inactives Sunday.",
+   false,
+   "returning"
+  ],
+  "MIN": [
+   "K.Cousins",
+   "Kirk Cousins",
+   "Kirk Cousins starts Sun Dec 6 2026 vs CAR: official vikings.com Lunchbreak Dec 3, 2026 11:30 AM ET frames the Week 13 home game as Cousins versus Carolina QB Bryce Young and notes Minnesota is 2-1 with Cousins back under center (https://www.vikings.com/news/lunchbreak-kirk-cousins-panthers-bryce-young-intriguing-quarterback-matchup). ESPN Dec 3 2026: Kyler Murray said he understands the Vikings' decision to bring back Cousins (https://www.espn.com/nfl/story/_/id/50678946/qb-murray-understands-vikings-decision-bring-back-cousins). ESPN depth-chart QB1 is Cousins, with Murray second (pulled Thu Dec 3 2026). Official NFL.com Week 13 injury report (CAR at MIN, pulled Thu Dec 3 2026 evening) does not list Cousins or Murray with a game-status designation. Cousins started Weeks 11-12.",
+   false,
+   "returning"
+  ],
+  "NE": [
+   "T.DeVito",
+   "Tommy DeVito",
+   "Tommy DeVito starts Sun Dec 6 2026 vs BUF (second straight start): official patriots.com Week 13 injury report Dec 3, 2026 5:39 PM ET lists QB Drake Maye (fibula) as a DNP on Wednesday and Thursday, with no game-status designation yet (https://www.patriots.com/news/week-13-injury-report-patriots-vs-bills). Official NFL.com Week 13 injury report (BUF at NE, pulled Thu Dec 3 2026 evening) also lists Maye as Did Not Participate. DeVito started Week 12 at LAC with Maye inactive after a fractured fibula. ESPN depth-chart QB1 is DeVito, with Behren Morton second and Maye third (pulled Thu Dec 3 2026). Re-check Friday's final injury report and Sunday inactives.",
+   false,
+   "returning"
+  ],
+  "NO": [
+   "S.Rattler",
+   "Spencer Rattler",
+   "Spencer Rattler starts Sun Dec 6 2026 vs GB (first start since the 2025 season): official neworleanssaints.com Dec 2, 2026 3:31 PM ET says Rattler will start against Green Bay after starter Tyler Shough injured the AC joint in his right (throwing) shoulder in Week 12 at CIN and is expected to miss several weeks (https://www.neworleanssaints.com/news/spencer-rattler-to-start-at-quarterback-for-new-orleans-saints-against-green-bay). HC Kellen Moore said Shough will be out a few weeks and would not be placed on injured reserve for now. Official NFL.com Week 13 injury report (GB at NO, pulled Thu Dec 3 2026 evening) lists Shough as Did Not Participate, with no game-status designation yet. ESPN's listed depth-chart order still had Shough ahead of Rattler when pulled Thu Dec 3 2026; the official Saints announcement and Shough's absence from practice take precedence. Re-check Friday's final injury report and Sunday inactives.",
+   true
+  ],
+  "NYG": [
+   "J.McCarthy",
+   "J.J. McCarthy",
+   "J.J. McCarthy starts Sun Dec 6 2026 vs SF: ESPN depth-chart QB1 is McCarthy, with Jameis Winston second and Jaxson Dart (out for the season, knee) third (pulled Thu Dec 3 2026). Official NFL.com Week 13 injury report (SF at NYG, pulled Thu Dec 3 2026 evening) lists Winston as Limited Participation and does not list McCarthy. McCarthy started Weeks 11-12. Re-check official inactives Sunday.",
+   false,
+   "returning"
+  ],
+  "PHI": [
+   "J.Milton",
+   "Joe Milton",
+   "Joe Milton starts Sun Dec 6 2026 at ARI: The Philadelphia Inquirer Dec 2 2026 quoted Milton ahead of the Cardinals game after he started the Thanksgiving win at Dallas (https://www.inquirer.com/eagles/joe-milton-cowboys-win-nfl-week-13-cardinals-20261202.html). Jalen Hurts has been on injured reserve (blood clots in calf) since Week 5. Official NFL.com Week 13 injury report (PHI at ARI, pulled Thu Dec 3 2026 evening) lists backup Tanner McKee as Full Participation in Practice and does not list Milton. ESPN depth-chart QB1 is Joe Milton III, with McKee second and Hurts listed fourth (pulled Thu Dec 3 2026). Milton started in Weeks 11-12.",
+   false,
+   "returning"
+  ],
+  "PIT": [
+   "M.Rudolph",
+   "Mason Rudolph",
+   "Mason Rudolph starts Sun Dec 6 2026 vs HOU (SNF): official steelers.com Dec 2, 2026 5:45 PM ET says Rudolph is steering the ship now for the Steelers offense as the team's starting quarterback, and quotes him after Wednesday practice about the plan for Houston (https://www.steelers.com/news/chart-the-course). Rudolph started Fri Nov 27 2026 vs DEN after Aaron Rodgers was benched and then released. ESPN depth-chart QB1 is Rudolph, with Will Howard second (pulled Thu Dec 3 2026). Official NFL.com Week 13 injury report (HOU at PIT, pulled Thu Dec 3 2026 evening) does not list Rudolph.",
+   false,
+   "returning"
+  ],
+  "SF": [
+   "B.Purdy",
+   "Brock Purdy",
+   "Brock Purdy is expected to start Sun Dec 6 2026 at NYG if he passes medical markers: 49ers GM John Lynch said Thu Dec 3 2026 on KNBR that Purdy will start against the Giants if he passes all his markers, and Wednesday was a step in the right direction (David Lombardi, San Francisco Standard, reported Dec 3 2026). Head coach Kyle Shanahan said the decision comes down to whether Purdy and the doctors say he is healthy. Official NFL.com Week 13 injury report (SF at NYG, pulled Thu Dec 3 2026 evening) lists both Purdy (ankle) and Mac Jones (ankle) as Limited Participation on Thursday, with no game-status designation yet. Purdy missed Week 12 vs SEA; Jones started that game and is also dealing with an ankle injury. ESPN depth-chart QB1 is Purdy, QB2 Jones, QB3 Kurtis Rourke (pulled Thu Dec 3 2026). Re-check Friday's final injury report and Sunday inactives; if Purdy is not cleared, Jones is next, then Rourke.",
+   false,
+   "returning"
+  ]
+ }
+}
