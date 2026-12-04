@@ -2,21 +2,51 @@
 // Hard rule: nothing here may feed projections, model files, the slate, grading or backtests. The output is strike
 // availability (which "N+" lines exist per player + stat) and is used only to choose which Over/Under buttons to show.
 // No prices are returned to the page.
+import { kickoffMs } from "./slips.mjs";
+
 export const KALSHI_BASE = "https://api.elections.kalshi.com/trade-api/v2";
+// Live series tickers (the short forms KXNFLPASSTD and KXNFLINT have no open markets).
 export const STAT_SERIES = {
   "pass att": "KXNFLPASSATT", "completions": "KXNFLPASSCOMP", "pass yds": "KXNFLPASSYDS", "pass TD": "KXNFLPASSTDS",
   "INT": "KXNFLPASSINT", "rush att": "KXNFLRSHATT", "rush yds": "KXNFLRSHYDS", "receptions": "KXNFLREC",
   "rec yds": "KXNFLRECYDS", "rush+rec yds": "KXNFLRRYDS",
 };
-const TEAM_ALIAS = { WAS: ["WAS", "WSH"], JAX: ["JAX", "JAC"], LA: ["LAR", "LA"], LAR: ["LAR", "LA"], ARI: ["ARI", "AZ"],
-  LV: ["LV", "LVR"], NE: ["NE", "NWE"], NO: ["NO", "NOR"], SF: ["SF", "SFO"], TB: ["TB", "TAM"], KC: ["KC", "KAN"], GB: ["GB", "GNB"] };
-const aliases = t => TEAM_ALIAS[t] || [t];
+// nflverse abbr -> event-ticker codes. First code is the one on current tails; extras are codes that also show up.
+// Rams are both LAR (26DEC03KCLAR) and LA (TBLA / LASEA). Jacksonville is JAC (JACCHI). Chargers stay LAC.
+const CODES = {
+  ARI: ["ARI", "AZ"], ATL: ["ATL"], BAL: ["BAL"], BUF: ["BUF"], CAR: ["CAR"], CHI: ["CHI"], CIN: ["CIN"], CLE: ["CLE"],
+  DAL: ["DAL"], DEN: ["DEN"], DET: ["DET"], GB: ["GB", "GNB"], HOU: ["HOU"], IND: ["IND"], JAX: ["JAC", "JAX"],
+  KC: ["KC", "KAN"], LA: ["LAR", "LA"], LAC: ["LAC"], LV: ["LV", "LVR"], MIA: ["MIA"], MIN: ["MIN"], NE: ["NE", "NWE"],
+  NO: ["NO", "NOR"], NYG: ["NYG"], NYJ: ["NYJ"], PHI: ["PHI"], PIT: ["PIT"], SEA: ["SEA"], SF: ["SF", "SFO"],
+  TB: ["TB", "TAM"], TEN: ["TEN"], WAS: ["WAS", "WSH"],
+};
+CODES.JAC = CODES.JAX;
+CODES.LAR = CODES.LA;
+CODES.WSH = CODES.WAS;
+export const TEAM_CODES = CODES;
+const aliases = t => TEAM_CODES[t] || [t];
 const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+// Same window the page uses when a game has no final flag: keep strikes until kickoff + 4.5h.
+export const STRIKE_WINDOW_MS = 4.5 * 3600e3;
+const MAX_PAGES = 25;
 
 export function normName(s) {
   let x = String(s || "").toLowerCase().trim().replace(/[.'`’]/g, "");
   x = x.replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "");
   return x.replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean).join(" ");
+}
+
+// Slate kickoff_et is Eastern wall-clock (no offset), same as slips.mjs kickoffMs. Keep a game while the page
+// still shows it. Date.parse without the offset treats 20:15 ET as 20:15 UTC and drops TNF before kickoff.
+export function gamesForStrikes(games, now = Date.now()) {
+  const out = [];
+  for (const g of games || []) {
+    if (!g || !g.game_id) continue;
+    const t = kickoffMs(g.kickoff_et);
+    if (!Number.isFinite(t) || !(now < t + STRIKE_WINDOW_MS)) continue;
+    out.push({ game_id: g.game_id, kickoff_et: g.kickoff_et });
+  }
+  return out;
 }
 
 // Event tails like 26NOV30CARTB for kickoff day -1/0/+1 (Kalshi dates in ET).
@@ -34,6 +64,29 @@ export function eventTails(gameId, kickoffEt) {
   return out;
 }
 
+// "Patrick Mahomes: 1+" -> 1. The labeled N+ wins over floor_strike so a 1+ row is not shown as 1.5.
+// floor_strike is x.5 on the live feed (0.5 -> 1+); floor+0.5 is only the fallback when the label has no N+.
+export function thresholdOf(m) {
+  const label = String((m && (m.yes_sub_title || m.title)) || "");
+  const plus = label.match(/(\d+)\s*\+/);
+  if (plus) {
+    const n = Number(plus[1]);
+    if (Number.isFinite(n) && n >= 1) return n;
+  }
+  if (m && m.strike_type === "greater" && m.floor_strike != null) {
+    const t = Number(m.floor_strike) + 0.5;
+    if (Number.isFinite(t)) return t;
+  }
+  return null;
+}
+
+function playerLabel(m) {
+  const raw = String((m && m.yes_sub_title) || "").trim();
+  if (!raw) return "";
+  const head = raw.includes(":") ? raw.split(":")[0] : raw.replace(/\d+\s*\+.*$/, "");
+  return normName(head);
+}
+
 // markets (Kalshi /markets rows for one series) -> Map(normName -> sorted thresholds)
 export function strikesFromMarkets(markets, tails) {
   const by = new Map();
@@ -41,10 +94,9 @@ export function strikesFromMarkets(markets, tails) {
     const ev = String(m.event_ticker || "");
     const tail = ev.includes("-") ? ev.split("-").slice(1).join("-") : ev;
     if (!tails.has(tail)) continue;
-    if (m.strike_type !== "greater" || m.floor_strike == null) continue;
-    const t = Number(m.floor_strike) + 0.5;
-    if (!Number.isFinite(t)) continue;
-    const who = normName(String(m.yes_sub_title || "").split(":")[0]);
+    const t = thresholdOf(m);
+    if (t == null) continue;
+    const who = playerLabel(m);
     if (!who) continue;
     if (!by.has(who)) by.set(who, new Set());
     by.get(who).add(t);
@@ -55,8 +107,14 @@ export function strikesFromMarkets(markets, tails) {
 }
 
 export async function fetchSeries(series, fetchImpl = fetch) {
-  const out = []; let cursor = "";
-  for (let i = 0; i < 10; i++) {
+  const out = [];
+  const seen = new Set();
+  let cursor = "";
+  for (let i = 0; i < MAX_PAGES; i++) {
+    if (cursor) {
+      if (seen.has(cursor)) break;
+      seen.add(cursor);
+    }
     const u = new URL(KALSHI_BASE + "/markets");
     u.searchParams.set("series_ticker", series); u.searchParams.set("status", "open"); u.searchParams.set("limit", "1000");
     if (cursor) u.searchParams.set("cursor", cursor);
