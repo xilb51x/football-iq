@@ -1,5 +1,10 @@
 # Football IQ publisher status
 
+## Dec 3 2026, 9:43 PM ET — Gameday report pointed at Tea Daddy
+- Live Notte `football-gameday-report` (`4f910a90-18d0-442a-9fea-942a7b62b102`) is `v20261204_024245`. `SITE_ID` is Tea Daddy `36d4d633-e8b6-411c-a9a6-5f492192dba4` (`https://football-iq-dash.netlify.app`); function_env secret name is `FOOTBALL_NETLIFY_TOKEN_TEADADDY`. Schedules unchanged.
+- Repo copies `code/notte/football-gameday-report/main.py` and `code/notte/_src/football-gameday-report.py` now default to the same site ID. No Netlify deploy.
+- Rollback of the live function: `/workspace/gameday-teadaddy-flip/rollback_to_old_site.sh`.
+
 ## Dec 3 2026, 8:42 PM ET — Canonical primary is Tea Daddy football-iq-dash (James t304s1483)
 - James approved deploying PR #76 to `https://football-iq-dash.netlify.app` (Tea Daddy site `36d4d633-e8b6-411c-a9a6-5f492192dba4`) and pointing Actions back there.
 - `dashboard/football-deploy-box/blobs.mjs` default `SITE_ID` is again `36d4d633-e8b6-411c-a9a6-5f492192dba4`. Optional `NETLIFY_SITE_ID` override remains.

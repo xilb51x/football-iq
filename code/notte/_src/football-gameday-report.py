@@ -3,7 +3,7 @@ Football IQ game-day reports + failure alerts — Notte function (James Nov 22 2
 
 Runs every 15 min on game days. Reads only; never builds or freezes anything (the model + DuckDB cannot run in Notte; the
 window rebuild is requested by football-publish-dispatch -> GitHub Actions, and published by the box job this parity week).
-Each run decides, from the published slate (Netlify Blobs football/slate.json on football-iq-dash-james) + ESPN kickoffs:
+Each run decides, from the published slate (Netlify Blobs football/slate.json on football-iq-dash) + ESPN kickoffs:
   1. POST-INACTIVES REPORT (the only report; James Nov 22 2:48 PM: no 3-hours-before report) as soon as every game of a
      window shows a same-day *_post_inactives freeze (~60-75 min before kickoff): kickoff order, away first: projected
      score, winner + margin, total, confidence, then floor / prediction / ceiling for every non-blank player line.
@@ -28,7 +28,7 @@ VERSION = "football-gameday-report v1.2 2026-11-30"
 
 GH_API = "https://api.github.com"
 NETLIFY_API = "https://api.netlify.com/api/v1"
-SITE_ID = "fd0a87e5-6bc5-4a22-8b14-43ff11b347e7"     # football-iq-dash-james (not a secret)
+SITE_ID = "36d4d633-e8b6-411c-a9a6-5f492192dba4"     # football-iq-dash / Tea Daddy (not a secret)
 JOB = "report:gameday"
 DEADLINE_MIN = 40              # post-inactives freeze must exist 40 min before the window's first kickoff
 FAIL_LOOKBACK_H = 4
