@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import time
 import urllib.parse
 
 import free_sources as FS
@@ -22,6 +23,7 @@ import free_sources as FS
 ESPN_FROM, ESPN_TO = "20260915", "20261203"
 SHARP_PERSONNEL_DAYS = ("20260918", "20260923", "20261019", "20261020", "20261120", "20261121", "20261202")
 SHARP_COVERAGE_DAYS = ("20260923", "20261002", "20261103", "20261105", "20261108", "20261109", "20261112", "20261202")
+MIN_INTERVAL_S = 1.0
 COMPLETED_THROUGH = 12  # live page is Through Week 12; week 13 is the upcoming slate
 
 
@@ -45,6 +47,7 @@ def cdx_url(original, start, end):
 def curl_compressed(url, timeout=60):
     """One GET. --compressed sends Accept-Encoding and unwraps it. A leftover gzip body is unwrapped again."""
     FS.check_url(url)
+    time.sleep(MIN_INTERVAL_S)  # polite: one request at a time, at least 1 s apart (same spacing as free_sources.Fetcher)
     proc = subprocess.run(
         ["curl", "--compressed", "--fail", "--silent", "--show-error", "--location",
          "--max-time", str(int(timeout)), "--retry", "2", "--retry-delay", "1",
