@@ -14,6 +14,8 @@ for src in sorted((ROOT / "_src").glob("*.py")):
     body = src.read_text()
     assert "#@@HELPERS@@" in body, f"{src.name}: missing #@@HELPERS@@ marker"
     out = body.replace("#@@HELPERS@@", helpers.rstrip("\n"))
+    if "#@@MFCONFIG@@" in out:   # football-market-flags: thresholds JSON pasted in so the single deployed file carries its config
+        out = out.replace("#@@MFCONFIG@@", (ROOT / "_shared" / "market_flags_config.json").read_text().strip())
     hits = [m.group(0) for m in bad_re.finditer(out)]
     if hits:
         print(f"FAIL {src.stem}: Notte-blocked constructs {hits}"); rc = 1

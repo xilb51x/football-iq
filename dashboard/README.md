@@ -47,6 +47,7 @@ football.duckdb (box)                       Netlify (project football-iq-dash, P
 | `slip.schema.json` | the slip contract the trade bot must accept |
 | `tests/make_sample.py` | exporter test on a fixture DB with made-up players; writes `web/sample/slate.sample.json` |
 | `tests/netlify_functions_test.mts` | functions against a local Blobs server: gate, slate, every intake rule, full-dist blob fail-closed cases |
+| `netlify/functions/market_flags.mts`, `netlify/lib/market_flags.mjs`, `tests/market_flags_test.mts` | display-only Linemate market-activity labels (`GET /api/market-flags`); see `docs/MARKET-FLAGS.md`. Never read by projections or picks |
 | `tests/kalshi_strikes_test.mjs` | strike indexing (no network) and publicSlip snap fields |
 | `tests/publish_full_dist_blob_test.py` | export validator, repeatable blob upload (mock Blobs), workflow guards (no deploy/CLI, no inputs in run:, token live-only) |
 | `tests/fixtures/full_dist_week11.json` | week-11 export used by the function tests (not deployed) |
@@ -59,6 +60,7 @@ python3 -m http.server -d dashboard/web 8080                # local look (sample
 node dashboard/scripts/stamp-version.mjs                    # optional: write web/version.json (git SHA); otherwise the header shows "build dev"
 python3 dashboard/tests/make_sample.py                      # exporter test, exit 0 = pass
 cd dashboard && npm install && npx --yes tsx tests/netlify_functions_test.mts   # function tests, exit 0 = pass
+cd dashboard && npx --yes tsx tests/market_flags_test.mts                 # market-activity endpoint + isolation, exit 0 = pass
 node dashboard/tests/kalshi_strikes_test.mjs                              # strike picker helpers, exit 0 = pass
 node dashboard/tests/build_label_test.mjs                                 # header version-label formatter, exit 0 = pass
 ```

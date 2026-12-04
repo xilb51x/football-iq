@@ -1,0 +1,22 @@
+{
+  "function": "football-market-flags",
+  "state": "disabled",
+  "schedules": [
+    {
+      "cron": "0/30 * ? * * *",
+      "et": "every 30 min, all week (midweek cadence; also the backstop on game days)",
+      "variable_names": ["netlify_token", "mode"]
+    },
+    {
+      "cron": "0/5 12-23 ? * THU,SAT,SUN,MON *",
+      "et": "every 5 min 7 AM-6:55 PM ET (EST) on game days",
+      "variable_names": ["netlify_token", "mode"]
+    },
+    {
+      "cron": "0/5 0-4 ? * FRI,SUN,MON,TUE *",
+      "et": "every 5 min 7 PM-11:55 PM ET (EST) on game nights (UTC day rolls over at 7 PM ET)",
+      "variable_names": ["netlify_token", "mode"]
+    }
+  ],
+  "note": "variable NAMES only; mode=auto when live. Cron is UTC (Notte 6-field); during EDT every ET time shifts 1 h earlier in UTC. The function decides the real cadence itself (30 min midweek, 15 min on a game day, 5 min in the last 90 min before a kickoff) and returns 'not due' when called early, so the crons only set how finely it can react. Saturday and Friday windows are included for late-season games. DISABLED until James approves going live."
+}

@@ -277,3 +277,31 @@ a[href*="netlify.com"], .netlify-badge, #netlify-badge, [data-nf-badge] { displa
   .why-overlay { align-items: center; }
   .why-dialog { border-radius: 16px; }
 }
+
+/* ---- Market activity panel (Linemate warning labels). Display only; deliberately a different look from the model sections. ---- */
+.mkt-off { margin: 8px 0 0; }
+.mkt { margin: 10px 0 2px; border: 1px dashed #5a5f86; border-radius: var(--radius); background: #121624; }
+.mkt > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; }
+.mkt > summary::-webkit-details-marker { display: none; }
+.mkt > summary::before { content: "▸"; color: var(--muted); }
+.mkt[open] > summary::before { content: "▾"; }
+.mkt-title { font-weight: 800; font-size: 14px; letter-spacing: .03em; text-transform: uppercase; color: #b9bdf0; }
+.mkt-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 auto; }
+.mkt-note { flex: 1 1 100%; font-size: 12px; color: var(--muted); }
+.mchip { font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid #5a5f86; background: #1c2136; color: #d5d8ff; white-space: nowrap; }
+.mchip.strong, .mflag.strong .mtag { background: #4a3410; border-color: #e0a030; color: #ffd98a; }
+.mkt-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.mkt-status { padding-top: 2px; }
+.mkt-stale { padding: 8px 10px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); font-weight: 700; font-size: 14px; }
+.mkt-err { color: #ff9c8a; }
+.mkt.stale { border-color: var(--warn); }
+.mkt.frozen { border-style: solid; border-color: #3b4056; }
+.mflag { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: #181d30; }
+.mtag { justify-self: start; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #272d4d; color: #d5d8ff; white-space: nowrap; }
+.msubj { grid-column: 1 / -1; grid-row: 2; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.mval { grid-column: 2; grid-row: 1; font-weight: 800; text-align: right; white-space: nowrap; }
+.mdet { grid-column: 1 / -1; grid-row: 3; }
+.mkt-how { margin-top: 4px; border-top: 1px solid var(--border); padding-top: 6px; }
+.mkt-how > summary { cursor: pointer; font-size: 14px; font-weight: 700; color: #b9bdf0; }
+.mkt-rule { padding: 8px 0; border-bottom: 1px solid #232a3a; display: flex; flex-direction: column; gap: 2px; }
+.mkt-rule:last-child { border-bottom: 0; }
