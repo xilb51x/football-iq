@@ -127,14 +127,19 @@ for s_ in pre: sh(s_,cwd=S,env=env)
 # inactives changed or its forecast crossed freeze_watch.json, including after an earlier freeze.
 if os.environ.get('FIQ_CHANGED_ONLY')=='1' and not A.dry_run and not A.test_build:
     sh('.venv/bin/python wx_fresh.py',cwd=S,env=env)
-    r=subprocess.run([PY,os.path.join(H,'changed_games.py'),'filter-window','--order',os.path.join(S,'order.json'),
-                      '--csv',os.path.join(S,'inactives','official_inactives.csv'),
-                      '--last-window',os.path.join(S,'inactives','last_window.json'),
-                      '--fingerprint',os.environ.get('FIQ_FINGERPRINT') or '',
-                      '--wx',os.path.join(S,'wx.json')])
+    sh('.venv/bin/python transaction_picture.py',cwd=S,env=env)  # fail-soft: a missed list does not wipe the stored picture
+    txp=os.path.join(S,'transactions.json')
+    cmd=[PY,os.path.join(H,'changed_games.py'),'filter-window','--order',os.path.join(S,'order.json'),
+         '--csv',os.path.join(S,'inactives','official_inactives.csv'),
+         '--last-window',os.path.join(S,'inactives','last_window.json'),
+         '--fingerprint',os.environ.get('FIQ_FINGERPRINT') or '',
+         '--wx',os.path.join(S,'wx.json')]
+    if os.path.exists(txp):
+        cmd += ['--transactions', txp]
+    r=subprocess.run(cmd)
     if r.returncode==3:
-        os.makedirs('/tmp/out',exist_ok=True);open('/tmp/out/skip_push','w').write('unchanged inactives and weather\n')
-        print('POST-INACTIVES UNCHANGED: inactives and game-time weather match the last freeze; nothing rebuilt or frozen; live slate kept')
+        os.makedirs('/tmp/out',exist_ok=True);open('/tmp/out/skip_push','w').write('unchanged inactives, weather, and transactions\n')
+        print('POST-INACTIVES UNCHANGED: inactives, game-time weather, and the transaction picture match the last freeze; nothing rebuilt or frozen; live slate kept')
         sys.exit(0)
     if r.returncode: sys.exit(f'POST-INACTIVES FAIL at changed-game filter (exit {r.returncode}); nothing frozen')
 for s_ in post: sh(s_,cwd=S,env=env)
@@ -144,6 +149,7 @@ if not A.test_build:
     # for the freeze); only the optional raw ESPN window snapshot may be missing.
     sh(f'rm -rf {OUTP} && mkdir -p {OUTP} && cp -p {S}/merged/* {OUTP}/ && cmp {S}/merged/PUBLISHED.json {OUTP}/PUBLISHED.json')
     sh(f'cp -p {S}/inactives/official_inactives.csv {S}/inactives/released.json {S}/inactives/last_window.json {H}/inactives/')
+    sh(f'cp -p {S}/transactions.json {H}/transactions.json 2>/dev/null || true')
     sh(f'cp -p {S}/inactives/espn_window_{A.window}_*.json {H}/inactives/ 2>/dev/null || true')
     # Why-these-numbers: the window build's write-ups and metric-layer file live in build/ (merged/ does not carry them).
     # Optional (never fails the window): export_slate.py reads weekN/post_inactives/<window>/WHY.json.

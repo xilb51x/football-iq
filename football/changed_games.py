@@ -103,7 +103,7 @@ def _pair(key):
     return away, home
 
 
-def build_fingerprint(games, injury_rows, notes, wx=None, inactive_rows=None, season=None, week=None):
+def build_fingerprint(games, injury_rows, notes, wx=None, inactive_rows=None, season=None, week=None, transactions=None):
     """games is a list of (away, home) still on the slate. Returns a JSON-ready dict."""
     teams = sorted({t for pair in games for t in pair})
     inj = injury_by_team(injury_rows, teams)
@@ -120,6 +120,11 @@ def build_fingerprint(games, injury_rows, notes, wx=None, inactive_rows=None, se
             'weather_fp': W.snapshot(hours),
             'inactives': inactives_for(names, away, home) if inactive_rows is not None else None,
         }
+        if transactions is not None:
+            out_games[key]['transactions'] = {
+                away: list((transactions or {}).get(away) or []),
+                home: list((transactions or {}).get(home) or []),
+            }
     return {'season': season, 'week': week, 'games': out_games}
 
 
@@ -164,13 +169,17 @@ def diff_games(previous, current, kind):
 
 def _merge_fields(kind):
     # A window write also stores the weather fingerprint used at that freeze.
+    # Transactions ride along when the fresh fingerprint has them, so a later
+    # pre-kickoff run can see that the availability picture changed.
     if kind == 'inactives':
-        return ('inactives', 'weather', 'weather_fp')
-    if kind == 'final':
-        return ('injury', 'qb', 'weather', 'weather_fp')
-    if kind == 'injury':
-        return ('injury', 'qb')
-    raise ValueError(f'unknown kind {kind}')
+        base = ('inactives', 'weather', 'weather_fp')
+    elif kind == 'final':
+        base = ('injury', 'qb', 'weather', 'weather_fp')
+    elif kind == 'injury':
+        base = ('injury', 'qb')
+    else:
+        raise ValueError(f'unknown kind {kind}')
+    return base + ('transactions',)
 
 
 def merge_fingerprint(previous, current, changed_keys, kind):
@@ -186,6 +195,8 @@ def merge_fingerprint(previous, current, changed_keys, kind):
             continue
         row = dict(games.get(key) or {})
         for field in fields:
+            if field == 'transactions' and 'transactions' not in (cur_games[key] or {}):
+                continue
             row[field] = cur_games[key].get(field)
         games[key] = row
     return base
@@ -246,7 +257,9 @@ def collect_from_root(root, week=None):
     inj = _read_csv(os.path.join(root, 'nfl_inj.csv'))
     inact_path = os.path.join(root, 'inactives', 'official_inactives.csv')
     inactive_rows = _read_csv(inact_path) if os.path.exists(inact_path) else None
-    return build_fingerprint(games, inj, notes, wx, inactive_rows, season, wk)
+    tx_path = os.path.join(root, 'transactions.json')
+    transactions = _load_json(tx_path, None) if os.path.exists(tx_path) else None
+    return build_fingerprint(games, inj, notes, wx, inactive_rows, season, wk, transactions)
 
 
 def cmd_write(args):
@@ -286,12 +299,13 @@ def _kickoff_naive(event):
     return t.astimezone(ET).replace(tzinfo=None)
 
 
-def classify_window(events, fingerprint, names_by_team, wx, now):
+def classify_window(events, fingerprint, names_by_team, wx, now, transactions=None):
     """Split a window into changed / unchanged / locked (kickoff has passed).
 
     changed entries are {key, away, home, reasons}. A kicked-off game is locked even
-    when its inactive list or forecast would have been a trigger. wx is the fresh
-    wx.json object, or None to compare inactives only.
+    when its inactive list, forecast, or a transaction would have been a trigger.
+    wx is the fresh wx.json object, or None to skip weather.
+    transactions is the fresh {team: [labels]} picture, or None to skip that trigger.
     """
     prev = (fingerprint or {}).get('games') or {}
     changed, unchanged, locked = [], [], []
@@ -327,6 +341,13 @@ def classify_window(events, fingerprint, names_by_team, wx, now):
             # First official list already rebuilds the game. Weather is the second trigger once a freeze baseline exists.
             if old_snap and old.get('inactives'):
                 reasons.extend(W.material_weather(old_snap, new_snap))
+        if transactions is not None:
+            why_tx = W.transactions_reason(old.get('transactions'), {
+                away: list((transactions or {}).get(away) or []),
+                home: list((transactions or {}).get(home) or []),
+            })
+            if why_tx:
+                reasons.append(why_tx)
         if reasons:
             changed.append({'key': key, 'away': away, 'home': home, 'reasons': reasons})
         else:
@@ -345,7 +366,8 @@ def cmd_filter_window(args):
     """Rewrite order.json / last_window.json down to games that must be rebuilt.
 
     A game is rebuilt when its official inactives changed, or (when --wx is set) its
-    game-time weather crossed a freeze_watch.json threshold, and it has not kicked off.
+    game-time weather crossed a freeze_watch.json threshold, or (when --transactions
+    is set) a football suspension or other availability move changed, and it has not kicked off.
     Exit 3 when nothing changed (caller must not rebuild, freeze, or push).
     Exit 1 when an outdoor forecast is missing.
     Exit 0 when the window should be rebuilt (order left as-is if every open game changed).
@@ -360,9 +382,12 @@ def cmd_filter_window(args):
     names = inactive_names(rows, week_doc.get('season'), week_doc.get('week'))
     fp = _load_json(args.fingerprint, None) if args.fingerprint else None
     wx = _load_json(args.wx, None) if args.wx else None
+    transactions = None
+    if args.transactions and os.path.exists(args.transactions):
+        transactions = _load_json(args.transactions, {})
     now = _parse_now(args.now) if args.now else dt.datetime.now(ET).replace(tzinfo=None)
     try:
-        changed, same, locked = classify_window(events, fp, names, wx, now)
+        changed, same, locked = classify_window(events, fp, names, wx, now, transactions)
     except W.MissingForecast as e:
         raise SystemExit(f'FAIL missing game-time forecast: {e}')
     changed_pairs = [(c['away'], c['home']) for c in changed]
@@ -404,6 +429,7 @@ def main():
     f.add_argument('--last-window')
     f.add_argument('--fingerprint', default='')
     f.add_argument('--wx', default='', help='fresh wx.json; enables the material-weather trigger')
+    f.add_argument('--transactions', default='', help='transactions.json; enables the suspension/availability trigger')
     f.add_argument('--now', default='', help='ISO clock for the kickoff lock (default: now ET)')
     f.set_defaults(func=cmd_filter_window)
     args = ap.parse_args()

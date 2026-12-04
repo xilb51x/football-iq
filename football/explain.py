@@ -66,7 +66,7 @@ WIRED_R21 = (
 # Referee crew is a per-game gap only, added when the assignment is unknown for that game.
 GENUINE_GAPS = [
     {"metric": "true personnel groupings and coverage shells (2026 participation)",
-     "reason": "True 2026 play-by-play personnel and coverage shells are not published until after the season (2026 nflverse pbp_participation is still 404). When Sharp Football's live 2026 team tables are available, weeks strictly after that snapshot use those rates (11/12/13/21/22, 2+ TE, 2+ RB, 3+ WR, man, zone, middle closed, middle open), blended ahead of the 2025 participation priors. If Sharp is unreachable or the markup changes, the layer falls back to the 2025 participation priors plus live 2026 proxies: snap-count WR/TE/RB on field, FTN box/blitz, NGS 8+ in the box, and the depth-chart base front. Cover 3, Cover 4, and 5+ rushers stay on the 2025 prior, because Sharp does not publish those splits. 2025 and earlier seasons never read the 2026 tables. These are team rates, not the true 2026 play-by-play shells."},
+     "reason": "True 2026 play-by-play personnel and coverage shells are not published until after the season (2026 nflverse pbp_participation is still 404). When Sharp Football's live 2026 team tables are available, weeks strictly after that snapshot use those rates (11/12/13/21/22, 2+ TE, 2+ RB, 3+ WR, man, zone, middle closed, middle open), blended ahead of the 2025 participation priors. If Sharp is unreachable or the markup changes, the layer falls back to the 2025 participation priors plus live 2026 proxies: snap-count WR/TE/RB on field, FTN box/blitz, NGS 8+ in the box, and the depth-chart base front. Cover 3 and Cover 4 stay on the 2025 prior. Sharp middle-closed is a 1-high proxy and middle-open is a 2-high proxy, not Cover 3 or Cover 4, and the committed walk-forward results do not show that proxy reduces absolute error, so it is not applied. 5+ rushers use charted n_pass_rushers from that season's ftn_charting file when earlier games exist (walk-forward, shrunk, blended with the 2025 prior) and otherwise stay on the 2025 prior. 2025 and earlier seasons never read the 2026 Sharp tables. These are team rates, not the true 2026 play-by-play shells."},
     {"metric": "PFF unit grades",
      "reason": "PFF grades are paid and are not used. The free stand-in is ESPN's team pass-block / run-block / pass-rush / run-stop win rates (team level, not player grades), applied once enough weekly snapshots have accumulated."},
 ]
@@ -86,7 +86,7 @@ ACTIVE_METRIC_GROUPS = [
     {"label": "situational spots", "role": "applied",
      "note": "letdown, look-ahead, revenge, hot-seat"},
     {"label": "OL continuity / depth-chart starters", "role": "applied",
-     "note": "ol_cont from pre-kickoff named LT/LG/C/RG/RT starters; ol_out is control-only (already in F1 / inactives)"},
+     "note": "ol_cont from pre-kickoff named LT/LG/C/RG/RT starters; ol_out is control-only (already in F1 / inactives). Before official inactives, the upcoming week uses the current injury report (Out/Doubtful) and suspensions"},
     {"label": "special-teams penalties", "role": "applied",
      "note": "st_pen"},
     {"label": "PROE / pace", "role": "control-only",
@@ -109,11 +109,11 @@ ACTIVE_METRIC_GROUPS = [
     {"label": "NGS rushing and receiving", "role": "applied",
      "note": "ngs_ryoe, ngs_box8, ngs_ttlos, ngs_sep, ngs_cush, ngs_yacoe, ngs_aysh from earlier weeks only (0 when the player has no earlier NGS row)"},
     {"label": "ESPN trench win rates (free OL/DL line-grade stand-in)", "role": "applied",
-     "note": "ol_pbwr, ol_rbwr, opp_dl_prwr, opp_dl_rswr from the latest earlier-week ESPN snapshot; held at 0 until enough weekly snapshots exist, so it may not move a number yet"},
+     "note": "ol_pbwr, ol_rbwr, opp_dl_prwr, opp_dl_rswr from the latest ESPN snapshot through a strictly earlier week (Wayback archives plus the live page). Held at 0 until the coverage gate has 160 completed rows"},
     {"label": "SportsDataVerse havoc, pass rush, base front and situational splits", "role": "applied",
      "note": "opp_havoc, opp_blitz_ngs, opp_qbsep, opp_front34 (pre-kickoff depth chart), sit_third, sit_rz, pu_3d_oe, pu_rz_td; earlier games only"},
     {"label": "Sharp Football 2026 personnel and coverage, with 2025 participation priors as fallback", "role": "applied",
-     "note": "pers11, pers12, pers21, and opp_man use the live Sharp Football 2026 team rates on weeks strictly after a snapshot, blended ahead of the 2025 participation prior. pers13, pers22, pers_2te, pers_2rb, pers_3wr, opp_zone, opp_mid_closed, and opp_mid_open are the rest of that table and stay 0 until enough earlier-week snapshots exist. opp_cov3, opp_cov4, and opp_rush5 stay on the decaying 2025 prior. If Sharp is unreachable or the markup changes, 11/12/21 and man fall back to the 2025 prior plus live proxies. 2025 and earlier seasons never use the 2026 tables"},
+     "note": "pers11, pers12, pers21, and opp_man use Sharp Football 2026 team rates on weeks strictly after a snapshot, blended ahead of the 2025 participation prior. pers13, pers22, pers_2te, pers_2rb, pers_3wr, opp_zone, opp_mid_closed, and opp_mid_open are the rest of that table and stay 0 until the coverage gate has 160 completed rows. opp_cov3 and opp_cov4 stay on the 2025 prior (the 1-high/2-high proxy is not applied). opp_rush5 uses charted 5+ rusher rates when earlier games exist, blended with the 2025 prior. If Sharp is unreachable or the markup changes, 11/12/21 and man fall back to the 2025 prior plus live proxies. 2025 and earlier seasons never use the 2026 tables"},
     {"label": "Sleeper injury body part and volume projection", "role": "context",
      "note": "shown with the player; never fitted or applied"},
 ]

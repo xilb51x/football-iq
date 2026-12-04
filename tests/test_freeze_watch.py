@@ -66,6 +66,20 @@ def test_material_weather_after_freeze_rebuilds_and_a_wobble_does_not(tmp_path):
     assert wobble.returncode == 3, wobble.stderr + wobble.stdout
 
 
+def _run_tx(tmp, fp, rows, wx, now, transactions):
+    r = _run(tmp, fp, rows, wx, now)
+    if transactions is None:
+        return r
+    (tmp / 'tx.json').write_text(json.dumps(transactions))
+    return subprocess.run(
+        [sys.executable, os.path.join(REPO, 'football', 'changed_games.py'), 'filter-window',
+         '--order', str(tmp / 'order.json'), '--csv', str(tmp / 'inactives.csv'),
+         '--last-window', str(tmp / 'last.json'), '--fingerprint', str(tmp / 'fp.json'),
+         '--wx', str(tmp / 'wx.json'), '--now', now.isoformat(),
+         '--transactions', str(tmp / 'tx.json')],
+        capture_output=True, text=True)
+
+
 def test_no_change_skips(tmp_path):
     wx = _wx(40, 12, 20, 'Cloudy')
     fp = _fp(wx, {'BUF': ['A'], 'NE': ['C']})
@@ -74,6 +88,31 @@ def test_no_change_skips(tmp_path):
     assert 'unchanged' in r.stdout
     order = json.load(open(tmp_path / 'order.json'))
     assert len(order['events']) == 1
+
+
+def test_a_suspension_before_kickoff_rebuilds_and_the_same_picture_does_not(tmp_path):
+    wx = _wx(40, 12, 20, 'Cloudy')
+    fp = _fp(wx, {'BUF': ['A'], 'NE': ['C']})
+    pic = {'BUF': ['2026-12-13|suspension|The Bills suspended A Player.'], 'NE': []}
+    changed = _run_tx(tmp_path, fp, {'BUF': ['A'], 'NE': ['C']}, wx, NOW, pic)
+    assert changed.returncode == 0, changed.stderr + changed.stdout
+    notes = json.load(open(tmp_path / 'revision_notes.json'))
+    assert any('transaction/suspension' in s and 'BUF' in s for s in notes['BUF@NE'])
+    # The stored picture matches, so inactives + weather + transactions do not rebuild.
+    fp['games']['BUF@NE']['transactions'] = {'BUF': pic['BUF'], 'NE': []}
+    (tmp_path / 'fp.json').write_text(json.dumps(fp))
+    same = _run_tx(tmp_path, fp, {'BUF': ['A'], 'NE': ['C']}, wx, NOW, pic)
+    assert same.returncode == 3, same.stderr + same.stdout
+    assert 'unchanged' in same.stdout
+    # A new suspension after kickoff stays locked. The live slate is not replaced.
+    after = dt.datetime(2026, 12, 13, 13, 5)
+    later = {'BUF': pic['BUF'] + ['2026-12-13|suspension|The Bills suspended B Player.'], 'NE': []}
+    locked = _run_tx(tmp_path, fp, {'BUF': ['A'], 'NE': ['C']}, wx, after, later)
+    assert locked.returncode == 3, locked.stderr + locked.stdout
+    assert 'locked' in locked.stdout
+    assert W.transactions_reason({'BUF': pic['BUF']}, {'BUF': pic['BUF']}) is None
+    assert W.transactions_reason({}, {}) is None
+    assert W.transactions_reason({'BUF': []}, {}) is None
 
 
 def test_post_kickoff_stays_locked_even_if_the_list_changed(tmp_path):
