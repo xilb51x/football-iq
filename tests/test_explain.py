@@ -5,6 +5,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "football"))
 sys.path.insert(0, os.path.join(REPO, "football-db"))
 import explain as E
+import plain_words as PW
 from no_market_guard import banned
 
 FX = os.path.join(os.path.dirname(__file__), "fixtures", "why_w12_car_tb")
@@ -38,6 +39,15 @@ def _assert_not_stale(text, label=""):
         assert bad not in (text or ""), (label, bad)
 
 
+
+
+def TP(rec):
+    """Technical (engineering) player write-up: rule codes and fitted weights stay testable here."""
+    return E.render_player_tech(rec)
+
+
+def TG(rec):
+    return E.render_game_tech(rec)
 
 
 def _recs(asof="Nov 26, 2026 1:05 PM ET (America/New_York)"):
@@ -81,7 +91,7 @@ def test_young_writeup():
     recs = _recs()
     young = [r for r in recs if r.get("kind") != "game" and r.get("stat") == "pass att" and E.same_player(r.get("player"), "Bryce Young")]
     assert len(young) == 1
-    t = young[0]["text"]
+    t = TP(young[0])
     assert "Floor 25 / Prediction 35 / Ceiling 44" in t
     assert "63.0 offensive plays" in t
     assert "58.3%" in t and "53.1%" in t and "58.8%" in t
@@ -98,10 +108,10 @@ def test_young_writeup():
 def test_game_writeup_no_url():
     recs = _recs()
     g = [r for r in recs if r.get("kind") == "game" and r.get("away") == "CAR"][0]
-    assert "CAR 23.0" in g["text"] and "TB 23.4" in g["text"]
-    assert "home field" in g["text"].lower() or "Home field" in g["text"] or "TB: home field" in g["text"]
-    assert "http" not in g["text"] and "accuweather" not in g["text"].lower()
-    assert "not a betting spread" in g["text"]
+    assert "CAR 23.0" in TG(g) and "TB 23.4" in TG(g)
+    assert "home field" in TG(g).lower() or "Home field" in TG(g) or "TB: home field" in TG(g)
+    assert "http" not in TG(g) and "accuweather" not in TG(g).lower()
+    assert "not a betting spread" in TG(g)
 
 
 def test_attach_and_no_market_keys():
@@ -114,7 +124,7 @@ def test_attach_and_no_market_keys():
     }
     E.attach_to_slate(slate, recs)
     assert slate["lines"][0]["why"]["text"].startswith("Bryce Young")
-    assert slate["games"][0]["why"]["text"].startswith("CAR at TB")
+    assert slate["games"][0]["why"]["text"].startswith("Carolina Panthers at Tampa Bay Buccaneers")
     def walk(o):
         if isinstance(o, dict):
             for k, v in o.items():
@@ -139,7 +149,7 @@ def test_write_why_fail_soft_path(tmp_path=None):
 def test_no_hit_rate_reasons_in_writeups():
     """James t236u (Nov 30 2026): no write-up gives a hit rate as the reason for a floor."""
     for r in _recs():
-        t = r.get("text") or ""
+        t = (TG(r) if r.get("kind") == "game" else TP(r)) or ""
         for bad in ("targeted a", "hit rate (actual", "refit weekly", "at-or-above target", "conservative published number", "design target"):
             assert bad not in t, (bad, r.get("player"), r.get("stat"))
         if r.get("kind") != "game" and r.get("floor", {}).get("value") is not None:
@@ -170,16 +180,19 @@ def test_slate_copy_is_slim():
     E.attach_to_slate(slate, recs)
     w = slate["lines"][0]["why"]
     assert set(w) == {"text", "asof"}
-    assert "referee crew tendencies" not in w["text"] and "Game tab" in w["text"]
-    assert "3.3 pressure trigger" in w["text"] and "8.1 weather" in w["text"]
-    # Game tab still reports the missing crew (fixture is NOT FOUND) but never the stale pre-R21 reasons.
-    gt = slate["games"][0]["why"]["text"]
-    assert "referee crew tendencies" in gt
-    assert "fail-closed" in gt
-    assert "R21 metric layer" in gt
+    # Plain card: no generic source-gap bullets (the Game tab says it once) and no engineering wording.
+    assert "Referee crew" not in w["text"].split("## Football factors")[0]
+    assert "pass-rush mismatch" in w["text"].lower() and "Weather:" in w["text"]
+    # Game tab still tells the reader the crew is missing (fixture is NOT FOUND), in plain words, and carries the technical text.
+    g = slate["games"][0]["why"]
+    gt = g["text"]
+    assert "crew has not been announced" in gt
+    assert "What we can't see yet" in gt
+    assert "R21 metric layer" in g["tech"] and "fail-closed" in g["tech"]
     for bad in STALE_WRITEUP:
-        assert bad not in gt, bad
-        assert bad not in w["text"], bad
+        assert bad not in g["tech"], bad
+        assert bad not in gt and bad not in w["text"], bad
+    assert PW.find_leaks(gt) == [] and PW.find_leaks(w["text"]) == []
 
 
 def test_multi_window_whys_attach_text_field_app_js_reads():
@@ -245,7 +258,7 @@ def test_game_and_player_without_metrics_applied_are_honest():
     young = [r for r in recs if r.get("kind") != "game" and r.get("stat") == "pass att"][0]
     game = [r for r in recs if r.get("kind") == "game"][0]
     for rec in (young, game):
-        _assert_not_stale(rec.get("text"), rec.get("kind"))
+        _assert_not_stale(TG(rec) if rec.get("kind") == "game" else TP(rec), rec.get("kind"))
         mets = [g["metric"] for g in rec.get("checked_not_applied") or []]
         assert "R21 metric layer" in mets
         assert "true personnel groupings and coverage shells (2026 participation)" in mets
@@ -254,11 +267,11 @@ def test_game_and_player_without_metrics_applied_are_honest():
         assert "opponent pass/run defense quality" not in mets
         assert "stadium kicker adjustment" not in mets
         assert "QB chemistry / years-together terms" not in mets
-    assert "are wired in the R21 metric layer, but were not applied" in young["text"]
-    assert "METRICS_APPLIED.json missing" in young["text"]
-    assert "Other notes and remaining source gaps:" in game["text"]
-    assert "fail-closed" in game["text"]
-    assert "The R21 metric layer was applied" not in game["text"]
+    assert "are wired in the R21 metric layer, but were not applied" in TP(young)
+    assert "METRICS_APPLIED.json missing" in TP(young)
+    assert "Other notes and remaining source gaps:" in TG(game)
+    assert "fail-closed" in TG(game)
+    assert "The R21 metric layer was applied" not in TG(game)
 
 
 def test_game_and_player_with_metric_layer_on():
@@ -272,9 +285,9 @@ def test_game_and_player_with_metric_layer_on():
                            metric_layer=_metric_layer_payload())
     young = [r for r in recs if r.get("kind") != "game"][0]
     game = [r for r in recs if r.get("kind") == "game"][0]
-    t = young["text"]
+    t = TP(young)
     _assert_not_stale(t, "player")
-    _assert_not_stale(game["text"], "game")
+    _assert_not_stale(TG(game), "game")
     assert young.get("metric_layer")
     assert "Every football metric we track" in t
     assert "control only, not applied" in t
@@ -288,14 +301,14 @@ def test_game_and_player_with_metric_layer_on():
     assert "PFF unit grades" in mets
     assert "true personnel groupings and coverage shells (2026 participation)" in mets
     assert "offensive- and defensive-coordinator identity" not in mets
-    assert "The R21 metric layer was applied to 1 player line" in game["text"]
-    assert "Metrics actively used" in game["text"]
-    assert "OC/DC play-caller tenure" in game["text"]
-    assert "same-personnel H2H" in game["text"]
-    assert "FTN blitz" in game["text"]
-    assert "Control-only (already in the volume/game model)" in game["text"]
-    assert "PFF unit grades" in game["text"]
-    assert "fail-closed" in game["text"]  # fixture crew is still NOT FOUND
+    assert "The R21 metric layer was applied to 1 player line" in TG(game)
+    assert "Metrics actively used" in TG(game)
+    assert "OC/DC play-caller tenure" in TG(game)
+    assert "same-personnel H2H" in TG(game)
+    assert "FTN blitz" in TG(game)
+    assert "Control-only (already in the volume/game model)" in TG(game)
+    assert "PFF unit grades" in TG(game)
+    assert "fail-closed" in TG(game)  # fixture crew is still NOT FOUND
     # Slate copy keeps the layer section and still does not dump stale bullets.
     slate = {"season": 2026, "week": 12,
              "games": [{"game_id": "2026_12_CAR_TB", "away": "CAR", "home": "TB"}],
@@ -304,11 +317,12 @@ def test_game_and_player_with_metric_layer_on():
     E.attach_to_slate(slate, recs)
     slim = slate["lines"][0]["why"]["text"]
     _assert_not_stale(slim, "slim")
-    assert "Every football metric we track" in slim
-    assert "assignment missing or neutral 0" in slim
-    assert "Game tab" in slim
-    assert "PFF unit grades" not in slim  # generic remaining gaps stay on the Game tab
+    assert "football factors" in slim and "Seattle" not in slim
+    assert "Tampa Bay's pass and run defense" in slim          # opponent named in plain words
+    assert PW.find_leaks(slim) == []
+    assert "PFF" not in slim                                   # generic remaining gaps stay on the Game tab
     _assert_not_stale(slate["games"][0]["why"]["text"], "game-slate")
+    assert "R21 metric layer" in slate["games"][0]["why"]["tech"]
 
 
 def test_input_audit_no_stale_unwired_claims():
@@ -390,8 +404,9 @@ def test_assigned_crew_note_is_rendered_on_the_game_tab():
     rec = E.parse_game_markdown(md)
     assert rec.get("crew_status") == "assigned"
     assert rec.get("crew_note")
-    text = E.render_game(rec)
+    text = E.render_game_tech(rec)
     assert "Referee crew was listed" in text
+    assert "The crew is set (Clete Blakeman)" in E.render_game(rec)
     assert "true 0" in text
     missing = E.parse_game_markdown("# CAR @ TB, Mon 8:15\n\n- Referee crew: NOT FOUND\n")
     assert missing.get("crew_status") == "missing"
@@ -410,15 +425,15 @@ def test_assigned_crew_zero_is_not_called_assignment_missing_on_player_card():
                            metric_layer=_metric_layer_payload())
     young = [r for r in recs if r.get("kind") != "game"][0]
     assert young.get("crew_status") == "assigned"
-    assert "assignment missing or neutral 0" not in young["text"]
-    assert "Referee crew tendencies" in young["text"]
+    assert "assignment missing or neutral 0" not in TP(young)
+    assert "Referee crew tendencies" in TP(young)
     # missing crew still gets the fail-closed phrase
     missing = E.parse_game_markdown("# CAR @ TB, Mon 8:15\n\n- Referee crew: NOT FOUND\n")
     recs2 = E.build_records(vol, pub, flags=E.load_flags(FLAGS), games=[missing], asof="test",
                             metric_layer=_metric_layer_payload())
     young2 = [r for r in recs2 if r.get("kind") != "game"][0]
     assert young2.get("crew_status") == "missing"
-    assert "assignment missing or neutral 0" in young2["text"]
+    assert "assignment missing or neutral 0" in TP(young2)
 
 
 def test_game_tab_lists_metrics_actively_used_and_only_genuine_gaps():
@@ -431,7 +446,7 @@ def test_game_tab_lists_metrics_actively_used_and_only_genuine_gaps():
         metric_layer=_metric_layer_payload(),
     )
     game = [r for r in recs if r.get("kind") == "game"][0]
-    text = game["text"]
+    text = TG(game)
     assert text.index("Metrics actively used") < text.index("Other notes and remaining source gaps:")
     for label in (
         "opponent pass/run defense", "opponent points allowed", "rush EPA",
@@ -457,4 +472,4 @@ def test_game_tab_lists_metrics_actively_used_and_only_genuine_gaps():
         metric_layer=None,
     )
     off_game = [r for r in off if r.get("kind") == "game"][0]
-    assert "Metrics actively used" not in off_game["text"]
+    assert "Metrics actively used" not in TG(off_game)

@@ -15,6 +15,11 @@ import os
 import re
 import sys
 
+try:  # plain-football wording (Dec 4 2026); same folder
+    import plain_words as PW
+except ImportError:  # pragma: no cover - package-style import
+    from . import plain_words as PW
+
 # Categories we explain. Aliases map volume / published wording onto the dashboard stat names.
 CATS = [
     "pass att", "completions", "pass yds", "pass TD", "INT",
@@ -504,6 +509,10 @@ def parse_game_markdown(text, away=None, home=None):
         missing = "NOT FOUND" in w or "not pulled" in w.lower()
         rec["weather_found"] = not missing
         rec["weather_summary"] = _plain_weather(w)
+        rec["weather"] = PW.parse_weather(w, rec.get("kickoff"))
+        rec["weather"]["fired"] = rec["weather"].get("fired") or ("WEATHER FLAG" in w)
+        rec["weather_plain"] = PW.weather_sentence(rec["weather"])
+        rec["weather_small"] = PW.weather_small_print(rec["weather"])
         if missing:
             rec["checked_not_applied"].append({
                 "metric": "8.1 weather",
@@ -525,6 +534,9 @@ def parse_game_markdown(text, away=None, home=None):
             "reason": rec["crew_note"],
         })
     elif re.search(r"Referee crew:", text):
+        _cm = re.search(r"Referee crew:\s+(.+?)\s+\[", text)
+        if _cm:
+            rec["crew_name"] = _cm.group(1).strip()
         # Crew is known. Tendencies are wired in the R21 metric layer (player cards show ref_pen / ref_plays,
         # including a true 0 when the crew is known and the prior is league-average). This is not a source gap.
         rec["crew_status"] = "assigned"
@@ -551,7 +563,7 @@ def _split_adj_clause(s):
     """Split 'name +1.4; other name -1.3' into (name, value) pairs."""
     out = []
     # split on '; ' then parse trailing signed number
-    for part in re.split(r";\s+(?=(?:4\.|8\.|9\.|F\d|R\d|home field|§))", s):
+    for part in re.split(r";\s+(?=(?:\d\.\d|F\d|R\d|home field|§))", s):
         part = part.strip()
         if not part:
             continue
@@ -730,8 +742,9 @@ def checked_not_applied(applied_metrics, extra=None, metric_layer_on=False, metr
     return out
 
 
-def render_player(rec):
-    """Plain-English write-up from a player-stat record. Templates only."""
+def render_player_tech(rec):
+    """TECHNICAL write-up (rule codes, fitted weights, source notes). Engineering detail only: the dashboard keeps it
+    behind a collapsed 'Technical details' control; the user-facing text is render_player()."""
     name = rec.get("player") or "This player"
     stat = norm_stat(rec.get("stat"))
     lab = LABEL.get(stat, stat)
@@ -885,7 +898,8 @@ def render_active_metrics(groups=None):
     return "\n".join(lines)
 
 
-def render_game(rec):
+def render_game_tech(rec):
+    """TECHNICAL game write-up (see render_player_tech). User-facing text is render_game()."""
     away, home = rec.get("away") or "Away", rec.get("home") or "Home"
     lines = [f"{away} at {home} — team totals and margin"]
     if rec.get("kickoff"):
@@ -934,6 +948,334 @@ def render_game(rec):
         for g in gaps:
             lines.append(f"- {g['metric']}: {g['reason']}")
     return "\n".join(lines).strip() + "\n"
+
+
+# ======================================================================================================================
+# PLAIN-FOOTBALL WRITE-UPS (James, Dec 4 2026: "talk more football vs this gibberish"). Wording and presentation only:
+# every number below is one the model already produced. The old engineering text lives in render_*_tech().
+# Format: lines starting "## " are section headings, "- " are bullets, "> " is small print; the dashboard styles them.
+# ======================================================================================================================
+def _clean_asof(asof):
+    return re.sub(r"\s*\([^)]*\)\s*$", "", str(asof or "")).strip().rstrip(".")
+
+
+def _other(rec, team=None):
+    team = team or rec.get("team")
+    return rec.get("home") if team == rec.get("away") else rec.get("away")
+
+
+def summarize_factors(ml_lines):
+    """Per-factor roll-up of one game's player lines: how many lines it moved and by what percent, on average."""
+    agg = {}
+    for ln in ml_lines or []:
+        pin = abs(float(ln.get("pred_in") or 0)) or 1.0
+        mov, quiet, els, nod = PW.classify_rows(metric_rows(ln))
+        for kind, rows in (("moved", mov), ("quiet", quiet), ("elsewhere", els), ("nodata", nod)):
+            for r in rows:
+                a = agg.setdefault(r["metric_id"], dict(moved=0, quiet=0, elsewhere=0, nodata=0, pct=0.0, lines=0))
+                a[kind] += 1
+                a["lines"] += 1
+                if kind == "moved":
+                    a["pct"] += abs(r["delta"]) / max(pin, 1.0) * 100
+    for a in agg.values():
+        a["avg_pct"] = round(a["pct"] / a["moved"], 1) if a["moved"] else 0.0
+        del a["pct"]
+    return agg
+
+
+def _factor_status(a):
+    if a["moved"]:
+        return "moved"
+    if a["elsewhere"] and a["elsewhere"] == a["lines"]:
+        return "elsewhere"
+    if a["nodata"] and a["quiet"] == 0:
+        return "nodata"
+    return "quiet"
+
+
+def _lc(t):
+    return t[:1].lower() + t[1:] if t else t
+
+
+def _elsewhere_items(mids, opp=None):
+    out = []
+    for m in mids:
+        t = PW.factor_text(m, opp)
+        why = f" ({_lc(t['elsewhere']).rstrip('.')})" if t.get("elsewhere") else ""
+        out.append(f"{t['name']}{why}")
+    return out
+
+
+TINY_PCT = 0.5   # average change below this (in percent) counts as barely moving a number
+
+
+def render_factors_game(rec):
+    """Game-level 'which football factors we use' section, grouped by theme. Plain words only."""
+    agg = rec.get("factor_summary")
+    lines = ["## Which football factors we use"]
+    if not agg:
+        lines.append("The detailed factor-by-factor check did not run for this build, so the factors below are not being applied to player lines.")
+        agg = {}
+        ml_on = False
+    else:
+        ml_on = True
+        n = rec.get("factor_lines")
+        lines.append("We check every factor below on every player line" + (f" ({n} player lines in this game)" if n else "") +
+                     ". 'Moved' means it changed that player's projection, and the percent is the average change on the lines it moved.")
+    status = {}
+    for mid in PW.FACTORS:
+        if mid in agg:
+            status[mid] = _factor_status(agg[mid])
+        elif PW.FACTORS[mid][0] == PW.T_CTX:
+            status[mid] = "context"
+        elif not ml_on:
+            status[mid] = "off"
+        else:
+            status[mid] = "quiet"
+    for theme in PW.THEME_ORDER:
+        mids = [m for m in PW.FACTORS if PW.FACTORS[m][0] == theme]
+        if not mids:
+            continue
+        lines.append("")
+        lines.append(theme)
+        moved = sorted((m for m in mids if status[m] == "moved"), key=lambda m: -agg[m]["avg_pct"])
+        big = [m for m in moved if agg[m]["avg_pct"] >= TINY_PCT]
+        tiny = [m for m in moved if agg[m]["avg_pct"] < TINY_PCT]
+        for m in big:
+            t, a = PW.factor_text(m), agg[m]
+            lines.append(f"- {t['name']}: {t['what']}. Moved {a['moved']} of {a['lines']} lines, by about {a['avg_pct']:.1f}% on average.")
+        if tiny:
+            lines.append(f"- Barely moved anything (under {TINY_PCT:g}% on average): " +
+                         "; ".join(f"{PW.factor_text(m)['name']} ({agg[m]['avg_pct']:.1f}%)" for m in tiny) + ".")
+        q = [PW.factor_text(m)["name"] for m in mids if status[m] == "quiet"]
+        if q:
+            lines.append("- Checked, no effect in this game: " + "; ".join(q) + ".")
+        e = _elsewhere_items([m for m in mids if status[m] == "elsewhere"])
+        if e:
+            lines.append("- Counted somewhere else, so not added twice: " + "; ".join(e) + ".")
+        nd = [PW.factor_text(m)["name"] for m in mids if status[m] == "nodata"]
+        if nd:
+            lines.append("- Not enough weeks of data yet to move a number: " + "; ".join(nd) + ".")
+        c = [PW.factor_text(m)["name"] for m in mids if status[m] == "context"]
+        if c:
+            lines.append("- Shown for context only: " + "; ".join(c) + ".")
+        o = [PW.factor_text(m)["name"] for m in mids if status[m] == "off"]
+        if o:
+            lines.append("- Not applied in this build: " + "; ".join(o) + ".")
+    return lines
+
+
+CANT_SEE = ("Exact personnel groupings and coverage calls for this season are not published until after it ends, so we use each team's "
+            "tendencies and snap counts instead. Paid player-level line grades are not used; team-level blocking and pass-rush win rates stand in.")
+
+
+def render_game(rec):
+    """User-facing game write-up in plain football English."""
+    away, home = rec.get("away") or "Away", rec.get("home") or "Home"
+    fa, fh = PW.team_full(away), PW.team_full(home)
+    sa, sh = PW.team_short(away), PW.team_short(home)
+    L = [f"{fa} at {fh}: how we see this game"]
+    if rec.get("kickoff"):
+        parts = [p.strip() for p in str(rec["kickoff"]).split(",")]
+        ko = " · ".join(parts[:3])
+        if len(parts) > 3:
+            ko += " (" + ", ".join({"fieldturf": "FieldTurf"}.get(x.lower(), x) for x in parts[3:]) + ")"
+        L.append(ko)
+    L.append("")
+    if rec.get("away_pts") is not None:
+        fav = rec.get("fav")
+        L.append(f"Projected score: {sa} {rec['away_pts']:.1f}, {sh} {rec['home_pts']:.1f}. "
+                 f"Margin: {PW.team_short(fav) if fav else 'even'} by {rec.get('margin'):.1f}. Total: {rec.get('total'):.1f} points.")
+        po = PW.play_out_sentence(rec)
+        if po:
+            L.append(f"How it should play out: {po}")
+        cs = PW.confidence_sentence(rec.get("confidence"))
+        if cs:
+            L.append(cs)
+        L.append("> Built only from football data (play-by-play, usage, injuries, weather, travel). The margin is our own projection, not a betting spread.")
+        L.append("")
+    ts = rec.get("team_scores") or {}
+    qbs = rec.get("qbs") or {}
+    if ts:
+        L.append("## How each team's points were built")
+        ds = {t: round(d["drives"]) for t, d in ts.items()}
+        if len(set(ds.values())) == 1 and len(ts) == 2:
+            (t1, d1), (t2, d2) = list(ts.items())
+            L.append(f"Each team gets about {ds[t1]} possessions. {PW.team_short(t1)} averages about {d1['ppd']:.1f} points per drive and "
+                     f"{PW.team_short(t2)} about {d2['ppd']:.1f}, which works out to {d1['base']:.1f} vs {d2['base']:.1f} points before adjustments.")
+        else:
+            for t, d in ts.items():
+                L.append(f"{cap_first(PW.team_short(t))} gets about {d['drives']:.0f} possessions at about {d['ppd']:.1f} points per drive, "
+                         f"or {d['base']:.1f} points before adjustments.")
+        for t, d in ts.items():
+            opp = home if t == away else away
+            items, minor = [], []
+            for a in rec.get("adjustments") or []:
+                nm = str(a.get("metric", ""))
+                if not nm.startswith(f"{t}: "):
+                    continue
+                raw = nm.split(": ", 1)[1]
+                sent, kind = PW.plain_team_adjustment(raw, a.get("delta"), t, opp, qbs)
+                (minor if kind == "minor" else items).append((sent, a.get("delta")))
+            L.append("")
+            L.append(f"What moved {PW.team_poss(t)} total ({d['base']:.1f} before adjustments, {d['score']:.1f} after):")
+            items.sort(key=lambda x: -abs(x[1] or 0))
+            for sent, dl in items:
+                L.append(f"- {sent}" + (f" ({PW.signed(dl)})" if dl is not None else ""))
+            if minor:
+                tot = sum(x[1] or 0 for x in minor)
+                L.append("- Minor tweaks: " + "; ".join(x[0][:1].lower() + x[0][1:] for x in minor) + f" ({PW.signed(tot)})")
+            if not items and not minor:
+                L.append("- No adjustments: this is just the base number.")
+        L.append("")
+    if rec.get("weather_plain"):
+        L.append("## Weather")
+        L.append(rec["weather_plain"])
+        if rec.get("weather_small"):
+            L.append(f"> {rec['weather_small']}")
+        L.append("")
+    cs = rec.get("crew_status")
+    if cs:
+        L.append("## Referee crew")
+        if cs == "assigned":
+            who = f" ({rec['crew_name']})" if rec.get("crew_name") else ""
+            L.append(f"The crew is set{who}. How many penalties they call and how many plays they let run are built into the player projections.")
+        else:
+            L.append("The crew has not been announced yet, so there is no referee effect in these numbers.")
+        L.append("")
+    L.extend(render_factors_game(rec))
+    L.append("")
+    L.append("## What we can't see yet")
+    L.append(CANT_SEE)
+    return "\n".join(L).strip() + "\n"
+
+
+def cap_first(s):
+    return PW.cap1(s)
+
+
+def _range_paragraph(rec, stat, name, noun):
+    fl, ce = rec.get("floor") or {}, rec.get("ceiling") or {}
+    fv, cv, pv = fl.get("value"), ce.get("value"), rec.get("prediction")
+    if fv is None or cv is None or pv is None:
+        return []
+    f, p, c = _fmt(fv, stat), _fmt(pv, stat), _fmt(cv, stat)
+    team_stat = stat in ("team points", "team total yards", "team sacks")
+    first = name if (name and name != "This player") else "He"
+    out = [f"In a bad game, {first} should land around {f} {noun}. We expect about {p}. In a big game, around {c} is realistic."
+           if not team_stat else
+           f"In a bad game, we would expect around {f} {noun}. We expect about {p}. In a big game, around {c} is realistic."]
+    out.append("About 1 game in 10 should come in below the floor, and about 1 in 10 above the ceiling.")
+    if stat in ("pass TD", "INT", "team sacks"):
+        why = "The range comes from how often our model expects this to happen in a game like this one."
+    elif stat == "team points":
+        why = "The range comes from simulating this game's drives many times."
+    else:
+        n = rec.get("games") or (rec.get("baseline") or {}).get("sample", {}).get("games")
+        who = "their" if team_stat else "his"
+        why = f"The range comes from how much {who} {noun} swing from game to game" + (f" ({n} games this season)" if n else "") + "."
+    if fv in (0, 0.0):
+        why += " A floor of 0 just means a game with none is well within the normal range."
+    if stat == "rush+rec yds":
+        why += " The ceiling is never below his rushing-only or receiving-only ceiling."
+    out.append(why)
+    return out
+
+
+def render_player(rec):
+    """User-facing player-line write-up: floor / prediction / ceiling in plain words, then the football reasons."""
+    name = rec.get("player") or "This player"
+    stat = norm_stat(rec.get("stat"))
+    lab = LABEL.get(stat, stat)
+    noun = PW.NOUN.get(stat, lab.lower())
+    unit = PW.UNIT.get(stat, "")
+    team = rec.get("team")
+    opp = _other(rec, team)
+    fl, ce, pv = rec.get("floor") or {}, rec.get("ceiling") or {}, rec.get("prediction")
+    L = [f"{name}: {lab.lower()}"]
+    if fl.get("value") is not None and pv is not None and ce.get("value") is not None:
+        L.append(f"Floor {_fmt(fl['value'], stat)} · Prediction {_fmt(pv, stat)} · Ceiling {_fmt(ce['value'], stat)}")
+    L.append("")
+    L.append("## What these numbers mean")
+    L.extend(_range_paragraph(rec, stat, name, noun))
+    L.append("")
+
+    ln = rec.get("metric_layer")
+    pred_in = float(ln["pred_in"]) if ln and ln.get("pred_in") is not None else None
+    L.append(f"## How we got to {_fmt(pv, stat)}" if pv is not None else "## How we got this number")
+    L.append(PW.plain_baseline(rec, pred_in))
+    vadj = rec.get("adjustments") or []
+    sentences = []
+    for a in vadj:
+        sent, d = PW.plain_volume_adjustment(a, rec)
+        if stat == "pass att" and a.get("metric") == "expected sacks and scrambles":
+            continue   # already in the starting-point paragraph
+        sentences.append((sent, d))
+    if sentences:
+        L.append("")
+        L.append("Game-situation adjustments:")
+        for sent, d in sentences:
+            L.append(f"- {sent}" + (f" (about {PW.signed(d)} {unit})" if d is not None else ""))
+    if rec.get("p33") and stat in ("pass att", "rush att"):
+        L.append("")
+        L.append("Pass-rush mismatch: this QB is flagged for trouble against the pass rush. It does not change this number, "
+                 "but it pulls his passing yards toward the low end and trims his completion rate by 2%.")
+    if rec.get("weather_plain"):
+        L.append("")
+        L.append(f"Weather: {rec['weather_plain']}")
+
+    if ln:
+        movers, quiet, elsewhere, nodata = PW.classify_rows(metric_rows(ln))
+        L.append("")
+        L.append("## What else moved it: football factors")
+        net = (float(ln["pred"]) - pred_in) if ln.get("pred") is not None else None
+        total = sum(m["delta"] for m in movers)
+        any_reduced = False
+        if movers:
+            L.append(f"These factors take the starting number from {_fmt(pred_in, stat)} to {_fmt(ln.get('pred'), stat)}. "
+                     "Biggest effects first:")
+            for m in movers[:8]:
+                t = PW.factor_text(m["metric_id"], opp)
+                red = " (reduced strength)" if m.get("reduced") else ""
+                any_reduced = any_reduced or bool(m.get("reduced"))
+                L.append(f"- {t['name']}: {PW.signed(m['delta'])} {unit}{red}. {PW.cap1(t['what'])}.")
+            rest = movers[8:]
+            if rest:
+                L.append("- Smaller effects: " + "; ".join(f"{PW.factor_text(m['metric_id'], opp)['name']} ({PW.signed(m['delta'])})" for m in rest) + ".")
+            if any_reduced:
+                L.append("Factors marked 'reduced strength' have not been reliable in earlier weeks, so they only count for a fraction of their size.")
+            cap = ln.get("cap") or {}
+            if net is not None and abs(abs(total) - abs(net)) > 1.0 and abs(total) > abs(net):
+                lim = round((1 - float(cap.get("lo", 0.9))) * 100)
+                L.append(f"Added up, these would change the number by {PW.signed(total)}, but the factors together are limited to a {lim}% change, "
+                         f"so the net change is {PW.signed(net)}.")
+        else:
+            L.append("None of the football factors moved this number.")
+        L.append("")
+        L.append("## Checked, but no effect on this line")
+        sect = False
+        for theme, rows in PW.by_theme([(m["metric_id"], None) for m in quiet], opp):
+            names = "; ".join(r[0] for r in rows)
+            L.append(f"- {names}." if names == theme else f"- {theme}: {names}.")
+            sect = True
+        if elsewhere:
+            L.append("- Counted somewhere else, so not added twice: " + "; ".join(_elsewhere_items([m["metric_id"] for m in elsewhere], opp)) + ".")
+            sect = True
+        if nodata:
+            L.append("- Not enough weeks of data yet to move a number: " + "; ".join(PW.factor_text(m["metric_id"], opp)["name"] for m in nodata) + ".")
+            sect = True
+        if not sect:
+            L.append("- Nothing else.")
+    else:
+        L.append("")
+        L.append("## Football factors")
+        L.append("The detailed factor check (opposing defense, line health, referees, situational spots and so on) was not attached to this line in this build, "
+                 "so none of it is applied here. The game tab lists what each factor measures.")
+    L.append("")
+    L.append("> Football data only: play-by-play, usage, injuries, weather and travel, never betting lines."
+             + (f" Built {_clean_asof(rec.get('asof'))}." if rec.get("asof") else ""))
+    return "\n".join(L).strip() + "\n"
+
 
 
 def _fmt(v, stat=None):
@@ -991,6 +1333,10 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
             "model_prediction": (vol or {}).get("model_prediction"),
         }
         _g = _game_by_ah.get((pub.get("away"), pub.get("home"))) or {}
+        if _g.get("weather_plain"):
+            rec["weather_plain"] = _g["weather_plain"]
+        if (vol or {}).get("p33") and pub["stat"] in ("pass att", "rush att"):
+            rec["p33"] = True
         if _g.get("crew_status"):
             rec["crew_status"] = _g.get("crew_status")
             if _g.get("crew_note"):
@@ -1008,6 +1354,12 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
     for g in games or []:
         g = dict(g)
         g["kind"] = "game"
+        g["qbs"] = {t: PW._qb_for(t, [p for p in published_rows if (p.get("away"), p.get("home")) == (g.get("away"), g.get("home"))])
+                    for t in (g.get("away"), g.get("home")) if t}
+        _mls = [r["metric_layer"] for r in recs if r.get("metric_layer") and _same_game(r, g)]
+        if ml_ok and _mls:
+            g["factor_summary"] = summarize_factors(_mls)
+            g["factor_lines"] = len(_mls)
         extras = list(g.get("checked_not_applied") or [])
         n_applied = sum(1 for r in recs if r.get("metric_layer") and _same_game(r, g))
         if ml_ok and n_applied:
@@ -1031,6 +1383,7 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
             metric_layer_reason=off_why,
         )
         g["text"] = render_game(g)
+        g["tech_text"] = render_game_tech(g)   # engineering detail; the dashboard shows it only behind a collapsed control
         recs.append(g)
     return recs
 
@@ -1075,7 +1428,7 @@ def attach_to_slate(slate, records):
             if gid and gid not in by_game:  # newest record wins (records are passed newest first)
                 by_game[gid] = {"text": rec.get("text"), "away_pts": rec.get("away_pts"), "home_pts": rec.get("home_pts"),
                                 "margin": rec.get("margin"), "total": rec.get("total"), "script": rec.get("script"),
-                                "confidence": rec.get("confidence"), "asof": rec.get("asof")}
+                                "confidence": rec.get("confidence"), "asof": rec.get("asof"), "tech": rec.get("tech_text")}
             continue
         key = (rec.get("away"), rec.get("home"), rec.get("team"), rec.get("stat"), _last(rec.get("player")), _last(rec.get("player_short")))
         by_line.setdefault(key, rec)
@@ -1113,7 +1466,7 @@ def attach_to_slate(slate, records):
                 if rec.get("kind") == "game" and rec.get("away") == g.get("away") and rec.get("home") == g.get("home"):
                     g["why"] = {"text": rec.get("text"), "away_pts": rec.get("away_pts"), "home_pts": rec.get("home_pts"),
                                 "margin": rec.get("margin"), "total": rec.get("total"), "script": rec.get("script"),
-                                "confidence": rec.get("confidence"), "asof": rec.get("asof")}
+                                "confidence": rec.get("confidence"), "asof": rec.get("asof"), "tech": rec.get("tech_text")}
                     break
     return slate
 
@@ -1122,17 +1475,8 @@ _GENERIC = {g["metric"] for g in GENUINE_GAPS} | {"R21 metric layer"}
 
 
 def slim_text(rec):
-    """Player slate copy: keep the R21 metric-layer section (it is the honest 'why these numbers'),
-    drop generic remaining-gap bullets (shown once on the Game tab), and keep line-specific notes."""
-    r = dict(rec)
-    keep = [g for g in rec.get("checked_not_applied") or [] if g.get("metric") not in _GENERIC]
-    r["checked_not_applied"] = keep
-    t = render_player(r).rstrip("\n")
-    if rec.get("metric_layer"):
-        t += "\n\nRemaining unsourced items (true 2026 participation personnel/coverage shells and PFF paid grades) are listed on the Game tab. A missing referee crew for this game, when it happens, is listed there too.\n"
-    else:
-        t += "\n\nThe R21 metric layer is wired but was not attached to this line in this build. Remaining unsourced items are listed on the Game tab.\n"
-    return t
+    """Player slate copy = the plain-football card (it has no generic gap bullets; those live once on the Game tab)."""
+    return render_player(rec)
 
 
 def _numbers_match(rec, line):
@@ -1303,6 +1647,7 @@ def main(argv=None):
     ap.add_argument("--stat", default=None)
     ap.add_argument("--away", default=None)
     ap.add_argument("--home", default=None)
+    ap.add_argument("--tech", action="store_true", help="print the technical (rule-code) text instead of the plain-football text")
     a = ap.parse_args(argv)
     recs = build_from_files(a.volume, a.published, a.game_md, a.flags, asof=a.asof, out_path=a.out)
     show = recs
@@ -1313,7 +1658,10 @@ def main(argv=None):
                 and (not a.away or r.get("away") == a.away)
                 and (not a.home or r.get("home") == a.home)]
     for r in show:
-        print(r.get("text") or "")
+        if a.tech:
+            print((render_game_tech(r) if r.get("kind") == "game" else render_player_tech(r)) or "")
+        else:
+            print(r.get("text") or "")
         print("---")
     return 0
 

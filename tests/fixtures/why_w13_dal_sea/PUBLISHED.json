@@ -1,0 +1,77 @@
+{
+ "order": [],
+ "items": [
+  {
+   "game": "Mon 8:15 PM ET | Dallas Cowboys at Seattle Seahawks",
+   "a": "DAL",
+   "h": "SEA",
+   "team": "DAL",
+   "name": "D.Prescott",
+   "full": "Dak Prescott",
+   "lines": [],
+   "display": [
+    "- Dak Prescott: pass att floor 20 / prediction 31 / ceiling 42"
+   ]
+  },
+  {
+   "game": "Mon 8:15 PM ET | Dallas Cowboys at Seattle Seahawks",
+   "a": "DAL",
+   "h": "SEA",
+   "team": "DAL",
+   "name": "D.Prescott",
+   "full": "Dak Prescott",
+   "lines": [],
+   "display": [
+    "- Dak Prescott: pass yds floor 170 / prediction 250 / ceiling 325"
+   ]
+  },
+  {
+   "game": "Mon 8:15 PM ET | Dallas Cowboys at Seattle Seahawks",
+   "a": "DAL",
+   "h": "SEA",
+   "team": "SEA",
+   "name": "S.Darnold",
+   "full": "Sam Darnold",
+   "lines": [],
+   "display": [
+    "- Sam Darnold: pass att floor 20 / prediction 33 / ceiling 46"
+   ]
+  },
+  {
+   "game": "Mon 8:15 PM ET | Dallas Cowboys at Seattle Seahawks",
+   "a": "DAL",
+   "h": "SEA",
+   "team": "SEA",
+   "name": "S.Darnold",
+   "full": "Sam Darnold",
+   "lines": [],
+   "display": [
+    "- Sam Darnold: pass yds floor 155 / prediction 205 / ceiling 340"
+   ]
+  },
+  {
+   "game": "Mon 8:15 PM ET | Dallas Cowboys at Seattle Seahawks",
+   "a": "DAL",
+   "h": "SEA",
+   "team": "SEA",
+   "name": "J.Smith-Njigba",
+   "full": "Jaxon Smith-Njigba",
+   "lines": [],
+   "display": [
+    "- Jaxon Smith-Njigba: rec yds floor 50 / prediction 85 / ceiling 120"
+   ]
+  },
+  {
+   "game": "Mon 8:15 PM ET | Dallas Cowboys at Seattle Seahawks",
+   "a": "DAL",
+   "h": "SEA",
+   "team": "SEA",
+   "name": "E.Wilson",
+   "full": "Emanuel Wilson",
+   "lines": [],
+   "display": [
+    "- Emanuel Wilson: rush yds floor 10 / prediction 25 / ceiling 40"
+   ]
+  }
+ ]
+}
