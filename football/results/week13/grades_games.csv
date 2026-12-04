@@ -1,0 +1,2 @@
+game_id,model_version,variant,pred_winner,actual_winner,winner_right,pred_home_margin,actual_home_margin,margin_abs_err,pred_total,actual_total,total_abs_err,cause_summary
+2026_13_KC_LA,published-47236230420_post_inactives,old,LA,KC,False,0.1,-7.0,7.1,49.0,27.0,22.0,winner wrong in a close projected game

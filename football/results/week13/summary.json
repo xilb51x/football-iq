@@ -1,0 +1,128 @@
+{
+ "season": 2026,
+ "week": 13,
+ "generated_at_et": "2026-12-04 11:40",
+ "games_graded": 1,
+ "pending": [
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "reason": "not played yet (kickoff Sun 12-06 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "reason": "not played yet (kickoff Sun 12-06 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "reason": "not played yet (kickoff Sun 12-06 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "reason": "not played yet (kickoff Sun 12-06 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "reason": "not played yet (kickoff Sun 12-06 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "reason": "not played yet (kickoff Sun 12-06 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "reason": "not played yet (kickoff Sun 12-06 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_13_MIA_DEN",
+   "reason": "not played yet (kickoff Sun 12-06 16:05 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_13_PHI_ARI",
+   "reason": "not played yet (kickoff Sun 12-06 16:05 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_13_BUF_NE",
+   "reason": "not played yet (kickoff Sun 12-06 16:25 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_13_CAR_MIN",
+   "reason": "not played yet (kickoff Sun 12-06 16:25 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "reason": "not played yet (kickoff Sun 12-06 20:20 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_13_DAL_SEA",
+   "reason": "not played yet (kickoff Mon 12-07 20:15 ET)",
+   "stale": false
+  }
+ ],
+ "gaps": [],
+ "rec_yds": {
+  "old": {
+   "n": 9,
+   "floor_hit": 0.8889,
+   "ci90": [
+    0.623,
+    0.975
+   ],
+   "verdict": "OK so far (n=9 < 30, watch)",
+   "games": [
+    "2026_13_KC_LA"
+   ]
+  },
+  "A2": {
+   "n": 0,
+   "floor_hit": null,
+   "ci90": [
+    null,
+    null
+   ],
+   "verdict": "NO DATA: no graded game this week was published with the A2 floor",
+   "games": []
+  }
+ },
+ "baseline_rec_yds": 0.8,
+ "graded_game_ids": [
+  "2026_13_KC_LA"
+ ],
+ "totals": {
+  "winner_right": "0/1",
+  "margin_mae": 7.1,
+  "total_mae": 22.0,
+  "floor_hit": [
+   0.8235294117647058,
+   51
+  ],
+  "pred_hit": [
+   0.45098039215686275,
+   51
+  ],
+  "within_range": [
+   0.7058823529411765,
+   51
+  ],
+  "above_ceiling": [
+   0.11764705882352941,
+   51
+  ],
+  "td_hit": [
+   0.0,
+   2
+  ]
+ },
+ "rec_yds_flag": "NO DATA: no graded game this week was published with the A2 floor"
+}

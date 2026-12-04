@@ -1,0 +1,54 @@
+game_id,team,player,stat,floor,prediction,ceiling,actual,status,floor_hit,pred_hit,within_range,above_ceiling,td_hit,wide_miss,tags,cause_summary,variant,model_version
+2026_13_KC_LA,KC,Patrick Mahomes,pass att,26.0,34.0,42.0,43.0,ok,True,True,False,True,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Patrick Mahomes,completions,15.0,23.0,31.0,28.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Patrick Mahomes,pass yds,165.0,255.0,345.0,315.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Patrick Mahomes,pass TD,0.0,2.0,3.0,0.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Patrick Mahomes,INT,0.0,1.0,2.0,2.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Emmett Johnson,rush att,7.0,17.0,28.0,1.0,ok,False,False,False,False,,True,volume,no football cause flagged (variance / projection level),old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Emmett Johnson,receptions,0.0,3.0,6.0,3.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Travis Kelce,receptions,1.0,4.0,6.0,3.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Travis Kelce,rec yds,20.0,45.0,70.0,14.0,ok,False,False,False,False,,False,volume,no football cause flagged (variance / projection level),old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Travis Kelce,rush+rec yds,20.0,50.0,80.0,14.0,ok,False,False,False,False,,False,randomness,no football cause flagged (variance / projection level),old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Rashee Rice,receptions,1.0,4.0,6.0,4.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Rashee Rice,rec yds,15.0,45.0,75.0,52.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Rashee Rice,rush+rec yds,20.0,50.0,80.0,52.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Josh Downs,receptions,1.0,3.0,4.0,8.0,ok,True,True,False,True,,True,volume,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Josh Downs,rec yds,5.0,35.0,60.0,86.0,ok,True,True,False,True,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Josh Downs,rush+rec yds,5.0,35.0,65.0,86.0,ok,True,True,False,True,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Xavier Worthy,receptions,0.0,2.0,4.0,3.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Xavier Worthy,rec yds,0.0,25.0,50.0,55.0,ok,True,True,False,True,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Xavier Worthy,rush+rec yds,0.0,25.0,50.0,55.0,ok,True,True,False,True,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Noah Gray,receptions,0.0,2.0,3.0,2.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Noah Gray,rec yds,0.0,20.0,40.0,21.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Noah Gray,rush+rec yds,0.0,20.0,45.0,21.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Cyrus Allen,receptions,0.0,1.0,2.0,2.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Cyrus Allen,rec yds,0.0,20.0,40.0,15.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,,team points,12.0,22.0,34.0,17.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,,team FGs,0.0,2.0,4.0,3.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,,team sacks,0.0,1.0,3.0,3.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,,team total yards,225.0,360.0,495.0,403.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,KC,Emmett Johnson,anytime TD,,1.0,,0.0,ok,,,,,False,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Matthew Stafford,pass att,19.0,35.0,50.0,22.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Matthew Stafford,completions,14.0,25.0,35.0,14.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Matthew Stafford,pass yds,130.0,240.0,350.0,126.0,ok,False,False,False,False,,False,volume,no football cause flagged (variance / projection level),old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Matthew Stafford,pass TD,0.0,2.0,3.0,1.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Matthew Stafford,INT,0.0,1.0,2.0,0.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Blake Corum,receptions,0.0,3.0,6.0,2.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Kyren Williams,rush att,6.0,10.0,14.0,4.0,ok,False,False,False,False,,False,volume,injury: practice Limited Participation in Practice (?),old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Kyren Williams,rush yds,20.0,40.0,60.0,14.0,ok,False,False,False,False,,False,volume,injury: practice Limited Participation in Practice (?),old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Kyren Williams,receptions,1.0,5.0,9.0,1.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Kyren Williams,rec yds,0.0,35.0,75.0,1.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Kyren Williams,rush+rec yds,15.0,70.0,135.0,15.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Konata Mumpfield,receptions,0.0,3.0,6.0,3.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Tyler Higbee,receptions,0.0,4.0,8.0,2.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Tyler Higbee,rec yds,0.0,40.0,90.0,33.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Tyler Higbee,rush+rec yds,0.0,40.0,90.0,33.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Tutu Atwell,receptions,0.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Colby Parkinson,receptions,0.0,3.0,6.0,4.0,ok,True,True,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Colby Parkinson,rec yds,0.0,30.0,60.0,29.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Colby Parkinson,rush+rec yds,0.0,30.0,60.0,29.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,,team points,11.0,22.0,34.0,10.0,ok,False,False,False,False,,False,randomness,no football cause flagged (variance / projection level),old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,,team FGs,0.0,2.0,3.0,1.0,ok,True,False,True,False,,False,,,old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,,team sacks,1.0,2.0,4.0,0.0,ok,False,False,False,False,,True,randomness,no football cause flagged (variance / projection level),old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,,team total yards,260.0,380.0,500.0,239.0,ok,False,False,False,False,,False,randomness,no football cause flagged (variance / projection level),old,published-47236230420_post_inactives
+2026_13_KC_LA,LA,Kyren Williams,anytime TD,,1.0,,0.0,ok,,,,,False,False,,,old,published-47236230420_post_inactives
