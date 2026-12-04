@@ -12,7 +12,8 @@ happening in football terms. **Wording and presentation only: no projection, flo
 | Sample | `docs/samples/why-plain-dal-at-sea-w13.md` |
 
 ## What the reader sees
-- **Game overview:** projected score and margin in one line, a "how it should play out" sentence built from the model's own
+- **What's not final yet:** a section near the top of each game write-up (and a short note on player cards) stating whether the weather forecast is preliminary or the game-time hourly pull, whether official inactives are out, whether the final injury report is in, whether starting QBs have been confirmed from the ESPN game-roster starter flag, and when late news was last checked. When inactives and game-time weather are in, it says "All final." Status is driven by timestamps already in the slate and game markdown; unknown is said plainly.
+- **Game overview:** projected score (the model's team points) in one line. When the published board margin or rounded total differs from that score difference (the published margin blends a little of our long-run team ratings into the margin only), both numbers are shown and the difference is explained in plain words. Then a "how it should play out" sentence built from the model's own
   numbers (points per drive gap, QB form, rest, field position, home field), how each team's points were built, what moved each
   team's total with a football reason and its point effect, one weather line (source and pull time in small print), the
   referee crew, then the football factors grouped by theme (matchup, line, QB, coaching, pace, referees, situational spots,

@@ -5,6 +5,22 @@
    "game": "Mon 8:15 PM ET | Dallas Cowboys at Seattle Seahawks",
    "a": "DAL",
    "h": "SEA",
+   "team": null,
+   "name": null,
+   "full": "Dallas Cowboys",
+   "lines": [
+    "- Winning margin: Dallas Cowboys by 9.2",
+    "- Total points: 52"
+   ],
+   "display": [
+    "- Winning margin: Dallas Cowboys by 9.2",
+    "- Total points: 52"
+   ]
+  },
+  {
+   "game": "Mon 8:15 PM ET | Dallas Cowboys at Seattle Seahawks",
+   "a": "DAL",
+   "h": "SEA",
    "team": "DAL",
    "name": "D.Prescott",
    "full": "Dak Prescott",

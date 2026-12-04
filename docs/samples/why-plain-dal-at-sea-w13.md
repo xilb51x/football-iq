@@ -3,21 +3,30 @@
 Rendered by `football/explain.py` from the fixture in `tests/fixtures/why_w13_dal_sea/` (a rebuild of the Dec 3 2026 7:21 PM ET
 slate text, with the same numbers). This is the user-facing text the dashboard's "Why these numbers" window shows. The old
 engineering text (rule codes, fitted weights, source notes) is still produced by `render_game_tech()` / `render_player_tech()`
-and sits behind the collapsed "Technical details" control on the Game overview tab.
+and lives only behind the game tab's "Technical details" control.
 
-The referee name in the fixture ("A. Referee") is a placeholder; the live build prints the real crew chief.
-
----
+This Dec 4 follow-up pass adds the "What's not final yet" section, explains the published-margin vs. score-difference
+display, and fixes the "charting services" typo. Numbers are unchanged.
 
 ## Game overview
 
 Dallas Cowboys at Seattle Seahawks: how we see this game
 Mon Dec 7 2026 · 8:15 PM ET · Lumen Field (FieldTurf, outdoors)
 
-Projected score: Dallas 32.0, Seattle 19.7. Margin: Dallas by 12.3. Total: 51.7 points.
+Projected score: Dallas 32.0, Seattle 19.7 (51.7 total).
+The published margin on the board is Dallas by 9.2. That's tighter than the 12.3-point score difference because we blend a little of our long-run team ratings into the margin only — those ratings like Seattle more than this score does. The published total is 52, which is 51.7 rounded. The team scores and player numbers are not changed by that blend.
 How it should play out: Dallas should control this one. Their offense scores more per drive, and Dak Prescott has been playing better lately. We expect a high-scoring game.
 We are confident in this read.
 > Built only from football data (play-by-play, usage, injuries, weather, travel). The margin is our own projection, not a betting spread.
+
+## What's not final yet
+This write-up is preliminary. A few things can still change before kickoff.
+
+- Weather: preliminary forecast (not the game-time hourly forecast yet). Last checked Dec 3, 7:19 PM ET. We'll pull a fresh game-time forecast when the official inactives come out.
+- Official inactive list: not out yet. Teams usually post this about 90 minutes before kickoff. Last checked Dec 3, 7:21 PM ET.
+- Injury report: final designations are not in yet — Saturday's final injury report (usual for Monday games) is still ahead. Last checked Dec 3, 7:19 PM ET.
+- Starting quarterbacks: Dak Prescott (Dallas) and Sam Darnold (Seattle) are the projected starters, from our notes. Not yet confirmed from the ESPN game-roster starter flag (that comes with the official inactives). Last checked Dec 3, 7:21 PM ET.
+- Late news (a suspension, arrest, illness, or late scratch): last checked Dec 3, 7:21 PM ET. This game rebuilds automatically before kickoff if the official inactive list or the weather changes in a material way.
 
 ## How each team's points were built
 Each team gets about 11 possessions. Dallas averages about 2.6 points per drive and Seattle about 1.9, which works out to 28.2 vs 20.7 points before adjustments.
@@ -91,12 +100,12 @@ Context only (never moves a number)
 ## What we can't see yet
 Exact personnel groupings and coverage calls for this season are not published until after it ends, so we use each team's tendencies and snap counts instead. Paid player-level line grades are not used; team-level blocking and pass-rush win rates stand in.
 
----
 
-## Player card: Dak Prescott, passing yards
+## Dak Prescott — passing yards
 
 Dak Prescott: passing yards
 Floor 170 · Prediction 250 · Ceiling 325
+> This is a preliminary write-up: the official inactive list and the game-time forecast are not in yet. The game tab has the full status.
 
 ## What these numbers mean
 In a bad game, Dak Prescott should land around 170 passing yards. We expect about 250. In a big game, around 325 is realistic.
@@ -117,7 +126,7 @@ These factors take the starting number from 275 to 250. Biggest effects first:
 - Referee crew: +1.1 yards (reduced strength). How many penalties this crew calls and how many plays a game runs under them.
 - Big-play matchup: +0.6 yards (reduced strength). How often each side creates or gives up long gains.
 - Points allowed by Seattle: +0.5 yards. How many points that defense has been giving up.
-- Play-action, RPOs, screens and risky throws: +0.5 yards (reduced strength). How often a team uses play-action, run-pass options and screens, and how often its QB makes throws charters call interception-worthy.
+- Play-action, RPOs, screens and risky throws: +0.5 yards (reduced strength). How often a team uses play-action, run-pass options and screens, and how often its QB makes throws charting services call interception-worthy.
 - Smaller effects: Letdown, look-ahead, revenge and hot-seat spots (+0.3); Offense vs. defense efficiency (-0.2); Blitz rate (-0.2); Formation and coverage tendencies (-0.2); Offensive line continuity (-0.1); Play-caller and coordinator experience (-0.1); Personnel groupings (-0.1); Rushing matchup (-0.1).
 Factors marked 'reduced strength' have not been reliable in earlier weeks, so they only count for a fraction of their size.
 Added up, these would change the number by -27.5, but the factors together are limited to a 10% change, so the net change is -25.0.
@@ -131,28 +140,3 @@ Added up, these would change the number by -27.5, but the factors together are l
 
 > Football data only: play-by-play, usage, injuries, weather and travel, never betting lines. Built Dec 03, 2026 7:21 PM ET.
 
----
-
-## Player card without the factor layer: Emanuel Wilson, rushing yards
-
-Emanuel Wilson: rushing yards
-Floor 10 · Prediction 25 · Ceiling 40
-
-## What these numbers mean
-In a bad game, Emanuel Wilson should land around 10 rushing yards. We expect about 25. In a big game, around 40 is realistic.
-About 1 game in 10 should come in below the floor, and about 1 in 10 above the ceiling.
-The range comes from how much his rushing yards swing from game to game (6 games this season).
-
-## How we got to 25
-Starting point: his projected carries times his yards per carry (3.8, pulled toward the league average), which comes to about 25.
-
-Game-situation adjustments:
-- Seattle is expected to trail, so rushing is scaled down a little
-- Season calibration: our earlier weeks ran high on this stat, so we scale back 9%
-
-Weather: 47°F, light wind, 15-20% chance of light rain. Not bad enough to change our numbers.
-
-## Football factors
-The detailed factor check (opposing defense, line health, referees, situational spots and so on) was not attached to this line in this build, so none of it is applied here. The game tab lists what each factor measures.
-
-> Football data only: play-by-play, usage, injuries, weather and travel, never betting lines. Built Dec 03, 2026 7:21 PM ET.

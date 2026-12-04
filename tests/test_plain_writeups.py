@@ -27,8 +27,10 @@ FORBIDDEN = (
 
 def _build(calibration=None, ml=True):
     vol = E.parse_volume_all(open(os.path.join(FX, "VOLUME_ALL.md")).read())
-    pub = E.parse_published_triplets(json.load(open(os.path.join(FX, "PUBLISHED.json"))))
+    raw = json.load(open(os.path.join(FX, "PUBLISHED.json")))
+    pub = E.parse_published_triplets(raw)
     game = E.parse_game_markdown(open(os.path.join(FX, "DAL_at_SEA.md")).read())
+    game.update(E.parse_published_game(raw, game.get("away"), game.get("home")))
     mla = json.load(open(os.path.join(FX, "METRICS_APPLIED.json"))) if ml else None
     return E.build_records(vol, pub, flags=E.load_flags(FLAGS), games=[game], asof="Dec 03, 2026 7:21 PM ET",
                            metric_layer=mla, calibration=calibration)
@@ -46,7 +48,9 @@ def test_dal_at_sea_game_reads_like_football():
     g = _game(_build())
     t = g["text"]
     assert t.startswith("Dallas Cowboys at Seattle Seahawks")
-    assert "Projected score: Dallas 32.0, Seattle 19.7" in t
+    assert "Projected score: Dallas 32.0, Seattle 19.7 (51.7 total)." in t
+    assert "The published margin on the board is Dallas by 9.2" in t
+    assert "51.7 rounded" in t
     assert "Dallas should control this one" in t
     assert "Dak Prescott's last two games have been better than his season average (+1.5)" in t
     assert "Dallas has 3 extra days of rest" in t and "(+0.8)" in t
@@ -202,3 +206,103 @@ def test_dashboard_renders_headings_and_tech_toggle():
     assert "renderWhyText" in js and "Technical details" in js and "g.why.tech" in js
     assert "textContent" in js                         # still text-only rendering, no innerHTML of write-up text
     assert "innerHTML" not in js.split("function renderWhyText")[1].split("function closeWhy")[0]
+
+
+def test_whats_not_final_yet_preliminary_dal_sea():
+    """DAL at SEA was a Thursday-evening preliminary write-up of a Monday night game."""
+    g = _game(_build())
+    t = g["text"]
+    assert "## What's not final yet" in t
+    # section sits near the top, after the score and before how points were built
+    assert t.index("## What's not final yet") < t.index("## How each team's points were built")
+    assert "This write-up is preliminary" in t
+    assert "Weather: preliminary forecast (not the game-time hourly forecast yet)" in t
+    assert "Last checked Dec 3, 7:19 PM ET" in t
+    assert "Official inactive list: not out yet" in t
+    assert "about 90 minutes before kickoff" in t
+    assert "Injury report: final designations are not in yet" in t
+    assert "Saturday's final injury report (usual for Monday games) is still ahead" in t
+    assert "Dak Prescott (Dallas) and Sam Darnold (Seattle) are the projected starters" in t
+    assert "Not yet confirmed from the ESPN game-roster starter flag" in t
+    assert "Late news (a suspension, arrest, illness, or late scratch)" in t
+    assert "last checked Dec 3, 7:21 PM ET" in t
+    assert "rebuilds automatically before kickoff if the official inactive list or the weather changes in a material way" in t
+    assert "All final" not in t
+    dak = _by(_build(), "Dak Prescott", "pass yds")
+    assert "This is a preliminary write-up: the official inactive list and the game-time forecast are not in yet" in dak["text"]
+    assert PW.find_leaks(t) == []
+    assert PW.find_leaks(dak["text"]) == []
+
+
+def test_all_final_section_says_so():
+    rec = {
+        "kind": "game", "away": "KC", "home": "LA", "away_pts": 24.6, "home_pts": 24.1,
+        "fav": "KC", "margin": 0.4, "total": 48.7,
+        "kickoff": "Thu Dec 3 2026, 8:15 PM ET, SoFi Stadium, turf, indoors",
+        "asof": "Dec 03, 2026 7:31 PM ET", "model_version": "live-abc_post_inactives",
+        "frozen": True, "frozen_at_et": "2026-12-03T19:31:16",
+        "qbs": {"KC": "Patrick Mahomes", "LA": "Matthew Stafford"},
+        "weather": {"found": True, "indoors": True, "pulled": "Dec 03 19:19 ET"},
+        "freshness": {
+            "inactives": {"status": "released", "released_at": "2026-12-03 18:40"},
+            "starting_qb": {
+                "status": "confirmed",
+                "teams": {"KC": {"name": "Patrick Mahomes", "source": "confirmed"},
+                          "LA": {"name": "Matthew Stafford", "source": "confirmed"}},
+                "checked_at": "2026-12-03T19:25:00",
+            },
+        },
+    }
+    PW.enrich_freshness(rec)
+    assert rec["freshness"]["all_final"] is True
+    t = "\n".join(PW.render_freshness(rec))
+    assert t.startswith("## What's not final yet")
+    assert "All final: inactives and game-time weather are in." in t
+    assert "Weather: played indoors" in t
+    assert "Official inactive list: released" in t
+    assert "Injury report: final designations are in" in t
+    assert "confirmed from the ESPN game-roster starter flag" in t
+    assert "rebuilds automatically before kickoff" in t
+    assert PW.find_leaks(t) == []
+    rec["freshness"]  # still structured
+    assert PW.freshness_player_note(rec) == "Inactives and game-time weather are in."
+
+
+def test_unknown_status_says_unknown():
+    rec = {"kind": "game", "away": "CAR", "home": "TB",
+           "kickoff": "Mon Nov 30 2026, 8:15 PM ET, Raymond James Stadium, grass, outdoors"}
+    PW.enrich_freshness(rec)
+    t = "\n".join(PW.render_freshness(rec))
+    assert "We could not tell from this build" in t
+    assert t.count("status unknown in this build") >= 3
+    assert "last check time unknown in this build" in t
+    assert "This write-up is preliminary" not in t
+    assert "All final" not in t
+    assert PW.find_leaks(t) == []
+
+
+def test_published_margin_explained_when_it_differs():
+    """The board's 9.2 / 52 is the published margin and rounded total; 12.3 / 51.7 is the raw score. Both belong in the write-up."""
+    g = _game(_build())
+    assert g["margin"] == 12.3 and g["total"] == 51.7
+    assert g["published_margin"] == 9.2 and g["published_total"] == 52
+    t = g["text"]
+    assert "Dallas by 9.2" in t and "12.3-point score difference" in t
+    assert "long-run team ratings" in t
+    assert "The published total is 52, which is 51.7 rounded." in t
+    assert "The team scores and player numbers are not changed by that blend." in t
+    # attaching a slate game with the board numbers re-renders the same explanation
+    slate = {"season": 2026, "week": 13,
+             "games": [{"game_id": "2026_13_DAL_SEA", "away": "DAL", "home": "SEA",
+                        "winner": "DAL", "margin": 9.2, "total_pts": 52,
+                        "published_at_et": "2026-12-03T19:21:54", "frozen": False,
+                        "model_version": "published-33cd7bc55d28", "kickoff_et": "2026-12-07T20:15:00"}],
+             "lines": []}
+    E.attach_to_slate(slate, [g])
+    assert "Dallas by 9.2" in slate["games"][0]["why"]["text"]
+    assert slate["games"][0]["why"]["published_margin"] == 9.2
+
+
+def test_charters_typo_is_fixed():
+    assert "charters call" not in PW.FACTORS["ftn_charting"][2]
+    assert "charting services call interception-worthy" in PW.FACTORS["ftn_charting"][2]

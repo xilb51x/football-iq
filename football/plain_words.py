@@ -380,7 +380,7 @@ FACTORS = {
     "espn_trench_win_rates": (T_LINE, "Line-of-scrimmage win rates", "how often each side's blockers and pass rushers win their matchups (ESPN team numbers)", None),
     "ngs_pressure_coverage": (T_QB, "QB pressure, coverage and decision speed", "how fast the QB gets rid of the ball, how aggressive and accurate he is, and how much pressure and coverage he sees", None),
     "qb_chemistry": (T_QB, "QB and receiver chemistry", "how long the QB and his receivers have played together", None),
-    "ftn_charting": (T_QB, "Play-action, RPOs, screens and risky throws", "how often a team uses play-action, run-pass options and screens, and how often its QB makes throws charters call interception-worthy", None),
+    "ftn_charting": (T_QB, "Play-action, RPOs, screens and risky throws", "how often a team uses play-action, run-pass options and screens, and how often its QB makes throws charting services call interception-worthy", None),
     "ngs_rush_rec": (T_ROLE, "Player tracking (rushing and receiving)", "how much more than expected a runner gains and how much separation a receiver gets, from tracking chips", None),
     "play_caller_tenure": (T_COACH, "Play-caller and coordinator experience", "how long the offensive play-caller and the opposing defensive coordinator have been in their jobs", None),
     "personnel": (T_COACH, "Personnel groupings", "how many receivers, tight ends and backs each side puts on the field", None),
@@ -599,4 +599,482 @@ def find_leaks(text):
     for rx, why in _LEAK_PATTERNS:
         for m in rx.finditer(str(text or "")):
             out.append((why, m.group(0)))
+    return out
+
+
+
+# ---------------------------------------------------------------------------------------------------------------- timestamps and "what's not final yet"
+from datetime import datetime, timezone
+try:
+    from zoneinfo import ZoneInfo
+    _ET = ZoneInfo("America/New_York")
+except Exception:  # pragma: no cover
+    _ET = None
+
+# NFL final injury-report weekday (0=Mon ... 6=Sun) for a game kicked off on this weekday.
+# Sunday games: Friday final; Monday: Saturday; Thursday: Wednesday; Saturday: Friday; Friday: Thursday.
+_INJ_FINAL_WEEKDAY = {0: 5, 1: 0, 2: 1, 3: 2, 4: 3, 5: 4, 6: 4}
+_INJ_FINAL_NAME = {
+    0: ("Monday's", "Tuesday games"), 1: ("Tuesday's", "Wednesday games"), 2: ("Wednesday's", "Thursday games"),
+    3: ("Thursday's", "Friday games"), 4: ("Friday's", "Sunday or Saturday games"), 5: ("Saturday's", "Monday games"),
+    6: ("Sunday's", "this kickoff"),
+}
+
+
+def parse_when(v):
+    """Best-effort datetime in America/New_York, or None."""
+    if v is None or v == "":
+        return None
+    if isinstance(v, datetime):
+        dt = v
+        if dt.tzinfo is None:
+            return dt.replace(tzinfo=_ET) if _ET else dt
+        return dt.astimezone(_ET) if _ET else dt
+    s = str(v).strip()
+    if not s:
+        return None
+    s = s.replace("Z", "+00:00")
+    # ISO with or without offset, with space or T
+    for cand in (s, s.replace(" ", "T", 1)):
+        try:
+            dt = datetime.fromisoformat(cand)
+            if dt.tzinfo is None:
+                return dt.replace(tzinfo=_ET) if _ET else dt
+            return dt.astimezone(_ET) if _ET else dt
+        except ValueError:
+            pass
+    # "Dec 03 19:19 ET" / "Dec 03, 2026 7:21 PM ET" / "Dec 3, 2026 7:21 PM ET"
+    s2 = re.sub(r"\s*\((?:America/New_York|ET|UTC-5)\)\s*$", "", s)
+    s2 = re.sub(r"\s+ET$", "", s2).strip().rstrip(".")
+    s2 = s2.replace(",", "")
+    year = datetime.now().year if _ET is None else datetime.now(_ET).year
+    for fmt, add_year in (
+        ("%b %d %Y %I:%M %p", False), ("%b %d %Y %H:%M", False),
+        ("%b %d %I:%M %p", True), ("%b %d %H:%M", True),
+        ("%Y-%m-%d %H:%M", False),
+    ):
+        try:
+            raw = s2 if not add_year else s2 + f" {year}"
+            fmt2 = fmt if not add_year else fmt.replace("%d %Y", "%d") + " %Y" if "%Y" not in fmt else fmt
+            if add_year:
+                fmt2 = fmt + " %Y" if "%Y" not in fmt else fmt
+            dt = datetime.strptime(raw, fmt2)
+            return dt.replace(tzinfo=_ET) if _ET else dt
+        except ValueError:
+            continue
+    return None
+
+
+def fmt_when(v):
+    """'Dec 3, 7:19 PM ET' (date, no year when it's obvious) or None."""
+    dt = parse_when(v)
+    if not dt:
+        # last-ditch: already pretty
+        m = re.search(r"([A-Z][a-z]{2}) 0?(\d{1,2})(?:,? (\d{4}))? (?:at )?0?(\d{1,2}):(\d{2})\s*(AM|PM)?", str(v or ""))
+        if not m:
+            return None
+        h, ap = int(m.group(4)), m.group(6)
+        if not ap:
+            ap = "AM" if h < 12 else "PM"
+            h = (h % 12) or 12
+        return f"{m.group(1)} {int(m.group(2))}, {h}:{m.group(5)} {ap} ET"
+    h = dt.strftime("%I").lstrip("0") or "12"
+    return f"{dt.strftime('%b')} {dt.day}, {h}:{dt.strftime('%M %p')} ET"
+
+
+def parse_kickoff_dt(rec):
+    if rec.get("kickoff_et"):
+        return parse_when(rec["kickoff_et"])
+    ko = rec.get("kickoff") or ""
+    # "Mon Dec 7 2026, 8:15 PM ET, Lumen Field, ..."
+    m = re.search(r"([A-Z][a-z]{2} \d{1,2} \d{4}),\s+(\d{1,2}:\d{2}\s*[AP]M)\s*ET", ko)
+    if m:
+        return parse_when(f"{m.group(1)} {m.group(2)} ET")
+    return None
+
+
+def injury_final_label(kickoff_dt):
+    """('Saturday's', 'Monday games') or None."""
+    if not kickoff_dt:
+        return None
+    wd = _INJ_FINAL_WEEKDAY.get(kickoff_dt.weekday())
+    if wd is None:
+        return None
+    # more precise than the Sunday-or-Saturday bucket
+    ko_wd = kickoff_dt.weekday()
+    usual = {0: "Monday games", 3: "Thursday games", 4: "Friday games", 5: "Saturday games", 6: "Sunday games"}.get(ko_wd)
+    name = {0: "Monday's", 1: "Tuesday's", 2: "Wednesday's", 3: "Thursday's", 4: "Friday's", 5: "Saturday's", 6: "Sunday's"}[wd]
+    return name, (usual or _INJ_FINAL_NAME[wd][1])
+
+
+def injury_final_date(kickoff_dt):
+    if not kickoff_dt:
+        return None
+    wd = _INJ_FINAL_WEEKDAY.get(kickoff_dt.weekday())
+    if wd is None:
+        return None
+    # last occurrence of that weekday strictly before kickoff (or the same calendar week)
+    days_back = (kickoff_dt.weekday() - wd) % 7
+    if days_back == 0:
+        days_back = 7
+    from datetime import timedelta
+    d = (kickoff_dt - timedelta(days=days_back)).date()
+    return d
+
+
+def _checked(*cands):
+    for c in cands:
+        lab = fmt_when(c)
+        if lab:
+            return lab, c
+    return None, None
+
+
+def parse_freshness_from_markdown(text, rec=None):
+    """Pull freshness clues already written into a game markdown file (gen.py header, weather, QB, gaps)."""
+    rec = rec or {}
+    text = str(text or "")
+    fr = {}
+    # inactives
+    if re.search(r"90-minute inactives NOT YET AVAILABLE|Official 90-minute inactives not yet released", text):
+        fr["inactives"] = {"status": "not_released"}
+    else:
+        im = re.search(r"Official 90-minute inactives applied \(.*?released ([^;]+?) ET;", text)
+        if im:
+            parts = [p.strip() for p in im.group(1).split("/") if p.strip()]
+            fr["inactives"] = {"status": "released", "released_at": parts[-1] if parts else None,
+                               "released_away": parts[0] if parts else None,
+                               "released_home": parts[-1] if len(parts) > 1 else None}
+    # injury pull from the week header
+    jm = re.search(r"injuries NFL\.com injury report \+ ESPN injuries API \(pulled ([^)]+)\)", text)
+    if jm:
+        fr.setdefault("injury_report", {})["checked_at"] = jm.group(1).strip()
+        fr["injury_report"]["source"] = "NFL.com injury report and ESPN"
+    # QB lines
+    qbs = {}
+    for m in re.finditer(r"QB:\s+(.+?) starting for (\w+)(?: per dated QB note| \(([^)]*)\))?", text):
+        qbs[m.group(2)] = {"name": m.group(1).strip(), "source": "note"}
+    for m in re.finditer(r"\*\*(\w+):\s+([^*]+)\*\*\s+.+?QB identity:\s+([^|\n]+)", text):
+        team, name, ident = m.group(1), m.group(2).strip(), m.group(3)
+        src = "confirmed" if re.search(r"game-roster starter flag|starter flag", ident, re.I) else (
+            "note" if re.search(r"dated QB note|QB note|depth chart", ident, re.I) else "unknown")
+        qbs.setdefault(team, {"name": name, "source": src})
+        if "starter flag" in ident.lower():
+            qbs[team]["source"] = "confirmed"
+    if qbs:
+        fr["starting_qb"] = {"teams": qbs}
+        if any(v.get("source") == "confirmed" for v in qbs.values()):
+            fr["starting_qb"]["status"] = "confirmed"
+        elif any(v.get("source") == "note" for v in qbs.values()):
+            fr["starting_qb"]["status"] = "projected"
+    return fr
+
+
+def enrich_freshness(rec, slate_game=None):
+    """Merge markdown clues, slate timestamps, and model-version signals into rec['freshness']. No I/O."""
+    fr = dict(rec.get("freshness") or {})
+    g = slate_game or {}
+    for k in ("model_version", "frozen", "frozen_at_et", "published_at_et", "kickoff_et", "asof"):
+        if g.get(k) is not None and rec.get(k) is None:
+            rec[k] = g[k]
+    mv = str(rec.get("model_version") or g.get("model_version") or "")
+    post = "_post_inactives" in mv
+    asof = rec.get("asof") or g.get("published_at_et") or g.get("frozen_at_et")
+    frozen_at = rec.get("frozen_at_et") or g.get("frozen_at_et")
+    published_at = rec.get("published_at_et") or g.get("published_at_et")
+    weather = rec.get("weather") or {}
+    ko = parse_kickoff_dt(rec) or parse_kickoff_dt(g)
+
+    # weather
+    w = dict(fr.get("weather") or {})
+    if weather.get("indoors") or (rec.get("kickoff") and re.search(r"dome|indoors", str(rec.get("kickoff")), re.I)):
+        w["status"] = "indoors"
+    elif weather.get("found") is False or rec.get("weather_found") is False:
+        w["status"] = "missing"
+    elif weather.get("found") or rec.get("weather_plain"):
+        w["status"] = "game_time" if post or (fr.get("inactives") or {}).get("status") == "released" else "preliminary"
+        w["checked_at"] = w.get("checked_at") or weather.get("pulled") or asof
+    elif not w.get("status"):
+        w["status"] = "unknown"
+    if post and w.get("status") == "preliminary":
+        w["status"] = "game_time"
+    fr["weather"] = w
+
+    # inactives
+    ina = dict(fr.get("inactives") or {})
+    if post and ina.get("status") != "not_released":
+        ina["status"] = ina.get("status") or "released"
+        ina["checked_at"] = ina.get("checked_at") or ina.get("released_at") or frozen_at or asof
+    elif not ina.get("status"):
+        ina["status"] = "unknown"
+    if ina.get("status") == "not_released":
+        ina["checked_at"] = ina.get("checked_at") or asof or published_at
+    fr["inactives"] = ina
+
+    # injury report
+    inj = dict(fr.get("injury_report") or {})
+    label = injury_final_label(ko)
+    final_on = injury_final_date(ko)
+    checked = parse_when(inj.get("checked_at") or asof)
+    if post or ina.get("status") == "released":
+        inj["status"] = "final"
+    elif final_on and checked:
+        inj["status"] = "final" if checked.date() >= final_on else "not_final"
+    elif not inj.get("status"):
+        inj["status"] = "unknown"
+    if label:
+        inj["final_name"], inj["usual_for"] = label
+    inj["checked_at"] = inj.get("checked_at") or asof
+    fr["injury_report"] = inj
+
+    # starting QB: fill names from rec['qbs'] if missing
+    qb = dict(fr.get("starting_qb") or {})
+    teams = dict(qb.get("teams") or {})
+    for t, name in (rec.get("qbs") or {}).items():
+        if name and t not in teams:
+            teams[t] = {"name": name, "source": teams.get(t, {}).get("source") or "unknown"}
+    if teams:
+        qb["teams"] = teams
+    if post and qb.get("status") not in ("confirmed", "projected"):
+        # the post-inactives window re-confirms from the ESPN game roster, but this write-up may not record the flag
+        qb["status"] = qb.get("status") or "unknown"
+        qb["window"] = "post_inactives"
+    elif not qb.get("status"):
+        if any(v.get("source") == "confirmed" for v in teams.values()):
+            qb["status"] = "confirmed"
+        elif any(v.get("source") == "note" for v in teams.values()):
+            qb["status"] = "projected"
+        else:
+            qb["status"] = "unknown"
+    qb["checked_at"] = qb.get("checked_at") or asof
+    fr["starting_qb"] = qb
+
+    # late news
+    late_at = frozen_at or asof or published_at
+    fr["late_news"] = {"checked_at": late_at, "rebuilds": True}
+    fr["asof"] = asof
+    fr["all_final"] = (
+        ina.get("status") == "released"
+        and w.get("status") in ("game_time", "indoors")
+    )
+    rec["freshness"] = fr
+    return fr
+
+
+def _qb_names_sentence(qb, rec):
+    teams = (qb or {}).get("teams") or {}
+    away, home = rec.get("away"), rec.get("home")
+    bits = []
+    for t in (away, home):
+        info = teams.get(t) or {}
+        nm = info.get("name")
+        if nm:
+            bits.append(f"{nm} ({team_short(t)})")
+    if not bits:
+        return None
+    if len(bits) == 1:
+        return bits[0] + " is the projected starter"
+    return " and ".join(bits) + " are the projected starters"
+
+
+def render_freshness(rec):
+    """Plain 'What's not final yet' section (list of lines, including the heading)."""
+    fr = rec.get("freshness") or enrich_freshness(rec)
+    w, ina, inj, qb, late = (fr.get("weather") or {}, fr.get("inactives") or {},
+                              fr.get("injury_report") or {}, fr.get("starting_qb") or {},
+                              fr.get("late_news") or {})
+    lines = ["## What's not final yet"]
+    unknown = all(
+        (x.get("status") in (None, "unknown") for x in (w, ina, inj, qb))
+    )
+    if fr.get("all_final"):
+        lines.append("All final: inactives and game-time weather are in.")
+        lines.append("")
+    elif unknown:
+        lines.append("We could not tell from this build whether the official inactives, the game-time forecast, or the final injury report are in. Status of each item is below.")
+        lines.append("")
+    else:
+        lines.append("This write-up is preliminary. A few things can still change before kickoff.")
+        lines.append("")
+
+    # weather
+    w_chk = fmt_when(w.get("checked_at") or (rec.get("weather") or {}).get("pulled"))
+    st = w.get("status")
+    if st == "indoors":
+        bit = "Weather: played indoors, so the forecast does not matter."
+    elif st == "game_time":
+        bit = "Weather: game-time hourly forecast, pulled at the official-inactives rebuild"
+        if w_chk:
+            bit += f", {w_chk}"
+        bit += "."
+    elif st == "preliminary":
+        bit = "Weather: preliminary forecast (not the game-time hourly forecast yet)"
+        if w_chk:
+            bit += f". Last checked {w_chk}"
+        bit += ". We'll pull a fresh game-time forecast when the official inactives come out."
+    elif st == "missing":
+        bit = "Weather: no usable game-time forecast was available in this build."
+        if w_chk:
+            bit += f" Last checked {w_chk}."
+    else:
+        bit = "Weather: status unknown in this build."
+        if w_chk:
+            bit += f" Last checked {w_chk}."
+    lines.append(f"- {bit}")
+
+    # inactives
+    i_chk = fmt_when(ina.get("checked_at") or ina.get("released_at"))
+    if ina.get("status") == "released":
+        bit = "Official inactive list: released"
+        if i_chk:
+            bit += f", applied {i_chk}"
+        bit += "."
+    elif ina.get("status") == "not_released":
+        bit = "Official inactive list: not out yet. Teams usually post this about 90 minutes before kickoff."
+        if i_chk:
+            bit += f" Last checked {i_chk}."
+    else:
+        bit = "Official inactive list: status unknown in this build."
+        if i_chk:
+            bit += f" Last checked {i_chk}."
+    lines.append(f"- {bit}")
+
+    # injury report
+    inj_chk = fmt_when(inj.get("checked_at"))
+    name, usual = inj.get("final_name"), inj.get("usual_for")
+    when_final = f"{name} final injury report" + (f" (usual for {usual})" if usual else "")
+    if inj.get("status") == "final":
+        bit = "Injury report: final designations are in"
+        if when_final:
+            bit += f" — {when_final}"
+        if inj_chk:
+            bit += f". Last checked {inj_chk}"
+        bit += "."
+    elif inj.get("status") == "not_final":
+        bit = "Injury report: final designations are not in yet"
+        if when_final:
+            bit += f" — {when_final} is still ahead"
+        if inj_chk:
+            bit += f". Last checked {inj_chk}"
+        bit += "."
+    else:
+        bit = "Injury report: status unknown in this build"
+        if inj_chk:
+            bit += f". Last checked {inj_chk}"
+        bit += "."
+    lines.append(f"- {bit}")
+
+    # starting QBs
+    q_chk = fmt_when(qb.get("checked_at"))
+    who = _qb_names_sentence(qb, rec)
+    if qb.get("status") == "confirmed":
+        bit = "Starting quarterbacks: confirmed from the ESPN game-roster starter flag"
+        if who:
+            bit += f" ({who.replace(' are the projected starters', '').replace(' is the projected starter', '')})"
+        if q_chk:
+            bit += f". Last checked {q_chk}"
+        bit += "."
+    elif qb.get("status") == "projected":
+        bit = "Starting quarterbacks: "
+        bit += (who + ", from our notes") if who else "projected from our notes, not yet confirmed from the ESPN game-roster starter flag"
+        if who:
+            bit += ". Not yet confirmed from the ESPN game-roster starter flag (that comes with the official inactives)"
+        if q_chk:
+            bit += f". Last checked {q_chk}"
+        bit += "."
+    else:
+        bit = "Starting quarterbacks: status unknown in this build"
+        if who:
+            bit += f". {cap1(who)} in the published lines"
+        if qb.get("window") == "post_inactives":
+            bit += ". This build is from the official-inactives window, when we re-confirm starters from the ESPN game roster, but this write-up does not record that confirmation"
+        if q_chk:
+            bit += f". Last checked {q_chk}"
+        bit += "."
+    lines.append(f"- {bit}")
+
+    # late news
+    l_chk = fmt_when(late.get("checked_at") or fr.get("asof"))
+    bit = "Late news (a suspension, arrest, illness, or late scratch)"
+    if l_chk:
+        bit += f": last checked {l_chk}."
+    else:
+        bit += ": last check time unknown in this build."
+    bit += (" This game rebuilds automatically before kickoff if the official inactive list or the weather changes in a material way.")
+    lines.append(f"- {bit}")
+    return lines
+
+
+def freshness_player_note(rec):
+    """One short line for a player card, or None when we have nothing useful to say."""
+    fr = rec.get("freshness") or {}
+    if not fr:
+        return None
+    if fr.get("all_final"):
+        return "Inactives and game-time weather are in."
+    ina = (fr.get("inactives") or {}).get("status")
+    w = (fr.get("weather") or {}).get("status")
+    if ina == "not_released" or w == "preliminary":
+        return "This is a preliminary write-up: the official inactive list and the game-time forecast are not in yet. The game tab has the full status."
+    if ina == "unknown" and w in (None, "unknown"):
+        return "We don't have a clear status on official inactives or the game-time forecast in this build. The game tab has what we know."
+    return None
+
+
+def published_margin_lines(rec):
+    """Extra lines under the projected score when the board's published margin/total differ from the raw score."""
+    out = []
+    pm, pt, pw = rec.get("published_margin"), rec.get("published_total"), rec.get("published_winner")
+    model_m, model_t = rec.get("margin"), rec.get("total")
+    fav = rec.get("fav")
+    if pm is None and pt is None:
+        return out
+    # same favorite?
+    same_fav = (not pw) or (not fav) or (pw == fav)
+    bits = []
+    if pm is not None:
+        who = team_short(pw or fav) if (pw or fav) else None
+        if who:
+            bits.append(f"The published margin on the board is {who} by {float(pm):.1f}")
+        else:
+            bits.append(f"The published margin on the board is {float(pm):.1f}")
+    explain = ""
+    if pm is not None and model_m is not None and abs(float(pm) - float(model_m)) >= 0.45:
+        if same_fav and float(pm) < float(model_m):
+            dog = rec.get("home") if (pw or fav) == rec.get("away") else rec.get("away")
+            dog_s = team_short(dog) if dog else "the other team"
+            explain = (f"That's tighter than the {float(model_m):.1f}-point score difference because we blend a little of our "
+                       f"long-run team ratings into the margin only — those ratings like {dog_s} more than this score does.")
+        elif same_fav and float(pm) > float(model_m):
+            explain = (f"That's wider than the {float(model_m):.1f}-point score difference because we blend a little of our "
+                       f"long-run team ratings into the margin only — those ratings like the favorite more than this score does.")
+        elif not same_fav:
+            explain = (f"The raw score difference is {team_short(fav)} by {float(model_m):.1f}, but after blending a little of our "
+                       f"long-run team ratings into the margin, the published pick is {team_short(pw)} by {float(pm):.1f}. "
+                       f"The team scores themselves are not changed by that blend.")
+        else:
+            explain = (f"The raw score difference is {float(model_m):.1f}. We blend a little of our long-run team ratings into the published margin only.")
+    total_note = ""
+    if pt is not None and model_t is not None:
+        if abs(float(pt) - float(model_t)) < 0.05:
+            pass
+        elif abs(float(pt) - round(float(model_t))) < 0.05 or abs(float(pt) - float(model_t)) <= 0.51:
+            total_note = f"The published total is {float(pt):.0f}, which is {float(model_t):.1f} rounded."
+        else:
+            total_note = f"The published total is {float(pt):.1f} (the scoring model has {float(model_t):.1f})."
+    elif pt is not None:
+        total_note = f"The published total is {float(pt):.0f if float(pt).is_integer() else pt}."
+    sentence = ""
+    if bits:
+        sentence = bits[0] + "."
+        if explain:
+            sentence += " " + explain
+        if total_note:
+            sentence += " " + total_note
+        if explain and "not changed" not in explain:
+            sentence += " The team scores and player numbers are not changed by that blend."
+    elif total_note:
+        sentence = total_note
+    if sentence:
+        out.append(sentence)
     return out

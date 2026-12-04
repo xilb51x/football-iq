@@ -1,6 +1,12 @@
 # DAL @ SEA, Mon Dec 7 2026, 8:15 PM ET, Lumen Field, fieldturf, outdoors
 
+Week 13 of 2026 (folder week13). Data pulled: Dec 03 19:19 ET (pbp, 2026 wk1-12 for these teams); injuries NFL.com injury report + ESPN injuries API (pulled Dec 03 19:19 ET); weather.gov Dec 03 19:19 ET; depth chart Dec 03 [single source]. Status sources: NFL.com injury report + ESPN injuries API (pulled Dec 03 19:19 ET). 90-minute inactives NOT YET AVAILABLE - re-check required.
+
 Projected score: **DAL 32.0 – SEA 19.7** (margin DAL by 12.3, total 51.7). Script: DAL LEAD / SEA TRAIL, confidence high
+
+## 4. QBs
+**DAL: Dak Prescott** — QB identity: Dak Prescott starts per dated QB note; injury status: not on injury report
+**SEA: Sam Darnold** — QB identity: Sam Darnold starts per dated QB note; injury status: not on injury report
 
 ## 8. Environment
 - Weather: weather.gov hourly @kickoff local 12-07T17:00: 47F, wind 2 mph S, PoP 15%, Slight Chance Light Rain; max gust that calendar day (UTC grid) 7 mph [weather.gov, pulled Dec 03 19:19 ET; kickoff-window gust/sustained {'sustained_max': 3, 'gust_kick_window': 6, 'source': 'weather.gov', 'pulled': '2026-12-03 19:19 ET'}] | ESPN/AccuWeather: 48F, gust 10 mph, precip 20% [ESPN summary API, pulled Dec 03 19:19 ET]

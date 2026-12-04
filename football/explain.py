@@ -542,6 +542,10 @@ def parse_game_markdown(text, away=None, home=None):
         rec["crew_status"] = "assigned"
         rec["crew_note"] = ("Referee crew was listed. Penalty and pace tendencies are wired in the R21 metric layer "
                             "(a true 0 means the crew's prior matches the league, not that the crew is missing).")
+    fr = PW.parse_freshness_from_markdown(text, rec)
+    if fr:
+        rec["freshness"] = fr
+
     for team in filter(None, [rec.get("away"), rec.get("home")]):
         tm = re.search(
             rf"- {team}: base = ([\d.]+) drives x ([\d.]+) pts/drive.*?=\s+([\d.]+); adjustments:\s+(.*?)\s+->\s+\*\*([\d.]+)\*\*",
@@ -1084,8 +1088,11 @@ def render_game(rec):
     L.append("")
     if rec.get("away_pts") is not None:
         fav = rec.get("fav")
-        L.append(f"Projected score: {sa} {rec['away_pts']:.1f}, {sh} {rec['home_pts']:.1f}. "
-                 f"Margin: {PW.team_short(fav) if fav else 'even'} by {rec.get('margin'):.1f}. Total: {rec.get('total'):.1f} points.")
+        L.append(f"Projected score: {sa} {rec['away_pts']:.1f}, {sh} {rec['home_pts']:.1f} ({rec.get('total'):.1f} total).")
+        if rec.get("published_margin") is None and rec.get("margin") is not None:
+            L.append(f"That's {PW.team_short(fav) if fav else 'even'} by {rec.get('margin'):.1f}.")
+        for line in PW.published_margin_lines(rec):
+            L.append(line)
         po = PW.play_out_sentence(rec)
         if po:
             L.append(f"How it should play out: {po}")
@@ -1094,6 +1101,11 @@ def render_game(rec):
             L.append(cs)
         L.append("> Built only from football data (play-by-play, usage, injuries, weather, travel). The margin is our own projection, not a betting spread.")
         L.append("")
+        if rec.get("freshness") or rec.get("weather") or rec.get("asof"):
+            if not rec.get("freshness"):
+                PW.enrich_freshness(rec)
+            L.extend(PW.render_freshness(rec))
+            L.append("")
     ts = rec.get("team_scores") or {}
     qbs = rec.get("qbs") or {}
     if ts:
@@ -1195,6 +1207,9 @@ def render_player(rec):
     L = [f"{name}: {lab.lower()}"]
     if fl.get("value") is not None and pv is not None and ce.get("value") is not None:
         L.append(f"Floor {_fmt(fl['value'], stat)} · Prediction {_fmt(pv, stat)} · Ceiling {_fmt(ce['value'], stat)}")
+    note = PW.freshness_player_note(rec)
+    if note:
+        L.append(f"> {note}")
     L.append("")
     L.append("## What these numbers mean")
     L.extend(_range_paragraph(rec, stat, name, noun))
@@ -1354,6 +1369,8 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
     for g in games or []:
         g = dict(g)
         g["kind"] = "game"
+        if asof and not g.get("asof"):
+            g["asof"] = asof
         g["qbs"] = {t: PW._qb_for(t, [p for p in published_rows if (p.get("away"), p.get("home")) == (g.get("away"), g.get("home"))])
                     for t in (g.get("away"), g.get("home")) if t}
         _mls = [r["metric_layer"] for r in recs if r.get("metric_layer") and _same_game(r, g)]
@@ -1382,9 +1399,19 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
             metric_layer_on=ml_ok,
             metric_layer_reason=off_why,
         )
+        PW.enrich_freshness(g)
         g["text"] = render_game(g)
         g["tech_text"] = render_game_tech(g)   # engineering detail; the dashboard shows it only behind a collapsed control
         recs.append(g)
+    # player cards get a short preliminary/final note from the same freshness record
+    by_ah = {(g.get("away"), g.get("home")): g for g in recs if g.get("kind") == "game"}
+    for r in recs:
+        if r.get("kind") == "game":
+            continue
+        g = by_ah.get((r.get("away"), r.get("home"))) or {}
+        if g.get("freshness"):
+            r["freshness"] = g["freshness"]
+            r["text"] = render_player(r)
     return recs
 
 
@@ -1415,6 +1442,28 @@ def _match_row(rows, pub):
 
 def game_id(season, week, away, home):
     return f"{int(season)}_{int(week):02d}_{away}_{home}"
+
+
+
+def _apply_slate_game(rec, g=None):
+    """Copy published board numbers and timestamps from a slate game onto a why-record, then re-render."""
+    g = g or {}
+    if g.get("margin") is not None:
+        rec["published_margin"] = g.get("margin")
+        rec["published_total"] = g.get("total_pts")
+        rec["published_winner"] = g.get("winner")
+    for k in ("model_version", "frozen", "frozen_at_et", "published_at_et", "kickoff_et"):
+        if g.get(k) is not None:
+            rec[k] = g[k]
+    PW.enrich_freshness(rec, g)
+    rec["text"] = render_game(rec)
+    if rec.get("tech_text") is None:
+        rec["tech_text"] = render_game_tech(rec)
+    return {"text": rec.get("text"), "away_pts": rec.get("away_pts"), "home_pts": rec.get("home_pts"),
+            "margin": rec.get("margin"), "total": rec.get("total"), "script": rec.get("script"),
+            "confidence": rec.get("confidence"), "asof": rec.get("asof"), "tech": rec.get("tech_text"),
+            "published_margin": rec.get("published_margin"), "published_total": rec.get("published_total"),
+            "published_winner": rec.get("published_winner"), "freshness": rec.get("freshness")}
 
 
 def attach_to_slate(slate, records):
@@ -1457,17 +1506,22 @@ def attach_to_slate(slate, records):
             # Slate copy is text only and drops the generic "checked but not applied" list (it is on the Game tab).
             # Full structured records stay in WHY.json. Keeps a full-week slate well under the 6 MB function limit.
             line["why"] = {"text": slim_text(rec), "asof": rec.get("asof")}
+    rec_by_gid = {}
+    rec_by_ah = {}
+    for rec in records or []:
+        if rec.get("kind") != "game":
+            continue
+        gid = rec.get("game_id") or (game_id(season, week, rec["away"], rec["home"]) if season and rec.get("away") else None)
+        if gid:
+            rec_by_gid.setdefault(gid, rec)
+        if rec.get("away") and rec.get("home"):
+            rec_by_ah.setdefault((rec["away"], rec["home"]), rec)
     for g in slate.get("games") or []:
-        if g.get("game_id") in by_game:
+        rec = rec_by_gid.get(g.get("game_id")) or rec_by_ah.get((g.get("away"), g.get("home")))
+        if rec:
+            g["why"] = _apply_slate_game(rec, g)
+        elif g.get("game_id") in by_game:
             g["why"] = by_game[g["game_id"]]
-        else:
-            # try away/home match
-            for rec in records or []:
-                if rec.get("kind") == "game" and rec.get("away") == g.get("away") and rec.get("home") == g.get("home"):
-                    g["why"] = {"text": rec.get("text"), "away_pts": rec.get("away_pts"), "home_pts": rec.get("home_pts"),
-                                "margin": rec.get("margin"), "total": rec.get("total"), "script": rec.get("script"),
-                                "confidence": rec.get("confidence"), "asof": rec.get("asof"), "tech": rec.get("tech_text")}
-                    break
     return slate
 
 
@@ -1501,6 +1555,43 @@ def _last(name):
     return re.sub(r"\s+(Jr\.|Sr\.|II|III|IV)$", "", str(name)).split()[-1].lower()
 
 
+
+def parse_published_game(published, away, home):
+    """Published (board) winner, margin and total from a PUBLISHED.json game-level item. These can differ from the
+    model's raw score difference because the published margin blends a little of our long-run team ratings (elo_pick.pub,
+    wording only here). The published total is the model total rounded to a whole number."""
+    items = published.get("items") if isinstance(published, dict) else published
+    out = {}
+    for it in items or []:
+        if not isinstance(it, dict) or it.get("a") != away or it.get("h") != home:
+            continue
+        if it.get("team") is not None:
+            continue
+        for s in list(it.get("lines") or []) + list(it.get("display") or []):
+            s = str(s).split(" ▽")[0].strip()
+            m = re.match(r"^- Winning margin: (?:(.+?) by ([\d.]+)|even)", s)
+            if m and m.group(1):
+                who = m.group(1).strip()
+                # full name or abbreviation
+                ab = away if (who == away or who.lower() in (PW.team_full(away).lower(), PW.team_short(away).lower())) else (
+                    home if (who == home or who.lower() in (PW.team_full(home).lower(), PW.team_short(home).lower())) else None)
+                if ab is None:
+                    # last-word match: "Dallas Cowboys" / "Seattle Seahawks"
+                    for t in (away, home):
+                        if PW.team_full(t).lower().endswith(who.lower()) or who.lower() in PW.team_full(t).lower():
+                            ab = t
+                            break
+                out["published_winner"] = ab
+                out["published_margin"] = float(m.group(2))
+            elif re.match(r"^- Winning margin: even", s):
+                out["published_winner"] = "TIE"
+                out["published_margin"] = 0.0
+            t = re.match(r"^- Total points: ([\d.]+)", s)
+            if t:
+                out["published_total"] = float(t.group(1))
+    return out
+
+
 def build_from_files(volume_path, published_path, game_md=None, flags_path=None, asof=None, out_path=None):
     flags = load_flags(flags_path)
     vol = parse_volume_all(open(volume_path).read()) if volume_path and os.path.exists(volume_path) else []
@@ -1512,6 +1603,9 @@ def build_from_files(volume_path, published_path, game_md=None, flags_path=None,
         for p in paths:
             if p and os.path.exists(p):
                 games.append(parse_game_markdown(open(p).read()))
+        for g in games:
+            pg = parse_published_game(pub, g.get("away"), g.get("home"))
+            g.update({k: v for k, v in pg.items() if v is not None})
     ml = load_metric_layer(os.path.join(os.path.dirname(published_path or "."), "METRICS_APPLIED.json")) if published_path else None
     recs = build_records(vol, published_rows, flags=flags, games=games, asof=asof, metric_layer=ml)
     if out_path:
