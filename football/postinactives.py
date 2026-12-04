@@ -8,7 +8,7 @@ Steps (real run):
      Per game: a game that has kicked off is skipped (never rebuilt/frozen late; never --force-late); the window's other games still run.
   3. Scratch copy /workspace/football_postinact/<week>_<window>/ (code + inputs, no history dirs) with order.json cut to the window games
      and GAME_COUNT_RELAX=1 -> a CLE/MIN-style full-slate roster or game-count gate elsewhere cannot block the window (TNF-only style).
-  4. In the scratch copy: qb_reconfirm.py --window (ESPN game-roster starter flag for the window's teams; refreshes notes/checked timestamps; fails only if the confirmed starter conflicts with the projected QB), stale_qb_check --strict, inactives_fetch.py --window (ESPN game roster didNotPlay [+ --file]; fails if a team's list is not out yet),
+  4. In the scratch copy: qb_notes_auto.py (ESPN depth chart for teams whose week note is missing or stale; fresh manual notes stay), qb_reconfirm.py --window (ESPN game-roster starter flag for the window's teams; refreshes notes/checked timestamps; fails only if the confirmed starter conflicts with the projected QB), stale_qb_check --strict, inactives_fetch.py --window (ESPN game roster didNotPlay [+ --file]; fails if a team's list is not out yet),
      gate, gen, volume, user_stats, TD labels, thresholds, slate, published_sync, verify, window_merge (window pulled time stamped in PUBLISHED.json).
   5. Output -> /workspace/football/week<N>/post_inactives/<window>/ (main slate files are not touched); the official inactives rows
      (official_inactives.csv, released.json, last_window.json) are copied back to /workspace/football/inactives/.
@@ -105,7 +105,7 @@ code=f"import json;o=json.load(open('order.json'));w={keep!r};o['events']=[e for
 sh(f'{PY} -c "{code}"',cwd=S)
 env=dict(OUT='build',PUB=f'week{WEEK}',GAME_COUNT_RELAX='1',NO_WEEK_CHECK='1')
 fa=f" --file {os.path.abspath(A.file)}" if A.file else ''
-steps=[f'.venv/bin/python practice_log.py',f'.venv/bin/python injury_fresh.py',f'.venv/bin/python qb_reconfirm.py --window {A.window}',f'.venv/bin/python stale_qb_check.py --strict',
+steps=[f'.venv/bin/python practice_log.py',f'.venv/bin/python injury_fresh.py',f'.venv/bin/python qb_notes_auto.py',f'.venv/bin/python qb_reconfirm.py --window {A.window}',f'.venv/bin/python stale_qb_check.py --strict',
        (f'.venv/bin/python inactives_fetch.py --window {A.window}{fa} --min {A.min}' if not A.test_build else
         f"{PY} -c \"import json,datetime as d;json.dump(dict(window='{A.window}',pulled=d.datetime.now().strftime('%Y-%m-%d %H:%M'),games={keep!r},teams=[],sources={{}},test_build=True),open('inactives/last_window.json','w'),indent=1)\""),
        'rm -rf build && mkdir -p build','.venv/bin/python gate.py','.venv/bin/python gen.py','.venv/bin/python volume.py > /dev/null','.venv/bin/python user_stats.py',

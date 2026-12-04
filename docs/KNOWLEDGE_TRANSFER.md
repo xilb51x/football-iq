@@ -126,7 +126,7 @@ Live path (`football/model_range.py`, consumed by `football/thresholds.py`):
 ### Game-day safety gates
 
 - **Weather.** `football/wx_fresh.py` (called from `gate.py`). Outdoor and retractable-roof games need a successful hourly row in `wx.json` (weather.gov, or Open-Meteo for an overridden venue abroad). Domes/closed roofs are exempt. Neutral site with no override is exempt. A failed or missing pull always fails the gate. "Kickoff hour not in the forecast yet" and "pull older than 6 hours" (`STALE_H = 6`) fail the build once inside 6 hours of kickoff, so a Wednesday pull cannot be reused at the post-inactives rebuild. The gameday Notte job does **not** pull weather; a failed gate means the window never gets a `*_post_inactives` freeze, and alert (a) fires.
-- **QB identity.** `football/stale_qb_check.py --strict` (also called inside `football/run.sh` and `football-publish.yml` `action=verify`). FAIL if the depth-chart QB1 is stale or the projected QB has drifted and there is no dated note, or the note has no date, or `checked_iso` (or per-team `QB_CHECKED`) is older than `QB_NOTE_MAX_AGE_H` (default 48). Exit 1 on any FAIL when `--strict` is set. Unblocking procedure is in section 5.
+- **QB identity.** `football/qb_notes_auto.py` runs immediately before `football/stale_qb_check.py --strict` (inside `football/run.sh`, `football/postinactives.py`, and `football-publish.yml` `action=verify`). It writes an ESPN depth-chart starter for any team whose note is missing, undated, or older than `QB_NOTE_MAX_AGE_H` (default 48). A fresh dated manual entry is left unchanged. The strict gate still exits 1 if that fill did not happen. Game-day `qb_reconfirm.py` still fails the window when the ESPN game-roster starter flag conflicts with the projected QB. Details are in section 5.
 - **Pushover timing.** `code/notte/_src/football-gameday-report.py`: the only report is the post-inactives report, sent once every game in the window has a same-day `*_post_inactives` freeze (~60–75 min before kickoff). There is no 3-hours-before report (James, Nov 22 2026). Alert if a window is still not frozen `DEADLINE_MIN = 40` minutes before first kickoff, or if a `football-publish` run failed in the last 4 hours. Delivery: Pushover summary + a GitHub issue titled `Football IQ report` / `FOOTBALL ALERT`. Deduped by NCB `load_log` `tbl=report:gameday`. Run inputs (names only): `pushover_user`, `pushover_token`, `gh_token`, `ncb_api_key`, `ncb_instance`, `netlify_token`.
 
 ### Governance and security
@@ -233,7 +233,7 @@ Tests that lock this: `tests/test_metric_layer.py`, `tests/test_free_sources.py`
 
 | Path | Entry points |
 |---|---|
-| `football/` | `run.sh` (the publish pipeline). `gate.py`, `gen.py`, `volume.py`, `user_stats.py`, `thresholds.py`, `slate.py`, `published_sync.py`, `verify.py`. Gates: `stale_qb_check.py`, `injury_fresh.py`, `wx_fresh.py`, `wx.py`. Windows: `postinactives.py`. Model: `metric_layer.py`, `model_range.py`, `feed_features.py`, `free_sources.py`, `explain.py`. Config: `config/model_flags.json`, `config/output_flags.json`. Notes: `notes/week<N>.json`. Data: `data/coaches_2026.csv`, `data/referee_history.csv`. |
+| `football/` | `run.sh` (the publish pipeline). `gate.py`, `gen.py`, `volume.py`, `user_stats.py`, `thresholds.py`, `slate.py`, `published_sync.py`, `verify.py`. Gates: `qb_notes_auto.py`, `stale_qb_check.py`, `qb_reconfirm.py`, `injury_fresh.py`, `wx_fresh.py`, `wx.py`. Windows: `postinactives.py`. Model: `metric_layer.py`, `model_range.py`, `feed_features.py`, `free_sources.py`, `explain.py`. Config: `config/model_flags.json`, `config/output_flags.json`. Notes: `notes/week<N>.json`. Data: `data/coaches_2026.csv`, `data/referee_history.csv`. |
 | `football-db/` | `update.py`, `fetch_nflverse.py`, `predict.py`, `grade.py`, `game_script.py`, `review.py`, `no_market_guard.py`, `floor_hitrate.py`. Query CLI `fdb`. |
 | `dashboard/` | `export_slate.py`, `full_dist.py`, `web/` (static page), `scripts/stamp-version.mjs`, `netlify/functions/` (`slate`, `slips`, `kalshi_strikes`, `game_status`), `football-deploy-box/` (`blobs.mjs`, `push_slate_netlify.py`, `publish_full_dist_blob.py`). |
 | `ncb/` | `tables.json`, `client.py`, `sync_stage2_metrics.py`, `mark_publish_done.py`. |
@@ -277,7 +277,7 @@ Inside `football-publish.yml` (inputs validated before any `run:` script sees th
 - `action=window`: `box/publish_runner.sh` is retried **6 times, 4 minutes apart** (~T-65). Exit 2 is permanent (no retry). A window already `*_post_inactives` frozen on the live slate is skipped (`box/window_frozen_live.py`).
 - `action=full`: after the slate push, re-export `full_dist.json` and upload it (3 tries, 15s/30s backoff). Shadow runs pass `--no-upload` and have no Netlify token.
 - `action=full_dist`: does not rebuild and does not download the inputs bundle. It re-uploads a previous run's artifact only when `full_dist.meta.json` matches (`live`, `run_id`, `slate_sha256`, `generated_at`).
-- `action=verify`: `stale_qb_check.py --strict`, optional `DRY=1` window, export, `no_market_guard.py`. Writes nothing shared.
+- `action=verify`: `qb_notes_auto.py`, then `stale_qb_check.py --strict`, optional `DRY=1` window, export, `no_market_guard.py`. The auto note file stays on the runner. Nothing is pushed.
 - `action=push`: export + Blobs push only.
 - On success, `ncb/mark_publish_done.py` writes `load_log` `tbl=gh:publish-done`. Full-dist is a **separate** mark (`{season}w{week}:full_dist`) so a blob failure does not make Notte re-dispatch the whole publish.
 - Stage 2 NCB sync is its own job, `continue-on-error` style isolation: it does not hold the `football-publish` concurrency lock (see the workflow header and the `ncb_sync` job).
@@ -293,11 +293,17 @@ gh workflow run football-publish.yml -R xilb51x/football-iq --ref main \
 
 Use the real week. Do not pass `--force-late`. Frozen rows are never overwritten; a post-inactives freeze may replace a pre-inactives freeze of the same game only (`dashboard/football-deploy-box/push_slate_netlify.py`).
 
-### Unblocking `stale_qb_check --strict`
+### QB notes and `stale_qb_check --strict`
 
-The gate reads `football/notes/week<N>.json` where `N` is `week.json`'s week (the publish workflow restores `football/notes/week${IN_WEEK}.json` from git before the check). Tracked examples: `football/notes/week7.json`, `week8.json`, `week11.json`, `week12.json`. There is no `week13.json` in git; copy the week 12 shape.
+`action=full` and `action=window` do not need a hand-written `football/notes/week<N>.json` merged to `main` before they can publish. `qb_notes_auto.py` runs first, on the runner only (it is not committed). It asks the stale-QB gate who would FAIL, then for those teams only pulls the live ESPN team depth chart and the ESPN injury report. The first QB who is not Out, Doubtful, or Injured Reserve becomes the note: `[short, full, dated source, is_new_starter]`, with `"returning"` when that QB led the team's last two games in attempts. The source line carries the pull date. That team gets a new `QB_CHECKED` timestamp. `checked_iso` on the file is not moved.
 
-Required shape (week 12):
+The workflow still copies `football/notes/week${IN_WEEK}.json` from git when the file is there. An entry with a dated source and a timestamp newer than `QB_NOTE_MAX_AGE_H` (default 48, per team `QB_CHECKED` or else the file `checked_iso`) is a manual override and is not replaced. Use that when a beat writer has a starter the depth chart does not list yet. Tracked examples: `football/notes/week7.json`, `week8.json`, `week11.json`, `week12.json`, `week13.json`.
+
+The auto step fails the job, and does not write a partial file, if the ESPN team list, the injury report, or a needed team's depth chart cannot be fetched, or if every QB on that chart is unavailable. When nobody is missing or stale, it does not call those feeds.
+
+After the auto step, a window run calls `qb_reconfirm.py`. That still fails the window when the ESPN game-roster starter flag names a different QB than the note (manual or automatic). A roster that has no starter flag yet is not a failure.
+
+Manual note shape, when you do commit one:
 
 ```json
 {
@@ -317,7 +323,7 @@ Required shape (week 12):
 - `checked_iso` must be an ISO timestamp newer than 48 hours (`QB_NOTE_MAX_AGE_H`) at run time. Optional `QB_CHECKED` object overrides the file timestamp per team (`stale_qb_check.note_checked_iso`).
 - Cite official inactives, the team site, NFL.com, or ESPN. Do not cite a betting line.
 
-Then commit the note on a branch (do not merge without approval) and re-dispatch `football-publish.yml` for that week. The gameday `FIXES` list says the same thing: confirm the starter, update the note, re-run. Never `--force-late`.
+Commit a manual note only when it must override the depth chart. Publish does not wait on that PR. Re-dispatch `football-publish.yml` after a feed outage clears, or after a roster-starter conflict is resolved in the note. Never `--force-late`.
 
 If official inactives are simply not posted yet, the window retries 6×4 min. Last resort is a hand file `inactives/manual_<window>.csv` and `postinactives.py --window <w> --file inactives/manual_<w>.csv` (`code/notte/_src/football-gameday-report.py` `FIXES`).
 
@@ -383,7 +389,9 @@ Manual local grade (read-only; do not `--apply` NCB from a laptop): `python3 too
 
 | Symptom | Cause | What to do |
 |---|---|---|
-| `STALE-QB CHECK FAIL` / `GATE FAIL` on a QB | No `football/notes/week<N>.json`, note has no calendar date, or `checked_iso` older than 48h. | Section 5. Re-dispatch publish after the note is on the ref the workflow checks out (`main` for the live dispatcher). |
+| `QB NOTES AUTO FAIL` | ESPN team list, injury report, or a needed depth chart could not be fetched, or every QB on the chart is unavailable. | Nothing was written. Re-dispatch when the feed is back. A fresh manual note for those teams also unblocks the gate. |
+| `STALE-QB CHECK FAIL` / `GATE FAIL` on a QB | Auto-fill did not run or did not cover that team (missing note, no calendar date, or timestamp older than 48h). | Section 5. `qb_notes_auto.py` is supposed to run first inside `run.sh`, `postinactives.py`, and `action=verify`. |
+| `QB RECONFIRM FAIL` | ESPN game-roster starter flag names a different QB than the projected note. | The window stops on purpose. Fix the note (manual override or a corrected depth chart) and re-dispatch. Never `--force-late`. |
 | Weather gate FAIL at the window | No hourly row, or the Wednesday pull is >6h old once inside 6h of kickoff. | `wx.py` must run inside the rebuild (`run.sh` does this unless `--no-fetch`). Do not bypass `wx_fresh.py`. The Pushover "not frozen 40 min out" alert is the backstop. |
 | ESPN week looks like week 18 in the middle of the season | `current_week()` that calls the scoreboard with `dates=<season>` returns the last week. | `football-publish-dispatch.live_week()` calls the scoreboard with **no** dates/week params. Do not "fix" it by passing `dates=`. |
 | Game stays `LIVE` or flips late | ESPN `status.type.completed` lags. | The board hides a game only when `final` is true (`game_status.mts`). Send-safety still uses kickoff + 4.5 h if status is missing (`app.js` `isOver`). Do not drop the game early. |
