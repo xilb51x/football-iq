@@ -12,6 +12,7 @@ import { SLATE_KEY, validateShape, validateAgainstSlate, applySlateModel, public
 import { loadFullDist } from "../lib/full_dist.mjs";
 import { createHash } from "node:crypto";
 import { ESPN_SCOREBOARD, statusFromScoreboard } from "../lib/game_status.mjs";
+import { kickTradeBot } from "../lib/trade_bot_kick.mjs";
 
 // Scoreboard status, read only when a slip has a leg on a game that already kicked off. Any failure -> null, and
 // validateAgainstSlate falls back to kickoff + 4.5 h.
@@ -112,6 +113,8 @@ export default async (req: Request, context: Context) => {
     const again = await slips.get(body.slip_id, { type: "json" });
     return json({ ...publicSlip(again), duplicate: true });
   }
+  // New slip is stored. Kick the trade bot now (await only the 202 start, not the tick). On failure the 3-min schedule is the backup.
+  await kickTradeBot();
   return json({ slip_id: row.slip_id, status: "received", message: row.paper ? "paper slip queued for the trade bot" : "live slip queued; the trade bot's own live switch decides" });
 };
 

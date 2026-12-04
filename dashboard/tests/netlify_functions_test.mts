@@ -358,6 +358,49 @@ if (gb) {
 }
 
 
+// Instant trade-bot kick: only after a newly stored slip; never on duplicates or validation errors; failures do not fail the POST.
+{
+  const kickMod = await import("../netlify/lib/trade_bot_kick.mjs");
+  const kicks: any[] = [];
+  kickMod._test.fetchImpl = async (url: any, opts: any) => {
+    kicks.push({ url: String(url), opts });
+    return { status: 202, json: async () => ({ function_run_id: "run-test" }) } as any;
+  };
+  process.env.FOOTBALL_NOTTE_API_KEY = "test-notte-key-do-not-ship";
+  env.delete("SLIP_PASSCODE");
+  env.set("ALLOWED_USER_IDS", "someone-else, u-owner");
+  await getStore({ name: "football" }).set("slate.json", JSON.stringify(slate));
+  const lKick = slate.lines.find((x: any) => x.line_id !== l.line_id) || l;
+  const gKick = slate.games.find((x: any) => x.game_id === lKick.game_id) || g;
+  const kslip = { ...slip, slip_id: crypto.randomUUID(), created_at: new Date().toISOString(),
+    legs: [{ ...slip.legs[0], line_id: lKick.line_id, game_id: lKick.game_id, kickoff_et: gKick.kickoff_et,
+      team: lKick.team, player: lKick.player, stat: lKick.stat, threshold: Number.isInteger(lKick.floor) ? lKick.floor : Math.round(lKick.prediction || lKick.floor || 50),
+      model: { ...slip.legs[0].model, floor: lKick.floor, prediction: lKick.prediction, ceiling: lKick.ceiling, td_prob: lKick.td_prob } }] };
+  let kr = await post(kslip);
+  check(kr.status === 200 && (await kr.json()).status === "received", "kick path: new slip still 200 received");
+  check(kicks.length === 1, `kick path: fetch called once on new slip (got ${kicks.length})`);
+  check(String(kicks[0]?.url || "").includes("0446f45f-df72-42db-a89a-d77a74e6d8b6/runs/start"), "kick path: Notte run-start URL");
+  const before = kicks.length;
+  kr = await post(kslip);
+  check(kr.status === 200 && (await kr.json()).duplicate === true, "kick path: duplicate does not re-kick");
+  check(kicks.length === before, "kick path: no second fetch on duplicate slip_id");
+  kr = await post({ not: "a slip" });
+  check(kr.status === 400 && kicks.length === before, "kick path: validation error does not kick");
+  kickMod._test.fetchImpl = async () => { throw new Error("notte down"); };
+  const lKick2 = slate.lines.find((x: any) => x.line_id !== l.line_id && x.line_id !== lKick.line_id) || lKick;
+  const gKick2 = slate.games.find((x: any) => x.game_id === lKick2.game_id) || gKick;
+  const kslip2 = { ...kslip, slip_id: crypto.randomUUID(), created_at: new Date().toISOString(),
+    legs: [{ ...kslip.legs[0], line_id: lKick2.line_id, game_id: lKick2.game_id, kickoff_et: gKick2.kickoff_et,
+      team: lKick2.team, player: lKick2.player, stat: lKick2.stat, threshold: Number.isInteger(lKick2.floor) ? lKick2.floor : Math.round(lKick2.prediction || lKick2.floor || 50),
+      model: { ...kslip.legs[0].model, floor: lKick2.floor, prediction: lKick2.prediction, ceiling: lKick2.ceiling, td_prob: lKick2.td_prob } }] };
+  kr = await post(kslip2);
+  check(kr.status === 200 && (await kr.json()).status === "received", "kick path: Notte error still returns 200 and stores the slip");
+  const storedKick: any = await getStore({ name: "trade-slips" }).get(kslip2.slip_id, { type: "json" });
+  check(storedKick && storedKick.status === "received", "kick path: slip remains queued for the 3-min backup tick");
+  delete process.env.FOOTBALL_NOTTE_API_KEY;
+  kickMod._test.fetchImpl = null;
+}
+
 await server.stop();
 console.log(errs.length ? `FAILED ${errs.length}` : "NETLIFY FUNCTION TESTS OK");
 process.exit(errs.length ? 1 : 0);
