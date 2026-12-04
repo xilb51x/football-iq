@@ -25,6 +25,11 @@ const S = {
   status: new Map(),     // game_id -> { state: pre|in|post, final, detail } from data/game-status.json (display only)
   markets: null,         // GET /api/kalshi-strikes: games[game_id][stat][normName] -> [thresholds]. Execution only.
   marketsState: "idle",  // idle | loading | ready | error
+  mflags: null,          // GET /api/market-flags (Linemate market-activity labels). DISPLAY ONLY: never read by any projection or pick code.
+  mflagsState: "idle",   // idle | ready | none | error
+  mflagsAt: 0,           // Date.now() when mflags was fetched (the page ages the server's age_s with this)
+  mfOpen: new Set(),     // game_ids whose market panel is open (kept across redraws)
+  mfHow: false,          // "How these are measured" open
   slip: new Map(),       // line_id -> { side, threshold, tier, key }
   history: [],
 };
@@ -366,6 +371,8 @@ function renderBoard() {
       onclick: ev => { ev.stopPropagation(); openWhy(g, null, null, []); } }));
     h.append(sub);
     card.append(h);
+    const mp = renderMarketPanel(g);   // market activity warning labels: display only, separate from the model sections below
+    if (mp) card.append(mp);
     const gb = showGb ? renderGameBets(g, !canAddLeg(g, isCombo()), wantGame ? F.stat : "") : null;
     if (gb) card.append(gb);
     if (F.stat === "anytime TD") {
@@ -386,6 +393,102 @@ function renderBoard() {
     board.append(card); shown++;
   }
   if (!shown) board.append(el("div", { class: "empty", text: S.games.size ? "No lines match these filters." : "No slate loaded." }));
+}
+
+// ---------- market activity panel (Linemate): DISPLAY ONLY ----------
+// Warning labels from GET /api/market-flags. This block, loadMarketFlags() and the CSS are the only places that touch the
+// data. It is never merged into S.slate / S.games / S.lines and never read by pAtLeast, legP, bestSideP, isStrongNo,
+// enforceRules, ensureGameBets, toggleLeg or submit (dashboard/tests/market_flags_test.mjs checks that).
+const MF_LABELS = ["high_volume", "large_trade", "big_mover", "exchanges_disagree", "heavy_activity"];
+function mfMoney(v) {
+  v = Number(v) || 0;
+  if (v >= 1e6) return `$${(v / 1e6).toFixed(1)}M`;
+  if (v >= 1e5) return `$${Math.round(v / 1e3)}K`;
+  if (v >= 1e3) return `$${(v / 1e3).toFixed(1).replace(/\.0$/, "")}K`;
+  return `$${Math.round(v)}`;
+}
+const mfPts = x => `${Math.round(Number(x) * 100)}`;
+const mfInt = n => Number(n).toLocaleString("en-US");
+function mfEt(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return "";
+  return `${d.toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" })} ET`;
+}
+function mfAge(sec) {
+  sec = Math.max(0, Math.round(sec));
+  if (sec < 90) return "under a minute";
+  if (sec < 5400) return `${Math.round(sec / 60)} min`;
+  if (sec < 172800) return `${(sec / 3600).toFixed(1).replace(/\.0$/, "")} hours`;
+  return `${Math.round(sec / 86400)} days`;
+}
+// One plain-English threshold sentence per label, built from the config the data was made with (so it always matches).
+function mfRule(label, c) {
+  const L = c.labels[label], g = L.game_line, p = L.prop;
+  if (label === "high_volume") return { flag: `Game lines: ${mfMoney(g.min_volume)}+ traded. Player props: ${mfMoney(p.min_volume)}+ traded.`, strong: `Strong at ${mfMoney(g.strong_at)}+ (props ${mfMoney(p.strong_at)}+).` };
+  if (label === "large_trade") return { flag: `Game lines: one trade of ${mfMoney(g.min_trade)}+, in a market with at least ${mfMoney(g.min_market_volume)} traded. Player props: ${mfMoney(p.min_trade)}+ and ${mfMoney(p.min_market_volume)} traded.`, strong: `Strong at ${mfMoney(g.strong_at)}+ (props ${mfMoney(p.strong_at)}+).` };
+  if (label === "big_mover") return { flag: `The price moved ${mfPts(g.min_move)}+ points on one exchange, and that exchange has at least ${mfMoney(g.min_exchange_volume)} traded and ${g.min_exchange_trades}+ trades (props: ${mfMoney(p.min_exchange_volume)} traded).`, strong: `Strong at ${mfPts(g.strong_at)}+ points.` };
+  if (label === "exchanges_disagree") return { flag: `Two exchanges are ${mfPts(g.min_gap)}+ points apart on the same line, and each has at least ${mfMoney(g.min_exchange_volume)} traded (props: ${mfMoney(p.min_exchange_volume)}).`, strong: `Strong at ${mfPts(g.strong_at)}+ points apart.` };
+  return { flag: `Game lines: ${mfInt(g.min_trades)}+ trades, with at least ${mfMoney(g.min_market_volume)} traded. Player props: ${mfInt(p.min_trades)}+ trades, with ${mfMoney(p.min_market_volume)} traded.`, strong: `Strong at ${mfInt(g.strong_at)}+ trades (props ${mfInt(p.strong_at)}+).` };
+}
+function renderMarketHow(c) {
+  const box = el("details", { class: "mkt-how" }, el("summary", { text: "How these are measured" }));
+  box.open = S.mfHow;
+  box.addEventListener("toggle", () => { S.mfHow = box.open; });
+  box.append(el("p", { class: "muted small", text: "Numbers come from Linemate's public Prediction Market Hub lists, which track Kalshi, Polymarket and Novig. These are labels only: they never change our projections, floors, ceilings, picks or scores. Thin markets are skipped using minimum-money floors, and markets that are already decided (every exchange at 2% or 98%) are ignored." }));
+  for (const lab of MF_LABELS) {
+    const L = c.labels[lab]; if (!L) continue;
+    const r = mfRule(lab, c);
+    box.append(el("div", { class: `mkt-rule lab-${lab}` },
+      el("b", { text: L.title }), el("span", { class: "muted small", text: ` · Linemate list: ${L.list}` }),
+      el("div", { class: "small", text: `Reads: ${L.reads || L.field}` }),
+      el("div", { class: "small", text: `Flag when: ${r.flag} ${r.strong}` }),
+      el("div", { class: "muted small", text: `Why: ${L.why}` })));
+  }
+  return box;
+}
+function renderMarketPanel(g) {
+  if (S.sample || S.mflagsState === "idle" || S.mflagsState === "none") return null;
+  if (S.mflagsState === "error" && !S.mflags) return el("div", { class: "mkt-off muted small", text: "Market activity (display only): unavailable right now." });
+  const d = S.mflags, e = d && d.games && d.games[g.game_id];
+  if (!e) return null;
+  const frozen = !!e.frozen;
+  const age = (d.age_s ?? 0) + (Date.now() - S.mflagsAt) / 1000;
+  const stale = !frozen && (S.mflagsState === "error" || age > (d.stale_after_s || 2700));
+  const flags = e.flags || [], counts = e.counts || {};
+  const box = el("details", { class: `mkt${stale ? " stale" : ""}${frozen ? " frozen" : ""}`, "data-mkt": g.game_id });
+  box.open = S.mfOpen.has(g.game_id);
+  box.addEventListener("toggle", () => { if (box.open) S.mfOpen.add(g.game_id); else S.mfOpen.delete(g.game_id); });
+  const chips = el("span", { class: "mkt-chips" });
+  for (const lab of MF_LABELS) {
+    const top = flags.find(f => f.label === lab);
+    if (!top) continue;
+    const more = (counts[lab] || 1) - 1;
+    chips.append(el("span", { class: `mchip ${top.strength} lab-${lab}`, title: `${top.subject}: ${top.value_text}`,
+      text: `${top.title} · ${top.value_text}${more > 0 ? ` +${more}` : ""}` }));
+  }
+  if (!flags.length) chips.append(el("span", { class: "muted small", text: frozen && !e.frozen_at ? "none captured" : (!frozen && e.note) || "nothing unusual on Linemate's lists" }));
+  box.append(el("summary", {},
+    el("span", { class: "mkt-title", text: "Market activity" }), chips,
+    el("span", { class: "mkt-note", text: "Display only · does not change our projections" })));
+  const body = el("div", { class: "mkt-body" });
+  const status = frozen
+    ? `Locked at kickoff${e.frozen_at ? ` · last update ${mfEt(e.frozen_at)}` : " · no market data was captured before kickoff"}`
+    : `Updated ${mfEt(e.as_of || d.fetched_at)} · refreshes about every ${Math.round((d.cadence_s || 900) / 60)} min · ${e.tracked || 0} lines checked`;
+  body.append(el("div", { class: "mkt-status small muted", text: status }));
+  if (stale) body.append(el("div", { class: "mkt-stale", text: `Stale: the last update was ${mfAge(age)} ago (normally every ${Math.round((d.cadence_s || 900) / 60)} min). Showing the last good numbers.` }));
+  if (!frozen && d.last_error && d.last_error.message) body.append(el("div", { class: "mkt-err small", text: `Last pull had a problem: ${d.last_error.message}` }));
+  for (const f of flags) {
+    body.append(el("div", { class: `mflag ${f.strength} lab-${f.label}` },
+      el("span", { class: "mtag", text: f.title }),
+      el("span", { class: "msubj", text: f.subject }),
+      el("span", { class: "mval num", text: f.value_text }),
+      el("span", { class: "mdet muted small", text: `${f.detail ? f.detail + " · " : ""}${f.threshold_text}${f.strength === "strong" ? " · strong" : ""}` })));
+  }
+  const hidden = MF_LABELS.reduce((n, lab) => n + Math.max(0, (counts[lab] || 0) - flags.filter(f => f.label === lab).length), 0);
+  if (hidden > 0) body.append(el("div", { class: "muted small", text: `+${hidden} more lines flagged (top 3 per label shown).` }));
+  if (d.config && d.config.labels) body.append(renderMarketHow(d.config));
+  box.append(body);
+  return box;
 }
 
 function markBest(container) {
@@ -1056,6 +1159,7 @@ async function boot() {
   $("slipToggle").addEventListener("click", () => { const s = $("slip"); const o = s.classList.toggle("open"); $("slipToggle").setAttribute("aria-expanded", String(o)); });
   loadStatus(); setInterval(loadStatus, 60000);
   loadStrikes(); setInterval(loadStrikes, 60000);
+  loadMarketFlags(); setInterval(loadMarketFlags, 60000);
   let lockSig = lockSignature();
   setInterval(() => { // re-check kickoff locks each minute; redraw only when a game has kicked off
     const s = lockSignature();
@@ -1089,6 +1193,22 @@ async function loadStrikes() {
     renderBoard();
   } catch {
     if (S.marketsState !== "ready") S.marketsState = "error";
+  }
+}
+
+async function loadMarketFlags() {
+  // Display only. A failed pull keeps the last good data (the panel then shows its own stale banner).
+  if (S.sample || !S.slate) return;
+  try {
+    const r = await fetch("/api/market-flags", { cache: "no-store", credentials: "same-origin" });
+    if (r.status === 404) { if (!S.mflags) S.mflagsState = "none"; return; }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const next = await r.json();
+    const changed = JSON.stringify(next) !== JSON.stringify(S.mflags) || S.mflagsState !== "ready";
+    S.mflags = next; S.mflagsAt = Date.now(); S.mflagsState = "ready";
+    if (changed) renderBoard();
+  } catch {
+    if (S.mflagsState !== "error") { S.mflagsState = "error"; renderBoard(); }
   }
 }
 

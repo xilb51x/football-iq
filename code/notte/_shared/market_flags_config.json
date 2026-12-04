@@ -1,0 +1,118 @@
+{
+  "version": 1,
+  "source": "Linemate Prediction Market Hub (public lists): Kalshi, Polymarket, Novig",
+  "lists": {
+    "volume": "Most Volume",
+    "largestTrade": "Largest Trades",
+    "priceMovement": "Biggest Movers",
+    "marketSplit": "Markets Split",
+    "tradeCount": "Most Activity"
+  },
+  "list_limit": 100,
+  "classes": {
+    "game_line": "team and game markets: moneyline, spread, game total, team total, half and quarter lines",
+    "prop": "player markets: anytime TD, receiving yards, rushing yards, receptions, passing stats"
+  },
+  "labels": {
+    "high_volume": {
+      "title": "High volume",
+      "list": "Most Volume",
+      "field": "aggregateTradeMetrics.volume (dollars traded, all exchanges combined)",
+      "game_line": {
+        "min_volume": 250000,
+        "strong_at": 1000000
+      },
+      "prop": {
+        "min_volume": 50000,
+        "strong_at": 250000
+      },
+      "why": "Dollars traded on one line. $250K on a game line or $50K on a player prop is well above a typical week-of market, so a lot of money is on that line.",
+      "reads": "Linemate's Volume figure: total dollars traded on that line, all exchanges added together."
+    },
+    "large_trade": {
+      "title": "Large trade",
+      "list": "Largest Trades",
+      "field": "aggregateTradeMetrics.largestTrade (largest single trade, dollars)",
+      "game_line": {
+        "min_trade": 100000,
+        "min_market_volume": 50000,
+        "strong_at": 500000
+      },
+      "prop": {
+        "min_trade": 50000,
+        "min_market_volume": 25000,
+        "strong_at": 150000
+      },
+      "why": "One trader put at least this much on a single order. Player-prop orders on Kalshi top out at $25K in most markets we pulled, so a prop trade has to clear $50K to count. The market-volume floor keeps a one-trade market with no other activity from alarming.",
+      "reads": "Linemate's Largest Trade figure: the biggest single order on that line, in dollars."
+    },
+    "big_mover": {
+      "title": "Big mover",
+      "list": "Biggest Movers",
+      "field": "exchangeTradeMetrics.<exchange>.priceMovement (change in the exchange's implied probability since its first tracked price)",
+      "game_line": {
+        "min_move": 0.1,
+        "min_exchange_volume": 25000,
+        "min_exchange_trades": 10,
+        "strong_at": 0.25
+      },
+      "prop": {
+        "min_move": 0.1,
+        "min_exchange_volume": 5000,
+        "min_exchange_trades": 10,
+        "strong_at": 0.25
+      },
+      "why": "The price moved at least 10 points (10 percentage points of implied chance). A move that size means the market changed its mind. The volume and trade floors on that exchange keep thin markets from jumping around.",
+      "reads": "Linemate's price movement: how many points the chance implied by an exchange's price has moved since Linemate first tracked that line."
+    },
+    "exchanges_disagree": {
+      "title": "Exchanges disagree",
+      "list": "Markets Split",
+      "field": "exchangeTradeMetrics.<exchange>.probability (each exchange's implied probability for the same line)",
+      "min_exchanges": 2,
+      "game_line": {
+        "min_gap": 0.05,
+        "min_exchange_volume": 10000,
+        "strong_at": 0.1
+      },
+      "prop": {
+        "min_gap": 0.05,
+        "min_exchange_volume": 2000,
+        "strong_at": 0.1
+      },
+      "why": "Kalshi, Polymarket and Novig normally agree within 1 to 2 points on the same line. A gap of 5 points or more, with real money on both exchanges, means at least one exchange is mispriced or has news the others do not.",
+      "reads": "Each exchange's own price (its implied chance) for the same line, compared across Kalshi, Polymarket and Novig."
+    },
+    "heavy_activity": {
+      "title": "Heavy activity",
+      "list": "Most Activity",
+      "field": "aggregateTradeMetrics.tradeCount (number of trades, all exchanges combined)",
+      "game_line": {
+        "min_trades": 2500,
+        "min_market_volume": 50000,
+        "strong_at": 10000
+      },
+      "prop": {
+        "min_trades": 150,
+        "min_market_volume": 10000,
+        "strong_at": 500
+      },
+      "why": "Many separate trades, which means many traders, not one big order. The volume floor keeps thousands of tiny trades from alarming.",
+      "reads": "Linemate's trade count: the number of separate trades on that line, all exchanges added together."
+    }
+  },
+  "ignore_decided_markets": {
+    "low": 0.02,
+    "high": 0.98
+  },
+  "max_per_label_per_game": 3,
+  "cadence_s": {
+    "midweek": 1800,
+    "game_day": 900,
+    "kickoff_window": 300
+  },
+  "kickoff_window_min": 90,
+  "due_tolerance_s": 45,
+  "stale_after_factor": 2.5,
+  "stale_min_s": 900
+}
