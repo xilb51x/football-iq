@@ -5,7 +5,7 @@ import type { Config, Context } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { gate, json } from "../lib/auth.mjs";
 import { SLATE_KEY } from "../lib/slips.mjs";
-import { strikesForGames } from "../lib/kalshi_strikes.mjs";
+import { gamesForStrikes, strikesForGames } from "../lib/kalshi_strikes.mjs";
 
 const CACHE_KEY = "kalshi-strikes.json";
 const MAX_AGE_MS = 90e3;
@@ -19,10 +19,9 @@ export default async (req: Request, context: Context) => {
   let slate: any;
   try { slate = JSON.parse(raw); } catch { return json({ error: "slate unreadable" }, 503); }
   const now = Date.now();
-  const games = (slate.games || []).filter((g: any) => {
-    const t = Date.parse(g.kickoff_et);
-    return Number.isFinite(t) && now < t + 4.5 * 3600e3;
-  }).map((g: any) => ({ game_id: g.game_id, kickoff_et: g.kickoff_et }));
+  // kickoff_et is Eastern wall-clock with no offset (same rule as the page). Date.parse would
+  // treat Thursday 20:15 as UTC and drop the game before it kicks off.
+  const games = gamesForStrikes(slate.games || [], now);
   // Betting-side cache store, separate from "football" so it can never be mistaken for model data.
   const cache = getStore({ name: "betting-picker", consistency: "strong" });
   const sig = games.map((g: any) => g.game_id).join(",");
