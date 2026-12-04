@@ -159,3 +159,28 @@ def test_push_replaces_a_pre_kickoff_revision_and_keeps_a_post_kickoff_lock():
     assert kept_late == ['2026_14_BUF_NE']
     assert locked['games'][0]['model_version'] == 'live-abc_post_inactives'
     assert locked['lines'][0]['floor'] == 180
+
+
+def test_push_only_a_named_revision_may_replace_a_post_inactives_freeze():
+    """First-freeze-wins still holds unless the new row is a pre-kickoff _rN_ revision."""
+    mod = _push()
+    live = {'season': 2026, 'week': 14, 'games': [_game('live-abc_post_inactives', '2026-12-13T11:30:00-05:00')],
+            'lines': [{'game_id': '2026_14_BUF_NE', 'player': 'Josh Allen', 'stat': 'pass yds', 'floor': 180}]}
+    # A later freeze of the same version (e.g. a runner whose DuckDB missed the first row) must not replace.
+    same = {'season': 2026, 'week': 14,
+            'games': [_game('live-abc_post_inactives', '2026-12-13T12:10:00-05:00')],
+            'lines': [{'game_id': '2026_14_BUF_NE', 'player': 'Josh Allen', 'stat': 'pass yds', 'floor': 1}]}
+    kept_same, ids = mod.protect(same, live)
+    assert ids == ['2026_14_BUF_NE']
+    assert kept_same['games'][0]['model_version'] == 'live-abc_post_inactives'
+    assert kept_same['lines'][0]['floor'] == 180
+    # A revision with no parseable kickoff must not replace (fail closed).
+    nokick = {'season': 2026, 'week': 14,
+              'games': [_game('live-abc_r2_post_inactives', '2026-12-13T12:10:00-05:00', kick=None)],
+              'lines': [{'game_id': '2026_14_BUF_NE', 'player': 'Josh Allen', 'stat': 'pass yds', 'floor': 1}]}
+    # live still has kickoff; strip it too so neither side can prove pre-kickoff.
+    live_nokick = json.loads(json.dumps(live))
+    live_nokick['games'][0].pop('kickoff_et', None)
+    locked, ids2 = mod.protect(nokick, live_nokick)
+    assert ids2 == ['2026_14_BUF_NE']
+    assert locked['games'][0]['model_version'] == 'live-abc_post_inactives'

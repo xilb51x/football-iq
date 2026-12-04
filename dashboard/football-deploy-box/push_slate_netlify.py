@@ -13,7 +13,7 @@ when the merged slate changed (generated_at ignored) or --force. Any failure: on
 Env (all optional): FIQ_REPO (checkout, default /workspace/fiq-dashboard-repo), FIQ_NO_GIT=1 (skip fetch/merge, Actions),
 NETLIFY_TOKEN_FILE (read by blobs.mjs at run time, never printed), PUSH_STATE_DIR. --dry-run: no git, no upload, no state write.
 Football data only: export_slate.py reads frozen projections; nothing from betting/market data."""
-import argparse, hashlib, json, os, subprocess, sys, time
+import argparse, hashlib, json, os, re, subprocess, sys, time
 REPO = os.environ.get("FIQ_REPO", "/workspace/fiq-dashboard-repo")
 TRACK_BRANCH = "main"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -62,17 +62,20 @@ def upgrade(g, lv):
     """True if the export's version of a live-frozen game may replace it.
 
     Same frozen version, a post-inactives freeze replacing a pre-inactives freeze, or a later
-    pre-kickoff post-inactives revision. Never an unfrozen row. Never a freeze taken at or after kickoff.
+    pre-kickoff `_rN_post_inactives` revision. Never an unfrozen row. Never a later freeze of
+    the same post-inactives version. Never a freeze taken at or after kickoff, or one whose
+    kickoff time cannot be parsed.
     """
     if not g.get("frozen"): return False
     if g.get("model_version") == lv.get("model_version") and g.get("frozen_at_et") == lv.get("frozen_at_et"): return True
     new_mv, old_mv = str(g.get("model_version") or ""), str(lv.get("model_version") or "")
     if not new_mv.endswith(PI): return False
     if not old_mv.endswith(PI): return True
+    if not re.search(r"_r\d+_post_inactives$", new_mv): return False
     new_at, old_at = _ts(g.get("frozen_at_et")), _ts(lv.get("frozen_at_et"))
     ko = _ts(g.get("kickoff_et") or lv.get("kickoff_et"))
-    if not new_at or not old_at or not (new_at > old_at): return False
-    if ko and new_at >= ko: return False
+    if not new_at or not old_at or not ko or not (new_at > old_at): return False
+    if new_at >= ko: return False
     return True
 def protect(new, live):
     """Keep every game that is frozen on the live slate (same season/week) exactly as live has it, with its lines."""
