@@ -23,7 +23,7 @@ CUR=$($PY -c "import json;print(json.load(open('$ROOT/week.json'))['week'])")
 case "$ACT" in
   full)
     [ $# -gt 0 ] && [ "$1" != "$CUR" ] && { echo "FAIL week $1 requested, week.json is $CUR"; exit 1; }
-    [ -f "$ROOT/notes/week$CUR.json" ] || echo "WARN no notes/week$CUR.json: stale_qb_check --strict will stop the build if any QB drifted"
+    [ -f "$ROOT/notes/week$CUR.json" ] || echo "NOTE no notes/week$CUR.json in git: qb_notes_auto.py will fill starters from the ESPN depth chart before the stale-QB gate (a fresh manual note still wins)"
     [ -n "${DRY:-}" ] || mkdir -p "$ROOT/week$CUR"   # Nov 26 2026: a new week folder does not exist on the Actions runner (run.sh copies into it)
     (cd "$ROOT" && run ./run.sh --pub "week$CUR") || { echo "FAIL full publish week $CUR (see gate/QB lines above; nothing half-published: run.sh archives first)"; exit 1; }
     # Persist the published slate so later window runs (fresh runner + week-11 inputs bundle) can merge into it.

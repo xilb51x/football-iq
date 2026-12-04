@@ -14,11 +14,11 @@ Messages to James go only through Chief of Staff.
   2. Injuries, Thursday and Friday (official practice reports):
      - `python3 /workspace/knowledge/technology/snippets/nfl_injury_watch.py`. It prints only status changes and prints NO NEW INJURY CHANGES when quiet, so no Grok turn is needed then.
      - If anything changed for a projected starter, run the injury-first rebuild: refresh.py, order.py, injury_fresh.py and `stale_qb_check.py --strict`. All of these run inside ./run.sh.
-  3. Starting QB: confirm every team's starter from the dated injury and practice notes. stale_qb_check.py --strict stops the build if a QB is stale or drifting without a dated note (R-17: QB first).
+  3. Starting QB: `qb_notes_auto.py` (inside ./run.sh, before stale_qb_check.py --strict) fills a missing, undated, or stale week note from the ESPN depth chart and injury report. A fresh dated manual note in notes/week<N>.json still wins. The build still stops if those feeds cannot be fetched, or if the game-day ESPN roster starter conflicts with the projected QB (R-17: QB first).
   4. Build: `./run.sh` for the full slate. Use `./run.sh --window tnf|sat|1pm|late|snf|mnf` about 90 minutes before each window, after inactives. Inactives: `python3 .../snippets/nfl_inactives_poll.py`. Use only pre-kickoff information (R-06).
   5. **Do NOT use nfl_game_pull.py as-is.** Its JSON and printout include ESPN spread and over/under (lines 64-67, 100), which NB-1 bars. Use refresh.py and wx.py (market-stripped) for game and weather inputs until Technology ships a no-odds version (handoff item).
 - **Owner:** Football IQ Bot. Window timing comes from the COO schedule. No calendar writes.
-- **Tools:** data_refresh.py, refresh.py, order.py, injury_fresh.py, stale_qb_check.py, gate.py, gen.py, volume.py, thresholds.py, slate.py, verify.py, market_guard.py, nfl_injury_watch.py, nfl_inactives_poll.py.
+- **Tools:** data_refresh.py, refresh.py, order.py, injury_fresh.py, qb_notes_auto.py, qb_reconfirm.py, stale_qb_check.py, gate.py, gen.py, volume.py, thresholds.py, slate.py, verify.py, market_guard.py, nfl_injury_watch.py, nfl_inactives_poll.py.
 - **Verify:**
   - GATE line printed (last good build: GATE 536/150/386);
   - verify.py `VERIFY OK` (last: 1,709 rows);

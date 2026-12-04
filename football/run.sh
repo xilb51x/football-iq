@@ -29,7 +29,10 @@ if [ "$NOFETCH" = 0 ]; then python refresh.py; python order.py; python data_refr
 # --no-fetch skips network pulls (offline tests). Live pre/post-inactives rebuilds always leave NOFETCH=0 so wx.py and depth refresh run.
 if [ "$NOFETCH" != 0 ] && [ "${FORCE_WX:-0}" = 1 ]; then python wx.py; fi
 # INJURY-FIRST Oct 22 (standing rule): stop before any projection if injury data is stale or a QB is stale/drifting without a dated note.
+# qb_notes_auto fills missing/stale notes from the ESPN depth chart first. A fresh dated manual note is left as-is.
+# The gate still fails if those feeds cannot be fetched.
 python injury_fresh.py
+python qb_notes_auto.py
 python stale_qb_check.py --strict
 if [ -z "$WINDOW" ]; then
   export OUT=week7_build; rm -rf $OUT; mkdir -p $OUT

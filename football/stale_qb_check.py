@@ -6,7 +6,8 @@ For every team on the built slate (order.json games not Final):
   DRIFT = the QB gen.py would project (notes/week<N>.json QB entry, else season-most attempts, as gen.py qbname() does)
           is not the passer with the most attempts over L2
   SCHED = nflverse schedule QB name disagrees with the L2 passer (context only)
-Result per team: FAIL = STALE or DRIFT and no notes/week<N>.json QB entry for the team (write a note naming the starter with dated sources).
+Result per team: FAIL = STALE or DRIFT and no notes/week<N>.json QB entry for the team.
+                 Publish fills that hole before this gate: qb_notes_auto.py writes the ESPN depth-chart starter when the note is missing, undated, or older than QB_NOTE_MAX_AGE_H. A fresh dated manual note is left alone. This gate still FAILs if that fill did not happen.
                  FAIL = a QB note exists but has no dated source text, or the notes file 'checked_iso' is older than QB_NOTE_MAX_AGE_H (default 48).
                  FLAG = STALE/DRIFT/SCHED covered by a valid note (or SCHED alone); ok otherwise.
 Writes qb_check.json (read by gen.py for the per-game 'QB identity' line). CLI: python stale_qb_check.py [--strict] (exit 1 on any FAIL with --strict).

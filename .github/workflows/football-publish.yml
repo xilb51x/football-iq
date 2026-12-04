@@ -71,7 +71,8 @@ jobs:
           # officials/display inputs) or the verify.py alias fix. Git is the reviewed source of truth: overlay every git-tracked football code file.
           n=0; for f in football/*.py football/*.sh; do cp -f "$f" "/workspace/$f"; n=$((n+1)); done; cp -rf football/rules /workspace/football/ 2>/dev/null || true
           echo "football code overlaid from git: $n files ($(git rev-parse --short HEAD))"
-          # Nov 26 2026: QB/starter notes for the requested week are tracked in git (football/notes/week<N>.json) so the stale-QB gate does not depend on the box bundle
+          # QB notes: a committed football/notes/week<N>.json is the manual override (fresh dated entries win).
+          # When it is missing, incomplete, or stale, qb_notes_auto.py fills those teams from the ESPN depth chart during verify and publish.
           [ -f "football/notes/week${IN_WEEK}.json" ] && cp -f "football/notes/week${IN_WEEK}.json" /workspace/football/notes/ && echo "notes/week${IN_WEEK}.json restored from git" || true
       - name: Python runtime (same pins as the box)
         run: |
@@ -84,6 +85,7 @@ jobs:
       - name: Verify (gates + dry window + slate export, writes nothing shared)
         if: ${{ inputs.action == 'verify' }}
         run: |
+          cd /workspace/football && .venv/bin/python qb_notes_auto.py
           cd /workspace/football && .venv/bin/python stale_qb_check.py --strict | tail -2
           [ -n "$IN_WINDOW" ] && DRY=1 bash "$GITHUB_WORKSPACE/box/refreeze_post_inactives.sh" "$IN_WINDOW" | tail -3
           cd "$GITHUB_WORKSPACE" && /usr/bin/python3 dashboard/export_slate.py --week "$IN_WEEK" --season "$IN_SEASON" --out /tmp/out/slate_verify.json 2>&1 | tail -3
