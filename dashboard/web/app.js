@@ -609,7 +609,7 @@ function renderLine(l, locked) {
 function openWhy(g, player, team, lines) {
   closeWhy();
   const tabs = [];
-  if (g && g.why && g.why.text) tabs.push({ id: "game", label: "Game totals / margin", text: g.why.text });
+  if (g && g.why && g.why.text) tabs.push({ id: "game", label: "Game overview", text: g.why.text, tech: g.why.tech || null });
   for (const l of lines || []) {
     if (!(l.why && l.why.text)) continue;
     const fl = l.floor, pr = l.prediction, ce = l.ceiling;
@@ -625,11 +625,17 @@ function openWhy(g, player, team, lines) {
     el("h2", { id: "whyTitle", text: title }),
     el("button", { type: "button", class: "why-close", "aria-label": "Close", text: "Close", onclick: closeWhy })));
   const tabbar = el("div", { class: "why-tabs", role: "tablist" });
-  const body = el("pre", { class: "why-body", id: "whyBody", tabindex: "0" });
+  const body = el("div", { class: "why-body", id: "whyBody", tabindex: "0" });
   const paint = () => {
     for (const b of tabbar.querySelectorAll("button")) b.classList.toggle("on", b.dataset.id === on);
     const tab = tabs.find(t => t.id === on) || tabs[0];
-    body.textContent = tab.text;
+    renderWhyText(body, tab.text);
+    // Engineering detail (rule codes, fitted weights, source notes) is collapsed by default: James, Dec 4 2026.
+    if (tab.tech) {
+      const det = el("details", { class: "why-tech" }, el("summary", { text: "Technical details" }));
+      det.append(el("pre", { class: "why-tech-body", text: tab.tech }));
+      body.append(det);
+    }
     body.scrollTop = 0;
   };
   for (const tab of tabs) {
@@ -644,6 +650,25 @@ function openWhy(g, player, team, lines) {
   overlay._onKey = onKey;
   document.addEventListener("keydown", onKey);
   tabbar.querySelector("button.on, button")?.focus();
+}
+// Write-up text is plain text with light structure: "## " heading, "- " bullet, "> " small print, blank line = new paragraph.
+// Everything is set with textContent (never innerHTML), so model text can never inject markup.
+function renderWhyText(container, text) {
+  container.replaceChildren();
+  let list = null;
+  for (const raw of String(text || "").split("\n")) {
+    const line = raw.trimEnd();
+    if (line.startsWith("- ")) {
+      if (!list) { list = el("ul", { class: "why-list" }); container.append(list); }
+      list.append(el("li", { text: line.slice(2) }));
+      continue;
+    }
+    list = null;
+    if (!line.trim()) continue;
+    if (line.startsWith("## ")) container.append(el("h3", { class: "why-h", text: line.slice(3) }));
+    else if (line.startsWith("> ")) container.append(el("p", { class: "why-small", text: line.slice(2) }));
+    else container.append(el("p", { class: "why-p", text: line }));
+  }
 }
 function closeWhy() {
   const overlay = document.querySelector(".why-overlay");

@@ -161,13 +161,20 @@ def test_explain_lists_every_metric_with_delta():
     # Wired R21 features are in the layer section, not in checked_not_applied. Genuine remaining gaps stay listed.
     assert "R21 metric layer" not in [g["metric"] for g in rec["checked_not_applied"]]
     assert {g["metric"] for g in rec["checked_not_applied"]} == {g["metric"] for g in EX.GENUINE_GAPS}
+    tech = EX.render_player_tech(rec)   # engineering detail: labels, weights and rule codes live here
     for m in ML.METRICS:
         if m["feats"]:
-            assert m["label"] in rec["text"], m["label"]
-    assert "Moved this line +10.0" in rec["text"] and "10% point" in rec["text"] and "moves only the prediction" in rec["text"]
+            assert m["label"] in tech, m["label"]
+    assert "Moved this line +10.0" in tech and "10% point" in tech and "moves only the prediction" in tech
     for bad in ("hit rate (actual", "targeted a", "refit weekly", "at-or-above target"):
-        assert bad not in rec["text"], bad
-    assert "control only, not applied" in rec["text"] and "8.1 weather rule" in rec["text"]
+        assert bad not in tech, bad
+    assert "control only, not applied" in tech and "8.1 weather rule" in tech
+    # Plain card: every wired factor is still listed (by football name), with no rule codes or variable names.
+    import plain_words as PW
+    for m in ML.METRICS:
+        if m["feats"]:
+            assert PW.factor_text(m["id"], "TB")["name"] in rec["text"], m["id"]
+    assert PW.find_leaks(rec["text"]) == []
     off = EX.build_records([], [pub], metric_layer=dict(ok=False, reason="stale state"))[0]
     assert any(g["metric"] == "R21 metric layer" and "stale state" in g["reason"] for g in off["checked_not_applied"])
     assert any(g["metric"] == "PFF unit grades" for g in off["checked_not_applied"])

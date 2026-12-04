@@ -272,7 +272,16 @@ a[href*="netlify.com"], .netlify-badge, #netlify-badge, [data-nf-badge] { displa
 .why-tab { flex: 0 0 auto; min-height: 40px; padding: 8px 12px; border-radius: 10px 10px 0 0; border: 1px solid transparent; border-bottom: 0;
   background: transparent; color: var(--muted); font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .why-tab.on { background: var(--bg); color: var(--text); border-color: var(--border); }
-.why-body { margin: 0; padding: 16px; overflow: auto; white-space: pre-wrap; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); }
+.why-body { margin: 0; padding: 16px; overflow: auto; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--text); }
+.why-body .why-p { margin: 0 0 10px; }
+.why-body .why-h { margin: 18px 0 6px; font-size: 16px; font-weight: 800; }
+.why-body .why-h:first-child { margin-top: 0; }
+.why-body .why-list { margin: 0 0 10px; padding-left: 20px; }
+.why-body .why-list li { margin: 0 0 5px; }
+.why-body .why-small { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.why-tech { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 10px; }
+.why-tech summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--muted); }
+.why-tech-body { margin: 10px 0 0; white-space: pre-wrap; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
 @media (min-width: 700px) {
   .why-overlay { align-items: center; }
   .why-dialog { border-radius: 16px; }
