@@ -25,12 +25,24 @@ name: football-publish
 on:
   workflow_dispatch:
     inputs:
-      action: {description: "full | window | push | verify | full_dist", required: true, default: "verify"}
+      action: {description: "full | window | push | verify | full_dist | refresh", required: true, default: "verify"}
       publish_window: {description: "1pm | late | snf | mnf | tnf | ...", required: false, default: ""}
       season: {required: true, default: "2026"}
       week: {required: true}
       request_key: {required: false, default: ""}
       run_id: {description: "Source football-publish run id (digits). Required for action=full_dist.", required: false, default: ""}
+      refresh_kind: {description: "injury | final (required for action=refresh)", required: false, default: ""}
+      changed_only: {description: "1 = window rebuilds a game only when its official inactives changed", required: false, default: ""}
+  workflow_call:
+    inputs:
+      action: {description: "full | window | push | verify | full_dist | refresh", required: true, type: string}
+      publish_window: {required: false, type: string, default: ""}
+      season: {required: true, type: string}
+      week: {required: true, type: string}
+      request_key: {required: false, type: string, default: ""}
+      run_id: {description: "Source football-publish run id (digits). Required for action=full_dist.", required: false, type: string, default: ""}
+      refresh_kind: {description: "injury | final (required for action=refresh)", required: false, type: string, default: ""}
+      changed_only: {description: "1 = window rebuilds a game only when its official inactives changed", required: false, type: string, default: ""}
 jobs:
   publish:
     if: ${{ vars.FOOTBALL_PUBLISH_ENABLED == 'true' && inputs.action != 'full_dist' }}
@@ -47,15 +59,22 @@ jobs:
       IN_SEASON: ${{ inputs.season }}
       IN_WEEK: ${{ inputs.week }}
       IN_REQUEST_KEY: ${{ inputs.request_key }}
+      IN_REFRESH_KIND: ${{ inputs.refresh_kind }}
+      IN_CHANGED_ONLY: ${{ inputs.changed_only }}
+      FIQ_REFRESH_KIND: ${{ inputs.refresh_kind }}
+      FIQ_CHANGED_ONLY: ${{ inputs.changed_only }}
     steps:
       - name: Validate inputs
         id: inputs
         run: |
-          [[ "$IN_ACTION" =~ ^(full|window|push|verify|full_dist)$ ]] || { echo "FAIL action must be full|window|push|verify|full_dist"; exit 1; }
+          [[ "$IN_ACTION" =~ ^(full|window|push|verify|full_dist|refresh)$ ]] || { echo "FAIL action must be full|window|push|verify|full_dist|refresh"; exit 1; }
           [[ "$IN_SEASON" =~ ^[0-9]{4}$ ]] || { echo "FAIL season must match ^[0-9]{4}$"; exit 1; }
           [[ "$IN_WEEK" =~ ^[0-9]{1,2}$ ]] || { echo "FAIL week must match ^[0-9]{1,2}$"; exit 1; }
           [[ "$IN_WINDOW" =~ ^[a-z0-9_]{0,16}$ ]] || { echo "FAIL publish_window must match ^[a-z0-9_]{0,16}$"; exit 1; }
           [[ "$IN_REQUEST_KEY" =~ ^[A-Za-z0-9:|_.-]{0,100}$ ]] || { echo "FAIL request_key has characters outside [A-Za-z0-9:|_.-]"; exit 1; }
+          [[ "$IN_REFRESH_KIND" =~ ^(injury|final)?$ ]] || { echo "FAIL refresh_kind must be injury, final, or empty"; exit 1; }
+          [[ "$IN_CHANGED_ONLY" =~ ^[01]?$ ]] || { echo "FAIL changed_only must be 1, 0, or empty"; exit 1; }
+          if [ "$IN_ACTION" = refresh ] && [ -z "$IN_REFRESH_KIND" ]; then echo "FAIL action=refresh requires refresh_kind injury|final"; exit 1; fi
           echo "inputs ok: $IN_ACTION $IN_SEASON w$IN_WEEK ${IN_WINDOW:-}"
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -213,6 +232,27 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() && steps.publish.outcome == 'success' }}
         with: {name: "football-stage2-ncb-${{ github.run_id }}", path: /tmp/stage2, retention-days: 14, if-no-files-found: error}
+      - name: Save input fingerprint to Netlify Blobs
+        # Written only after the publish step succeeded, so a failed rebuild cannot replace the baseline
+        # the next refresh diffs against. A missing file leaves the previous blob in place.
+        if: ${{ success() && inputs.action != 'verify' && vars.FOOTBALL_PUBLISH_LIVE == 'true' }}
+        env:
+          NETLIFY_TOKEN: ${{ vars.FOOTBALL_PUBLISH_LIVE == 'true' && secrets.NETLIFY_TOKEN || '' }}
+        run: |
+          f="/workspace/football/week${IN_WEEK}/input_fingerprint.json"
+          if [ ! -f "$f" ]; then echo "no fingerprint file; previous blob left in place"; exit 0; fi
+          trap 'rm -f "$RUNNER_TEMP/netlify_token_fp"' EXIT
+          [ -n "$NETLIFY_TOKEN" ] || { echo "FAIL fingerprint upload: NETLIFY_TOKEN secret missing"; exit 1; }
+          umask 077; printf '%s' "$NETLIFY_TOKEN" > "$RUNNER_TEMP/netlify_token_fp"; unset NETLIFY_TOKEN
+          export NETLIFY_TOKEN_FILE="$RUNNER_TEMP/netlify_token_fp"
+          node "$GITHUB_WORKSPACE/dashboard/football-deploy-box/blobs.mjs" put football input_fingerprint.json "$f"
+      - name: Alert failed publish (previous slate kept)
+        if: failure()
+        env:
+          NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
+          NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
+          IN_ALERT: ${{ format('football-publish action={0} season={1} week={2} window={3} failed', inputs.action, inputs.season, inputs.week, inputs.publish_window) }}
+        run: python3 ncb/alert_publish.py
 
   # Retry a missed full-dist blob upload. Never restores football-inputs-latest and never rebuilds the export.
   full_dist:
