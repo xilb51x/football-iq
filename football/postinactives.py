@@ -114,7 +114,26 @@ steps=[f'.venv/bin/python practice_log.py',f'.venv/bin/python injury_fresh.py',f
        f'mkdir -p week{WEEK} && [ -f week{WEEK}/PUBLISHED.json ] || cp build/PUBLISHED.json week{WEEK}/PUBLISHED.json',
        f'rm -rf merged && NEW=build PUB=week{WEEK} MERGED=merged .venv/bin/python window_merge.py','OUT=merged .venv/bin/python published_sync.py',
        f"OUT=merged VERIFY_TEAMS=$(.venv/bin/python -c \"import json;print(','.join(json.load(open('inactives/last_window.json'))['teams']))\") .venv/bin/python verify.py"]
-for s_ in steps: sh(s_,cwd=S,env=env)
+pre=[];post=[];seen=False
+for s_ in steps:
+    (post if seen else pre).append(s_)
+    if 'inactives_fetch.py' in s_ or 'test_build=True' in s_: seen=True
+for s_ in pre: sh(s_,cwd=S,env=env)
+# Weekly schedule (FIQ_CHANGED_ONLY=1): every window game already went through qb_reconfirm.
+# wx_fresh runs on the full window before any cut, so a missing game-time forecast blocks the
+# report even for a game whose inactives did not change. Only changed inactive lists are rebuilt.
+if os.environ.get('FIQ_CHANGED_ONLY')=='1' and not A.dry_run and not A.test_build:
+    sh('.venv/bin/python wx_fresh.py',cwd=S,env=env)
+    r=subprocess.run([PY,os.path.join(H,'changed_games.py'),'filter-window','--order',os.path.join(S,'order.json'),
+                      '--csv',os.path.join(S,'inactives','official_inactives.csv'),
+                      '--last-window',os.path.join(S,'inactives','last_window.json'),
+                      '--fingerprint',os.environ.get('FIQ_FINGERPRINT') or ''])
+    if r.returncode==3:
+        os.makedirs('/tmp/out',exist_ok=True);open('/tmp/out/skip_push','w').write('unchanged inactives\n')
+        print('POST-INACTIVES UNCHANGED: official inactives match the last published build; nothing rebuilt or frozen; live slate kept')
+        sys.exit(0)
+    if r.returncode: sys.exit(f'POST-INACTIVES FAIL at changed-game filter (exit {r.returncode}); nothing frozen')
+for s_ in post: sh(s_,cwd=S,env=env)
 sh(f"grep -rilP '(?<!las )vegas|overUnder|moneyline|spread_line|total_line' {S}/merged && exit 4 || echo 'NO-MARKET WORD CHECK OK'",cwd=S)
 if not A.test_build:
     # CTO review blocker 1: every copy-back step is fatal (OUTP is emptied first, so a failed copy can never leave an older PUBLISHED.json
