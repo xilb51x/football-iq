@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// blobs.mjs get|put|list <store> [key] [file]   (Netlify Blobs, site football-iq-dash-james)
-// Default SITE_ID is football-iq-dash-james (fd0a87e5-...); override with NETLIFY_SITE_ID. Not a secret.
+// blobs.mjs get|put|list <store> [key] [file]   (Netlify Blobs, site football-iq-dash, Tea Daddy)
+// Default SITE_ID is Tea Daddy football-iq-dash (36d4d633-...); override with NETLIFY_SITE_ID. Not a secret.
 // Token is read from /workspace/.secrets/netlify_token at run time (override path: NETLIFY_TOKEN_FILE); never printed.
 // Proxy: if HTTPS_PROXY/HTTP_PROXY is set, Node's env-proxy support is switched on (NODE_USE_ENV_PROXY) by re-exec.
 // Test without a token: BLOBS_MOCK_DIR=/some/dir uses a local folder instead of Netlify.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-const SITE_ID = process.env.NETLIFY_SITE_ID || "fd0a87e5-6bc5-4a22-8b14-43ff11b347e7";
+const SITE_ID = process.env.NETLIFY_SITE_ID || "36d4d633-e8b6-411c-a9a6-5f492192dba4";
 const TOKEN_FILE = process.env.NETLIFY_TOKEN_FILE || "/workspace/.secrets/netlify_token";
 const hasProxy = ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"].some((k) => process.env[k]);
 if (hasProxy && !process.env.NODE_USE_ENV_PROXY) {

@@ -1,5 +1,11 @@
 # Football IQ publisher status
 
+## Dec 3 2026, 8:42 PM ET — Canonical primary is Tea Daddy football-iq-dash (James t304s1483)
+- James approved deploying PR #76 to `https://football-iq-dash.netlify.app` (Tea Daddy site `36d4d633-e8b6-411c-a9a6-5f492192dba4`) and pointing Actions back there.
+- `dashboard/football-deploy-box/blobs.mjs` default `SITE_ID` is again `36d4d633-e8b6-411c-a9a6-5f492192dba4`. Optional `NETLIFY_SITE_ID` override remains.
+- Canonical primary board: `https://football-iq-dash.netlify.app`. The xilb51x account site `https://football-iq-dash-james.netlify.app` (`fd0a87e5-6bc5-4a22-8b14-43ff11b347e7`) is not used for Actions publishes (that account is out of deploy credits).
+- Actions secret `NETLIFY_TOKEN` must be the Tea Daddy token. No extra Netlify site deploy is required for this writer change.
+
 ## Dec 3 2026, ~8:20 PM ET — Blobs writer re-pointed to football-iq-dash-james (James approved)
 - `dashboard/football-deploy-box/blobs.mjs` default `SITE_ID` restored to `fd0a87e5-6bc5-4a22-8b14-43ff11b347e7` (live `https://football-iq-dash-james.netlify.app`). Optional `NETLIFY_SITE_ID` override.
 - The Dec 1 switch to `36d4d633-e8b6-411c-a9a6-5f492192dba4` (`https://football-iq-dash.netlify.app`) made Week 13 TNF `football-publish` uploads miss the live james board. Week 13 TNF slate was copied onto the james Blobs store the same evening (no site deploy).
