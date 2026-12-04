@@ -1,11 +1,24 @@
-# Football IQ metric audit (Nov 30, 2026)
+# Football IQ metric audit
 
-> **Round 21 update (PR feat/wire-all-metrics, not merged):** every row below marked **no** or **partial** now has a real input path in
-> `football/metric_layer.py`. Each one has a weight fitted walk-forward out of sample (`backtest/r21`, GitHub Actions) and a line in every
-> why-record showing its input, weight and delta. Metrics that hurt out of sample are shrunk to x0.25, not dropped. Per-player floors and
-> ceilings replace k x prediction, with the quantile refit weekly to a 90% floor target. Results and the per-metric table are in
-> `backtest/r21/SUMMARY.md`. Until that PR merges and the weekly refit has written `metric_state.json`, the table below still
-> describes what is live.
+> **Current state (Dec 4, 2026).** Round 21 is on main. `football/metric_layer.py` is the list of wired inputs. The weekly refit is
+> `.github/workflows/football-metrics-r21.yml` (schedule and manual dispatch only; the refit job has no write token; publish copies
+> artifacts and runs no repo script). A feature that hurts on earlier weeks is shrunk to x0.25 by that refit. It is not dropped, and
+> there is no hit-rate gate. The per-metric table in the committed `backtest/r21/R21_RESULTS.md` is the Nov 30 refit, from before the
+> data-gap backfill below. It does not list `ol_pbwr`, `ol_rbwr`, `opp_dl_prwr`, `opp_dl_rswr`, `pers13`, `pers22`, `pers_2te`,
+> `pers_2rb`, `pers_3wr`, `opp_zone`, `opp_mid_closed`, or `opp_mid_open`, because the coverage gate had zeroed them. This file does
+> not invent weights or out-of-sample error changes for them. The next refit writes those numbers.
+
+## Data gaps James approved (Dec 4, 2026)
+
+Football data only. No betting, lines, odds, or Kalshi. The one-time Wayback fetch runs in the refit (`football/wayback_backfill.py`, `curl --compressed`). It is not a production deploy.
+
+1. **ESPN trench and Sharp snapshots.** `coverage_gate` (`TEAM_MIN_ROWS=160` in `football/free_sources.py`) had one 2026 snapshot, Through Week 12, so completed rows with data were 0 and the features stayed 0. Archives are stored as `{"<season>": {"<asof_week>": {...}}}`. ESPN `asof_week` is the page's "Through Week N". Sharp `asof_week` is the last completed week strictly before the page's `updated` date (2026 week 1 Thursday is Sep 10; a week counts when its Monday is before that date), never the archive capture date. A snapshot is used only for weeks strictly after it. With completed games through week 12, rows = 32 × (12 − earliest asof week). Week 12 alone is 0 rows and stays off. A Dec 4, 2026 run of `football/wayback_backfill.py` (the same command the refit runs) kept these distinct `asof_weeks`: ESPN **6 and 12** (192 completed rows, gate clears); Sharp personnel **1, 2, 5, 6, 10, 12** (352 rows, gate clears); Sharp coverage **2, 3, 7, 8, 9, 12** (320 rows, gate clears). All twelve features clear the row gate: `ol_pbwr`, `ol_rbwr`, `opp_dl_prwr`, `opp_dl_rswr`, `pers13`, `pers22`, `pers_2te`, `pers_2rb`, `pers_3wr`, `opp_zone`, `opp_mid_closed`, `opp_mid_open`. ESPN pages before Through Week 6 (including the Sep 21 and Oct 8 captures) failed `parse_espn_trench` because the PBWR or PRWR ranks were not 1..32 (260 skipped captures, 16 parsed). Those weeks were not stored. The committed `R21_RESULTS.md` (Nov 30) has no out-of-sample absolute-error change, weight, or shrink flag for any of the twelve, because the gate had zeroed them. The existing shrink rule (x0.25 when an earlier-weeks ablation hurt) is unchanged and runs on the next refit.
+
+2. **`opp_rush5`.** Built from `ftn_charting` `n_pass_rushers` for that season, earlier games only, shrunk toward the earlier-weeks league with 150 plays, then blended with the previous season's participation prior `(n * shrunk + 6 * prior) / (n + 6)`. Seasons with no earlier charted game stay on the prior. **Cover 3 and Cover 4 stay on the prior.** Sharp middle-closed is 1-high and middle-open is 2-high. That proxy is labeled in `cover34_proxy` and is not applied (`COVER34_PROXY_ENABLED` is false), because `R21_RESULTS.md` has no out-of-sample gain for it.
+
+3. **`ol_out`.** Completed weeks still use the nflverse injury report (Out/Doubtful), not the game's own snaps. The upcoming week, which had 0 for every week-13 row, uses the current injury report (Out/Doubtful) and a suspension on the ESPN football transaction list until that week is in the nflverse file. A change to the official inactive list, or a suspension / injured-reserve / PUP / release, rebuilds the game only before kickoff, on the existing `_rN_post_inactives` revision path (`football/freeze_watch.py`).
+
+The table under "Honest summary" is the Nov 30, 2026 audit of the publish path at `f6d9e77`, kept so the line-number review stays checkable. Where it says a metric is **no** or **partial**, read `football/metric_layer.py` for the Round 21 input. The three items above are the Dec 4 corrections to that layer.
 
 James asked for a way to verify the model and said he does not trust the scripts. This is a code-and-docs audit of every football metric we have created or scored, and whether it actually moves a published floor (F), prediction (P), or ceiling (C). Betting and Kalshi data are out of scope (hard rule).
 

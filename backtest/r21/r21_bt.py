@@ -145,8 +145,9 @@ print('next week', NEXT, flush=True)
 # ================= Stage 3 free sources (football/free_sources.py): collected once, every failure is recorded and the feature stays 0.
 _ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 _LAST_GOOD = next((sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == '--last-good' and i + 1 < len(sys.argv)), None)
+_WAYBACK = next((sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == '--wayback' and i + 1 < len(sys.argv)), None)
 try:
-    FSD = FS.collect(YEARS, NEXT, last_good_dir=_LAST_GOOD, seed_path=os.path.join(_ROOT, 'football', 'data', 'espn_trench_2026.json'))
+    FSD = FS.collect(YEARS, NEXT, last_good_dir=_LAST_GOOD, seed_path=os.path.join(_ROOT, 'football', 'data', 'espn_trench_2026.json'), wayback_path=_WAYBACK)
 except Exception as e:  # noqa: BLE001
     print('free_sources: collect failed ->', str(e)[:160], flush=True)
     FSD = dict(status=FS.Status())
@@ -389,6 +390,18 @@ except Exception as e:  # noqa: BLE001
     _fs_team = pd.DataFrame(index=TG.index)
 for c in FS.TEAM_FEATS:
     F[c] = _fs_team[c] if c in _fs_team else np.nan
+# 5+ rusher rate from this season's FTN n_pass_rushers (walk-forward, shrunk, blended with the prior).
+# Cover 3 / Cover 4 stay on the prior: FS.COVER34_PROXY_ENABLED is false (1-high / 2-high is not that split).
+try:
+    _r5 = FS.rush5_counts(FTN, P)
+    if _r5 is not None and len(_r5):
+        F['opp_rush5'] = FS.apply_ftn_rush5(F['opp_rush5'] if 'opp_rush5' in F.columns else None, TG, _r5, FSD.get('priors')).values
+        SOURCES['ftn_rush5'] = dict(ok=True, rows=int(len(_r5)))
+    else:
+        SOURCES['ftn_rush5'] = dict(ok=False, error='no charted n_pass_rushers; opp_rush5 stays on the participation prior')
+except Exception as e:  # noqa: BLE001
+    print('free_sources: ftn rush5 failed ->', str(e)[:160], flush=True)
+    SOURCES['ftn_rush5'] = dict(ok=False, error=str(e)[:120])
 FS_COV.update(FS.coverage_gate(F, FS.TEAM_FEATS, TG.pts.notna().values, gkeys=TG.gkey.values, min_rows=FS.TEAM_MIN_ROWS))
 print('free_sources team coverage', {k: v['coverage'] for k, v in FS_COV.items()}, flush=True)
 # OL continuity / OL out (snap counts)
@@ -408,6 +421,28 @@ for y in YEARS:
         for (t_, w_), g_ in ij.groupby(['team', 'week']): INJ[(t_, int(y) * 100 + int(w_))] = set(g_.gsis_id)
     except Exception as e:  # noqa: BLE001
         SOURCES[f'injuries_{y}']['parse_error'] = str(e)[:120]
+# Upcoming week: nflverse has no report yet, so ol_out was 0. Use the current Out/Doubtful report
+# and suspensions. A week that already has nflverse Out/Doubtful rows keeps those (walk-forward).
+LIVE_OL = {}
+if NEXT:
+    try:
+        import injury_report as IR
+        LIVE_OL = IR.upcoming_ol_out(NEXT[0], NEXT[1], PL, FS.TEAM_NAME_TO_ABBR)
+        SOURCES['injury_report_live'] = dict(ok=True, teams=len(LIVE_OL))
+    except Exception as e:  # noqa: BLE001
+        print('injury report for upcoming ol_out skipped:', str(e)[:160], flush=True)
+        SOURCES['injury_report_live'] = dict(ok=False, error=str(e)[:120])
+
+
+def _out_ids(team, gk):
+    ids = INJ.get((team, gk), set())
+    if ids:
+        return ids
+    if NEXT and int(gk) == int(NEXT[0]) * 100 + int(NEXT[1]):
+        return set(LIVE_OL.get(team) or ())
+    return set()
+
+
 olg = ol.assign(gsis=ol.pfr_player_id.map(dict(zip(PL.pfr_id, PL.gsis_id))))
 out_ = {}
 for t, g in TG.groupby('team'):
@@ -416,7 +451,7 @@ for t, g in TG.groupby('team'):
         prev = [k for k in ks if k < gk][-4:]
         if not prev: continue
         w = olg[(olg.team == t) & olg.gkey.isin(prev)].groupby('gsis').offense_snaps.sum().nlargest(5).index
-        out_[(t, gk)] = float(sum(1 for p_ in w if p_ in INJ.get((t, gk), set())))
+        out_[(t, gk)] = float(sum(1 for p_ in w if p_ in _out_ids(t, gk)))
 # continuity for game k uses the two games BEFORE k: shift the key by one game
 F['ol_cont'] = np.nan; F['ol_out'] = 0.0
 for t, g in TG.groupby('team'):
@@ -442,7 +477,7 @@ if DC is not None and len(DC) and 'gameday' in TG.columns:
                     F.at[i_, 'ol_cont'] = ov
                 st = _starters.get((gid, t)) or []
                 if st:
-                    F.at[i_, 'ol_out'] = FF.ol_out_count(st, INJ.get((t, gk), set()))
+                    F.at[i_, 'ol_out'] = FF.ol_out_count(st, _out_ids(t, gk))
     except Exception as e:  # noqa: BLE001
         print('depth-chart OL upgrade skipped:', str(e)[:160], flush=True)
 F['ol_cont'] = F.ol_cont.fillna(0.8)  # neutral fill (no full-sample centring; standardisation is walk-forward)
@@ -575,7 +610,7 @@ LAM = 0.05; QG = np.round(np.arange(0.0, 0.501, 0.02), 2); QH = np.round(np.aran
 RES = dict(meta=dict(built=time.strftime('%Y-%m-%d %H:%M %Z'), years=YEARS, held_out=HELD, next=NEXT, lam=LAM, shrink=ML.SHRINK, cap=ML.CAP, n0=ML.N0,
                      floor_method=MR.METHOD, floor_q=MR.FLOOR_Q, ceil_q=MR.CEIL_Q, proxy='trailing 8-game mean, >=3 prior active games',
                      note='weights and shrink for week w use weeks < w only; floor/ceiling quantiles are fixed (0.10/0.90), never fit to a hit rate; coverage numbers are information only',
-                     standins=['starting QB: games.csv *_qb_id (nflverse pre-fills projected starters)', 'OL out: official pre-kickoff injury report (Out/Doubtful), not game snaps',
+                     standins=['starting QB: games.csv *_qb_id (nflverse pre-fills projected starters)', 'OL out: official pre-kickoff injury report (Out/Doubtful), and for the upcoming week the current Out/Doubtful report plus suspensions when nflverse has no rows yet; not game snaps',
                                'MODEL RANGE (live method) on the proxy: normal = adjusted pred +- 1.2816 x the player own last-16 game SD (floor of sqrt(pred) for counts, 0.25 x pred for yards, like volume.py); Poisson P10/P90 for pass TDs / INTs; team points = own last-16 SD (the live drive simulation is not re-run here)',
                                'WEATHER FLAG: wind and precipitation are OBSERVED game weather (forecasts are not archived), so the backtest is slightly optimistic for them; both are volume-overlap features fit as controls only and never applied live'],
                      overlap={f: ML.OVERLAP[f] for f in ML.OVERLAP}, team_overlap={f: ML.TEAM_OVERLAP[f] for f in ML.TEAM_OVERLAP}), sources=SOURCES, stats={})

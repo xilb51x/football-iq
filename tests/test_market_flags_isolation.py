@@ -14,6 +14,7 @@ ALLOW = {
     "dashboard/tests/market_flags_test.mts", "dashboard/tests/market_flags_preview.py",
     "tests/test_market_flags.py", "tests/test_market_flags_isolation.py",
     "docs/MARKET-FLAGS.md", "tools/repo_market_scan.py",
+    "CHANGELOG.md", "docs/KNOWLEDGE_TRANSFER.md",   # prose docs that record the panel; not code
 }
 ALLOW_PREFIX = ("code/notte/football-market-flags/",)
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".netlify"}

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """When a frozen game may be rebuilt before kickoff.
 
-Two triggers, compared with the per-game fingerprint stored at the last freeze
+Three triggers, compared with the per-game fingerprint stored at the last freeze
 (football/weekN/input_fingerprint.json, blob football/input_fingerprint.json):
 
   1. The official inactive list changed.
   2. Game-time weather changed materially versus the forecast stored at freeze.
+  3. A football transaction or suspension changed who is available (transactions.json).
+     Injury-report Out/Doubtful updates ol_out in the refit; it is not itself a third
+     rebuild, except where that same player is a suspension or other availability move.
      Thresholds live in freeze_watch.json (next to this file):
 
        pop_delta_points  20     precip probability moves by this many points
@@ -147,6 +150,30 @@ def material_weather(old, new, cfg=None):
         if bits:
             reasons.append(f"temperature {otemp:g}F -> {ntemp:g}F (crossed {', '.join(bits)})")
     return reasons
+
+
+def _tx_map(obj):
+    out = {}
+    for team, names in (obj or {}).items():
+        vals = sorted({str(x).strip() for x in (names or []) if str(x).strip()})
+        if vals:
+            out[str(team)] = vals
+    return out
+
+
+def transactions_reason(old, new):
+    """None when the availability picture matches. old/new are {team: [labels]}."""
+    old, new = _tx_map(old), _tx_map(new)
+    if old == new:
+        return None
+    parts = []
+    for team in sorted(set(old) | set(new)):
+        a, b = old.get(team) or [], new.get(team) or []
+        if a != b:
+            parts.append(f"{team} {', '.join(a) or '-'} -> {', '.join(b) or '-'}")
+    if not parts:
+        return None
+    return "transaction/suspension " + "; ".join(parts)
 
 
 def inactives_reason(old, new):

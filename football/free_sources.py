@@ -29,6 +29,7 @@ Runs only inside the GitHub Actions refit (backtest/r21/r21_bt.py); never a cron
 """
 from __future__ import annotations
 
+import datetime as dt
 import gzip
 import io
 import json
@@ -67,7 +68,15 @@ ALLOWED = {
     "www.sharpfootballanalysis.com": re.compile(r"^/stats-nfl/nfl-(?:offensive-personnel|coverage-schemes)/?$"),
     "api.sleeper.app": re.compile(r"^/v1/players/nfl$"),
     "api.sleeper.com": re.compile(r"^/projections/nfl/\d{4}/\d{1,2}$"),
+    # Wayback CDX listing, and id_ captures of the two football pages above. Nothing else.
+    "web.archive.org": re.compile(
+        r"^/cdx/search/cdx$"
+        r"|^/web/\d+id_/https://www\.espn\.com/nfl/story/_/id/\d+/[\w\-]+$"
+        r"|^/web/\d+id_/https://www\.sharpfootballanalysis\.com/stats-nfl/nfl-(?:offensive-personnel|coverage-schemes)/?$"
+    ),
 }
+# Thursday of week 1. A Sharp archive is through the last week whose Monday is strictly before the page's updated date.
+WEEK1_THURSDAY = {2026: (9, 10)}
 
 TEAM_FIX = {"AZ": "ARI", "WSH": "WAS", "LAR": "LA", "JAC": "JAX", "STL": "LA", "SD": "LAC", "OAK": "LV"}
 TEAM_NAME_TO_ABBR = {
@@ -143,9 +152,25 @@ def check_url(url):
     rx = ALLOWED.get(p.hostname or "")
     if p.scheme != "https" or rx is None or not rx.match(p.path):
         raise FetchError(f"url not on the free-source allowlist: {url}")
-    if is_market_key(p.path):
+    if is_market_key(p.path) or is_market_key(p.query):
         raise FetchError(f"url looks like market data: {url}")
+    if p.hostname == "web.archive.org" and p.path == "/cdx/search/cdx":
+        target = (urllib.parse.parse_qs(p.query).get("url") or [""])[0]
+        inner = target if "://" in target else ("https://" + target if target else "")
+        ip = urllib.parse.urlsplit(inner)
+        irx = ALLOWED.get(ip.hostname or "")
+        if ip.scheme not in ("https", "") or irx is None or not irx.match(ip.path or ""):
+            raise FetchError(f"wayback query is not a football page: {url}")
     return url
+
+
+def decode_body(raw):
+    """Wayback id_ bodies are gzip even when the client asked for plain text. curl --compressed unwraps
+    Content-Encoding; a body that is still gzip magic is unwrapped here too."""
+    data = bytes(raw or b"")
+    if data[:2] == b"\x1f\x8b":
+        data = gzip.decompress(data)
+    return data
 
 
 def _urllib_open(url, timeout, max_bytes=150_000_000):
@@ -1096,6 +1121,56 @@ def stamp_sharp_week(snap, asof_week):
     return dict(snap, asof_week=w)
 
 
+def asof_week_from_updated(updated, season):
+    """Last completed NFL week as of the page's own updated date. The archive capture date is not an input.
+
+    Week N ends on the Monday after its Thursday. That week counts only when the Monday is strictly before
+    the calendar date in `updated`, so a page saved on Monday does not claim the week still in progress.
+    """
+    m = re.match(r"(20\d{2})-(\d{2})-(\d{2})", str(updated or ""))
+    if not m:
+        raise SchemaError("sharp: updated stamp has no date")
+    day = dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    start = WEEK1_THURSDAY.get(int(season))
+    if not start:
+        raise SchemaError(f"sharp: no week calendar for season {season}")
+    thursday0 = dt.date(int(season), start[0], start[1])
+    asof = 0
+    for n in range(1, 23):
+        monday = thursday0 + dt.timedelta(days=7 * (n - 1) + 4)
+        if monday < day:
+            asof = n
+        else:
+            break
+    if not 1 <= asof <= 22:
+        raise SchemaError(f"sharp: updated {updated} is outside a completed week")
+    return asof
+
+
+def snapshot_rows_after(asof_weeks, completed_through):
+    """Completed team-rows that can see a strictly earlier snapshot. 32 teams per league week.
+
+    A snapshot through week W is readable starting week W+1. One early snapshot covers every later
+    completed week; the gate needs 160 of those rows, not five separate files by itself.
+    """
+    weeks = [int(w) for w in (asof_weeks or [])]
+    if not weeks:
+        return 0
+    return 32 * max(0, int(completed_through) - min(weeks))
+
+
+def history_put_newer(history, snap):
+    """Same store as history_add. A second copy of the same asof_week replaces the stored one only when it is newer."""
+    season, week = str(snap["season"]), str(int(snap["asof_week"]))
+    prev = ((history or {}).get(season) or {}).get(week)
+    if isinstance(prev, dict):
+        old = str(prev.get("updated") or prev.get("fetched") or "")
+        new = str(snap.get("updated") or "")
+        if old and new and old > new:
+            return history
+    return history_add(history, snap)
+
+
 def _filter_sharp_history(history, kind):
     """Keep last-good weeks that are still 32-team football tables. Anything else is ignored, not trusted."""
     need = SHARP_PERS_FIELDS if kind == "personnel" else SHARP_COV_FIELDS
@@ -1235,6 +1310,100 @@ def apply_sharp_rates(prior_out, TG, priors_by_season, sharp):
                 for key, feat in _SHARP_DEF_MAP.items():
                     prior, prior_lg = _prior_pair(pri, opp, key)
                     out.at[i, feat] = sharp_deviation(rec[key], n, lg[key], prior, prior_lg)
+    return out
+
+
+# Cover 3 / Cover 4 stay on the participation prior. Sharp's middle-closed rate is 1-high (Cover 1 and Cover 3)
+# and middle-open is 2-high (Cover 2 and Cover 4). That is a labeled proxy, not the shell. The committed
+# walk-forward results (backtest/r21/R21_RESULTS.md) have no out-of-sample drop in absolute error for using it,
+# so it is not applied. The flag is the switch a later refit would have to turn on after that evidence exists.
+COVER34_PROXY_ENABLED = False
+
+
+def cover34_proxy(closed, open_rate, league_closed, league_open):
+    """1-high and 2-high deviations from the Sharp league rates. Not Cover 3 and not Cover 4."""
+    return float(closed) - float(league_closed), float(open_rate) - float(league_open)
+
+
+def rush5_counts(ftn, pbp):
+    """Defense team-game counts of charted plays with n_pass_rushers >= 5. Empty frame when the join is missing."""
+    cols = ["season", "week", "team", "n", "k", "gkey"]
+    empty = pd.DataFrame(columns=cols)
+    if ftn is None or pbp is None or len(getattr(ftn, "index", [])) == 0 or len(getattr(pbp, "index", [])) == 0:
+        return empty
+    if "n_pass_rushers" not in ftn.columns or "defteam" not in pbp.columns:
+        return empty
+    need_l = ["nflverse_game_id", "nflverse_play_id", "n_pass_rushers"]
+    if any(c not in ftn.columns for c in need_l) or "game_id" not in pbp.columns or "play_id" not in pbp.columns:
+        return empty
+    right = pbp[["game_id", "play_id", "defteam"]].drop_duplicates(["game_id", "play_id"])
+    if "season" in pbp.columns and "week" in pbp.columns:
+        meta = pbp.groupby("game_id", as_index=False)[["season", "week"]].first()
+        right = right.merge(meta, on="game_id", how="left")
+    left = ftn[need_l].copy()
+    joined = left.merge(right, left_on=["nflverse_game_id", "nflverse_play_id"], right_on=["game_id", "play_id"], how="inner")
+    rushers = pd.to_numeric(joined["n_pass_rushers"], errors="coerce")
+    joined = joined[rushers.notna()].copy()
+    if joined.empty or "season" not in joined.columns:
+        return empty
+    joined["k"] = (pd.to_numeric(joined["n_pass_rushers"], errors="coerce") >= 5).astype(float)
+    joined["team"] = joined["defteam"].map(norm_team)
+    joined = joined[joined["team"].isin(NFL_TEAMS)]
+    joined["season"] = pd.to_numeric(joined["season"], errors="coerce")
+    joined["week"] = pd.to_numeric(joined["week"], errors="coerce")
+    joined = joined[joined["season"].notna() & joined["week"].notna() & (joined["week"] >= 1)]
+    if joined.empty:
+        return empty
+    g = joined.groupby(["season", "week", "team"], as_index=False).agg(n=("k", "size"), k=("k", "sum"))
+    g["season"] = g["season"].astype(int)
+    g["week"] = g["week"].astype(int)
+    g["gkey"] = g["season"] * 100 + g["week"]
+    assert_no_market(g, "rush5")
+    return g[cols]
+
+
+def apply_ftn_rush5(prior_series, TG, counts, priors_by_season, k_plays=PRIOR_SHRINK_PLAYS, k0=PRIOR_K0):
+    """2026 (or whichever season is charted) 5+ rusher rate, walk-forward, shrunk, blended with the season-1 prior.
+
+    A row reads only charted plays from its own season with gkey strictly earlier. The team rate is shrunk
+    toward the earlier-weeks league with `k_plays` (150), then blended with the participation prior:
+    (n * shrunk + k0 * prior) / (n + k0). No earlier charted game leaves the prior value already in `prior_series`.
+    """
+    out = pd.Series(np.nan, index=TG.index, dtype=float) if prior_series is None else pd.Series(prior_series, index=TG.index, dtype=float).copy()
+    if counts is None or len(counts) == 0:
+        return out
+    c = counts.copy()
+    for gk, idx in TG.groupby("gkey").groups.items():
+        season = int(gk) // 100
+        earlier = c[(c["season"] == season) & (c["gkey"] < int(gk))]
+        if earlier.empty:
+            continue
+        league_n = float(earlier["n"].sum())
+        if league_n <= 0:
+            continue
+        league = float(earlier["k"].sum()) / league_n
+        sub = TG.loc[idx]
+        pri = (priors_by_season or {}).get(season - 1)
+        for i, opp in zip(sub.index, sub["opp"]):
+            mine = earlier[earlier["team"] == opp]
+            n = float(mine["n"].sum()) if len(mine) else 0.0
+            if n <= 0:
+                continue
+            raw = float(mine["k"].sum()) / n
+            shrunk = (n * raw + k_plays * league) / (n + k_plays)
+            prior = prior_lg = None
+            if pri:
+                try:
+                    prior = float(pri["teams"][opp]["rush5"])
+                    prior_lg = float(pri["league"]["rush5"])
+                except (KeyError, TypeError, ValueError):
+                    prior = prior_lg = None
+            if prior is None or prior_lg is None:
+                out.at[i] = shrunk - league
+                continue
+            blended = (n * shrunk + k0 * prior) / (n + k0)
+            blended_lg = (league_n * league + k0 * prior_lg) / (league_n + k0)
+            out.at[i] = blended - blended_lg
     return out
 
 
@@ -1476,7 +1645,15 @@ def _valid_priors(p):
         return False
 
 
-def collect(years, next_week, fetcher=None, last_good_dir=None, seed_path=None, status=None):
+def load_wayback(path):
+    """Parsed archive history from football/wayback_backfill.py. Missing or corrupt -> {}."""
+    if not path:
+        return {}
+    snap = _load_json(path)
+    return snap if isinstance(snap, dict) else {}
+
+
+def collect(years, next_week, fetcher=None, last_good_dir=None, seed_path=None, status=None, wayback_path=None):
     """Fetch + validate every source. Never raises. Returns dict with DataFrames / dicts (missing keys = unavailable)."""
     f = fetcher or Fetcher()
     st = status or Status()
@@ -1521,9 +1698,15 @@ def collect(years, next_week, fetcher=None, last_good_dir=None, seed_path=None, 
             continue
     data["priors"] = priors
 
-    # ESPN trench: seed + last good + (polite, only when stale) live fetch
+    # ESPN trench: seed + last good + Wayback archives + (polite, only when stale) live fetch.
+    # The live page is still stamped by its own "Through Week N" text. Archives are parsed the same way.
     seed = _load_json(seed_path) if seed_path else None
-    hist = history_merge(seed, lg.get("espn_trench"))
+    wb = load_wayback(wayback_path)
+    hist = history_merge(seed, lg.get("espn_trench"), wb.get("espn_trench"))
+    if wb.get("espn_trench"):
+        weeks = sorted(int(w) for w in (hist.get(str(y1)) or {}))
+        st.ok("wayback_espn_trench", asof_weeks=weeks, rows_if_through_12=snapshot_rows_after(weeks, 12),
+              gate_160=snapshot_rows_after(weeks, 12) >= TEAM_MIN_ROWS)
     if next_week is not None and trench_should_fetch(hist, y1, next_week[1] if isinstance(next_week, tuple) else next_week):
         snap = grab("espn_trench_live", ESPN_TRENCH_URL, lambda b: parse_espn_trench(b.decode("utf-8", "ignore"), expect_season=y1))
         if snap:
@@ -1539,8 +1722,22 @@ def collect(years, next_week, fetcher=None, last_good_dir=None, seed_path=None, 
     # Sharp Football team tables (active season only). asof_week = upcoming week - 1, so this fetch cannot describe
     # a week that has not finished, and it is never applied to 2025 or earlier. Failure keeps the participation prior.
     y_week = None if next_week is None else int(next_week[1] if isinstance(next_week, tuple) else next_week)
-    pers_hist = _filter_sharp_history(lg.get("sharp_personnel") if isinstance(lg.get("sharp_personnel"), dict) else {}, "personnel")
-    cov_hist = _filter_sharp_history(lg.get("sharp_coverage") if isinstance(lg.get("sharp_coverage"), dict) else {}, "coverage")
+    # Live weekly fetch still stamps asof_week = upcoming week - 1. Archived pages are already stamped from
+    # the page's updated date (wayback_backfill) and are merged first so a later live fetch can replace that week.
+    pers_hist = _filter_sharp_history(history_merge(
+        lg.get("sharp_personnel") if isinstance(lg.get("sharp_personnel"), dict) else {},
+        wb.get("sharp_personnel") if isinstance(wb.get("sharp_personnel"), dict) else {}), "personnel")
+    cov_hist = _filter_sharp_history(history_merge(
+        lg.get("sharp_coverage") if isinstance(lg.get("sharp_coverage"), dict) else {},
+        wb.get("sharp_coverage") if isinstance(wb.get("sharp_coverage"), dict) else {}), "coverage")
+    if wb.get("sharp_personnel") or wb.get("sharp_coverage"):
+        pw = sorted(int(w) for w in (pers_hist.get(str(y1)) or {}))
+        cw = sorted(int(w) for w in (cov_hist.get(str(y1)) or {}))
+        st.ok("wayback_sharp", personnel_asof_weeks=pw, coverage_asof_weeks=cw,
+              personnel_rows_if_through_12=snapshot_rows_after(pw, 12),
+              coverage_rows_if_through_12=snapshot_rows_after(cw, 12),
+              personnel_gate_160=snapshot_rows_after(pw, 12) >= TEAM_MIN_ROWS,
+              coverage_gate_160=snapshot_rows_after(cw, 12) >= TEAM_MIN_ROWS)
 
     def _take_sharp(name, url, parser, hist):
         if y_week is None:

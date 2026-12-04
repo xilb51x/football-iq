@@ -9,6 +9,7 @@ import io
 import json
 import re
 import sys
+import urllib.parse
 from pathlib import Path
 
 import numpy as np
@@ -1052,6 +1053,11 @@ def test_workflow_and_ncb_sync_are_wired_without_new_secrets_or_tables():
     # the refit job (which fetches the free feeds) has no write token and no secrets
     refit = wf.split("  refit:")[1].split("  publish:")[0]
     assert "contents: read" in refit and "secrets." not in refit
+    publish = wf.split("  publish:")[1].split("  ncb_sync:")[0]
+    assert "wayback_backfill.py" in refit and "--wayback" in refit
+    assert "wayback_backfill.py" not in publish and "python" not in publish
+    script = (ROOT / "football" / "wayback_backfill.py").read_text()
+    assert "--compressed" in script and "asof_week_from_updated" in script
 
 
 def test_explain_text_is_honest_about_participation_and_lists_the_new_groups():
@@ -1451,3 +1457,147 @@ def test_kalshi_key_check_blocks_betting_keys_but_not_ordinary_words():
     snap = FS.build_snapshot(dict(status=FS.Status(), trench_history={"2026": {"12": {"teams": teams}}}, priors={}, sleeper=dict(week=13, injuries={}, projections={}, rejected_fields=["kalshi_id"])), built="x")
     for part in FS.split_snapshot(snap).values():
         assert S.kalshi_keys_in(part) == [] and S.banned_keys_in(part) == []
+
+
+def test_sharp_asof_week_comes_from_the_updated_date_not_an_archive_date():
+    assert FS.asof_week_from_updated("2026-09-18T15:00:00", 2026) == 1
+    assert FS.asof_week_from_updated("2026-09-23T11:00:00", 2026) == 2
+    assert FS.asof_week_from_updated("2026-10-19T23:00:00", 2026) == 5   # Monday of week 6 is not complete
+    assert FS.asof_week_from_updated("2026-10-20T08:00:00", 2026) == 6
+    assert FS.asof_week_from_updated("2026-12-01T12:15:48", 2026) == 12
+    assert FS.asof_week_from_updated("2026-12-02T18:04:00-05:00", 2026) == 12
+    with pytest.raises(FS.SchemaError):
+        FS.asof_week_from_updated("2026-09-14T20:00:00", 2026)            # Monday of week 1 has not finished
+    assert FS.snapshot_rows_after([12], 12) == 0
+    assert FS.snapshot_rows_after([1, 4, 12], 12) == 11 * 32
+    assert FS.snapshot_rows_after([7], 12) == 160
+    assert FS.snapshot_rows_after([8], 12) == 128
+    assert FS.snapshot_rows_after([7], 12) >= FS.TEAM_MIN_ROWS
+    assert FS.snapshot_rows_after([8], 12) < FS.TEAM_MIN_ROWS
+
+
+def test_wayback_allowlist_is_the_two_football_pages_and_gzip_is_unwrapped():
+    FS.check_url("https://web.archive.org/web/20260921120000id_/" + FS.ESPN_TRENCH_URL)
+    FS.check_url("https://web.archive.org/web/20260918120000id_/" + FS.SHARP_PERSONNEL_URL)
+    FS.check_url("https://web.archive.org/cdx/search/cdx?url=" + urllib.parse.quote(FS.ESPN_TRENCH_URL, safe="") + "&from=20260915&to=20261203")
+    with pytest.raises(FS.FetchError):
+        FS.check_url("https://web.archive.org/web/20260921120000id_/https://example.com/odds")
+    with pytest.raises(FS.FetchError):
+        FS.check_url("https://web.archive.org/cdx/search/cdx?url=https://example.com/betting")
+    raw = gzip.compress(b"<html>through week</html>")
+    assert FS.decode_body(raw) == b"<html>through week</html>"
+    assert FS.decode_body(b"plain") == b"plain"
+
+
+def test_wayback_backfill_stamps_weeks_and_reports_the_gate(tmp_path):
+    import wayback_backfill as WB
+    espn = espn_html(week=1).encode()
+    sharp = (FIX_SHARP / "offensive_personnel_2026.html").read_bytes()
+    cov = (FIX_SHARP / "coverage_schemes_2026.html").read_bytes()
+
+    def fetch(url):
+        if url.startswith("https://web.archive.org/cdx/"):
+            if "espn.com" in urllib.parse.unquote(url):
+                return json.dumps([["timestamp", "original", "statuscode", "digest"],
+                                    ["20260921120000", FS.ESPN_TRENCH_URL, "200", "aaa"]]).encode()
+            return json.dumps([["timestamp", "original", "statuscode", "digest"]]).encode()
+        if "20260921120000" in url and "espn.com" in url:
+            return gzip.compress(espn)
+        raise FS.FetchError(f"unexpected {url}")
+
+    out = WB.backfill(fetch, personnel_html=str(FIX_SHARP / "offensive_personnel_2026.html"),
+                      coverage_html=str(FIX_SHARP / "coverage_schemes_2026.html"), completed_through=12)
+    assert out["espn_trench"]["2026"]["1"]["teams"]["KC"]["ol_pbwr"]
+    assert out["sharp_personnel"]["2026"]["12"]["updated"].startswith("2026-12-01")
+    assert out["sharp_coverage"]["2026"]["12"]["teams"]["KC"]["middle_closed"]
+    rep = out["report"]
+    assert rep["espn_asof_weeks"] == [1] and rep["espn_rows"] == 11 * 32 and rep["espn_gate_160"] is True
+    assert rep["personnel_asof_weeks"] == [12] and rep["personnel_gate_160"] is False
+    assert rep["turns_on"]["ol_pbwr"] is True and rep["turns_on"]["pers13"] is False
+    assert rep["turns_on"]["opp_zone"] is False
+    # a later capture of the same Through Week replaces the earlier one; an older one does not
+    newer = espn_html(week=1, mutate=lambda h: h)  # same week
+    hist = FS.history_put_newer(out["espn_trench"], dict(FS.parse_espn_trench(newer), updated="20260901000000"))
+    assert hist["2026"]["1"]["updated"] == "20260921120000"
+    blob = json.dumps(out)
+    for bad in ("kalshi", "spread", "odds", "moneyline"):
+        assert bad not in blob.lower()
+    assert sharp and cov  # fixtures were the saved copies, parsed above
+
+
+def test_collect_merges_a_wayback_file_ahead_of_the_live_page(tmp_path):
+    hist = FS.history_add({}, fake_snap(4))
+    path = tmp_path / "wayback.json"
+    path.write_text(json.dumps({"espn_trench": hist, "sharp_personnel": {}, "sharp_coverage": {}}))
+    routes = full_routes()
+    # live page says Through Week 12; the archive week 4 must remain
+    d = FS.collect([2026], (2026, 13), fetcher=fetcher(routes), seed_path=None, wayback_path=str(path))
+    assert set(d["trench_history"]["2026"]) >= {"4", "12"}
+    assert d["status"].get("wayback_espn_trench")["gate_160"] is True
+
+
+def test_ftn_rush5_is_walk_forward_shrunk_and_does_not_touch_other_seasons():
+    TG = make_tg(seasons=(2025, 2026), weeks=range(1, 4))
+    pri = {2024: _priors(2024), 2025: _priors(2025)}
+    base = FS.prior_features(TG, pri, snap=None)
+    # LA week 1 rushes 5; BUF week 1 does not. Week 2 LA is a different rate, visible only from week 3.
+    counts = pd.DataFrame([
+        dict(season=2026, week=1, team="LA", n=40, k=40, gkey=202601),
+        dict(season=2026, week=1, team="BUF", n=40, k=0, gkey=202601),
+        dict(season=2026, week=2, team="LA", n=40, k=0, gkey=202602),
+        dict(season=2026, week=2, team="BUF", n=40, k=0, gkey=202602),
+    ])
+    out = FS.apply_ftn_rush5(base["opp_rush5"], TG, counts, pri)
+    la = (TG.opp == "LA") & (TG.season == 2026)
+    # week 1 has no earlier 2026 charting, so the participation prior stays
+    assert out.loc[la & (TG.week == 1)].iloc[0] == pytest.approx(base.loc[la & (TG.week == 1), "opp_rush5"].iloc[0])
+    w2 = float(out.loc[la & (TG.week == 2)].iloc[0])
+    w3 = float(out.loc[la & (TG.week == 3)].iloc[0])
+    assert w2 != pytest.approx(float(base.loc[la & (TG.week == 2), "opp_rush5"].iloc[0]))
+    assert w3 != pytest.approx(w2)  # week 3 sees the week-2 drop; week 2 does not
+    assert w2 > 0  # LA's earlier rate is above the two-team league
+    # 2025 rows never see 2026 charting
+    old = (TG.opp == "LA") & (TG.season == 2025)
+    assert out.loc[old].tolist() == pytest.approx(base.loc[old, "opp_rush5"].tolist())
+    assert FS.COVER34_PROXY_ENABLED is False
+    one, two = FS.cover34_proxy(0.70, 0.30, 0.50, 0.50)
+    assert one == pytest.approx(0.20) and two == pytest.approx(-0.20)
+    sharp = {"personnel": _sharp_hist("personnel", 2), "coverage": _sharp_hist("coverage", 2, LA=dict(middle_closed=0.80, middle_open=0.20))}
+    applied = FS.apply_sharp_rates(base, TG, pri, sharp)
+    # Cover 3 is untouched on a week that is allowed to read the snapshot
+    row = la & (TG.week == 3)
+    assert applied.loc[row, "opp_cov3"].iloc[0] == pytest.approx(base.loc[row, "opp_cov3"].iloc[0])
+
+
+def test_injury_report_uses_out_and_doubtful_and_a_suspension_before_inactives():
+    import injury_report as IR
+    players = pd.DataFrame([
+        {"gsis_id": "00-0000001", "display_name": "Lane Johnson"},
+        {"gsis_id": "00-0000002", "display_name": "Lane Johnson"},  # duplicate name is not used
+        {"gsis_id": "00-0000003", "display_name": "Trent Williams"},
+    ])
+    # duplicate Lane Johnson drops out of the index; Trent Williams stays
+    names = IR.name_index(players)
+    assert "lane johnson" not in names and names["trent williams"] == "00-0000003"
+    rows = [
+        {"team": "PHI", "name": "Trent Williams", "status": "Out"},
+        {"team": "SF", "name": "Trent Williams", "status": "Questionable"},
+        {"team": "SF", "name": "Trent Williams", "status": "Doubtful"},
+    ]
+    # Questionable is not an out. Out and Doubtful are.
+    got = IR.rows_to_gsis(rows, {"trent williams": "00-0000003"})
+    assert got["PHI"] == {"00-0000003"} and got["SF"] == {"00-0000003"}
+    html = "<html><title>NFL Injuries - Week 12</title></html>"
+    assert IR.parse_nfl_injury_html(html, expect_week=13) == []
+    tx = {"transactions": [{"team": {"abbreviation": "SF"}, "description": "The 49ers suspended Trent Williams.", "date": "2026-12-03"}]}
+    merged = IR.merge_suspensions({}, tx, {"trent williams": "00-0000003"})
+    assert merged["SF"] == {"00-0000003"}
+    # a betting sentence is not an injury source
+    import transaction_picture as TP
+    pic = TP.picture({"transactions": [
+        {"team": {"abbreviation": "SF"}, "date": "2026-12-03", "description": "The 49ers suspended Trent Williams."},
+        {"team": {"abbreviation": "DAL"}, "date": "2026-12-03", "description": "Odds moved on the spread."},
+        {"team": {"abbreviation": "DAL"}, "date": "2026-12-03", "description": "Placed Zack Martin on injured reserve."},
+    ]})
+    assert any("suspension" in x for x in pic["SF"])
+    assert "DAL" in pic and "odds" not in json.dumps(pic).lower() and "spread" not in json.dumps(pic).lower()
