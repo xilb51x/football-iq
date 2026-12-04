@@ -3,9 +3,10 @@
 
 GitHub cron is UTC. Each fixed ET slot has two crons (EST and EDT). A cron is accepted only when
 that UTC clock time is the slot's America/New_York time under today's offset. The other cron
-no-ops. Game days are not fixed kickoff times: a 15-minute cron asks whether a not-final window
-is about 90 minutes from kickoff (60-100 minutes, so a late runner still starts; the publish
-workflow then retries inactives). Kickoff windows match football/postinactives.py.
+no-ops. Game days are not fixed kickoff times: a 15-minute cron watches from the first
+inactives release (about 90 minutes out, lead_hi 100) until kickoff. A window whose soonest
+kickoff is still ahead and inside that span is rebuilt only for games whose inactives or
+material weather changed. Kickoff windows match football/postinactives.py.
 
 The schedule starts Week 14 of the 2026 season. Earlier weeks are skipped, not failed.
 Football only: the ESPN reader drops betting keys and does not keep the raw payload.
@@ -17,7 +18,9 @@ from zoneinfo import ZoneInfo
 ET = ZoneInfo('America/New_York')
 START_SEASON = 2026
 START_WEEK = 14
-LEAD_LO = 60
+# 0 = keep watching after the first inactives release until kickoff (kickoff_et > now still required).
+# 100 = the first check is about 90 minutes out, with room for a late runner.
+LEAD_LO = 0
 LEAD_HI = 100
 # A queued runner may start late. Farther than this from the ET slot, the fixed cron no-ops
 # (the other offset's cron is already rejected by utc_cron_hits_et, an hour away).
@@ -36,12 +39,13 @@ FIXED = [
     ('0 19 * * 6', 'saturday_final', 5, 14, 0, 'refresh', 'final'),
     ('0 18 * * 6', 'saturday_final', 5, 14, 0, 'refresh', 'final'),
 ]
-# 15-minute game-day coverage, 8:00 AM-7:45 PM ET in both EST and EDT.
-# Hour 12-23 UTC on Thu-Mon (and the UTC days those ET afternoons fall on) plus
-# 00:00-00:45 UTC where EST evening crosses midnight UTC.
+# 15-minute game-day coverage from 8:00 AM ET through about 8:45 PM ET, both offsets,
+# so a Sunday/Monday/Thursday night kickoff is still checked after 8:00 PM EST.
+# Hour 12-23 UTC covers the afternoon. Hours 0-1 UTC cover the EST evening past midnight
+# (8:00-8:45 PM EST is 01:00-01:45 UTC). Extra EDT fires after kickoff no-op in due_window.
 INTERVAL_CRONS = {
     '*/15 12-23 * * 0,1,4,5,6',
-    '0,15,30,45 0 * * 0,1,2,5,6',
+    '0,15,30,45 0-1 * * 0,1,2,5,6',
 }
 # Injury refresh is Wed/Thu/Fri. The cron lists those UTC days; the ET weekday is checked too
 # because a 21:30/22:30 UTC fire is still the same ET calendar day.
@@ -193,7 +197,7 @@ def decide(now_et, events, season, week, schedule='', slot='auto', publish_windo
     if schedule in INTERVAL_CRONS or (slot == 'auto' and schedule in INTERVAL_CRONS):
         found = due_window(now_et, events, lead_lo, lead_hi)
         if not found:
-            return _result(skip=True, reason='no kickoff window about 90 min out', season=season, week=week)
+            return _result(skip=True, reason='no kickoff window in the inactives watch', season=season, week=week)
         return _result('window', found['publish_window'], games=found['games'], season=season, week=week)
     if schedule:
         row = fixed_slot(now_et, schedule)

@@ -85,7 +85,8 @@ case "$ACT" in
     W=${1:?window name}; shift
     # 103b cross-publisher dedup: the box job and this runner both serve each window; whoever froze + pushed first wins.
     # The weekly schedule sets FIQ_CHANGED_ONLY=1 and must not take this shortcut: every game in the window still
-    # gets a fresh forecast and a QB re-confirm, and a game is rebuilt only when its official inactives changed.
+    # gets a fresh forecast and a QB re-confirm. A game is rebuilt when its official inactives or its material
+    # weather changed, including after it was already frozen. After kickoff it stays locked.
     if [ "${FIQ_CHANGED_ONLY:-}" != 1 ] && [ -z "${DRY:-}" ] && [ -z "${NO_PUSH:-}" ] && $PY "$REPO/box/window_frozen_live.py" "$W"; then echo "PUBLISH OK window $W week $CUR (already post-inactives frozen on the live slate; nothing rebuilt)"; exit 0; fi
     restore_week; rc=$?; [ "$rc" -eq 0 ] || exit "$rc"
     if [ "${FIQ_CHANGED_ONLY:-}" = 1 ]; then
@@ -95,7 +96,10 @@ case "$ACT" in
     fi
     run bash "$REPO/box/refreeze_post_inactives.sh" "$W" "$@" || exit 1
     if [ -z "${DRY:-}" ] && [ ! -f /tmp/out/skip_push ] && [ -f "$ROOT/week$CUR/input_fingerprint.json" ]; then
-      write_fp --inactives-only || echo "WARN inactive fingerprint not updated; slate push still runs"
+      rev="$ROOT/week$CUR/freeze_revisions.json"
+      if [ -f "$rev" ]; then write_fp --inactives-only --revisions "$rev" || echo "WARN fingerprint not updated; slate push still runs"
+      else write_fp --inactives-only || echo "WARN inactive fingerprint not updated; slate push still runs"; fi
+      rm -f "$rev"
     fi ;;
   refresh)
     KIND=${FIQ_REFRESH_KIND:?refresh kind (injury|final)}

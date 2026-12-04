@@ -76,7 +76,11 @@ def test_window_lead_and_windows_match_postinactives():
     hit = S.due_window(sun.replace(hour=11, minute=30), games)
     assert hit['publish_window'] == '1pm' and hit['games'] == [('BUF', 'NE')]
     assert S.due_window(sun.replace(hour=11, minute=0), games) is None
-    assert S.due_window(sun.replace(hour=12, minute=5), games) is None
+    # After the first inactives release the same window stays due until kickoff.
+    still = S.due_window(sun.replace(hour=12, minute=5), games)
+    assert still['publish_window'] == '1pm' and still['games'] == [('BUF', 'NE')]
+    assert S.due_window(sun.replace(hour=12, minute=50), games)['publish_window'] == '1pm'
+    assert S.due_window(sun.replace(hour=13, minute=1), games) is None
     late = S.due_window(sun.replace(hour=15, minute=5), games)
     assert late['publish_window'] == 'late' and ('KC', 'DAL') in late['games']
     snf = S.due_window(sun.replace(hour=18, minute=50), games)
@@ -104,6 +108,18 @@ def test_interval_cron_dispatches_the_window_only_inside_the_lead():
     assert S.decide(sun, done, 2026, 14, schedule='*/15 12-23 * * 0,1,4,5,6')['skip'] is True
 
 
+def test_night_kickoff_stays_in_the_watch_until_it_kicks():
+    # Sunday 8:20 PM ET. 8:15 PM is still before kickoff; 8:30 PM is locked.
+    # December is EST, so 8:15 PM is 01:15 UTC, inside the hour-1 cron.
+    sun = first(2026, 12, 6, 20, 20)
+    games = [ev('MIN', 'SF', sun)]
+    cron = '0,15,30,45 0-1 * * 0,1,2,5,6'
+    still = S.decide(sun.replace(hour=20, minute=15), games, 2026, 14, schedule=cron)
+    assert still['action'] == 'window' and still['publish_window'] == 'snf' and still['changed_only'] == '1'
+    locked = S.decide(sun.replace(hour=20, minute=30), games, 2026, 14, schedule=cron)
+    assert locked['skip'] is True
+
+
 def test_market_keys_are_stripped_from_a_scoreboard():
     sb = {'events': [{'id': '1', 'date': '2026-12-13T18:00:00Z', 'odds': {'spread': -3},
                       'competitions': [{'odds': {'overUnder': 44}, 'competitors': [
@@ -124,7 +140,7 @@ def json_dump(obj):
 def test_workflow_crons_and_no_betting_schedule():
     text = open(os.path.join(REPO, '.github', 'workflows', 'football-weekly.yml')).read()
     for cron in ('0 13 * * 2', '0 12 * * 2', '30 22 * * 3,4,5', '30 21 * * 3,4,5',
-                 '0 19 * * 6', '0 18 * * 6', '*/15 12-23 * * 0,1,4,5,6', '0,15,30,45 0 * * 0,1,2,5,6'):
+                 '0 19 * * 6', '0 18 * * 6', '*/15 12-23 * * 0,1,4,5,6', '0,15,30,45 0-1 * * 0,1,2,5,6'):
         assert cron in text
     assert 'football/weekly_schedule.py' in text
     assert 'football-publish.yml' in text

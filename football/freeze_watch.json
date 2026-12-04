@@ -1,0 +1,8 @@
+{
+  "pop_delta_points": 20,
+  "pop_bands": [40, 60],
+  "wind_mph_bands": [10, 15, 20],
+  "temp_f_band": 10,
+  "temp_freeze_f": 32,
+  "indoor_roofs": ["dome", "closed", "indoor"]
+}

@@ -12,13 +12,15 @@ Steps (real run):
      gate, gen, volume, user_stats, TD labels, thresholds, slate, published_sync, verify, window_merge (window pulled time stamped in PUBLISHED.json).
   5. Output -> /workspace/football/week<N>/post_inactives/<window>/ (main slate files are not touched); the official inactives rows
      (official_inactives.csv, released.json, last_window.json) are copied back to /workspace/football/inactives/.
-  6. Freeze each window game: football-db/predict.py --game <id> --model-version <live-sha>_post_inactives --source <that PUBLISHED.json>
-     (predict.py itself refuses after kickoff). Then both no-market guards.
+  6. Freeze each window game that this run rebuilt: football-db/predict.py --game <id>
+     --model-version <live-sha>_post_inactives (first freeze) or <live-sha>_rN_post_inactives (a pre-kickoff
+     revision after the official inactives or the game-time forecast changed). The previous frozen row is kept.
+     A revision passes --note-file. predict.py itself refuses after kickoff. Then both no-market guards.
 --test-build: real scratch build of the window from current pre-inactives inputs (no inactives fetch, no copy-back, no freeze).
 --dry-run: no writes anywhere. Lists the window games, minutes to kickoff, whether each team's ESPN inactive list is out yet
   (read-only ESPN probe), the model_version that would be frozen, whether it is already frozen, and the exact commands.
 Off switch: this is a separate script; run.sh --window still works as before."""
-import os,sys,json,argparse,subprocess,shutil,datetime as dt,urllib.request,urllib.error,time
+import os,sys,json,argparse,subprocess,shutil,datetime as dt,urllib.request,urllib.error,time,shlex
 from zoneinfo import ZoneInfo
 H='/workspace/football';DB='/workspace/football-db';PY='/usr/bin/python3'
 os.chdir(H);os.environ.update(TZ='America/New_York',PYTHONHASHSEED='0')
@@ -121,16 +123,18 @@ for s_ in steps:
 for s_ in pre: sh(s_,cwd=S,env=env)
 # Weekly schedule (FIQ_CHANGED_ONLY=1): every window game already went through qb_reconfirm.
 # wx_fresh runs on the full window before any cut, so a missing game-time forecast blocks the
-# report even for a game whose inactives did not change. Only changed inactive lists are rebuilt.
+# report even for a game whose inactives did not change. A game is rebuilt when its official
+# inactives changed or its forecast crossed freeze_watch.json, including after an earlier freeze.
 if os.environ.get('FIQ_CHANGED_ONLY')=='1' and not A.dry_run and not A.test_build:
     sh('.venv/bin/python wx_fresh.py',cwd=S,env=env)
     r=subprocess.run([PY,os.path.join(H,'changed_games.py'),'filter-window','--order',os.path.join(S,'order.json'),
                       '--csv',os.path.join(S,'inactives','official_inactives.csv'),
                       '--last-window',os.path.join(S,'inactives','last_window.json'),
-                      '--fingerprint',os.environ.get('FIQ_FINGERPRINT') or ''])
+                      '--fingerprint',os.environ.get('FIQ_FINGERPRINT') or '',
+                      '--wx',os.path.join(S,'wx.json')])
     if r.returncode==3:
-        os.makedirs('/tmp/out',exist_ok=True);open('/tmp/out/skip_push','w').write('unchanged inactives\n')
-        print('POST-INACTIVES UNCHANGED: official inactives match the last published build; nothing rebuilt or frozen; live slate kept')
+        os.makedirs('/tmp/out',exist_ok=True);open('/tmp/out/skip_push','w').write('unchanged inactives and weather\n')
+        print('POST-INACTIVES UNCHANGED: inactives and game-time weather match the last freeze; nothing rebuilt or frozen; live slate kept')
         sys.exit(0)
     if r.returncode: sys.exit(f'POST-INACTIVES FAIL at changed-game filter (exit {r.returncode}); nothing frozen')
 for s_ in post: sh(s_,cwd=S,env=env)
@@ -145,10 +149,50 @@ if not A.test_build:
     # Optional (never fails the window): export_slate.py reads weekN/post_inactives/<window>/WHY.json.
     sh(f'cp -p {S}/build/WHY.json {S}/build/METRICS_APPLIED.json {OUTP}/ 2>/dev/null || true')
 if not A.no_freeze:
+    import freeze_watch as FW
+    rev_path=os.path.join(S,'revision_notes.json')
+    rev_notes=json.load(open(rev_path)) if os.path.exists(rev_path) else {}
+    changed_only=os.environ.get('FIQ_CHANGED_ONLY')=='1'
+    if changed_only and not rev_notes:
+        sys.exit('POST-INACTIVES FAIL: changed-only run has no revision notes; nothing frozen')
+    fp_path=os.environ.get('FIQ_FINGERPRINT') or ''
+    fp_games=(json.load(open(fp_path)).get('games') or {}) if fp_path and os.path.exists(fp_path) else {}
+    versions={}
+    try:
+        con=duckdb.connect(f'{DB}/football.duckdb',read_only=True)
+        for g_id,mv in con.execute("select game_id, model_version from predictions_frozen where not coalesce(is_test,false)").fetchall():
+            versions.setdefault(g_id, []).append(mv)
+        con.close()
+    except Exception as e:
+        print('  (revision versions skipped:',str(e)[:80],')')
+    records={}
     for e in G:
+        g=gid(e['a'],e['h']);key=f"{e['a']}@{e['h']}"
         # CTO review nit 5: re-check this game's own kickoff with a fresh clock right before its freeze (predict.py also refuses)
-        if dt.datetime.now(ET).replace(tzinfo=None)>=ko(e): print(f"  SKIP FREEZE {gid(e['a'],e['h'])}: kicked off during the rebuild");continue
-        sh(f"{PY} predict.py --game {gid(e['a'],e['h'])} --model-version {MV} --source {OUTP}/PUBLISHED.json",cwd=DB)
+        if dt.datetime.now(ET).replace(tzinfo=None)>=ko(e): print(f"  SKIP FREEZE {g}: kicked off during the rebuild");continue
+        if changed_only and key not in rev_notes:
+            print(f'  KEEP FROZEN {g}: inactives and weather match the last freeze');continue
+        reasons=rev_notes.get(key) or []
+        prior=list(versions.get(g) or [])
+        hist=(fp_games.get(key) or {}).get('freezes') or []
+        prior += [h.get('model_version') for h in hist if isinstance(h, dict)]
+        had=bool((fp_games.get(key) or {}).get('inactives')) or any(str(v).endswith('_post_inactives') for v in prior)
+        if changed_only:
+            mv,is_rev=FW.next_freeze_version(MV, prior, had_baseline=had)
+        else:
+            mv,is_rev=MV,False
+        note=FW.revision_note(reasons) if is_rev else ''
+        note_arg=''
+        if note:
+            nf=os.path.join(S,f'note_{g}.txt');open(nf,'w').write(note);note_arg=f' --note-file {shlex.quote(nf)}'
+        sh(f"{PY} predict.py --game {g} --model-version {mv}{note_arg} --source {OUTP}/PUBLISHED.json",cwd=DB)
+        if changed_only:
+            records[key]={'frozen_at_et':dt.datetime.now(ET).replace(microsecond=0).isoformat(),'model_version':mv,'note':note or 'official inactives'}
+    if records:
+        os.makedirs(f'{H}/week{WEEK}',exist_ok=True)
+        json.dump(records,open(f'{H}/week{WEEK}/freeze_revisions.json','w'),indent=1)
+        if not A.test_build and os.path.exists(rev_path):
+            shutil.copy(rev_path, os.path.join(OUTP,'revision_notes.json'))
 sh(f'{PY} {DB}/no_market_guard.py {DB}/football.duckdb')
 sh(f'{H}/.venv/bin/python -c "import market_guard as M;M.check()"')
 print(f"POST-INACTIVES {'DRY RUN OK (nothing written)' if A.dry_run else 'TEST BUILD OK (scratch only: '+S+'/merged; nothing copied back or frozen)' if A.test_build else 'OK'}: window {A.window}, {len(G)} games -> {OUTP}{'' if A.no_freeze else ', frozen as '+MV}")

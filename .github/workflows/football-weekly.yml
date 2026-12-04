@@ -5,15 +5,16 @@
 # Cron is UTC. Each fixed ET slot is listed twice (EST and EDT). football/weekly_schedule.py
 # accepts a cron only when that UTC time is the slot's America/New_York clock under today's
 # offset, and the run is actually near that clock. The other offset's cron exits without publishing.
-# Game days are every 15 minutes across the ET afternoon in both offsets; a window publish runs
-# only when a not-final kickoff window is about 90 minutes out (60-100 minutes).
+# Game days are every 15 minutes from the morning through Sunday/Monday/Thursday night kickoff.
+# A window publish runs when a not-final window's first kickoff is inside 100 minutes and still
+# ahead, and it keeps running on that cadence until kickoff.
 #
 # ET slots:
 #   Tuesday 8:00 AM          full preliminary slate for the new week (after Monday night)
 #   Wednesday/Thursday/Friday 5:30 PM
 #                            injury + QB refresh, changed games only (after the afternoon practice report)
 #   Saturday 2:00 PM         final pre-game refresh, changed games only (designations + weather)
-#   Thu/Fri/Sat/Sun/Mon      about 90 minutes before each kickoff window (official inactives)
+#   Thu/Fri/Sat/Sun/Mon      from the first inactives release (~90 min out) until kickoff
 #
 # A failed run does not push. push_slate_netlify.py refuses an empty slate, and an unchanged diff
 # writes nothing. Before week 14 of 2026 the decider skips. Football inputs only: no lines, prices, or betting fields.
@@ -30,8 +31,8 @@ on:
     - cron: "30 21 * * 3,4,5"             # Wed/Thu/Fri 5:30 PM ET (EDT)
     - cron: "0 19 * * 6"                  # Sat 2:00 PM ET (EST)
     - cron: "0 18 * * 6"                  # Sat 2:00 PM ET (EDT)
-    - cron: "*/15 12-23 * * 0,1,4,5,6"    # game-day lead check, 8:00 AM-7:45 PM ET span (both offsets)
-    - cron: "0,15,30,45 0 * * 0,1,2,5,6"  # EST evening that falls after 00:00 UTC
+    - cron: "*/15 12-23 * * 0,1,4,5,6"    # game-day watch, daytime ET span (both offsets)
+    - cron: "0,15,30,45 0-1 * * 0,1,2,5,6"  # through ~8:45 PM ET (EST evening is 01:00 UTC)
   workflow_dispatch:
     inputs:
       slot: {description: "auto | full | injury | final | window", required: false, default: "auto"}
