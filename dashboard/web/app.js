@@ -552,9 +552,8 @@ function closeWhy() {
 // ---------- playbook rules (client side; the trade bot and combo_check.py still run their own price-side checks) ----------
 // Betting rules: none on the page since t173 (James, Nov 22 2026 8:49 PM ET, "Lift all rules except the cash/400").
 // v2.4: James's dashboard live slips have no cash/400 cap; only available cash. Mechanics kept: a combo is 2+ legs
-// (Kalshi's minimum), one leg per line, no legs on finished games, combo stake at least $1 (James, Dec 3 2026 10:26 PM ET).
+// (Kalshi's minimum), one leg per line, no legs on finished games, stake > 0.
 const COMBO_MIN = 2;                         // Kalshi combo minimum (KXMVECROSSCATEGORY size_min 2)
-const COMBO_MIN_STAKE_USD = 1;               // floor for combo slips; under this, warn and block Submit
 const isCombo = () => document.querySelector("input[name=mode]:checked").value === "combo";
 const isLive = () => document.querySelector("input[name=money]:checked").value === "live";
 
@@ -616,10 +615,6 @@ function sendBlocker() {
   if (!n) return "Add a leg first.";
   if (combo && n < COMBO_MIN) {
     return "A combo needs at least 2 legs (Kalshi's minimum). Add another leg or switch to Singles.";
-  }
-  const stake = +$("stake").value;
-  if (combo && !(stake >= COMBO_MIN_STAKE_USD - 1e-9)) {
-    return `A combo needs a stake of at least $${COMBO_MIN_STAKE_USD.toFixed(2)}. The trade bot buys whole contracts, and $1 is the floor that covers one contract at up to $0.99 plus the fee.`;
   }
   for (const [id] of S.slip) {
     const l = S.lines.get(id);
@@ -690,7 +685,6 @@ function buildSlip() {
     });
   }
   const stake = +$("stake").value;
-  if (isCombo() && !(stake >= COMBO_MIN_STAKE_USD - 1e-9)) throw new Error(`A combo needs a stake of at least $${COMBO_MIN_STAKE_USD.toFixed(2)}.`);
   if (!(stake > 0)) throw new Error("Enter a stake above 0.");
   const st = slipStats(), mode = isCombo() ? "combo" : "singles";
   const slip = {
@@ -1053,7 +1047,6 @@ async function boot() {
   const syncStakeChips = () => {
     const v = String($("stake").value || "");
     for (const b of document.querySelectorAll("[data-stake]")) b.classList.toggle("on", b.dataset.stake === v);
-    renderSlip();
   };
   for (const b of document.querySelectorAll("[data-stake]")) b.addEventListener("click", () => { $("stake").value = b.dataset.stake; syncStakeChips(); });
   $("stake").addEventListener("input", syncStakeChips);

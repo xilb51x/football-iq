@@ -8,7 +8,6 @@
 import { isDistLineId, isPublishedPlayer, findExportLine, distExportReady, playerKey } from "./full_dist.mjs";
 
 export const SLATE_KEY = "slate.json";
-export const COMBO_MIN_STAKE_USD = 1; // James Dec 3 2026 10:26 PM ET: $1 minimum on combo slips
 const PLAYER_STATS = ["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds", "anytime TD"];
 export const GAME_STATS = ["game winner", "spread", "total pts"];
 const STATS = [...PLAYER_STATS, ...GAME_STATS];
@@ -48,8 +47,6 @@ export function validateShape(b) {
   if (b.mode !== "combo" && b.mode !== "singles") return "schema: mode must be combo or singles";
   if (typeof b.paper !== "boolean") return "schema: paper must be boolean";
   if (!isNum(b.stake_usd) || !(b.stake_usd > 0)) return "schema: stake_usd must be a number above 0";
-  if (b.mode === "combo" && b.stake_usd < COMBO_MIN_STAKE_USD - 1e-9)
-    return `stake too small: combos need at least $${COMBO_MIN_STAKE_USD.toFixed(2)} (that covers one contract at up to $0.99 plus the fee).`;
   if ("model_p_combined" in b && !isNum(b.model_p_combined)) return "schema: model_p_combined must be a number";
   if ("same_game_legs" in b && typeof b.same_game_legs !== "boolean") return "schema: same_game_legs must be boolean";
   if ("note" in b && (typeof b.note !== "string" || b.note.length > 500)) return "schema: note must be a string up to 500 chars";
