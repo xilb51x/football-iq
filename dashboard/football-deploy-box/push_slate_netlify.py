@@ -4,14 +4,16 @@ football-iq-dash-james) via blobs.mjs next to this file. One copy runs on the bo
 football_slate_push every 15 min, football_slate_daily 06:00 ET, football_postinact_refresh after each window) and the same file
 runs on the GitHub Actions publisher (dashboard/football-deploy-box/ in the football-iq repo).
 Steps: best-effort fast-forward of the football-iq checkout (box only), `/usr/bin/python3 dashboard/export_slate.py`, validate,
-FROZEN-GAME PROTECTION (103b, Nov 22 2026): read the live slate first; a game already frozen on the live slate is never replaced or
-un-frozen by this push (first freeze wins, from either publisher; the one exception is a post-inactives freeze replacing a
-pre-inactives freeze), and an older week never overwrites a newer one. Then upload only
+FROZEN-GAME PROTECTION (103b, Nov 22 2026): read the live slate first. A game frozen on the live slate stays frozen
+across an ordinary push. A post-inactives freeze may replace a pre-inactives freeze, and a later pre-kickoff
+post-inactives revision (new frozen_at_et, new model version) may replace the previous freeze of that same game.
+The earlier predictions_frozen row is not deleted. A freeze timestamp at or after kickoff does not replace the live
+game. An older week never overwrites a newer one. Then upload only
 when the merged slate changed (generated_at ignored) or --force. Any failure: one FAIL line, exit 1, previous slate stays.
 Env (all optional): FIQ_REPO (checkout, default /workspace/fiq-dashboard-repo), FIQ_NO_GIT=1 (skip fetch/merge, Actions),
 NETLIFY_TOKEN_FILE (read by blobs.mjs at run time, never printed), PUSH_STATE_DIR. --dry-run: no git, no upload, no state write.
 Football data only: export_slate.py reads frozen projections; nothing from betting/market data."""
-import argparse, hashlib, json, os, subprocess, sys, time
+import argparse, hashlib, json, os, re, subprocess, sys, time
 REPO = os.environ.get("FIQ_REPO", "/workspace/fiq-dashboard-repo")
 TRACK_BRANCH = "main"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -44,12 +46,37 @@ def record_pushed_bytes(raw):
         os.makedirs(parent, exist_ok=True)
     open(path, "w").write(hashlib.sha256(raw).hexdigest() + "\n")
 PI = "_post_inactives"
+def _ts(v):
+    if not v: return None
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    if isinstance(v, dt.datetime):
+        t = v
+    else:
+        try: t = dt.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+        except ValueError: return None
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=ZoneInfo("America/New_York"))
+    return t.astimezone(dt.timezone.utc)
 def upgrade(g, lv):
-    """True if the export's version of a live-frozen game may replace it: the same frozen version, or a post-inactives freeze
-    replacing a pre-inactives freeze (the window rebuild). Never a post-inactives freeze by another one, never an unfrozen row."""
+    """True if the export's version of a live-frozen game may replace it.
+
+    Same frozen version, a post-inactives freeze replacing a pre-inactives freeze, or a later
+    pre-kickoff `_rN_post_inactives` revision. Never an unfrozen row. Never a later freeze of
+    the same post-inactives version. Never a freeze taken at or after kickoff, or one whose
+    kickoff time cannot be parsed.
+    """
     if not g.get("frozen"): return False
     if g.get("model_version") == lv.get("model_version") and g.get("frozen_at_et") == lv.get("frozen_at_et"): return True
-    return str(g.get("model_version", "")).endswith(PI) and not str(lv.get("model_version", "")).endswith(PI)
+    new_mv, old_mv = str(g.get("model_version") or ""), str(lv.get("model_version") or "")
+    if not new_mv.endswith(PI): return False
+    if not old_mv.endswith(PI): return True
+    if not re.search(r"_r\d+_post_inactives$", new_mv): return False
+    new_at, old_at = _ts(g.get("frozen_at_et")), _ts(lv.get("frozen_at_et"))
+    ko = _ts(g.get("kickoff_et") or lv.get("kickoff_et"))
+    if not new_at or not old_at or not ko or not (new_at > old_at): return False
+    if new_at >= ko: return False
+    return True
 def protect(new, live):
     """Keep every game that is frozen on the live slate (same season/week) exactly as live has it, with its lines."""
     if not live: return new, []

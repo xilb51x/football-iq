@@ -32,7 +32,7 @@ on:
       request_key: {required: false, default: ""}
       run_id: {description: "Source football-publish run id (digits). Required for action=full_dist.", required: false, default: ""}
       refresh_kind: {description: "injury | final (required for action=refresh)", required: false, default: ""}
-      changed_only: {description: "1 = window rebuilds a game only when its official inactives changed", required: false, default: ""}
+      changed_only: {description: "1 = rebuild a game when inactives or material weather changed, including after it was frozen", required: false, default: ""}
   workflow_call:
     inputs:
       action: {description: "full | window | push | verify | full_dist | refresh", required: true, type: string}
@@ -42,7 +42,7 @@ on:
       request_key: {required: false, type: string, default: ""}
       run_id: {description: "Source football-publish run id (digits). Required for action=full_dist.", required: false, type: string, default: ""}
       refresh_kind: {description: "injury | final (required for action=refresh)", required: false, type: string, default: ""}
-      changed_only: {description: "1 = window rebuilds a game only when its official inactives changed", required: false, type: string, default: ""}
+      changed_only: {description: "1 = rebuild a game when inactives or material weather changed, including after it was frozen", required: false, type: string, default: ""}
 jobs:
   publish:
     if: ${{ vars.FOOTBALL_PUBLISH_ENABLED == 'true' && inputs.action != 'full_dist' }}

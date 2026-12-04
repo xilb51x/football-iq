@@ -198,6 +198,16 @@ def main():
         lines.append({"line_id": line_id, "game_id": gid, "team": team, "player": player, "stat": stat,
                       "floor": fl, "prediction": pr, "ceiling": ce, "td_prob": tdp, "lower_prob": bool(lpf)})
 
+    try:
+        for gid, note in con.execute(
+                """select game_id, arg_max(note, created_at_et) from predictions_frozen
+                   where season = ? and week = ? and not coalesce(is_test, false) and note like 'revision:%'
+                   group by game_id""", [a.season, a.week]).fetchall():
+            if gid in games and note:
+                games[gid]["revision_note"] = note
+    except Exception as e:
+        print(f"WARN revision notes: {e}", file=sys.stderr)
+
     # 2) not frozen yet: newest published projection (same parser and source rules as predict.py), so picks open
     #    as soon as the model publishes. Tagged model_version "published-<sha12>"; numbers can change at the freeze.
     n_pub = 0

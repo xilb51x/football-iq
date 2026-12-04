@@ -59,7 +59,10 @@ def freeze(con,gid,a,now):
     if g is None or g['pred_winner'] is None or g['pred_total'] is None: raise ValueError(f'{gid}: winner/margin/total not found in {p}')
     nbt=bt_floors(con,away,home,lines,f'W{week}') if (a.test and g['line_form']=='median') else 0
     pw=None if g['pred_winner']=='TIE' else round(phi(g['pred_margin']/P.P_WIN_SD),3)
-    note=f'floors from backtest_lines for {nbt} median-form lines' if nbt else None
+    note=(a.note or '').strip() or None
+    if nbt:
+        extra=f'floors from backtest_lines for {nbt} median-form lines'
+        note=f'{note}; {extra}' if note else extra
     row=dict(pred_id=pid,game_id=gid,season=season,week=week,model_version=a.model_version,created_at_et=now,kickoff_et=ko,
              source_file=p,source_sha=P.sha(p),source_asof_et=asof,away_team=away,home_team=home,pred_winner=g['pred_winner'],
              pred_margin=g['pred_margin'],pred_home_margin=g['pred_home_margin'],pred_total=g['pred_total'],p_win=pw,
@@ -80,7 +83,8 @@ def freeze(con,gid,a,now):
 def main():
     ap=P.AP(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--game',action='append');ap.add_argument('--week',type=int);ap.add_argument('--season',type=int,default=2026)
-    ap.add_argument('--model-version');ap.add_argument('--source');ap.add_argument('--force-late',action='store_true')
+    ap.add_argument('--model-version');ap.add_argument('--source');ap.add_argument('--note');ap.add_argument('--note-file')
+    ap.add_argument('--force-late',action='store_true')
     ap.add_argument('--test',action='store_true');ap.add_argument('--dry-run',action='store_true');ap.add_argument('--strict',action='store_true')
     ap.add_argument('--purge-test',metavar='MODEL_VERSION');a=ap.parse_args()
     try:
@@ -101,6 +105,8 @@ def main():
     if a.test and 'test' not in a.model_version: ap.error('--test model_version must contain "test"')
     if not a.test and a.model_version and 'test' in a.model_version: ap.error('model_version containing "test" needs --test')
     a.model_version=a.model_version or P.flags_version()
+    if a.note_file:
+        a.note=open(a.note_file).read().strip()
     now=P.now_et()
     gids=a.game or [r[0] for r in con.execute("select game_id from games where season=? and week=? and game_type='REG' order by gameday,gametime,game_id",[a.season,a.week]).fetchall()]
     errs=0;res={}
