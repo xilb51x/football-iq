@@ -8,7 +8,7 @@ inactives release (about 90 minutes out, lead_hi 100) until kickoff. A window wh
 kickoff is still ahead and inside that span is rebuilt only for games whose inactives or
 material weather changed. Kickoff windows match football/postinactives.py.
 
-The schedule starts Week 14 of the 2026 season. Earlier weeks are skipped, not failed.
+The schedule starts Week 13 of the 2026 season. Earlier weeks are skipped, not failed.
 Football only: the ESPN reader drops betting keys and does not keep the raw payload.
 """
 import argparse, json, os, sys, urllib.request
@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 ET = ZoneInfo('America/New_York')
 START_SEASON = 2026
-START_WEEK = 14
+START_WEEK = 13
 # 0 = keep watching after the first inactives release until kickoff (kickoff_et > now still required).
 # 100 = the first check is about 90 minutes out, with room for a late runner.
 LEAD_LO = 0
@@ -36,8 +36,12 @@ FIXED = [
     ('0 12 * * 2', 'tuesday_full', 1, 8, 0, 'full', ''),
     ('30 22 * * 3,4,5', 'injury_refresh', None, 17, 30, 'refresh', 'injury'),
     ('30 21 * * 3,4,5', 'injury_refresh', None, 17, 30, 'refresh', 'injury'),
+    ('0 15 * * 6', 'saturday_injury_am', 5, 10, 0, 'refresh', 'injury'),
+    ('0 14 * * 6', 'saturday_injury_am', 5, 10, 0, 'refresh', 'injury'),
     ('0 19 * * 6', 'saturday_final', 5, 14, 0, 'refresh', 'final'),
     ('0 18 * * 6', 'saturday_final', 5, 14, 0, 'refresh', 'final'),
+    ('0 23 * * 6', 'saturday_injury_pm', 5, 18, 0, 'refresh', 'injury'),
+    ('0 22 * * 6', 'saturday_injury_pm', 5, 18, 0, 'refresh', 'injury'),
 ]
 # 15-minute game-day coverage from 8:00 AM ET through about 8:45 PM ET, both offsets,
 # so a Sunday/Monday/Thursday night kickoff is still checked after 8:00 PM EST.

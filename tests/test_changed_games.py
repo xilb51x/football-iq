@@ -237,3 +237,25 @@ def test_unchanged_refresh_does_not_touch_the_published_folder(tmp_path):
     assert 'UNCHANGED' in r.stdout
     assert published.read_text() == before
     assert 'no injury changes' in open('/tmp/out/skip_push').read()
+
+
+def test_refresh_scratch_copies_slate_summary_template():
+    """refresh_changed must copy audit_bak/old into the scratch tree.
+
+    The scratch tar excludes audit_bak. slate.py always opens
+    audit_bak/old/SLATE_SUMMARY.md (even after week 6, it still reads that
+    file for the data-gaps footer). postinactives.py already copies it;
+    a missing copy is what crashed run 47458044120.
+    """
+    refresh = open(os.path.join(REPO, 'football', 'refresh_changed.py')).read()
+    post = open(os.path.join(REPO, 'football', 'postinactives.py')).read()
+    slate = open(os.path.join(REPO, 'football', 'slate.py')).read()
+    assert "open('audit_bak/old/SLATE_SUMMARY.md')" in slate
+    assert "'./audit_bak'" in refresh
+    assert 'audit_bak/old' in refresh
+    assert 'audit_bak/old' in post
+    # The copy itself is after the tar that created the scratch folder (a comment
+    # may mention the path earlier).
+    copy_at = refresh.index('cp -rp')
+    assert 'audit_bak/old' in refresh[copy_at:copy_at + 200]
+    assert refresh.index('tar -C') < copy_at

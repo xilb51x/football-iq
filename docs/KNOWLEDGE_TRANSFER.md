@@ -253,7 +253,8 @@ Workflows (all under `.github/workflows/`):
 
 | File | Trigger | What it is allowed to write |
 |---|---|---|
-| `football-publish.yml` | `workflow_dispatch` only. Notte `football-publish-dispatch` calls it. Runs only if `FOOTBALL_PUBLISH_ENABLED=true`. | Live (`FOOTBALL_PUBLISH_LIVE=true`): Blobs + NCB freezes. Shadow: artifact only. Never deploys the site. |
+| `football-publish.yml` | `workflow_dispatch` only. Notte `football-publish-dispatch` and `football-weekly.yml` call it. Runs only if `FOOTBALL_PUBLISH_ENABLED=true`. | Live (`FOOTBALL_PUBLISH_LIVE=true`): Blobs + NCB freezes. Shadow: artifact only. Never deploys the site. |
+| `football-weekly.yml` | Cron (UTC, EST and EDT pairs) plus `workflow_dispatch`. Decider is `football/weekly_schedule.py`. Starts Week 13 of 2026 (earlier weeks skip, they do not fail). | Never writes by itself. It dispatches `football-publish.yml` (`action=full`, `refresh`, or `window`). |
 | `football-metrics-r21.yml` | Cron 11:00 UTC Tue/Thu/Sun (06:00 ET in EST) and `workflow_dispatch`. No `push` trigger. | `publish` job (main only) pushes `metric_state.json`, `R21_RESULTS.md`, `r21_results.json`, `free_sources_snapshot.json` to `football-metrics`. |
 | `football-grade.yml` | Cron 08:00 UTC Fri/Sat/Sun/Mon/Tue and 15:00 UTC Tue/Wed, plus `workflow_dispatch`, plus pushes to `dryrun/football-grade` limited to grader paths. | `football-results` branch, NCB `prediction_grades`, `load_log`. Reads the state release; does not save DuckDB back. |
 | `football-db.yml` | Many crons. Live only if `FOOTBALL_DB_LIVE=true`. | State release + optional Netlify push. One concurrency group, one DuckDB writer. |
@@ -263,10 +264,22 @@ Workflows (all under `.github/workflows/`):
 
 ### Weekly publish lifecycle
 
-Notte `football-publish-dispatch` (`decide()` in `code/notte/_src/football-publish-dispatch.py`):
+Two schedulers dispatch `football-publish.yml`. GitHub Actions `football-weekly.yml` is the one that covers mid-week injury refreshes, Saturday pulls, and post-inactives polling until kickoff.
+
+GitHub `football-weekly.yml` (`football/weekly_schedule.py`), from Week 13 of 2026:
+
+1. **Tuesday 8:00 AM ET:** `action=full` preliminary slate for the new week.
+2. **Wednesday / Thursday / Friday 5:30 PM ET:** `action=refresh`, `refresh_kind=injury`. Changed pre-kickoff games only.
+3. **Saturday 10:00 AM ET and 6:00 PM ET:** `action=refresh`, `refresh_kind=injury` (injury, roster, and news). Changed pre-kickoff games only.
+4. **Saturday 2:00 PM ET:** `action=refresh`, `refresh_kind=final` (Friday designations plus weather). Changed pre-kickoff games only.
+5. **Thu / Fri / Sat / Sun / Mon, every 15 minutes:** when a not-final window's first kickoff is inside 100 minutes and still ahead, `action=window` with `changed_only=1`. The watch starts about 90 minutes out and **keeps running until kickoff**. Each window run pulls official inactives and a fresh weather.gov hourly game-time forecast (`wx.py` / `wx_fresh.py`). A missing outdoor forecast blocks the run and alerts. A game that has kicked off is never rebuilt. A frozen game is left alone unless official inactives or material game-time weather change before kickoff.
+
+`refresh_changed.py` builds those mid-week and Saturday refreshes in a scratch copy. The scratch tar excludes `audit_bak`, so the script copies `audit_bak/old` in afterward (same as `postinactives.py`). `slate.py` needs `audit_bak/old/SLATE_SUMMARY.md`. Missing that file is what failed run 47458044120.
+
+Notte `football-publish-dispatch` (`decide()` in `code/notte/_src/football-publish-dispatch.py`), schedules enabled:
 
 1. **Wednesday 21:00–21:59 ET** (or `action=full`): dispatch `football-publish.yml` with `action=full`, `season`, `week`. Pre-inactives lines for every game that is not final.
-2. **Game days, every 15 min:** first not-final window whose kickoff is 75–100 minutes out → `action=window`, `publish_window` one of `thu_early`, `thu_late`, `tnf`, `fri`, `sat`, `early`, `1pm`, `late`, `snf`, `mnf`.
+2. **Game days, every 15 min (Thu/Sun/Mon, plus the UTC evening spill onto Fri/Mon/Tue):** first not-final window whose kickoff is **75–100 minutes out** → `action=window`, `publish_window` one of `thu_early`, `thu_late`, `tnf`, `fri`, `sat`, `early`, `1pm`, `late`, `snf`, `mnf`. It does not keep dispatching after that 75–100 minute window. It has no Saturday injury refreshes.
 3. **Watchdog:** Thursday 12:00 ET onward, if NCB `load_log` has no `gh:publish-done` row for `{season}w{week}`, `alert=slate_missing`.
 4. Dedup key: `load_log` `tbl=notte:publish-dispatch`, `request_key={season}w{week}:{action}[:{window}:{YYYYMMDD}]`.
 
@@ -405,6 +418,8 @@ Manual local grade (read-only; do not `--apply` NCB from a laptop): `python3 too
 | Gameday report or dashboard shows an empty / stale slate | Writer (`dashboard/football-deploy-box/blobs.mjs`) and gameday report both default to Tea Daddy site ID `36d4d633-e8b6-411c-a9a6-5f492192dba4` (`https://football-iq-dash.netlify.app`). | Confirm Actions `NETLIFY_TOKEN` is the Tea Daddy token (not the xilb51x/`football-iq-dash-james` token). The live function reads Blobs store `football` key `slate.json`; a new slate is a Blobs upload, not a Netlify deploy. |
 | `NO-MARKET GUARD FAIL` | A banned column landed in DuckDB, a JSON key, or a Sharp header. | Remove the field. Do not add it to `DROP_EXACT` to make the build pass. |
 | Double publish | Notte retries. | `load_log` request_key dedup, plus `window_frozen_live.py` skip, plus `push_slate_netlify.py` refuses to un-freeze a game. |
+| Injury / Saturday refresh dies in `slate.py` on `audit_bak/old/SLATE_SUMMARY.md` | `refresh_changed.py` used to tar a scratch copy with `audit_bak` excluded and never copy the template back in. That failed run 47458044120. | Confirmed fixed: the script copies `audit_bak/old` after the tar, same idea as `postinactives.py`. Do not "fix" it by running the refresh on the Grok box. |
+| Week 13 Sunday window never rebuilds after T-75 | Notte `football-publish-dispatch` only dispatches when a window is 75–100 minutes from kickoff. GitHub `football-weekly.yml` is the one that keeps polling until kickoff, and it used to skip weeks before 14. | `START_WEEK` is 13. After this change is on `main`, Week 13 Sunday/Monday windows run on the GitHub 15-minute watch. |
 
 ### Pre-merge checklist
 
@@ -417,7 +432,7 @@ Manual local grade (read-only; do not `--apply` NCB from a laptop): `python3 too
 - [ ] NCB target still the football instance.
 - [ ] PR is open. `main` is untouched. Netlify production was not deployed.
 
-## 7. Change log pointer and live deploy state (Dec 4 2026)
+## 7. Change log pointer and live deploy state (Dec 4 2026, 8:15 PM ET)
 
 Dated change history is in `CHANGELOG.md` (newest first). Live dashboard (Tea Daddy site `36d4d633-e8b6-411c-a9a6-5f492192dba4`, `football-iq-dash.netlify.app`): production deploy `6b12f2d1d63901b1951435ac` = main `1172db8` (PR #84). Previous good deploys, newest first: `6b124546568ea0bbecd0ff7a` (PR #83, main `a0aac0c`), `6b123aaa20ad7954feaac776` (PR #80). Roll back by POSTing `/api/v1/sites/<site>/deploys/<id>/restore` with the Tea Daddy token (name only: `/workspace/.secrets/netlify_teadaddy_token`).
 
