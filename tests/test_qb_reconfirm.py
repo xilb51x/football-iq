@@ -133,7 +133,8 @@ def test_refresh_matching_starter_updates_note_and_not_file_timestamp(tmp_path):
     assert SQ.note_checked_iso('ARI', out) == out['checked_iso']
 
 
-def test_conflict_fails_and_does_not_write(tmp_path):
+def test_different_starter_flag_now_auto_swaps_without_touching_the_hand_file(tmp_path):
+    """Was a hard FAIL (Nov 29). Now the ESPN flag naming a different QB writes notes/week12_auto.json and the build goes on."""
     notes_path = tmp_path / 'week12.json'
     notes = {
         'checked_iso': '2026-11-26T12:05:22-05:00',
@@ -150,14 +151,13 @@ def test_conflict_fails_and_does_not_write(tmp_path):
         team_ids={'LV': '13', 'CLE': '5'}, roster_names=_names(),
         write=True, notes_path=str(notes_path),
     )
-    assert R['ok'] is False
-    assert 'Shedeur Sanders' in R['message']
-    assert 'D.Watson' in R['message']
-    assert 'Nothing was frozen' in R['message']
-    # original file not overwritten (CLE still Watson; no QB_CHECKED)
+    assert R['ok'] is True, R['message']
+    assert R['teams']['CLE']['status'] == 'SWAP'
+    assert 'STARTER CHANGED CLE: Deshaun Watson -> Shedeur Sanders' in R['message']
     out = json.load(open(notes_path))
-    assert out['QB']['CLE'][0] == 'D.Watson'
-    assert 'QB_CHECKED' not in out
+    assert out['QB']['CLE'][0] == 'D.Watson' and 'CLE' not in (out.get('QB_CHECKED') or {})   # hand file untouched for CLE
+    auto = json.load(open(tmp_path / 'week12_auto.json'))
+    assert auto['QB']['CLE'][1] == 'Shedeur Sanders' and 'STARTER CHANGED' in auto['QB']['CLE'][2]
 
 
 def test_missing_roster_is_not_a_failure(tmp_path):

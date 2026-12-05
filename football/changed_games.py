@@ -8,6 +8,8 @@ Modes (kind):
 
 Fingerprints store football inputs only. Betting fields on a row are ignored.
 A refresh with no prior fingerprint must not run (the caller keeps the live slate).
+A window rebuild also fires when the starting QB the notes name (hand notes + the qb_reconfirm auto swap) differs from the QB the
+last build used, even if the inactive list text did not change.
 An inactives diff with no stored list for that game is a change: the first official list rebuilds it.
 """
 import argparse, csv, datetime as dt, json, os, sys
@@ -172,7 +174,7 @@ def _merge_fields(kind):
     # Transactions ride along when the fresh fingerprint has them, so a later
     # pre-kickoff run can see that the availability picture changed.
     if kind == 'inactives':
-        base = ('inactives', 'weather', 'weather_fp')
+        base = ('inactives', 'qb', 'weather', 'weather_fp')  # qb: so a later window run sees the starter this build used
     elif kind == 'final':
         base = ('injury', 'qb', 'weather', 'weather_fp')
     elif kind == 'injury':
@@ -251,7 +253,8 @@ def collect_from_root(root, week=None):
     wk = week if week is not None else week_doc.get('week')
     order = _load_json(os.path.join(root, 'order.json'), {'events': []})
     games = [(e['a'], e['h']) for e in order.get('events') or [] if not e.get('final')]
-    notes = _load_json(os.path.join(root, 'notes', f'week{wk}.json'), {})
+    import notes_lib as NL  # hand notes + any auto starter swap (notes/week<N>_auto.json); newer stamp wins
+    notes = NL.load_notes_path(os.path.join(root, 'notes', f'week{wk}.json'))
     wx_path = os.path.join(root, 'wx.json')
     wx = _load_json(wx_path, None) if os.path.exists(wx_path) else None
     inj = _read_csv(os.path.join(root, 'nfl_inj.csv'))
@@ -299,13 +302,30 @@ def _kickoff_naive(event):
     return t.astimezone(ET).replace(tzinfo=None)
 
 
-def classify_window(events, fingerprint, names_by_team, wx, now, transactions=None):
+def qb_change_reason(old_qb, new_qb, away, home):
+    """'starting QB SF Brock Purdy -> Mac Jones' when the starter this build would use differs from the last build's.
+
+    old_qb/new_qb are {team: [short, full] | None}. No baseline (old missing) or no current entry is not a change.
+    """
+    from qb_reconfirm import same_qb
+    parts = []
+    for team in (away, home):
+        o, n = (old_qb or {}).get(team), (new_qb or {}).get(team)
+        if not o or not n:
+            continue
+        if not (same_qb(n[1], o[1]) or same_qb(n[0], o[0])):
+            parts.append(f'{team} {o[1] or o[0]} -> {n[1] or n[0]}')
+    return ('starting QB ' + '; '.join(parts)) if parts else None
+
+
+def classify_window(events, fingerprint, names_by_team, wx, now, transactions=None, qb_now=None):
     """Split a window into changed / unchanged / locked (kickoff has passed).
 
     changed entries are {key, away, home, reasons}. A kicked-off game is locked even
     when its inactive list, forecast, or a transaction would have been a trigger.
     wx is the fresh wx.json object, or None to skip weather.
     transactions is the fresh {team: [labels]} picture, or None to skip that trigger.
+    qb_now is the {team: [short, full]} starter the rebuild would use (merged hand + auto notes), or None to skip the QB trigger.
     """
     prev = (fingerprint or {}).get('games') or {}
     changed, unchanged, locked = [], [], []
@@ -341,6 +361,10 @@ def classify_window(events, fingerprint, names_by_team, wx, now, transactions=No
             # First official list already rebuilds the game. Weather is the second trigger once a freeze baseline exists.
             if old_snap and old.get('inactives'):
                 reasons.extend(W.material_weather(old_snap, new_snap))
+        if qb_now is not None and old:
+            why_qb = qb_change_reason(old.get('qb'), qb_now, away, home)
+            if why_qb:
+                reasons.append(why_qb)
         if transactions is not None:
             why_tx = W.transactions_reason(old.get('transactions'), {
                 away: list((transactions or {}).get(away) or []),
@@ -386,8 +410,13 @@ def cmd_filter_window(args):
     if args.transactions and os.path.exists(args.transactions):
         transactions = _load_json(args.transactions, {})
     now = _parse_now(args.now) if args.now else dt.datetime.now(ET).replace(tzinfo=None)
+    qb_now = None
+    notes_path = args.notes or os.path.join(root, 'notes', f"week{week_doc.get('week')}.json")
+    if week_doc.get('week') is not None and os.path.exists(notes_path):
+        import notes_lib as NL
+        qb_now = qb_by_team(NL.load_notes_path(notes_path), sorted({t for e in events for t in (e.get('a') or e.get('away'), e.get('h') or e.get('home'))}))
     try:
-        changed, same, locked = classify_window(events, fp, names, wx, now, transactions)
+        changed, same, locked = classify_window(events, fp, names, wx, now, transactions, qb_now=qb_now)
     except W.MissingForecast as e:
         raise SystemExit(f'FAIL missing game-time forecast: {e}')
     changed_pairs = [(c['away'], c['home']) for c in changed]
@@ -430,6 +459,7 @@ def main():
     f.add_argument('--fingerprint', default='')
     f.add_argument('--wx', default='', help='fresh wx.json; enables the material-weather trigger')
     f.add_argument('--transactions', default='', help='transactions.json; enables the suspension/availability trigger')
+    f.add_argument('--notes', default='', help='notes/week<N>.json (default: notes/ next to order.json); the _auto swap file is merged in')
     f.add_argument('--now', default='', help='ISO clock for the kickoff lock (default: now ET)')
     f.set_defaults(func=cmd_filter_window)
     args = ap.parse_args()
