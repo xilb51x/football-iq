@@ -406,6 +406,13 @@ class Live:
         x["precip"] = 1.0 if (ctx.get("precip") and not ctx.get("indoor")) else 0.0   # display only (overlap: 8.1)
         vr = ctx.get("vol_ratio")
         mult, contrib, raw = combine(x, W["beta"], W["mu"], W["sd"], W["shrink"], feats=feats, mask=applied_mask(stat, feats), vol_ratio=vr, stat=stat)
+        # FIX G (Dec 5 2026): rows outside the population the weights are fit on (core False) and display-only lines get the full
+        # factor record, but the multiplier is NOT applied: the walk-forward backtest on those rows showed no gain
+        # (backtest/FIX_G_FACTOR_LAYER_20261205.md). Old states without the 'core' map count every row as core.
+        info_only = bool(ctx.get("info_only")) or not bool((r.get("core") or {}).get(stat, True))
+        mult_info = mult
+        if info_only:
+            mult = 1.0
         pred = float(value) * mult
         # MODEL RANGE (James t236u): floor / ceiling = the model's own 10th / 90th percentile around this prediction (whole band
         # scaled by the multiplier). No model range for the line -> None (caller fails closed to a blank, never a tuned floor).
@@ -429,6 +436,9 @@ class Live:
                    cap=dict(layer=CAP, shared=SHARED_CAP, vol_ratio=vr, no_vol_ratio=(stat in VOL_STATS and _valid_ratio(vr) is None), lo=round(lo_b, 4), hi=round(hi_b, 4)),
                    range=dict(method=MR.METHOD, floor_q=FLOOR_Q, ceil_q=CEIL_Q, kind=(ctx.get("range") or {}).get("kind")),
                    metrics=mets, asof=self.state.get("built"), weights_through=self.state.get("fit_through"))
+        if info_only:
+            out["info_only"] = True
+            out["mult_info"] = round(mult_info, 4)
         self.why.append(out)
         return out
 

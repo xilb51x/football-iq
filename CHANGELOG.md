@@ -2,6 +2,12 @@
 
 Newest first. Times are ET. Maintained by the CTO bot.
 
+## 2026-12-05 4:30 PM ET: Fix G, football-factor layer on every displayed line, info-only for new lines (PR pending)
+- What: the r21 refit covers every displayed player (HB label bug fixed: Chase Brown and Samaje Perine had no state row). The full-distribution lines get a factor record and write-up section. Lines outside the fit set show their factors marked "NOT applied".
+- Why: James, Dec 5 (Chase Brown rush att "not attached"). Walk-forward on the added rows showed no clear gain (rush att +0.59%, rush yds +0.69%, rush+rec +1.22% MAE; rec yds -0.21%), so numbers do not move.
+- Files: backtest/r21/r21_bt.py, football/metric_layer.py, football/thresholds.py, football/explain.py, dashboard/full_dist.py, football/rules/flags_override.json (dist_lines true, dist_apply false), .github/workflows/football-metrics-r21.yml (wide input, Wayback step cap), tests/test_fix_g_factor_layer.py, backtest/FIX_G_FACTOR_LAYER_20261205.md.
+- Undo: set metric_layer.dist_lines false (write-ups only), or revert the commit.
+
 ## 2026-12-05 3:30 PM ET: Notte backup trigger for football-weekly (CTO)
 - What: new Notte function `football-weekly-backup` (`23232003-84bb-4edb-b28e-b2ec33e2a71d`, v20261205_200443) with two schedules (`10/15 12-23 ? * THU,FRI,SAT,SUN,MON *` id `23232003-...`, `10/15 0-1 ? * FRI,SAT,SUN,MON,TUE *` id `ffd3122b-f7dd-4d79-ad27-a155749b60f1`, mode=auto). It dispatches `football-weekly.yml` (`slot=injury|final`, or `slot=window publish_window=<w>`) only when GitHub did not run that Saturday slot or game-day tick. Dedupe in NCB `load_log` `tbl=notte:weekly-backup`.
 - Why: Sat Dec 5 2026 GitHub ran none of the daytime football-weekly schedules (10 AM, 2 PM, the */15 ticks) while football-db and football-grade fired. James approved the backup 2:56 PM ET.

@@ -1226,10 +1226,19 @@ def factor_section(ln, stat, unit, opp, pred_in, unused=None, name=None):
         net = (float(ln["pred"]) - pred_in) if ln.get("pred") is not None else None
         total = sum(m["delta"] for m in movers)
         any_reduced = False
+        if ln.get("info_only"):
+            _mi = float(ln.get("mult_info") or 1.0)
+            L.append(f"Shown for information, NOT applied: if applied, these factors would take the starting number from {RC.num(pred_in, stat)} "
+                     f"to {RC.num(pred_in * _mi, stat)} (×{_mi:.3f}). They are not applied to this line because the walk-forward backtest on lines "
+                     "like this one (players outside the set the weights are fit on, and display-only lines) showed no gain (Fix G, Dec 5 2026). "
+                     "The numbers above are the model's numbers without them.")
         if movers:
             _raw = pred_in * float(ln.get("mult") or 1.0)
-            L.append(f"These factors take the starting number from {RC.num(pred_in, stat)} to {RC.num(_raw, stat)} before rounding "
-                     f"(×{float(ln.get('mult') or 1.0):.3f}); it publishes as {_fmt(ln.get('pred'), stat)}. Biggest effects first:")
+            if ln.get("info_only"):
+                L.append("Biggest would-be effects first:")
+            else:
+                L.append(f"These factors take the starting number from {RC.num(pred_in, stat)} to {RC.num(_raw, stat)} before rounding "
+                         f"(×{float(ln.get('mult') or 1.0):.3f}); it publishes as {_fmt(ln.get('pred'), stat)}. Biggest effects first:")
             for m in movers[:8]:
                 t = PW.factor_text(m["metric_id"], opp)
                 red = " (reduced strength)" if m.get("reduced") else ""
@@ -1241,7 +1250,7 @@ def factor_section(ln, stat, unit, opp, pred_in, unused=None, name=None):
             if any_reduced:
                 L.append("Factors marked 'reduced strength' have not been reliable in earlier weeks, so they only count for a fraction of their size.")
             cap = ln.get("cap") or {}
-            if net is not None and abs(abs(total) - abs(net)) > 1.0 and abs(total) > abs(net):
+            if not ln.get("info_only") and net is not None and abs(abs(total) - abs(net)) > 1.0 and abs(total) > abs(net):
                 lim = round((1 - float(cap.get("lo", 0.9))) * 100)
                 L.append(f"Added up, these would change the number by {PW.signed(total)}, but the factors together are limited to a {lim}% change, "
                          f"so the net change is {PW.signed(net)}.")
@@ -1261,7 +1270,7 @@ def factor_section(ln, stat, unit, opp, pred_in, unused=None, name=None):
             L.append("- Not enough weeks of data yet to move a number: " + "; ".join(PW.factor_text(m["metric_id"], opp)["name"] for m in nodata) + ".")
             sect = True
         if unused:
-            L.append("- Flagged, used in no number on any line this week: " + "; ".join(rec["unused_metrics"]) + ".")
+            L.append("- Flagged, used in no number on any line this week: " + "; ".join(unused) + ".")
             sect = True
         if not sect:
             L.append("- Nothing else.")

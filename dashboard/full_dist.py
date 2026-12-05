@@ -249,10 +249,6 @@ def _factor_text(row, ln):
         opp = (parts[3] if row.get("team") == parts[2] else parts[2]) if len(parts) >= 4 else None
         unit = _EX.PW.UNIT.get(stat, "")
         L = _EX.factor_section(ln, stat, unit, opp, float(ln.get("pred_in")), None, name=row.get("player"))
-        if not ln.get("dist_apply"):
-            L.insert(1, "Shown for information: on display-only lines the factor layer is computed and listed here, but it is NOT applied to the "
-                        "floor, prediction or ceiling above (flag metric_layer.dist_apply is off until the walk-forward backtest supports it). "
-                        "The 'take the starting number from' sentence below is what it would do if it were applied.")
         return "\n".join(L).strip() + "\n"
     except Exception:
         return None

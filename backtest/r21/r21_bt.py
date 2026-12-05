@@ -833,8 +833,9 @@ for st in STATS:
         key = f"{r.team}|{r.gsis}"
         row = STATE['rows'].setdefault(key, dict(team=r.team, gsis=r.gsis, name=gname.get(r.gsis, r.gsis) if st != 'team points' else r.team,
                                                  position=r.position, opp=r.opp, wind_split_raw=float(r.wind_split_raw) if not pd.isna(r.wind_split_raw) else 0.0,
-                                                 x_by_stat={}, band={}))
+                                                 x_by_stat={}, band={}, core={}))
         row['x_by_stat'][st] = {f: float(X[i, j]) for j, f in enumerate(ML.FEATS)}
+        row.setdefault('core', {})[st] = bool(core[i])   # FIX G: False = added (display) row; live shows its factors but does not apply them
         row['band'][st] = dict(lo=float(RL[i, jq]), hi=float(RH[i, jh]), n=int(nown[i]), q=float(QG[jq]), qh=float(QH[jh]),
                                pos_lo=float(pool_lo[i, jq]), pos_hi=float(pool_hi[i, jh]), proxy_pred=float(p[i]), mult=float(mult[i]))
     print(st, 'rows', out['rows'], json.dumps(out['by_season'].get(Y1, {})), f'{time.time()-t0:.0f}s', flush=True)

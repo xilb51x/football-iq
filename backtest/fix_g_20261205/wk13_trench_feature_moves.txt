@@ -1,0 +1,171 @@
+== ol_out
+  rush att     applied=False n=31 weight=+0.0122 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=IQ factor F1 (OL starter out) and the inactives cascade
+  rush yds     applied=False n=31 weight=+0.0143 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=IQ factor F1 (OL starter out) and the inactives cascade
+  receptions   applied=False n=108 weight=+0.0007 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=IQ factor F1 (OL starter out) and the inactives cascade
+  rec yds      applied=False n=89 weight=-0.0083 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=IQ factor F1 (OL starter out) and the inactives cascade
+  rush+rec yds applied=False n=21 weight=+0.0129 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=IQ factor F1 (OL starter out) and the inactives cascade
+  pass att     applied=False n=16 weight=-0.0021 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=IQ factor F1 (OL starter out) and the inactives cascade
+  pass yds     applied=False n=16 weight=-0.0102 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=IQ factor F1 (OL starter out) and the inactives cascade
+  team points  applied=False n=26 weight=-0.0060 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=IQ factor F1 (OL starter out) and the inactives cascade
+== line_health
+  rush att     applied=False n=31 weight=+0.0046 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger conditions (OL hit/sack rate)
+  rush yds     applied=False n=31 weight=+0.0002 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger conditions (OL hit/sack rate)
+  receptions   applied=False n=108 weight=-0.0089 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger conditions (OL hit/sack rate)
+  rec yds      applied=False n=89 weight=-0.0048 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger conditions (OL hit/sack rate)
+  rush+rec yds applied=False n=21 weight=+0.0018 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger conditions (OL hit/sack rate)
+  pass att     applied=False n=16 weight=-0.0030 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger conditions (OL hit/sack rate)
+  pass yds     applied=False n=16 weight=-0.0041 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger conditions (OL hit/sack rate)
+  team points  applied=False n=26 weight=-0.0046 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger conditions (OL hit/sack rate)
+== ol_cont
+  rush att     applied=True n=31 weight=+0.0214 shrink=1.0 nonzero_input=100% mean|move|=0.18 (1.60%) max=0.55 oos_gain=0.00038 cov=None
+  rush yds     applied=True n=31 weight=+0.0234 shrink=0.25 nonzero_input=100% mean|move|=0.19 (0.42%) max=0.57 oos_gain=-0.00312 cov=None
+  receptions   applied=True n=108 weight=+0.0072 shrink=0.25 nonzero_input=100% mean|move|=0.00 (0.06%) max=0.02 oos_gain=-0.00033 cov=None
+  rec yds      applied=True n=89 weight=+0.0122 shrink=0.25 nonzero_input=100% mean|move|=0.06 (0.22%) max=0.31 oos_gain=-0.00549 cov=None
+  rush+rec yds applied=True n=21 weight=+0.0234 shrink=0.25 nonzero_input=100% mean|move|=0.23 (0.44%) max=0.66 oos_gain=-0.00782 cov=None
+  pass att     applied=True n=16 weight=+0.0002 shrink=0.25 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=-0.00091 cov=None
+  pass yds     applied=True n=16 weight=-0.0034 shrink=0.25 nonzero_input=100% mean|move|=0.14 (0.06%) max=0.31 oos_gain=0.00609 cov=None
+  team points  applied=True n=26 weight=+0.0085 shrink=0.25 nonzero_input=100% mean|move|=0.03 (0.14%) max=0.07 oos_gain=-0.00014 cov=None
+== ol_pbwr
+  rush att     applied=True n=31 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  rush yds     applied=True n=31 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  receptions   applied=True n=108 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  rec yds      applied=True n=89 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  rush+rec yds applied=True n=21 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  pass att     applied=True n=16 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  pass yds     applied=True n=16 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  team points  applied=True n=26 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+== ol_rbwr
+  rush att     applied=True n=31 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  rush yds     applied=True n=31 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  receptions   applied=True n=108 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  rec yds      applied=True n=89 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  rush+rec yds applied=True n=21 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  pass att     applied=True n=16 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  pass yds     applied=True n=16 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  team points  applied=True n=26 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+== opp_dl_prwr
+  rush att     applied=True n=31 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  rush yds     applied=True n=31 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  receptions   applied=True n=108 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  rec yds      applied=True n=89 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  rush+rec yds applied=True n=21 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  pass att     applied=True n=16 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  pass yds     applied=True n=16 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  team points  applied=True n=26 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+== opp_dl_rswr
+  rush att     applied=True n=31 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  rush yds     applied=True n=31 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  receptions   applied=True n=108 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  rec yds      applied=True n=89 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  rush+rec yds applied=True n=21 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  pass att     applied=True n=16 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  pass yds     applied=True n=16 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  team points  applied=True n=26 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+== opp_front34
+  rush att     applied=True n=31 weight=-0.0032 shrink=0.25 nonzero_input=100% mean|move|=0.02 (0.21%) max=0.05 oos_gain=-0.0076 cov=None
+  rush yds     applied=True n=31 weight=-0.0055 shrink=0.25 nonzero_input=100% mean|move|=0.16 (0.35%) max=0.39 oos_gain=-0.0281 cov=None
+  receptions   applied=True n=108 weight=-0.0061 shrink=0.25 nonzero_input=100% mean|move|=0.01 (0.39%) max=0.03 oos_gain=-0.00014 cov=None
+  rec yds      applied=True n=89 weight=-0.0063 shrink=0.25 nonzero_input=100% mean|move|=0.13 (0.44%) max=0.43 oos_gain=-0.00285 cov=None
+  rush+rec yds applied=True n=21 weight=-0.0045 shrink=0.25 nonzero_input=100% mean|move|=0.15 (0.28%) max=0.37 oos_gain=-0.02533 cov=None
+  pass att     applied=True n=16 weight=+0.0006 shrink=0.25 nonzero_input=100% mean|move|=0.01 (0.04%) max=0.02 oos_gain=-0.00548 cov=None
+  pass yds     applied=True n=16 weight=-0.0047 shrink=0.25 nonzero_input=100% mean|move|=0.67 (0.31%) max=1.10 oos_gain=-0.03201 cov=None
+  team points  applied=True n=26 weight=+0.0030 shrink=0.25 nonzero_input=100% mean|move|=0.04 (0.20%) max=0.07 oos_gain=-0.00091 cov=None
+== ngs_box8
+  rush att     applied=True n=31 weight=-0.0039 shrink=0.25 nonzero_input=100% mean|move|=0.01 (0.05%) max=0.02 oos_gain=-2e-05 cov=None
+  rush yds     applied=True n=31 weight=-0.0055 shrink=0.25 nonzero_input=100% mean|move|=0.03 (0.08%) max=0.11 oos_gain=-0.00348 cov=None
+  receptions   applied=True n=108 weight=+0.0019 shrink=0.25 nonzero_input=19% mean|move|=0.00 (0.00%) max=0.01 oos_gain=-3e-05 cov=None
+  rec yds      applied=True n=89 weight=+0.0055 shrink=0.25 nonzero_input=11% mean|move|=0.01 (0.05%) max=0.09 oos_gain=-0.00035 cov=None
+  rush+rec yds applied=True n=21 weight=+0.0011 shrink=0.25 nonzero_input=100% mean|move|=0.01 (0.02%) max=0.03 oos_gain=-0.00964 cov=None
+  pass att     applied=True n=16 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  pass yds     applied=True n=16 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+  team points  applied=True n=26 weight=+0.0000 shrink=1.0 nonzero_input=0% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=None
+== ftn_box
+  rush att     applied=True n=31 weight=+0.0075 shrink=0.25 nonzero_input=100% mean|move|=0.02 (0.14%) max=0.10 oos_gain=0.00019 cov=None
+  rush yds     applied=True n=31 weight=+0.0158 shrink=1.0 nonzero_input=100% mean|move|=0.57 (1.15%) max=3.40 oos_gain=0.02712 cov=None
+  receptions   applied=True n=108 weight=-0.0104 shrink=0.25 nonzero_input=100% mean|move|=0.00 (0.14%) max=0.03 oos_gain=-0.00106 cov=None
+  rec yds      applied=True n=89 weight=-0.0082 shrink=0.25 nonzero_input=100% mean|move|=0.05 (0.14%) max=0.27 oos_gain=-0.01821 cov=None
+  rush+rec yds applied=True n=21 weight=+0.0125 shrink=1.0 nonzero_input=100% mean|move|=0.51 (0.82%) max=2.93 oos_gain=0.01907 cov=None
+  pass att     applied=True n=16 weight=-0.0000 shrink=0.25 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=-0.00121 cov=None
+  pass yds     applied=True n=16 weight=+0.0022 shrink=0.25 nonzero_input=100% mean|move|=0.10 (0.05%) max=0.28 oos_gain=0.00707 cov=None
+  team points  applied=True n=26 weight=+0.0033 shrink=0.25 nonzero_input=100% mean|move|=0.01 (0.06%) max=0.04 oos_gain=-0.00227 cov=None
+== opp_run
+  rush att     applied=True n=31 weight=+0.0078 shrink=1.0 nonzero_input=100% mean|move|=0.06 (0.51%) max=0.35 oos_gain=0.00933 cov=None
+  rush yds     applied=True n=31 weight=+0.0349 shrink=1.0 nonzero_input=100% mean|move|=0.92 (2.06%) max=6.16 oos_gain=0.09348 cov=None
+  receptions   applied=True n=108 weight=-0.0076 shrink=0.25 nonzero_input=100% mean|move|=0.00 (0.06%) max=0.02 oos_gain=-0.00061 cov=None
+  rec yds      applied=True n=89 weight=-0.0031 shrink=0.25 nonzero_input=100% mean|move|=0.01 (0.04%) max=0.11 oos_gain=-0.00266 cov=None
+  rush+rec yds applied=True n=21 weight=+0.0266 shrink=1.0 nonzero_input=100% mean|move|=0.89 (1.62%) max=5.15 oos_gain=0.0848 cov=None
+  pass att     applied=True n=16 weight=+0.0092 shrink=1.0 nonzero_input=100% mean|move|=0.25 (0.74%) max=0.69 oos_gain=0.00232 cov=None
+  pass yds     applied=True n=16 weight=+0.0120 shrink=1.0 nonzero_input=100% mean|move|=2.21 (0.95%) max=5.77 oos_gain=-0.00012 cov=None
+  team points  applied=True n=26 weight=+0.0149 shrink=0.25 nonzero_input=100% mean|move|=0.05 (0.24%) max=0.17 oos_gain=-0.00048 cov=None
+== rush_epa
+  rush att     applied=True n=31 weight=+0.0046 shrink=0.25 nonzero_input=100% mean|move|=0.01 (0.10%) max=0.04 oos_gain=-0.00055 cov=None
+  rush yds     applied=True n=31 weight=-0.0214 shrink=0.25 nonzero_input=100% mean|move|=0.22 (0.47%) max=0.85 oos_gain=-0.00988 cov=None
+  receptions   applied=True n=108 weight=-0.0111 shrink=0.25 nonzero_input=100% mean|move|=0.01 (0.19%) max=0.03 oos_gain=3e-05 cov=None
+  rec yds      applied=True n=89 weight=-0.0045 shrink=1.0 nonzero_input=100% mean|move|=0.12 (0.41%) max=0.69 oos_gain=0.0121 cov=None
+  rush+rec yds applied=True n=21 weight=-0.0210 shrink=1.0 nonzero_input=100% mean|move|=1.04 (1.95%) max=4.03 oos_gain=-0.01814 cov=None
+  pass att     applied=True n=16 weight=-0.0180 shrink=1.0 nonzero_input=100% mean|move|=0.56 (1.69%) max=1.42 oos_gain=0.01142 cov=None
+  pass yds     applied=True n=16 weight=-0.0022 shrink=0.25 nonzero_input=100% mean|move|=0.11 (0.05%) max=0.28 oos_gain=-0.00695 cov=None
+  team points  applied=True n=26 weight=+0.0117 shrink=0.25 nonzero_input=100% mean|move|=0.06 (0.25%) max=0.14 oos_gain=-0.00051 cov=None
+== opp_havoc
+  rush att     applied=True n=31 weight=+0.0096 shrink=0.25 nonzero_input=100% mean|move|=0.03 (0.22%) max=0.11 oos_gain=8e-05 cov=None
+  rush yds     applied=True n=31 weight=+0.0275 shrink=0.25 nonzero_input=100% mean|move|=0.31 (0.64%) max=1.44 oos_gain=-0.00152 cov=None
+  receptions   applied=True n=108 weight=-0.0087 shrink=1.0 nonzero_input=100% mean|move|=0.02 (0.83%) max=0.11 oos_gain=0.00012 cov=None
+  rec yds      applied=True n=89 weight=-0.0098 shrink=0.25 nonzero_input=100% mean|move|=0.07 (0.23%) max=0.35 oos_gain=-0.00118 cov=None
+  rush+rec yds applied=True n=21 weight=+0.0145 shrink=0.25 nonzero_input=100% mean|move|=0.17 (0.34%) max=0.65 oos_gain=0.00137 cov=None
+  pass att     applied=True n=16 weight=-0.0070 shrink=0.25 nonzero_input=100% mean|move|=0.06 (0.18%) max=0.11 oos_gain=-0.00359 cov=None
+  pass yds     applied=True n=16 weight=-0.0016 shrink=1.0 nonzero_input=100% mean|move|=0.34 (0.16%) max=0.64 oos_gain=-0.01249 cov=None
+  team points  applied=True n=26 weight=-0.0109 shrink=0.25 nonzero_input=100% mean|move|=0.05 (0.23%) max=0.15 oos_gain=-0.00126 cov=None
+== opp_pressure
+  rush att     applied=False n=31 weight=-0.0144 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger / 3.5 / 3.7
+  rush yds     applied=False n=31 weight=-0.0342 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger / 3.5 / 3.7
+  receptions   applied=False n=108 weight=+0.0157 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger / 3.5 / 3.7
+  rec yds      applied=False n=89 weight=+0.0118 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger / 3.5 / 3.7
+  rush+rec yds applied=False n=21 weight=-0.0294 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger / 3.5 / 3.7
+  pass att     applied=False n=16 weight=+0.0129 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger / 3.5 / 3.7
+  pass yds     applied=False n=16 weight=+0.0101 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger / 3.5 / 3.7
+  team points  applied=False n=26 weight=-0.0036 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=3.3 pressure trigger / 3.5 / 3.7
+== opp_blitz
+  rush att     applied=True n=31 weight=-0.0052 shrink=0.25 nonzero_input=100% mean|move|=0.01 (0.11%) max=0.09 oos_gain=2e-05 cov=None
+  rush yds     applied=True n=31 weight=-0.0082 shrink=1.0 nonzero_input=100% mean|move|=0.34 (0.66%) max=2.51 oos_gain=0.00854 cov=None
+  receptions   applied=True n=108 weight=+0.0091 shrink=0.25 nonzero_input=100% mean|move|=0.00 (0.15%) max=0.02 oos_gain=-0.00022 cov=None
+  rec yds      applied=True n=89 weight=+0.0088 shrink=1.0 nonzero_input=100% mean|move|=0.22 (0.76%) max=1.56 oos_gain=-0.0003 cov=None
+  rush+rec yds applied=True n=21 weight=-0.0058 shrink=0.25 nonzero_input=100% mean|move|=0.05 (0.10%) max=0.17 oos_gain=0.00158 cov=None
+  pass att     applied=True n=16 weight=+0.0128 shrink=0.25 nonzero_input=100% mean|move|=0.09 (0.28%) max=0.33 oos_gain=-0.00056 cov=None
+  pass yds     applied=True n=16 weight=+0.0107 shrink=0.25 nonzero_input=100% mean|move|=0.50 (0.24%) max=2.06 oos_gain=-0.01017 cov=None
+  team points  applied=True n=26 weight=-0.0209 shrink=0.25 nonzero_input=100% mean|move|=0.09 (0.40%) max=0.38 oos_gain=0.00412 cov=None
+== opp_blitz_ngs
+  rush att     applied=True n=31 weight=-0.0199 shrink=0.25 nonzero_input=100% mean|move|=0.04 (0.40%) max=0.13 oos_gain=0.00011 cov=None
+  rush yds     applied=True n=31 weight=-0.0181 shrink=0.25 nonzero_input=100% mean|move|=0.15 (0.34%) max=0.47 oos_gain=-0.00316 cov=None
+  receptions   applied=True n=108 weight=+0.0189 shrink=1.0 nonzero_input=100% mean|move|=0.04 (1.39%) max=0.20 oos_gain=0.00144 cov=None
+  rec yds      applied=True n=89 weight=+0.0166 shrink=1.0 nonzero_input=100% mean|move|=0.41 (1.37%) max=2.05 oos_gain=0.01751 cov=None
+  rush+rec yds applied=True n=21 weight=-0.0102 shrink=0.25 nonzero_input=100% mean|move|=0.10 (0.21%) max=0.29 oos_gain=-0.00203 cov=None
+  pass att     applied=True n=16 weight=+0.0171 shrink=1.0 nonzero_input=100% mean|move|=0.47 (1.41%) max=0.86 oos_gain=0.01927 cov=None
+  pass yds     applied=True n=16 weight=+0.0215 shrink=1.0 nonzero_input=100% mean|move|=3.77 (1.76%) max=6.97 oos_gain=0.08383 cov=None
+  team points  applied=True n=26 weight=+0.0031 shrink=1.0 nonzero_input=100% mean|move|=0.05 (0.25%) max=0.12 oos_gain=0.00085 cov=None
+== opp_qbsep
+  rush att     applied=True n=31 weight=+0.0064 shrink=0.25 nonzero_input=100% mean|move|=0.02 (0.14%) max=0.06 oos_gain=-0.00111 cov=None
+  rush yds     applied=True n=31 weight=+0.0124 shrink=1.0 nonzero_input=100% mean|move|=0.52 (1.08%) max=1.74 oos_gain=0.01543 cov=None
+  receptions   applied=True n=108 weight=+0.0099 shrink=0.25 nonzero_input=100% mean|move|=0.01 (0.17%) max=0.03 oos_gain=-0.00032 cov=None
+  rec yds      applied=True n=89 weight=-0.0013 shrink=0.25 nonzero_input=100% mean|move|=0.01 (0.03%) max=0.04 oos_gain=-0.00031 cov=None
+  rush+rec yds applied=True n=21 weight=+0.0067 shrink=0.25 nonzero_input=100% mean|move|=0.08 (0.13%) max=0.30 oos_gain=0.00358 cov=None
+  pass att     applied=True n=16 weight=+0.0083 shrink=0.25 nonzero_input=100% mean|move|=0.06 (0.18%) max=0.13 oos_gain=-0.00281 cov=None
+  pass yds     applied=True n=16 weight=+0.0062 shrink=0.25 nonzero_input=100% mean|move|=0.30 (0.14%) max=0.59 oos_gain=-0.03196 cov=None
+  team points  applied=True n=26 weight=+0.0044 shrink=1.0 nonzero_input=100% mean|move|=0.08 (0.33%) max=0.23 oos_gain=0.00918 cov=None
+== opp_pass
+  rush att     applied=True n=31 weight=-0.0137 shrink=0.25 nonzero_input=100% mean|move|=0.04 (0.28%) max=0.23 oos_gain=-0.0003 cov=None
+  rush yds     applied=True n=31 weight=+0.0091 shrink=0.25 nonzero_input=100% mean|move|=0.10 (0.19%) max=0.58 oos_gain=0.00158 cov=None
+  receptions   applied=True n=108 weight=+0.0148 shrink=0.25 nonzero_input=100% mean|move|=0.01 (0.24%) max=0.04 oos_gain=-2e-05 cov=None
+  rec yds      applied=True n=89 weight=+0.0348 shrink=0.25 nonzero_input=100% mean|move|=0.21 (0.71%) max=0.88 oos_gain=-0.00095 cov=None
+  rush+rec yds applied=True n=21 weight=+0.0178 shrink=1.0 nonzero_input=100% mean|move|=0.88 (1.48%) max=4.98 oos_gain=0.00783 cov=None
+  pass att     applied=True n=16 weight=-0.0027 shrink=0.25 nonzero_input=100% mean|move|=0.02 (0.07%) max=0.05 oos_gain=-0.00024 cov=None
+  pass yds     applied=True n=16 weight=+0.0274 shrink=1.0 nonzero_input=100% mean|move|=5.68 (2.68%) max=17.19 oos_gain=0.16196 cov=None
+  team points  applied=True n=26 weight=+0.0361 shrink=1.0 nonzero_input=100% mean|move|=0.61 (2.72%) max=1.66 oos_gain=0.02713 cov=None
+== matchup
+  rush att     applied=True n=31 weight=+0.0096 shrink=0.25 nonzero_input=100% mean|move|=0.02 (0.17%) max=0.11 oos_gain=-0.00156 cov=None
+  rush yds     applied=True n=31 weight=+0.0023 shrink=1.0 nonzero_input=100% mean|move|=0.08 (0.16%) max=0.51 oos_gain=-0.00303 cov=None
+  receptions   applied=True n=108 weight=+0.0106 shrink=0.25 nonzero_input=100% mean|move|=0.01 (0.17%) max=0.03 oos_gain=-0.00033 cov=None
+  rec yds      applied=True n=89 weight=-0.0059 shrink=0.25 nonzero_input=100% mean|move|=0.03 (0.11%) max=0.14 oos_gain=-0.0005 cov=None
+  rush+rec yds applied=True n=21 weight=-0.0060 shrink=0.25 nonzero_input=100% mean|move|=0.07 (0.11%) max=0.42 oos_gain=0.00128 cov=None
+  pass att     applied=True n=16 weight=-0.0005 shrink=0.25 nonzero_input=100% mean|move|=0.00 (0.01%) max=0.01 oos_gain=-0.01179 cov=None
+  pass yds     applied=True n=16 weight=-0.0171 shrink=0.25 nonzero_input=100% mean|move|=0.65 (0.30%) max=1.95 oos_gain=0.00544 cov=None
+  team points  applied=False n=26 weight=-0.0890 shrink=1.0 nonzero_input=100% mean|move|=0.00 (0.00%) max=0.00 oos_gain=0.0 cov=team-points model: points-per-drive base and the Elo blend

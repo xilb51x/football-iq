@@ -11,6 +11,9 @@
  },
  "metric_layer": {
   "enabled": true,
-  "_note": "ROUND 21 + MODEL RANGE (Nov 30 2026): the metric layer moves the PREDICTION only (walk-forward fitted weights, metric_state.json from the football-metrics data branch). Floors / ceilings are the model's own 10th / 90th percentiles (football/model_range.py), never tuned to a hit rate. OFF SWITCH: set enabled to false and merge to main."
+  "_note": "ROUND 21 + MODEL RANGE (Nov 30 2026): the metric layer moves the PREDICTION only (walk-forward fitted weights, metric_state.json from the football-metrics data branch). Floors / ceilings are the model's own 10th / 90th percentiles (football/model_range.py), never tuned to a hit rate. OFF SWITCH: set enabled to false and merge to main.",
+  "dist_lines": true,
+  "dist_apply": false,
+  "_note_fix_g": "Fix G (Dec 5 2026): dist_lines=true runs the factor layer on every full-distribution line and on published lines outside the fit set, INFO ONLY (listed in the write-up, not applied). dist_apply stays false: walk-forward on those rows showed no gain (backtest/FIX_G_FACTOR_LAYER_20261205.md)."
  }
 }
