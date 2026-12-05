@@ -67,3 +67,5 @@ Wrappers: `box/nightly_fallback.sh [WEEK]` (update -> guard -> grade -> game_scr
 ## Setup
 `pip install -r requirements.txt` (box already has these). Never commit `.env`, keys, `*.duckdb`, `*.pkl`, `*.parquet`
 (see .gitignore). Rebuild Notte files after edits: `python3 code/notte/_shared/build.py`.
+
+Notte backup trigger for dropped football-weekly schedules (Dec 5 2026): `code/notte/football-weekly-backup/` — see `code/notte/README.md` and `docs/KNOWLEDGE_TRANSFER.md`.
