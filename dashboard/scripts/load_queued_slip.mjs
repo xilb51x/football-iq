@@ -43,7 +43,7 @@ const SITE_ID = process.env.NETLIFY_SITE_ID || "36d4d633-e8b6-411c-a9a6-5f492192
 const open = name => {
   if (process.env.NETLIFY_BLOBS_CONTEXT) return getStore({ name, consistency: "strong" });
   let token = "";
-  try { token = readFileSync(process.env.NETLIFY_TOKEN_FILE || "/workspace/.secrets/netlify_token", "utf8").trim(); } catch { die("token file not readable", 3); }
+  try { token = readFileSync(process.env.NETLIFY_TOKEN_FILE || "/workspace/.secrets/netlify_teadaddy_token", "utf8").trim(); } catch { die("token file not readable", 3); }
   if (!token) die("token file empty", 3);
   return getStore({ name, siteID: SITE_ID, token, consistency: "strong" });
 };

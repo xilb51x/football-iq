@@ -62,7 +62,7 @@ node scripts/load_queued_slip.mjs --clear
 Rules: every leg is checked with the intake's own slate checks (on the current slate, not on a finished game, a real model chance); refused legs are
 listed with the reason and skipped (`"strict":true` refuses the whole load instead). `paper` defaults to the draft's current value, and a new draft
 starts as paper; `"paper": false` pre-selects Live, and the page still asks James to confirm a live send. The loader never sends a slip and never
-touches the trade bot. Credentials: the Netlify token file `/workspace/.secrets/netlify_token` (name only, read at run time, never printed) and site id
+touches the trade bot. Credentials: the Netlify token file `/workspace/.secrets/netlify_teadaddy_token` (name only, read at run time, never printed) and site id
 `36d4d633-e8b6-411c-a9a6-5f492192dba4` (Tea Daddy). The same payload works over HTTP at `/api/slip-draft/load` for anything that can pass the
 passcode header (the Private site's Netlify login blocks plain scripts, which is why the loader writes to Blobs directly).
 

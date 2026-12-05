@@ -1000,7 +1000,7 @@ function adoptDraft(d, quiet) {
     const money = document.querySelector(`input[name=money][value=${d.paper === false ? "live" : "paper"}]`); if (money) money.checked = true;
     if (d.stake_usd > 0) { $("stake").value = d.stake_usd; $("stake").dispatchEvent(new Event("input")); }
     $("note").value = d.note || "";
-    D.rev = d.rev; D.dirty = false; D.info = d;
+    D.rev = d.rev; D.dirty = false; D.info = d; D.state = "ok";
     const why = enforceRules();
     save(LS_SLIP, [...S.slip]); saveDraftMeta();
     renderFilters(); renderBoard(); renderSlip(); renderQueueBar();
