@@ -601,6 +601,36 @@ sel = {'pass att': (A.position == 'QB') & (A.pred_pass_att >= 20), 'rush att': A
        'receptions': A.position.isin(['WR', 'TE', 'RB']) & (A.pred_targets >= 2.5)}
 sel.update({'completions': sel['pass att'], 'pass yds': sel['pass att'], 'pass TDs': sel['pass att'], 'INTs': sel['pass att'],
             'rush yds': sel['rush att'], 'rec yds': sel['receptions'], 'rush+rec yds': A.position.isin(['RB']) & (A.pred_rush_att >= 5)})
+# FIX G (Dec 5 2026, James: "why isn't all data being used"): the selection above is the CORE population the weights are fit on.
+#  * PFR snap counts label some backs 'HB' (Chase Brown, Samaje Perine in 2026), which matched none of the lists, so those players
+#    got no state row and no football-factor record at all. POSF maps HB -> RB and falls back to the players.csv position.
+#  * WIDE adds every player the dashboard shows (low-volume backs and receivers, QB rushing, WR/TE rush+rec). Weights are still fit
+#    on the CORE rows only (same weights as before for core lines); the added rows get the same week-by-week walk-forward weights,
+#    and their out-of-sample MAE is reported separately (by_season_added / by_group_added). FIQ_R21_WIDE=0 restores the old set.
+POSF = A.position.replace({'HB': 'RB'})
+POSF = POSF.where(POSF.isin(['QB', 'RB', 'FB', 'WR', 'TE']), A.gsis.map(POS)).fillna(A.position)
+A['pos_fixed'] = POSF
+WIDE = os.environ.get('FIQ_R21_WIDE', '1') != '0'
+selw = {'pass att': (POSF == 'QB') & (A.pred_pass_att >= 10),
+        'rush att': POSF.isin(['RB', 'FB', 'QB', 'WR']) & (A.pred_rush_att >= 1),
+        'receptions': POSF.isin(['WR', 'TE', 'RB', 'FB']) & (A.pred_targets >= 0.5)}
+selw.update({'completions': selw['pass att'], 'pass yds': selw['pass att'], 'pass TDs': selw['pass att'], 'INTs': selw['pass att'],
+             'rush yds': selw['rush att'], 'rec yds': selw['receptions'],
+             'rush+rec yds': POSF.isin(['RB', 'FB', 'WR', 'TE']) & ((A.pred_rush_att >= 1) | (A.pred_targets >= 0.5))})
+for _k in selw:
+    selw[_k] = selw[_k] | sel[_k]   # the core set is always inside the wide set
+
+
+def added_group(st, raw_pos, pos):
+    if raw_pos == 'HB':
+        return 'HB label (was dropped)'
+    if pos == 'QB' and st in ('rush att', 'rush yds'):
+        return 'QB rushing'
+    if pos in ('WR', 'TE') and st == 'rush+rec yds':
+        return 'WR/TE rush+rec'
+    if pos == 'QB':
+        return 'low-volume QB'
+    return 'low-volume ' + ('back' if pos in ('RB', 'FB') else 'receiver')
 
 # live control parameters (model_flags.json on main, fit through week 7)
 MF = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'football', 'config', 'model_flags.json')))
@@ -646,19 +676,22 @@ for st in STATS:
     if st == 'team points':
         D = T[T['pred_pts'].notna()].copy(); D['x_h2h'] = 0.0
     else:
-        D = A[sel[st] & A['pred_' + c].notna()].copy(); D['x_h2h'] = H2H[st].reindex(D.index).fillna(0)
+        D = A[(selw[st] if WIDE else sel[st]) & A['pred_' + c].notna()].copy(); D['x_h2h'] = H2H[st].reindex(D.index).fillna(0)
+        D['core'] = sel[st].reindex(D.index).fillna(False).values
     D = D.sort_values('gkey', kind='stable')
+    core = D['core'].values.astype(bool) if 'core' in D else np.ones(len(D), bool)   # FIX G: fit on core rows only
     X = D[[f if f != 'h2h' else 'x_h2h' for f in ML.FEATS]].astype(float).fillna(0).values
     p = D['pred_' + c].values.astype(float); a = D[c].values.astype(float); yrs = D.season.values
     has = ~np.isnan(a)
+    hasf = has & core   # FIX G: only core rows enter the fit, the shrink ablation and the band prior
     wk = pd.factorize(D.gkey, sort=True)[0]; nw = wk.max() + 1; Fn = X.shape[1]
     y = np.clip(np.where(has, a / np.maximum(p, .5) - 1, 0), -1, 3)
-    Xh = X * has[:, None]
+    Xh = X * hasf[:, None]
     Sx = wk_prefix(wk, Xh, nw); Sxy = wk_prefix(wk, Xh * y[:, None], nw)
     Sxx = np.zeros((nw + 1, Fn, Fn))
     for wi in range(nw):
         mw = wk == wi; Sxx[wi + 1] = Sxx[wi] + Xh[mw].T @ Xh[mw]
-    Sy = wk_prefix(wk, y * has, nw); Nn = wk_prefix(wk, has.astype(float), nw)
+    Sy = wk_prefix(wk, y * hasf, nw); Nn = wk_prefix(wk, hasf.astype(float), nw)
     mult = np.ones(len(a)); CON = np.zeros((len(a), Fn)); fitted = np.zeros(len(a), bool)
     G = np.zeros(Fn); GN = 0; last = None; GAINS = np.full((len(a), Fn), np.nan)
     AM = ML.applied_mask(st).astype(float)  # overlap features: fit as controls, never applied (CTO PR #56 blocker 3)
@@ -675,7 +708,7 @@ for st in STATS:
         con = beta * (X[m] - mu) / sdd
         tot = np.clip((AM * shr * con).sum(1), -ML.CAP, ML.CAP)
         mult[m] = 1 + tot; CON[m] = AM * shr * con; fitted[m] = True
-        mh = m & has
+        mh = m & hasf
         if mh.any():  # out-of-sample ablation gains on this week's rows (used only for LATER weeks)
             pm, am, cm = p[mh], a[mh], (AM * shr * beta * (X[mh] - mu) / sdd)
             full = np.abs(am - pm * (1 + np.clip(cm.sum(1), -ML.CAP, ML.CAP)))
@@ -692,7 +725,7 @@ for st in STATS:
         allv.setdefault(gid, []).append((gk, v))
     for i, (gid, gk) in enumerate(zip(ids, D.gkey.values)):
         l = allv.get(gid, []); prv[i] = np.array([v for k_, v in l if k_ < gk and not np.isnan(v)][-16:], float)
-    posk = D.position.replace({'FB': 'RB'}).values
+    posk = (D.pos_fixed if 'pos_fixed' in D else D.position).replace({'FB': 'RB', 'HB': 'RB'}).values
     ratio = np.where(has, a / np.maximum(pa_, .5), np.nan)
     def own_q(Q):
         return np.stack([np.quantile(v, Q) / max(v.mean(), .5) if len(v) >= 3 else np.full(len(Q), np.nan) for v in prv])
@@ -701,8 +734,8 @@ for st in STATS:
     for wi in range(nw):
         m = wk == wi
         for pk in np.unique(posk[m]):
-            mm = m & (posk == pk); prior = ratio[(wk < wi) & (posk == pk) & has]
-            if len(prior) < 50: prior = ratio[(wk < wi) & has]
+            mm = m & (posk == pk); prior = ratio[(wk < wi) & (posk == pk) & hasf]
+            if len(prior) < 50: prior = ratio[(wk < wi) & hasf]
             if len(prior) < 50: prior = np.array([0.5, 1.0, 1.5])
             pool_lo[mm] = np.quantile(prior, QG); pool_hi[mm] = np.quantile(prior, QH)
     def blend(own, pool):
@@ -746,9 +779,22 @@ for st in STATS:
         cb = ML.ceil_fix(pr + ZL.get(st, 1.5) * np.sqrt(np.maximum(pr, 0) * s_), p, st)
     fb = np.minimum(fb, pr)
     valid = (Nn[wk] >= MINR) & has & fitted
-    out = dict(rows=int(valid.sum()), by_season={}, weights=None, oos={})
+    out = dict(rows=int((valid & core).sum()), rows_added=int((valid & ~core).sum()), by_season={}, by_season_added={}, by_group_added={}, weights=None, oos={})
+    # FIX G: added (non-core) rows, same walk-forward weights; MAE with vs without the layer, by season and by group
+    rawp = D.position.values; posf_ = (D.pos_fixed if 'pos_fixed' in D else D.position).values
+    grp = np.array([added_group(st, rp, pf) for rp, pf in zip(rawp, posf_)])
     for yy in EVAL:
-        mm = valid & (yrs == yy)
+        mm = valid & ~core & (yrs == yy)
+        if mm.any():
+            out['by_season_added'][int(yy)] = dict(n=int(mm.sum()), mae_before=float(np.abs(a[mm] - p[mm]).mean()), mae_after=float(np.abs(a[mm] - pa_[mm]).mean()),
+                                                   mean_abs_move=float(np.abs(pa_[mm] / np.maximum(p[mm], 1e-9) - 1).mean()))
+    hmA = valid & ~core & np.isin(yrs, HELD)
+    for g in sorted(set(grp[hmA])):
+        mm = hmA & (grp == g)
+        out['by_group_added'][g] = dict(n=int(mm.sum()), mae_before=float(np.abs(a[mm] - p[mm]).mean()), mae_after=float(np.abs(a[mm] - pa_[mm]).mean()),
+                                        mean_abs_move=float(np.abs(pa_[mm] / np.maximum(p[mm], 1e-9) - 1).mean()))
+    for yy in EVAL:
+        mm = valid & core & (yrs == yy)
         if not mm.any(): continue
         par = ML.rnd(pa_, st)
         out['by_season'][int(yy)] = dict(
@@ -768,7 +814,7 @@ for st in STATS:
             pred_hit_before=float((a[mm] >= pr[mm]).mean()), pred_hit_after=float((a[mm] >= par[mm]).mean()),
             ceil_cov_before=float((a[mm] <= cb[mm]).mean()), ceil_cov_after=float((a[mm] <= ce_after[mm]).mean()),
             ceil_ratio_before=float(cb[mm].sum() / max(p[mm].sum(), 1e-9)), ceil_ratio_after=float(ce_after[mm].sum() / max(p[mm].sum(), 1e-9)))
-    hm = valid & np.isin(yrs, HELD)
+    hm = valid & core & np.isin(yrs, HELD)
     for j, f in enumerate(ML.FEATS):
         gv = GAINS[hm, j]; gv = gv[~np.isnan(gv)]
         out['oos'][f] = dict(mae_gain=float(gv.mean()) if len(gv) else None, n=int(len(gv)))
@@ -870,6 +916,11 @@ L += ['', '## Stage 3 free sources (football only; walk-forward; 0 when unavaila
       '| feature | coverage in active window | rows with data | window start | active |', '|---|---|---|---|---|']
 L += [f"| {k} | {v['coverage']:.0%} | {v['with_data']}/{v['rows']} (min {v['min_rows']}) | {v['window_start'] or '-'} | {'yes' if v['active'] else 'no (held at 0)'} |" for k, v in FS_COV.items()]
 L += ['', 'Source health: ' + '; '.join(f"{i['name']}={'ok' if i['ok'] else 'FAILED'}" for i in FSD['status'].as_list())]
+L += ['', '## FIX G: added lines (players outside the core fit set), same walk-forward weights, MAE without -> with the layer', '',
+      '| stat | group | n (held-out) | MAE without layer | MAE with layer | change | mean move |', '|---|---|---|---|---|---|---|']
+for _st, _o in RES['stats'].items():
+    for _g, _v in sorted((_o.get('by_group_added') or {}).items()):
+        L.append(f"| {_st} | {_g} | {_v['n']} | {_v['mae_before']:.3f} | {_v['mae_after']:.3f} | {(_v['mae_after'] / max(_v['mae_before'], 1e-9) - 1) * 100:+.2f}% | {_v['mean_abs_move'] * 100:.1f}% |")
 L += ['', f"State rows for the upcoming week {NEXT}: {len(STATE['rows'])}"]
 open(f'{OUT}/R21_RESULTS.md', 'w').write('\n'.join(L) + '\n')
 print('done', f'{time.time()-t0:.0f}s')
