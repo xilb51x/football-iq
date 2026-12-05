@@ -7,6 +7,10 @@ OUT=os.environ.get('OUT','week7')
 R={(r['a'],r['h']):r for r in pickle.load(open('R.pkl','rb'))};VP=pickle.load(open('VP.pkl','rb'))
 P=pd.read_pickle('all.pkl');c=pd.read_pickle('clean.pkl');off=pd.read_pickle('off.pkl');de=pd.read_pickle('de.pkl')
 dn=dict(pd.read_csv('players.csv',low_memory=False)[['gsis_id','display_name']].dropna().values)
+import td_share as _TS  # FIX A (Dec 5 2026): TD share model v2, backtest/FIX_A_TD_SHARE_20261205.md
+_PO={'QB':0,'RB':1,'FB':1,'WR':2,'TE':3};_pp=pd.read_csv('players.csv',low_memory=False)
+_pp=_pp[_pp.position.isin(list(_PO))].dropna(subset=['display_name']).assign(o=lambda d:d.position.map(_PO)).sort_values('o')
+POSN=_pp.drop_duplicates('display_name').set_index('display_name').position.replace({'FB':'RB'}).to_dict()
 # drive-level rates
 d=P[P.drive.notna()&P.posteam.notna()].groupby(['game_id','posteam','fixed_drive']).agg(res=('fixed_drive_result','first'),defteam=('defteam','first')).reset_index()
 fgd=d.assign(fg=d.res.eq('Field goal'),td=d.res.eq('Touchdown'))
@@ -98,6 +102,14 @@ for (a,h),rows in VP.items():  # all games computed (US.pkl feeds THRESHOLDS); o
         rz=P[(P.posteam==t)&(P.yardline_100<=10)&(P.rush_attempt==1)].rusher_player_id.map(dn).value_counts(normalize=True)
         rzt=P[(P.posteam==t)&(P.yardline_100<=20)&(P.pass_attempt==1)].receiver_player_id.map(dn).value_counts(normalize=True)
         rzs=sum(rz.get(nm,0) for nm in mine);rzts=sum(rzt.get(nm,0) for nm in mine)
+        # FIX A v2 shares (season-to-date usage among this team's listed players; projected carries from the volume model)
+        _r5=P[(P.posteam==t)&(P.yardline_100<=5)&(P.rush_attempt==1)].rusher_player_id.map(dn).value_counts()
+        _t10=P[(P.posteam==t)&(P.yardline_100<=10)&(P.pass_attempt==1)].receiver_player_id.map(dn).value_counts()
+        _tg=P.loc[(P.posteam==t)&(P.pass_attempt==1)&P.receiver_player_id.notna(),['week','receiver_player_id']].copy();_tg['n_']=_tg.receiver_player_id.map(dn);_tgp=(_tg.n_.value_counts()/_tg.groupby('n_').week.nunique()).fillna(0)
+        def _sh(d):
+            _s=sum(d.values());return {k_:(v_/_s if _s>0 else 0.0) for k_,v_ in d.items()}
+        _V2=dict(car=_sh({n_:max(0.0,float(v_.get('rush att',(0,0))[1])) for n_,v_ in mine.items()}),c5=_sh({n_:float(_r5.get(n_,0)) for n_ in mine}),
+                 t10=_sh({n_:float(_t10.get(n_,0)) for n_ in mine}),tgt=_sh({n_:float(_tgp.get(n_,0)) for n_ in mine}))
         US.setdefault('tdsplit',{})[t]=(passTD,rushTD)
         L.append(f"\n**{t}**\n\n| Player | "+' | '.join(COLS)+" |\n|---|"+'---|'*len(COLS))
         for nm,v in mine.items():
@@ -107,6 +119,13 @@ for (a,h),rows in VP.items():  # all games computed (US.pkl feeds THRESHOLDS); o
             ry=v.get('rush yds',(0,0));cy=v.get('rec yds',(0,0));rc=v.get('receptions',(0,0));py=v.get('pass yds',(0,0))
             rr=v.get('rush+rec yds',(ry[0]+cy[0],ry[1]+cy[1]) if not isqb else ry)
             etd=rushTD*(0.5*ry[1]/rush_tot+0.5*(rz.get(nm,0)/rzs if rzs else ry[1]/rush_tot))+(passTD*(0.5*cy[1]/rec_tot+0.5*(rzt.get(nm,0)/rzts if rzts else cy[1]/rec_tot)) if not isqb else 0)
+            if _TS.enabled():  # FIX A (Dec 5 2026): v2 weights + calibration; the old etd is kept in US['etd_v1']
+                US.setdefault('etd_v1',{})[(t,nm)]=etd
+                _s2=dict(proj_rush_yds_share=ry[1]/rush_tot,proj_carry_share=_V2['car'][nm],inside10_carry_share=(rz.get(nm,0)/rzs if rzs else ry[1]/rush_tot),inside5_carry_share=(_V2['c5'][nm] if sum(_V2['c5'].values()) else ry[1]/rush_tot),
+                         proj_rec_yds_share=cy[1]/rec_tot,target_share=_V2['tgt'][nm],inside20_target_share=(rzt.get(nm,0)/rzts if rzts else cy[1]/rec_tot),inside10_target_share=(_V2['t10'][nm] if sum(_V2['t10'].values()) else cy[1]/rec_tot))
+                _pos='QB' if isqb else POSN.get(nm,'other');_rp,_cp,_raw=_TS.raw_etd(rushTD,passTD,_s2,isqb);_p2=_TS.calibrated_p(_raw,_pos)
+                US.setdefault('td_v2',{})[(t,nm)]=dict(version=_TS.VERSION,pos=_pos,rushTD=float(rushTD),passTD=float(passTD),shares={k_:float(v_) for k_,v_ in _s2.items()},rush_part=float(_rp),rec_part=float(_cp),raw_etd=float(_raw),p=float(_p2),p_v1=float(1-np.exp(-etd)))
+                etd=_TS.etd_equiv(_p2)
             US.setdefault('etd',{})[(t,nm)]=etd
             fl_=rc[0]+0.1*(ry[0]+cy[0])+0.04*py[0]+((4*pt[0]-2*(it[1] if it else 0)) if isqb and pt else 0)
             md_=rc[1]+0.1*(ry[1]+cy[1])+0.04*py[1]+6*etd+((4*passTD-2*(it[2] if it else 0.7)) if isqb else 0)

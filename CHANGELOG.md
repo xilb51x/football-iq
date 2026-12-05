@@ -2,6 +2,12 @@
 
 Newest first. Times are ET. Maintained by the CTO bot.
 
+
+## 2026-12-05: Fix A, anytime-TD share model v2 (PR pending; not live until James approves)
+- `football/td_share.py` (new) and `football/user_stats.py`: refit TD share weights plus position-aware calibration (walk-forward 2019-2026). Kill switch: `FIQ_TD_SHARE=v1`.
+- Backtest: `backtest/FIX_A_TD_SHARE_20261205.md`. Log loss .5049 to .4959 and Brier .1623 to .1609, better in 7 of 7 test seasons. Harness: `backtest/fix_a_20261205/`.
+- Week 13 preview page: `dashboard/web/fixes/td-share-v2-w13.html`. Test: `tests/test_td_share.py`.
+
 ## 2026-12-05 12:24 PM ET: Default stake on queued slips is $0.50 (extends PR #88, not yet deployed)
 - What: new queued slips (created on the page or by the loader) now default to a **$0.50** stake, matching James's usual exact-stake $0.50 combos. The page's stake chips start at $0.50 ($0.50 / $5 / $10 / $25, or type any amount). Other defaults are unchanged (paper, combo, auto "Slip N"). Existing test fixtures that pass an explicit $10 are unchanged. The preview store's three Week 13 paper slips were set to $0.50; the old migrated "Slip 1" and the Sent test slip were cleared from the preview store only.
 - Why: follow-up on PR #88 so a new slip is ready to send at James's usual $0.50 without editing the stake first.
