@@ -17,8 +17,12 @@ import sys
 
 try:  # plain-football wording (Dec 4 2026); same folder
     import plain_words as PW
+    import reconcile as RC
+    import line_why as LW
 except ImportError:  # pragma: no cover - package-style import
     from . import plain_words as PW
+    from . import reconcile as RC
+    from . import line_why as LW
 
 # Categories we explain. Aliases map volume / published wording onto the dashboard stat names.
 CATS = [
@@ -614,6 +618,21 @@ def match_metric_line(ml, pub):
         if st == "team points" or same_player(ln.get("name"), pub.get("player")) or same_player(ln.get("name"), pub.get("player_short")):
             return ln
     return None
+
+
+def unused_metrics(ml):
+    """Registered metrics that reached no line in this build (shown on write-ups so an unused or unwired metric is never hidden)."""
+    reg = (ml or {}).get("registry")
+    if not isinstance(reg, list):
+        return []
+    used = {m.get("metric_id") for ln in (ml or {}).get("lines") or [] for m in ln.get("metrics") or []}
+    out = []
+    for r in reg:
+        if not isinstance(r, dict) or r.get("id") in used or r.get("id") in getattr(PW, "FACTOR_SKIP", ()):
+            continue
+        t = PW.factor_text(r.get("id"), None)
+        out.append(f"{(t or {}).get('name') or r.get('label') or r.get('id')} ({r.get('id')})")
+    return out
 
 
 def metric_rows(ln):
@@ -1214,6 +1233,21 @@ def render_player(rec):
     L.append("## What these numbers mean")
     L.extend(_range_paragraph(rec, stat, name, noun))
     L.append("")
+    ch = rec.get("chain")
+    if ch and (ch.get("lines") or ch.get("issues")):
+        L.append("## The arithmetic, step by step")
+        L.extend(ch["lines"] or ["- No step-by-step record was attached to this line."])
+        L.append("")
+        flagged = [i for i in ch.get("issues") or [] if i["severity"] in ("break", "gap")]
+        if flagged:
+            L.append("## Flagged: the math does not fully add up yet" if any(i["severity"] == "break" for i in flagged) else "## Flagged: some steps have no number")
+            for i in flagged:
+                L.append(f"- {i['text']}")
+            L.append("")
+        for i in [i for i in ch.get("issues") or [] if i["severity"] == "note"][:4]:
+            L.append(f"- Note: {i['text']}")
+        if any(i["severity"] == "note" for i in ch.get("issues") or []):
+            L.append("")
 
     ln = rec.get("metric_layer")
     pred_in = float(ln["pred_in"]) if ln and ln.get("pred_in") is not None else None
@@ -1247,8 +1281,9 @@ def render_player(rec):
         total = sum(m["delta"] for m in movers)
         any_reduced = False
         if movers:
-            L.append(f"These factors take the starting number from {_fmt(pred_in, stat)} to {_fmt(ln.get('pred'), stat)}. "
-                     "Biggest effects first:")
+            _raw = pred_in * float(ln.get("mult") or 1.0)
+            L.append(f"These factors take the starting number from {RC.num(pred_in, stat)} to {RC.num(_raw, stat)} before rounding "
+                     f"(×{float(ln.get('mult') or 1.0):.3f}); it publishes as {_fmt(ln.get('pred'), stat)}. Biggest effects first:")
             for m in movers[:8]:
                 t = PW.factor_text(m["metric_id"], opp)
                 red = " (reduced strength)" if m.get("reduced") else ""
@@ -1278,6 +1313,9 @@ def render_player(rec):
             sect = True
         if nodata:
             L.append("- Not enough weeks of data yet to move a number: " + "; ".join(PW.factor_text(m["metric_id"], opp)["name"] for m in nodata) + ".")
+            sect = True
+        if rec.get("unused_metrics"):
+            L.append("- Flagged, used in no number on any line this week: " + "; ".join(rec["unused_metrics"]) + ".")
             sect = True
         if not sect:
             L.append("- Nothing else.")
@@ -1311,6 +1349,8 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
     flags = load_flags(flags=flags)
     ml_ok = bool(metric_layer and metric_layer.get("ok"))
     recs = []
+    _vidx = LW.index_volume(volume_rows)
+    _unused = unused_metrics(metric_layer) if ml_ok else []
     _game_by_ah = {(g.get("away"), g.get("home")): g for g in (games or []) if g}
     for pub in published_rows:
         vol = _match_row(volume_rows, pub)
@@ -1359,10 +1399,31 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
         mln = match_metric_line(metric_layer, pub) if ml_ok else None
         if mln:
             rec["metric_layer"] = mln
+            rec["unused_metrics"] = _unused
             rec["checked_not_applied"] = checked_not_applied(applied, extra, metric_layer_on=True)
         else:
             why = layer_off_reason(metric_layer, flags)
             rec["checked_not_applied"] = checked_not_applied(applied, extra, metric_layer_on=False, metric_layer_reason=why)
+        try:
+            _pubd = {"floor": pub.get("floor"), "prediction": pub.get("prediction"), "ceiling": pub.get("ceiling")}
+            if vol:
+                _res = RC.reconcile_volume_line(pub["stat"], vol, layer=mln, pub=_pubd, sibling=LW.siblings_for(_vidx, pub.get("team"), pub.get("player")))
+            elif pub["stat"] in ("pass TD", "INT"):
+                _res = RC.reconcile_poisson_line(pub["stat"], _pubd)
+            elif pub["stat"] == "rush+rec yds":
+                _comp = {st: next(({"floor": q.get("floor"), "prediction": q.get("prediction"), "ceiling": q.get("ceiling")} for q in published_rows
+                                   if q.get("stat") == st and q.get("team") == pub.get("team") and (q.get("away"), q.get("home")) == (pub.get("away"), pub.get("home"))
+                                   and same_player(q.get("player"), pub.get("player"))), None) for st in ("rush yds", "rec yds")}
+                _res = RC.reconcile_sum_line(_pubd, _comp)
+            else:
+                _res = RC.reconcile_missing(pub["stat"])
+        except Exception:
+            _res = None
+        if _res:
+            _bad = [i for i in _res["issues"] if i["severity"] in ("break", "gap")]
+            rec["chain"] = {"lines": RC.chain_lines(_res, pub["stat"]), "issues": _res["issues"], "ok": _res["ok"], "summary": _res["summary"]}
+            rec["math"] = {"ok": _res["ok"], "flag": ("break" if any(i["severity"] == "break" for i in _bad) else ("gap" if _bad else None)),
+                           "summary": _res["summary"], "kind": "stat"}
         rec["text"] = render_player(rec)
         recs.append(rec)
     off_why = None if ml_ok else layer_off_reason(metric_layer, flags)
@@ -1506,6 +1567,12 @@ def attach_to_slate(slate, records):
             # Slate copy is text only and drops the generic "checked but not applied" list (it is on the Game tab).
             # Full structured records stay in WHY.json. Keeps a full-week slate well under the 6 MB function limit.
             line["why"] = {"text": slim_text(rec), "asof": rec.get("asof")}
+            if rec.get("math"):
+                line["why"]["math"] = rec["math"]
+        elif not line.get("why"):
+            # No build record with the same numbers (a TD line, or a line whose numbers changed since the record was built):
+            # still give it its own write-up from the line's own numbers, with the missing steps flagged, never skipped.
+            line["why"] = fallback_line_why(line, slate, g, by_game)
     rec_by_gid = {}
     rec_by_ah = {}
     for rec in records or []:
@@ -1517,12 +1584,39 @@ def attach_to_slate(slate, records):
         if rec.get("away") and rec.get("home"):
             rec_by_ah.setdefault((rec["away"], rec["home"]), rec)
     for g in slate.get("games") or []:
+        # keys are not betting words (the slate guard bans a "spread" key); the page maps game winner/spread/total pts onto these
+        g["bets_why"] = {key: LW.render_game_bet(g, st, total_sd=slate.get("total_sd"), asof=slate.get("generated_at"))
+                         for key, st in (("winner", "game winner"), ("margin", "spread"), ("total", "total pts"))}
         rec = rec_by_gid.get(g.get("game_id")) or rec_by_ah.get((g.get("away"), g.get("home")))
         if rec:
             g["why"] = _apply_slate_game(rec, g)
         elif g.get("game_id") in by_game:
             g["why"] = by_game[g["game_id"]]
     return slate
+
+
+def _team_points(game, team, by_game):
+    """Projected points for `team` from the game write-up record, else from the slate game's margin and total."""
+    bg = (by_game or {}).get((game or {}).get("game_id")) or {}
+    if bg.get("away_pts") is not None and game:
+        return bg["away_pts"] if team == game.get("away") else bg.get("home_pts")
+    if game and game.get("margin") is not None and game.get("total_pts") is not None and game.get("winner"):
+        hi, lo = (game["total_pts"] + game["margin"]) / 2.0, (game["total_pts"] - game["margin"]) / 2.0
+        return hi if team == game["winner"] else lo
+    return None
+
+
+def fallback_line_why(line, slate, game, by_game):
+    """Write-up for a line with no matching build record. Uses only the line's own numbers; flags what is missing."""
+    try:
+        if line.get("stat") == "anytime TD":
+            w = LW.render_td(line, team_pts=_team_points(game, line.get("team"), by_game), asof=slate.get("generated_at"))
+        else:
+            w = LW.render_stat(line, vol=None, calibration=slate.get("calibration"), asof=slate.get("generated_at"))
+        return {"text": w["text"], "math": w["math"], "asof": slate.get("generated_at")}
+    except Exception as e:  # never leave a line without a write-up
+        return {"text": f"{line.get('player')}: {line.get('stat')}\nThe write-up could not be built for this line ({type(e).__name__}). Floor {line.get('floor')}, prediction {line.get('prediction')}, ceiling {line.get('ceiling')}.\n",
+                "math": {"ok": False, "flag": "gap", "summary": "Write-up could not be built.", "kind": "error"}, "asof": slate.get("generated_at")}
 
 
 _GENERIC = {g["metric"] for g in GENUINE_GAPS} | {"R21 metric layer"}

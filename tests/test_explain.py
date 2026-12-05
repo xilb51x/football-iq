@@ -169,7 +169,9 @@ def test_attach_skips_when_numbers_differ():
              "lines": [{"line_id": "x", "game_id": "2026_12_CAR_TB", "team": "CAR", "player": "Bryce Young",
                         "stat": "pass att", "floor": 27, "prediction": 38, "ceiling": 48}]}
     E.attach_to_slate(slate, recs)
-    assert "why" not in slate["lines"][0]
+    # a record built from different numbers is never shown on the line, but the line still gets its own write-up from its own numbers
+    assert "Floor 27 · Prediction 38 · Ceiling 48" in slate["lines"][0]["why"]["text"]
+    assert slate["lines"][0]["why"]["math"]["flag"] == "gap"
 
 
 def test_slate_copy_is_slim():
@@ -179,7 +181,7 @@ def test_slate_copy_is_slim():
                         "stat": "pass att", "floor": 25, "prediction": 35, "ceiling": 44}]}
     E.attach_to_slate(slate, recs)
     w = slate["lines"][0]["why"]
-    assert set(w) == {"text", "asof"}
+    assert set(w) <= {"text", "asof", "math"} and {"text", "asof"} <= set(w)
     # Plain card: no generic source-gap bullets (the Game tab says it once) and no engineering wording.
     assert "Referee crew" not in w["text"].split("## Football factors")[0]
     assert "pass-rush mismatch" in w["text"].lower() and "Weather:" in w["text"]
