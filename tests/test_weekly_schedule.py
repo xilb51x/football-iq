@@ -26,8 +26,9 @@ def ev(away, home, when):
     return {'away': away, 'home': home, 'kickoff_et': when, 'final': False}
 
 
-def test_week_14_gate():
-    assert S.week_allowed(2026, 13) is False
+def test_week_13_gate():
+    assert S.week_allowed(2026, 12) is False
+    assert S.week_allowed(2026, 13) is True
     assert S.week_allowed(2026, 14) is True
     assert S.week_allowed(2026, 18) is True
     assert S.week_allowed(2025, 18) is False
@@ -49,14 +50,30 @@ def test_est_and_edt_fixed_crons():
     sat = first(2026, 12, 5, 14, 0)
     assert S.fixed_slot(sat, '0 19 * * 6')[5:] == ('refresh', 'final')
     assert S.fixed_slot(sat, '0 18 * * 6') is None
+    sat_am = first(2026, 12, 5, 10, 0)
+    assert S.fixed_slot(sat_am, '0 15 * * 6')[5:] == ('refresh', 'injury')
+    assert S.fixed_slot(sat_am, '0 14 * * 6') is None
+    sat_pm = first(2026, 12, 5, 18, 0)
+    assert S.fixed_slot(sat_pm, '0 23 * * 6')[5:] == ('refresh', 'injury')
+    assert S.fixed_slot(sat_pm, '0 22 * * 6') is None
+    sat_am_edt = first(2026, 7, 5, 10, 0)
+    assert sat_am_edt.utcoffset() == dt.timedelta(hours=-4)
+    assert S.fixed_slot(sat_am_edt, '0 14 * * 6')[5:] == ('refresh', 'injury')
+    assert S.fixed_slot(sat_am_edt, '0 15 * * 6') is None
+    sat_pm_edt = first(2026, 7, 5, 18, 0)
+    assert S.fixed_slot(sat_pm_edt, '0 22 * * 6')[5:] == ('refresh', 'injury')
+    assert S.fixed_slot(sat_pm_edt, '0 23 * * 6') is None
     # The matching UTC cron, hours away from the slot, does not run.
     assert S.fixed_slot(wed.replace(hour=10), '30 22 * * 3,4,5') is None
 
 
-def test_decide_skips_before_week_14_and_runs_the_tuesday_full():
+def test_decide_skips_before_week_13_and_runs_the_tuesday_full():
     tue = first(2026, 12, 1, 8, 0)
-    early = S.decide(tue, [], 2026, 13, schedule='0 13 * * 2')
-    assert early['skip'] is True and 'week 14' in early['reason']
+    early = S.decide(tue, [], 2026, 12, schedule='0 13 * * 2')
+    assert early['skip'] is True and 'week 13' in early['reason']
+    # Week 13 itself is allowed so Saturday pulls and Sunday windows run this week.
+    full13 = S.decide(tue, [ev('BUF', 'NE', tue.replace(hour=20))], 2026, 13, schedule='0 13 * * 2')
+    assert full13['action'] == 'full' and full13['skip'] is False and full13['week'] == '13'
     full = S.decide(tue, [ev('BUF', 'NE', tue.replace(hour=20))], 2026, 14, schedule='0 13 * * 2')
     assert full['action'] == 'full' and full['skip'] is False and full['week'] == '14'
     assert full['request_key'] == '2026w14:full'
@@ -137,10 +154,37 @@ def json_dump(obj):
     return obj
 
 
+def test_week_13_saturday_injury_slots_dispatch_refresh():
+    # Saturday Dec 5 2026 is Week 13. 10 AM and 6 PM are injury refreshes; 2 PM stays final.
+    sat_am = first(2026, 12, 5, 10, 0)
+    am = S.decide(sat_am, [ev('SF', 'NYG', first(2026, 12, 6, 13, 0))], 2026, 13, schedule='0 15 * * 6')
+    assert am['skip'] is False and am['action'] == 'refresh' and am['refresh_kind'] == 'injury'
+    assert am['request_key'] == '2026w13:refresh:injury'
+    sat_mid = first(2026, 12, 5, 14, 0)
+    mid = S.decide(sat_mid, [ev('SF', 'NYG', first(2026, 12, 6, 13, 0))], 2026, 13, schedule='0 19 * * 6')
+    assert mid['skip'] is False and mid['action'] == 'refresh' and mid['refresh_kind'] == 'final'
+    sat_pm = first(2026, 12, 5, 18, 0)
+    pm = S.decide(sat_pm, [ev('SF', 'NYG', first(2026, 12, 6, 13, 0))], 2026, 13, schedule='0 23 * * 6')
+    assert pm['skip'] is False and pm['action'] == 'refresh' and pm['refresh_kind'] == 'injury'
+
+
+def test_week_13_sunday_window_stays_due_until_kickoff():
+    sun = first(2026, 12, 6, 13, 0)
+    games = [ev('SF', 'NYG', sun)]
+    cron = '*/15 12-23 * * 0,1,4,5,6'
+    hit = S.decide(sun.replace(hour=11, minute=30), games, 2026, 13, schedule=cron)
+    assert hit['action'] == 'window' and hit['publish_window'] == '1pm' and hit['changed_only'] == '1'
+    still = S.decide(sun.replace(hour=12, minute=15), games, 2026, 13, schedule=cron)
+    assert still['action'] == 'window' and still['publish_window'] == '1pm'
+    locked = S.decide(sun.replace(hour=13, minute=1), games, 2026, 13, schedule=cron)
+    assert locked['skip'] is True
+
+
 def test_workflow_crons_and_no_betting_schedule():
     text = open(os.path.join(REPO, '.github', 'workflows', 'football-weekly.yml')).read()
     for cron in ('0 13 * * 2', '0 12 * * 2', '30 22 * * 3,4,5', '30 21 * * 3,4,5',
-                 '0 19 * * 6', '0 18 * * 6', '*/15 12-23 * * 0,1,4,5,6', '0,15,30,45 0-1 * * 0,1,2,5,6'):
+                 '0 15 * * 6', '0 14 * * 6', '0 19 * * 6', '0 18 * * 6',
+                 '0 23 * * 6', '0 22 * * 6', '*/15 12-23 * * 0,1,4,5,6', '0,15,30,45 0-1 * * 0,1,2,5,6'):
         assert cron in text
     assert 'football/weekly_schedule.py' in text
     assert 'football-publish.yml' in text

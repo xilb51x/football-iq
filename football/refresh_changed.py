@@ -84,7 +84,18 @@ def main():
     if before_n < 1:
         raise SystemExit('FAIL published slate has no games; refusing to refresh')
     scratch = f'/workspace/football_refresh/{season}w{wk:02d}_{args.kind}'
-    sh(f"rm -rf {scratch} && mkdir -p {scratch} && tar -C {root} {' '.join('--exclude='+repr(x) for x in EXC)} -cf - . | tar -C {scratch} -xf -", cwd=root)
+    # tar excludes audit_bak (large history). slate.py always reads audit_bak/old/SLATE_SUMMARY.md
+    # for its header/footer template, so copy that tree the same way postinactives.py does.
+    # backtest/*.py is optional here: none of the refresh steps import it, and the inputs bundle
+    # may ship an empty backtest dir.
+    sh(
+        f"rm -rf {scratch} && mkdir -p {scratch} && "
+        f"tar -C {root} {' '.join('--exclude='+repr(x) for x in EXC)} -cf - . | tar -C {scratch} -xf - && "
+        f"mkdir -p {scratch}/audit_bak && cp -rp {root}/audit_bak/old {scratch}/audit_bak/ && "
+        f"mkdir -p {scratch}/backtest && "
+        f"if compgen -G {root}/backtest/*.py >/dev/null; then cp -p {root}/backtest/*.py {scratch}/backtest/; fi",
+        cwd=root,
+    )
     keep = [list(C._pair(k)) for k in changed]
     code = (
         "import json; o=json.load(open('order.json')); w={keep!r}; "

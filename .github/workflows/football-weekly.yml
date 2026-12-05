@@ -1,4 +1,4 @@
-# Weekly Football IQ schedule (James, week 14 of the 2026 season onward).
+# Weekly Football IQ schedule (James, week 13 of the 2026 season onward).
 # GitHub Actions only. Calls football-publish.yml (action=full, action=refresh, action=window).
 # It does not build a second model pipeline and it does not deploy the site.
 #
@@ -13,11 +13,15 @@
 #   Tuesday 8:00 AM          full preliminary slate for the new week (after Monday night)
 #   Wednesday/Thursday/Friday 5:30 PM
 #                            injury + QB refresh, changed games only (after the afternoon practice report)
+#   Saturday 10:00 AM        injury + roster + news refresh, changed games only
 #   Saturday 2:00 PM         final pre-game refresh, changed games only (designations + weather)
+#   Saturday 6:00 PM         injury + roster + news refresh, changed games only
 #   Thu/Fri/Sat/Sun/Mon      from the first inactives release (~90 min out) until kickoff
+#                            (official inactives + a fresh weather.gov hourly forecast; a missing
+#                            outdoor forecast blocks the run and alerts)
 #
 # A failed run does not push. push_slate_netlify.py refuses an empty slate, and an unchanged diff
-# writes nothing. Before week 14 of 2026 the decider skips. Football inputs only: no lines, prices, or betting fields.
+# writes nothing. Before week 13 of 2026 the decider skips. Football inputs only: no lines, prices, or betting fields.
 # Secrets are the existing NETLIFY_TOKEN, NCB_FOOTBALL_KEY, NCB_FOOTBALL_INSTANCE names. Nothing is printed.
 # This file does nothing on a schedule until it is on the default branch.
 # No workflow-level concurrency: a long refresh must not delay the decision to queue the
@@ -29,8 +33,12 @@ on:
     - cron: "0 12 * * 2"                  # Tue 8:00 AM ET (EDT)
     - cron: "30 22 * * 3,4,5"             # Wed/Thu/Fri 5:30 PM ET (EST)
     - cron: "30 21 * * 3,4,5"             # Wed/Thu/Fri 5:30 PM ET (EDT)
+    - cron: "0 15 * * 6"                  # Sat 10:00 AM ET (EST)
+    - cron: "0 14 * * 6"                  # Sat 10:00 AM ET (EDT)
     - cron: "0 19 * * 6"                  # Sat 2:00 PM ET (EST)
     - cron: "0 18 * * 6"                  # Sat 2:00 PM ET (EDT)
+    - cron: "0 23 * * 6"                  # Sat 6:00 PM ET (EST)
+    - cron: "0 22 * * 6"                  # Sat 6:00 PM ET (EDT)
     - cron: "*/15 12-23 * * 0,1,4,5,6"    # game-day watch, daytime ET span (both offsets)
     - cron: "0,15,30,45 0-1 * * 0,1,2,5,6"  # through ~8:45 PM ET (EST evening is 01:00 UTC)
   workflow_dispatch:
