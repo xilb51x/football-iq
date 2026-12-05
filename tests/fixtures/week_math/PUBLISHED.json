@@ -1,0 +1,653 @@
+{
+ "order": [
+  {
+   "header": "## Sun 1:00 PM ET | Detroit Lions at Atlanta Falcons",
+   "a": "DET",
+   "h": "ATL",
+   "ko": "1:00 PM ET",
+   "away": "Detroit Lions",
+   "home": "Atlanta Falcons",
+   "weather": "- Weather: 70F at kickoff rising to 73F, wind 10 mph S, PoP 89%, Showers And Thunderstorms; WIND FLAG (8.1) (sustained wind 15 mph inside the kickoff window (kickoff hour + 3 h) >= 15): passing/FG lowered unless career splits hold; team scores -1 each (total -2)"
+  },
+  {
+   "header": "## Sun 1:00 PM ET | Jacksonville Jaguars at Chicago Bears",
+   "a": "JAX",
+   "h": "CHI",
+   "ko": "1:00 PM ET",
+   "away": "Jacksonville Jaguars",
+   "home": "Chicago Bears",
+   "weather": "- Weather: 54F at kickoff, wind 15 mph ENE, PoP 100%, Rain; WIND FLAG (8.1) (kickoff-hour sustained wind 15 mph >= 15; kickoff-window gust 25 mph >= 25): passing/FG lowered unless career splits hold; team scores -1 each (total -2)"
+  },
+  {
+   "header": "## Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "ko": "1:00 PM ET",
+   "away": "Cincinnati Bengals",
+   "home": "Cleveland Browns",
+   "weather": "- Weather: 58F at kickoff rising to 60F, wind 12 mph SE, PoP 96%, Light Rain; WIND FLAG (8.1) (ESPN/AccuWeather gust 28 mph and weather.gov gust 35 mph; sustained wind 18 mph inside the kickoff window (kickoff hour + 3 h) >= 15; kickoff-window gust 35 mph >= 25): passing/FG lowered unless career splits hold; team scores -1 each (total -2)"
+  },
+  {
+   "header": "## Sun 1:00 PM ET | Washington Commanders at Tennessee Titans",
+   "a": "WAS",
+   "h": "TEN",
+   "ko": "1:00 PM ET",
+   "away": "Washington Commanders",
+   "home": "Tennessee Titans",
+   "weather": "- Weather: 71F at kickoff rising to 73F, wind 20 mph S, PoP 100%, Showers And Thunderstorms; WIND FLAG (8.1) (kickoff-hour sustained wind 20 mph >= 15; ESPN/AccuWeather gust 29 mph and weather.gov gust 35 mph; kickoff-window gust 35 mph >= 25): passing/FG lowered unless career splits hold; team scores -1 each (total -2)"
+  },
+  {
+   "header": "## Sun 1:00 PM ET | Green Bay Packers at New Orleans Saints",
+   "a": "GB",
+   "h": "NO",
+   "ko": "1:00 PM ET",
+   "away": "Green Bay Packers",
+   "home": "New Orleans Saints",
+   "weather": "- Weather: Caesars Superdome: indoor (dome/closed roof); no adjustment, conditions neutral"
+  },
+  {
+   "header": "## Sun 1:00 PM ET | San Francisco 49ers at New York Giants",
+   "a": "SF",
+   "h": "NYG",
+   "ko": "1:00 PM ET",
+   "away": "San Francisco 49ers",
+   "home": "New York Giants",
+   "weather": "- Weather: 54F at kickoff, wind 9 mph E, PoP 9%, Mostly Cloudy; no adjustment, conditions neutral"
+  },
+  {
+   "header": "## Sun 1:00 PM ET | Los Angeles Chargers at Tampa Bay Buccaneers",
+   "a": "LAC",
+   "h": "TB",
+   "ko": "1:00 PM ET",
+   "away": "Los Angeles Chargers",
+   "home": "Tampa Bay Buccaneers",
+   "weather": "- Weather: 82F at kickoff, wind 8 mph SSE, PoP 0%, Sunny; no adjustment, conditions neutral"
+  },
+  {
+   "header": "## Sun 4:05 PM ET | Miami Dolphins at Denver Broncos",
+   "a": "MIA",
+   "h": "DEN",
+   "ko": "4:05 PM ET",
+   "away": "Miami Dolphins",
+   "home": "Denver Broncos",
+   "weather": "- Weather: 36F at kickoff falling to 34F, wind 6 mph N, PoP 22-51%, Chance Light Snow; no adjustment, conditions neutral"
+  },
+  {
+   "header": "## Sun 4:05 PM ET | Philadelphia Eagles at Arizona Cardinals",
+   "a": "PHI",
+   "h": "ARI",
+   "ko": "4:05 PM ET",
+   "away": "Philadelphia Eagles",
+   "home": "Arizona Cardinals",
+   "weather": "- Weather: 61F at kickoff falling to 59F, wind 0 mph, PoP 0%, Sunny; no adjustment, conditions neutral"
+  },
+  {
+   "header": "## Sun 4:25 PM ET | Carolina Panthers at Minnesota Vikings",
+   "a": "CAR",
+   "h": "MIN",
+   "ko": "4:25 PM ET",
+   "away": "Carolina Panthers",
+   "home": "Minnesota Vikings",
+   "weather": "- Weather: U.S. Bank Stadium: indoor (dome/closed roof); no adjustment, conditions neutral"
+  },
+  {
+   "header": "## Sun 4:25 PM ET | Buffalo Bills at New England Patriots",
+   "a": "BUF",
+   "h": "NE",
+   "ko": "4:25 PM ET",
+   "away": "Buffalo Bills",
+   "home": "New England Patriots",
+   "weather": "- Weather: 43F at kickoff falling to 42F, wind 5 mph E, PoP 0-3%, Partly Sunny; no adjustment, conditions neutral"
+  },
+  {
+   "header": "## Sun 8:20 PM ET | Houston Texans at Pittsburgh Steelers",
+   "a": "HOU",
+   "h": "PIT",
+   "ko": "8:20 PM ET",
+   "away": "Houston Texans",
+   "home": "Pittsburgh Steelers",
+   "weather": "- Weather: 57F at kickoff falling to 56F, wind 15 mph S, PoP 100%, Light Rain; WIND FLAG (8.1) (kickoff-hour sustained wind 15 mph >= 15; kickoff-window gust 31 mph >= 25): passing/FG lowered unless career splits hold; team scores -1 each (total -2)"
+  },
+  {
+   "header": "## Mon 8:15 PM ET | Dallas Cowboys at Seattle Seahawks",
+   "a": "DAL",
+   "h": "SEA",
+   "ko": "8:15 PM ET",
+   "away": "Dallas Cowboys",
+   "home": "Seattle Seahawks",
+   "weather": "- Weather: 49F at kickoff falling to 48F, wind 3 mph S, PoP 8%, Partly Sunny; no adjustment, conditions neutral"
+  }
+ ],
+ "items": [
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CIN",
+   "name": "J.Burrow",
+   "full": "Joe Burrow",
+   "lines": [
+    "- Joe Burrow 22 pass att",
+    "- Joe Burrow 13 completions",
+    "- Joe Burrow 120 pass yds",
+    "- Joe Burrow 0 pass TDs",
+    "- Joe Burrow 0 INTs"
+   ],
+   "display": [
+    "- Joe Burrow: pass att floor 22 / prediction 35 / ceiling 47",
+    "- Joe Burrow: completions floor 13 / prediction 23 / ceiling 34",
+    "- Joe Burrow: pass yds floor 120 / prediction 250 / ceiling 380",
+    "- Joe Burrow: pass TDs floor 0 / prediction 2 / ceiling 4",
+    "- Joe Burrow: INTs floor 0 / prediction 1 / ceiling 1"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CIN",
+   "name": "Chase Brown",
+   "full": "Chase Brown",
+   "lines": [
+    "- Chase Brown 5 rush att",
+    "- Chase Brown 15 rush yds",
+    "- Chase Brown 1 reception",
+    "- Chase Brown 5 rec yds",
+    "- Chase Brown 15 rush+rec yds"
+   ],
+   "display": [
+    "- Chase Brown: rush att floor 5 / prediction 10 / ceiling 15",
+    "- Chase Brown: rush yds floor 15 / prediction 40 / ceiling 65",
+    "- Chase Brown: receptions floor 1 / prediction 4 / ceiling 7",
+    "- Chase Brown: rec yds floor 5 / prediction 25 / ceiling 45",
+    "- Chase Brown: rush+rec yds floor 15 / prediction 60 / ceiling 110"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CIN",
+   "name": "Samaje Perine",
+   "full": "Samaje Perine",
+   "lines": [
+    "- Samaje Perine 2 rush att",
+    "- Samaje Perine 0 rush yds",
+    "- Samaje Perine 0 receptions",
+    "- Samaje Perine 0 rec yds",
+    "- Samaje Perine 0 rush+rec yds"
+   ],
+   "display": [
+    "- Samaje Perine: rush att floor 2 / prediction 7 / ceiling 12",
+    "- Samaje Perine: rush yds floor 0 / prediction 30 / ceiling 60",
+    "- Samaje Perine: receptions floor 0 / prediction 1 / ceiling 3",
+    "- Samaje Perine: rec yds floor 0 / prediction 10 / ceiling 35",
+    "- Samaje Perine: rush+rec yds floor 0 / prediction 35 / ceiling 95"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CIN",
+   "name": "Ja'Marr Chase",
+   "full": "Ja'Marr Chase",
+   "lines": [
+    "- Ja'Marr Chase 2 receptions",
+    "- Ja'Marr Chase 0 rec yds",
+    "- Ja'Marr Chase 0 rush+rec yds"
+   ],
+   "display": [
+    "- Ja'Marr Chase: receptions floor 2 / prediction 6 / ceiling 11",
+    "- Ja'Marr Chase: rec yds floor 0 / prediction 70 / ceiling 145",
+    "- Ja'Marr Chase: rush+rec yds floor 0 / prediction 70 / ceiling 145"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CIN",
+   "name": "Tee Higgins",
+   "full": "Tee Higgins",
+   "lines": [
+    "- Tee Higgins: blank, Questionable \u2014 wait for inactives"
+   ],
+   "display": [
+    "- Tee Higgins: blank, Questionable \u2014 wait for inactives"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CIN",
+   "name": "Mike Gesicki",
+   "full": "Mike Gesicki",
+   "lines": [
+    "- Mike Gesicki 0 receptions",
+    "- Mike Gesicki rec yds: blank, receiving yards swing too much week to week",
+    "- Mike Gesicki rush+rec yds: blank, receiving yards not called"
+   ],
+   "display": [
+    "- Mike Gesicki: receptions floor 0 / prediction 2 / ceiling 3",
+    "- Mike Gesicki rec yds: blank, receiving yards swing too much week to week",
+    "- Mike Gesicki rush+rec yds: blank, receiving yards not called"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CIN",
+   "name": "Dohnte Meyers",
+   "full": "Dohnte Meyers",
+   "lines": [
+    "- Dohnte Meyers 0 receptions",
+    "- Dohnte Meyers 0 rec yds"
+   ],
+   "display": [
+    "- Dohnte Meyers: receptions floor 0 / prediction 1 / ceiling 3",
+    "- Dohnte Meyers: rec yds floor 0 / prediction 15 / ceiling 35"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CIN",
+   "name": "Andrei Iosivas",
+   "full": "Andrei Iosivas",
+   "lines": [
+    "- Andrei Iosivas 0 receptions",
+    "- Andrei Iosivas 0 rec yds"
+   ],
+   "display": [
+    "- Andrei Iosivas: receptions floor 0 / prediction 1 / ceiling 2",
+    "- Andrei Iosivas: rec yds floor 0 / prediction 15 / ceiling 35"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CIN",
+   "name": "Jack Endries",
+   "full": "Jack Endries",
+   "lines": [
+    "- Jack Endries 0 receptions",
+    "- Jack Endries 0 rec yds"
+   ],
+   "display": [
+    "- Jack Endries: receptions floor 0 / prediction 1 / ceiling 3",
+    "- Jack Endries: rec yds floor 0 / prediction 10 / ceiling 30"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CIN",
+   "name": "Drew Sample",
+   "full": "Drew Sample",
+   "lines": [
+    "- Drew Sample: blank, minor role (about 0.9 catches, 7 yds projected), too thin to call"
+   ],
+   "display": [
+    "- Drew Sample: blank, minor role (about 0.9 catches, 7 yds projected), too thin to call"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CIN",
+   "name": "Mitchell Tinsley",
+   "full": "Mitchell Tinsley",
+   "lines": [
+    "- Mitchell Tinsley: blank, minor role (about 0.9 catches, 11 yds projected), too thin to call"
+   ],
+   "display": [
+    "- Mitchell Tinsley: blank, minor role (about 0.9 catches, 11 yds projected), too thin to call"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CIN",
+   "name": null,
+   "full": "Cincinnati",
+   "lines": [
+    "- Cincinnati 12 team points",
+    "- Cincinnati 0 team FGs",
+    "- Cincinnati 1 team sack",
+    "- Cincinnati 240 team total yards"
+   ],
+   "td": [
+    "- Ja'Marr Chase anytime TD (52%)"
+   ],
+   "display": [
+    "- Cincinnati: team points floor 12 / prediction 24 / ceiling 36",
+    "- Cincinnati: team FGs floor 0 / prediction 2 / ceiling 4",
+    "- Cincinnati: team sacks floor 1 / prediction 4 / ceiling 6",
+    "- Cincinnati: team total yards floor 240 / prediction 320 / ceiling 400"
+   ],
+   "td_display": [
+    "- Ja'Marr Chase anytime TD (52%) \u25bd TD model 45%"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CLE",
+   "name": "S.Sanders",
+   "full": "Shedeur Sanders",
+   "lines": [
+    "- Shedeur Sanders: blank, only 1 game in his current CLE role, no reliable sample"
+   ],
+   "display": [
+    "- Shedeur Sanders: blank, only 1 game in his current CLE role, no reliable sample"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CLE",
+   "name": "Quinshon Judkins",
+   "full": "Quinshon Judkins",
+   "lines": [
+    "- Quinshon Judkins 6 rush att",
+    "- Quinshon Judkins 10 rush yds",
+    "- Quinshon Judkins 0 receptions",
+    "- Quinshon Judkins 0 rec yds",
+    "- Quinshon Judkins 10 rush+rec yds"
+   ],
+   "display": [
+    "- Quinshon Judkins: rush att floor 6 / prediction 10 / ceiling 14",
+    "- Quinshon Judkins: rush yds floor 10 / prediction 30 / ceiling 45",
+    "- Quinshon Judkins: receptions floor 0 / prediction 2 / ceiling 4",
+    "- Quinshon Judkins: rec yds floor 0 / prediction 10 / ceiling 20",
+    "- Quinshon Judkins: rush+rec yds floor 10 / prediction 40 / ceiling 70"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CLE",
+   "name": "Dylan Sampson",
+   "full": "Dylan Sampson",
+   "lines": [
+    "- Dylan Sampson rush att / rush yds: blank, change-of-pace role (under 4 carries projected)",
+    "- Dylan Sampson 1 reception",
+    "- Dylan Sampson 5 rec yds",
+    "- Dylan Sampson rush+rec yds: blank, components too volatile"
+   ],
+   "display": [
+    "- Dylan Sampson rush att / rush yds: blank, change-of-pace role (under 4 carries projected)",
+    "- Dylan Sampson: receptions floor 1 / prediction 3 / ceiling 5",
+    "- Dylan Sampson: rec yds floor 5 / prediction 20 / ceiling 35",
+    "- Dylan Sampson rush+rec yds: blank, components too volatile"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CLE",
+   "name": "Harold Fannin Jr.",
+   "full": "Harold Fannin Jr.",
+   "lines": [
+    "- Harold Fannin Jr.: blank, Questionable \u2014 wait for inactives"
+   ],
+   "display": [
+    "- Harold Fannin Jr.: blank, Questionable \u2014 wait for inactives"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CLE",
+   "name": "Denzel Boston",
+   "full": "Denzel Boston",
+   "lines": [
+    "- Denzel Boston: blank, Questionable \u2014 wait for inactives"
+   ],
+   "display": [
+    "- Denzel Boston: blank, Questionable \u2014 wait for inactives"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CLE",
+   "name": "KC Concepcion",
+   "full": "KC Concepcion",
+   "lines": [
+    "- KC Concepcion: blank, Questionable \u2014 wait for inactives"
+   ],
+   "display": [
+    "- KC Concepcion: blank, Questionable \u2014 wait for inactives"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CLE",
+   "name": "Jerry Jeudy",
+   "full": "Jerry Jeudy",
+   "lines": [
+    "- Jerry Jeudy: blank, Questionable \u2014 wait for inactives"
+   ],
+   "display": [
+    "- Jerry Jeudy: blank, Questionable \u2014 wait for inactives"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CLE",
+   "name": "Raheim Sanders",
+   "full": "Raheim Sanders",
+   "lines": [
+    "- Raheim Sanders 0 receptions",
+    "- Raheim Sanders rec yds: blank, receiving yards swing too much week to week",
+    "- Raheim Sanders rush+rec yds: blank, receiving yards not called"
+   ],
+   "display": [
+    "- Raheim Sanders: receptions floor 0 / prediction 2 / ceiling 4",
+    "- Raheim Sanders rec yds: blank, receiving yards swing too much week to week",
+    "- Raheim Sanders rush+rec yds: blank, receiving yards not called"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CLE",
+   "name": "Isaiah Bond",
+   "full": "Isaiah Bond",
+   "lines": [
+    "- Isaiah Bond: blank, minor role (about 1.1 catches, 18 yds projected), too thin to call"
+   ],
+   "display": [
+    "- Isaiah Bond: blank, minor role (about 1.1 catches, 18 yds projected), too thin to call"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CLE",
+   "name": "Blake Whiteheart",
+   "full": "Blake Whiteheart",
+   "lines": [
+    "- Blake Whiteheart: blank, minor role (about 0.5 catches, 5 yds projected), too thin to call"
+   ],
+   "display": [
+    "- Blake Whiteheart: blank, minor role (about 0.5 catches, 5 yds projected), too thin to call"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CLE",
+   "name": "Malachi Corley",
+   "full": "Malachi Corley",
+   "lines": [
+    "- Malachi Corley: blank, Questionable \u2014 wait for inactives"
+   ],
+   "display": [
+    "- Malachi Corley: blank, Questionable \u2014 wait for inactives"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": "CLE",
+   "name": null,
+   "full": "Cleveland",
+   "lines": [
+    "- Cleveland 9 team points",
+    "- Cleveland 0 team FGs",
+    "- Cleveland 1 team sack",
+    "- Cleveland 210 team total yards"
+   ],
+   "td": [],
+   "display": [
+    "- Cleveland: team points floor 9 / prediction 20 / ceiling 32",
+    "- Cleveland: team FGs floor 0 / prediction 2 / ceiling 4",
+    "- Cleveland: team sacks floor 1 / prediction 2 / ceiling 5",
+    "- Cleveland: team total yards floor 210 / prediction 295 / ceiling 380"
+   ]
+  },
+  {
+   "game": "Sun 1:00 PM ET | Cincinnati Bengals at Cleveland Browns",
+   "a": "CIN",
+   "h": "CLE",
+   "team": null,
+   "name": null,
+   "full": null,
+   "lines": [
+    "- Winning margin: Cincinnati by 6.4",
+    "- 1st-half leader: Cincinnati by 3.3",
+    "- 2nd-half leader: Cincinnati by 3.3",
+    "- 1st-quarter leader: Cincinnati by 1.6",
+    "- 2nd-quarter leader: Cincinnati by 1.7",
+    "- 3rd-quarter leader: Cincinnati by 1.6",
+    "- 4th-quarter leader: Cincinnati by 1.7",
+    "- Total points: 45",
+    "- Half-time/full-time leader: Cincinnati / Cincinnati",
+    "- Both teams score points: yes (99%)",
+    "- Both teams score in every quarter: no (3% yes)",
+    "- Overtime: no (4% yes)",
+    "- Defensive or special-teams TD: no (11% yes)",
+    "- First team to score a TD: Cincinnati (63%)",
+    "- First TD scorer: Ja'Marr Chase (16%)",
+    "- Most rushing yards: Chase Brown (46%)",
+    "- Most receiving yards: Ja'Marr Chase (69%)"
+   ],
+   "display": [
+    "- Winning margin: Cincinnati by 6.4 \u25bd winner right 67% of the time (60 of 89)",
+    "- 1st-half leader: Cincinnati by 3.3",
+    "- 2nd-half leader: Cincinnati by 3.3",
+    "- 1st-quarter leader: Cincinnati by 1.6",
+    "- 2nd-quarter leader: Cincinnati by 1.7",
+    "- 3rd-quarter leader: Cincinnati by 1.6",
+    "- 4th-quarter leader: Cincinnati by 1.7",
+    "- Total points: 45",
+    "- Half-time/full-time leader: Cincinnati / Cincinnati",
+    "- Both teams score points: yes (99%)",
+    "- Both teams score in every quarter: no (3% yes)",
+    "- Overtime: no (4% yes)",
+    "- Defensive or special-teams TD: no (11% yes)",
+    "- First team to score a TD: Cincinnati (63%)",
+    "- First TD scorer: Ja'Marr Chase (16%)",
+    "- Most rushing yards: Chase Brown (46%)",
+    "- Most receiving yards: Ja'Marr Chase (69%)"
+   ]
+  }
+ ],
+ "triplet": {
+  "include_stats": [
+   "pass att",
+   "completions",
+   "pass yds",
+   "pass TDs",
+   "INTs",
+   "rush att",
+   "rush yds",
+   "receptions",
+   "rec yds",
+   "rush+rec yds",
+   "team points",
+   "team FGs",
+   "team sacks",
+   "team total yards"
+  ],
+  "method": "model_range_p10_p90",
+  "floor_q": 0.1,
+  "ceil_q": 0.9,
+  "note": "Floor = the model's own 10th percentile for this line and ceiling = its 90th percentile (fixed quantiles of the model's predictive range, never fit to a hit rate). Volume stats read the volume model's band as a normal (SD from the player's own game-to-game spread); team points use the game simulation; pass TDs, INTs, team FGs and team sacks use the model's Poisson rate. item lines = floor form (graded); item display = floor / prediction / ceiling as shown in THRESHOLDS.md"
+ },
+ "lower_probability": {
+  "rates": {},
+  "cut": null,
+  "winner": "\u25bd winner right 67% of the time (60 of 89)",
+  "note": "display-only tag; item lines (graded floor form) never carry it; strip with text.split(\" \u25bd\")[0]"
+ },
+ "display_r13": {
+  "td_model": [
+   {
+    "game": "Sun 1:00 PM ET | Detroit Lions at Atlanta Falcons",
+    "team": "ATL",
+    "name": "Bijan Robinson",
+    "p": 0.512
+   },
+   {
+    "game": "Sun 1:00 PM ET | Detroit Lions at Atlanta Falcons",
+    "team": "DET",
+    "name": "Jahmyr Gibbs",
+    "p": 0.729
+   },
+   {
+    "game": "Sun 1:00 PM ET | Los Angeles Chargers at Tampa Bay Buccaneers",
+    "team": "TB",
+    "name": "Bucky Irving",
+    "p": 0.564
+   },
+   {
+    "game": "Sun 1:00 PM ET | San Francisco 49ers at New York Giants",
+    "team": "SF",
+    "name": "Christian McCaffrey",
+    "p": 0.579
+   },
+   {
+    "game": "Sun 4:05 PM ET | Miami Dolphins at Denver Broncos",
+    "team": "DEN",
+    "name": "Jonah Coleman",
+    "p": 0.666
+   },
+   {
+    "game": "Sun 4:25 PM ET | Carolina Panthers at Minnesota Vikings",
+    "team": "CAR",
+    "name": "Chuba Hubbard",
+    "p": 0.545
+   }
+  ],
+  "questionable_active": [],
+  "star_games": [
+   "Sun 4:05 PM ET | Miami Dolphins at Denver Broncos"
+  ],
+  "note": "display-only labels (model_flags display_r13); graded item lines/td never carry them; strip with text.split(\" \u25bd\")[0]"
+ }
+}
