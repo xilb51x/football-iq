@@ -53,3 +53,16 @@ Caveats, stated plainly:
 
 ## Week 13 effect (reconstructed from the Dec 4 build, `wk13_td_old_vs_new.csv`)
 Mean absolute move is 4.2 points across 242 TD lines. Dylan Sampson goes from 13.5% to 19.4%. Quinshon Judkins goes from 43.5% to 32.1%. QBs with no rush line get a real chance instead of 0%. Full table: `dashboard/web/fixes/td-share-v2-w13.html`.
+
+## TD write-up (added after PR #90 merged)
+- `football/line_why.py` `render_td` shows the v2 chain: team pools, then each weighted share with its number, the raw expected TDs, the calibration formula with its coefficients, and the old v1 chance for comparison. The math check now compares the calibrated chance with the line.
+- New "Football facts behind it" section, recorded by `user_stats.td_facts()` from 2026 play-by-play. It shows:
+  - his carries, targets and TDs
+  - his carries inside the 20/10/5 against the team totals
+  - targets inside the 20/10
+  - who has the team's carries inside the 5
+  - the team's red-zone trips per game and TD rate, with league ranks
+  - the opponent's red-zone trips and TD rate allowed and designed-run rush TDs allowed, with ranks
+
+  These are context only, not inputs. Snap share is flagged as not loaded.
+- Corrected a false sentence from PR #90. It said team points "already carry the opponent". The points model dropped the opponent-defense term after backtest R17, and the write-up now says so.

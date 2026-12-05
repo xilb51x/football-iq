@@ -97,17 +97,36 @@ def render_td(line, team_pts=None, opp=None, etd_why=None, asof=None):
         L.append(f"3. Split passing and rushing: pass share = 50% × {pct(e['shp'])} (the share of {team}'s touchdowns that were passes this season) + 50% × {pct(e['pass_yd_share'])} (the passing share of projected yards: {_n(e['pyd'])} pass / {_n(e['ryd'])} rush yards) = {pct(e['pass_share'])}. "
                  f"That gives {e['passTD_raw']:.2f} passing and {e['rushTD']:.2f} rushing touchdowns."
                  + (f" A quarterback cap then held the passing TDs to {e['passTD']:.2f} (his median TDs in earlier games, never below 0.8) and rushing = {e['rushTD']:.2f}." if e.get("qb_cap") else ""))
+        v2 = e.get("v2")
         if e.get("is_qb"):
             L.append("4. He is a quarterback, so only his rushing piece counts (a passing TD goes to the receiver, not to him).")
-        L.append(f"{4 if not e.get('is_qb') else 5}. His rushing piece: {e['rushTD']:.2f} rushing TDs × (50% × {pct(e['ry_share'])} his share of projected rush yards ({_n(e['ry'])} of {_n(e['rush_tot'])}) + 50% × {pct(e['rz_share'])} his share of {team}'s carries inside the 10-yard line) = {e['rush_part']:.3f}.")
-        if not e.get("is_qb"):
-            L.append(f"5. His receiving piece: {e['passTD']:.2f} passing TDs × (50% × {pct(e['cy_share'])} his share of projected receiving yards ({_n(e['cy'])} of {_n(e['rec_tot'])}) + 50% × {pct(e['rzt_share'])} his share of {team}'s targets inside the 20-yard line) = {e['rec_part']:.3f}.")
-        L.append(f"Expected TDs = {e['rush_part']:.3f} + {e['rec_part']:.3f} = {e['etd']:.3f}.")
-        p_chk = td_chance_from_etd(e["etd"])
-        L.append(f"Chance of at least one TD (Poisson: 1 − e^(−{e['etd']:.3f})) = {pct(p_chk, 1)}.")
-        if abs((p_chk or 0) - yes) > 0.006:
-            ok_math, flag = False, "break"
-            issues.append(f"1 − e^(−{e['etd']:.3f}) = {pct(p_chk, 1)}, but the line shows {pct(yes, 1)}.")
+        if v2:
+            sh, W = v2["shares"], _v2_weights()
+            n0 = 4 if not e.get("is_qb") else 5
+            rw = " + ".join(f"{W['rush'][k]:.3f} × {pct(sh.get(k, 0))} {_V2_LAB[k]}" for k in W["rush"])
+            L.append(f"{n0}. His rushing piece: {v2['rushTD']:.2f} rushing TDs × ({rw}) = {v2['rush_part']:.3f}.")
+            if not e.get("is_qb"):
+                cw = " + ".join(f"{W['rec'][k]:.3f} × {pct(sh.get(k, 0))} {_V2_LAB[k]}" for k in W["rec"])
+                L.append(f"{n0 + 1}. His receiving piece: {v2['passTD']:.2f} passing TDs × ({cw}) = {v2['rec_part']:.3f}.")
+            L.append(f"Raw expected TDs = {v2['rush_part']:.3f} + {v2['rec_part']:.3f} = {v2['raw_etd']:.3f}.")
+            L.append(f"History check (calibration): fitted on 2019-2026 play-by-play, a {v2['pos']} with {v2['raw_etd']:.3f} raw expected TDs scores at least once about {pct(v2['p'], 1)} of the time "
+                     f"(formula logistic({_CAL['a']:.3f} + {_CAL['b']:.3f} × ln({max(v2['raw_etd'], 0.005):.3f}) + {_CAL['c']:.3f} × {max(v2['raw_etd'], 0.005):.3f} {_CAL['pos_offset'].get(v2['pos'], 0.0):+.3f} {v2['pos']} offset)). "
+                     f"This replaces the plain 1 − e^(−expected TDs) step, which ran too low for small roles and too high for big ones.")
+            L.append(f"For comparison, the old formula (50/50 yards and red-zone shares, no calibration) gave {pct(v2.get('p_v1'), 1)}.")
+            p_chk = v2["p"]
+            if abs((p_chk or 0) - yes) > 0.006:
+                ok_math, flag = False, "break"
+                issues.append(f"The calibrated chance is {pct(p_chk, 1)}, but the line shows {pct(yes, 1)}.")
+        else:
+            L.append(f"{4 if not e.get('is_qb') else 5}. His rushing piece: {e['rushTD']:.2f} rushing TDs × (50% × {pct(e['ry_share'])} his share of projected rush yards ({_n(e['ry'])} of {_n(e['rush_tot'])}) + 50% × {pct(e['rz_share'])} his share of {team}'s carries inside the 10-yard line) = {e['rush_part']:.3f}.")
+            if not e.get("is_qb"):
+                L.append(f"5. His receiving piece: {e['passTD']:.2f} passing TDs × (50% × {pct(e['cy_share'])} his share of projected receiving yards ({_n(e['cy'])} of {_n(e['rec_tot'])}) + 50% × {pct(e['rzt_share'])} his share of {team}'s targets inside the 20-yard line) = {e['rec_part']:.3f}.")
+            L.append(f"Expected TDs = {e['rush_part']:.3f} + {e['rec_part']:.3f} = {e['etd']:.3f}.")
+            p_chk = td_chance_from_etd(e["etd"])
+            L.append(f"Chance of at least one TD (Poisson: 1 − e^(−{e['etd']:.3f})) = {pct(p_chk, 1)}.")
+            if abs((p_chk or 0) - yes) > 0.006:
+                ok_math, flag = False, "break"
+                issues.append(f"1 − e^(−{e['etd']:.3f}) = {pct(p_chk, 1)}, but the line shows {pct(yes, 1)}.")
         notes = []
         if e.get("blank_teammates"):
             notes.append(f"{e['blank_teammates']} of {team}'s listed skill players had blank projections (Questionable, small sample or volatile role), so their yardage counts as zero in this calculation, which moves everyone else's share.")
@@ -126,14 +145,59 @@ def render_td(line, team_pts=None, opp=None, etd_why=None, asof=None):
         ok_math, flag = True, "gap"
         issues.append("Step-by-step inputs were not recorded for this line, so the arithmetic cannot be shown past the Poisson step.")
     L.append("")
+    facts = (etd_why or {}).get("facts")
+    if facts:
+        L.extend(_facts_lines(name, team, facts))
     L.append("## Inputs that go into the TD chance, and ones that do not")
-    L.append("- Used: the team's projected points (which already carry the opponent, game script and weather), the team's pass-vs-rush touchdown mix, his share of projected yards, his share of red-zone and goal-line work this season.")
-    L.append("- Not used here: the opponent's red-zone defense as its own input (it only enters through the team's projected points), the player's own TD history beyond the red-zone shares, and a separate quarterback-status adjustment (the only quarterback effect is a cap on the team's passing TDs for some quarterbacks).")
+    L.append("- Used: the team's projected points (built from the team's own points per drive, quarterback form, home field, turnovers, rest, weather and an Elo blend), the team's pass-vs-rush touchdown mix, his share of projected yards and carries, his target share, and his share of red-zone and goal-line work this season.")
+    L.append("- Not used: the opponent's defense. It is not in the team points either, because the points model dropped the opponent-defense term after backtest R17. Also not used: the opponent's red-zone defense, the player's own TD history beyond the red-zone shares, snap share, and a separate quarterback-status adjustment (the only quarterback effect is a cap on the team's passing TDs for some quarterbacks). The football facts above are shown for context and are not inputs.")
     L.append("- Not feeding this number: the display-only TD model (football/td_live.py) and any betting or money-flow data.")
     L.append("")
     L.append("> Football data only. A flagged line means the model did not record a step; the missing step is listed, never filled in." + (f" Built {_asof_txt(asof)}." if asof else ""))
     return {"text": "\n".join(L) + "\n", "math": {"ok": ok_math, "flag": flag, "summary": ("; ".join(issues) if issues else "Adds up."), "kind": "td"}}
 
+
+
+# ---------------------------------------------------------------------------------------------------- TD v2 + facts
+_V2_LAB = {"proj_rush_yds_share": "share of projected rush yards", "proj_carry_share": "share of projected carries",
+           "inside10_carry_share": "share of carries inside the 10", "inside5_carry_share": "share of carries inside the 5",
+           "proj_rec_yds_share": "share of projected receiving yards", "target_share": "target share",
+           "inside20_target_share": "share of targets inside the 20", "inside10_target_share": "share of targets inside the 10"}
+try:
+    import td_share as _TSM  # noqa: E402
+    _CAL = _TSM.CAL
+except Exception:  # pragma: no cover
+    _TSM, _CAL = None, {"a": 0, "b": 0, "c": 0, "pos_offset": {}}
+
+
+def _v2_weights():
+    return {"rush": dict(_TSM.RUSH_W), "rec": dict(_TSM.REC_W)} if _TSM else {"rush": {}, "rec": {}}
+
+
+def _ord(n):
+    n = int(n)
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
+def _facts_lines(name, team, f):
+    nt = f.get("n_teams") or 32
+    L = ["## Football facts behind it (2026 season to date, play-by-play)"]
+    L.append(f"- {name}: {f['car']} carries and {f['tgt']} targets in {f['player_games']} games with a touch; {f['tds']} rushing/receiving TDs this season ({team} has {f['team_tds']}).")
+    L.append(f"- Red zone: {f['car20']} of {team}'s {f['team_car20']} carries inside the 20, {f['car10']} of {f['team_car10']} inside the 10, {f['car5']} of {f['team_car5']} inside the 5; "
+             f"{f['tgt20']} of {f['team_tgt20']} targets inside the 20, {f['tgt10']} of {f['team_tgt10']} inside the 10.")
+    if f.get("gl_leader"):
+        (gn, gc), = f["gl_leader"].items()
+        L.append(f"- Goal line: {gn} has {gc} of {team}'s {f['team_car5']} carries inside the 5.")
+    o = f.get("off")
+    if o:
+        L.append(f"- {team} offense: {o['trips_pg']:.2f} red-zone trips a game ({_ord(o['rank_trips'])} most of {nt}), touchdowns on {pct(o['td_rate'])} of them ({_ord(o['rank_td_rate'])} of {nt}).")
+    d = f.get("opp")
+    if d:
+        L.append(f"- {d['team']} defense: allows {d['trips_pg']:.2f} red-zone trips a game and touchdowns on {pct(d['td_rate'])} of them ({_ord(d['rank_td_rate'])} best of {nt}); "
+                 f"{d['rush_td_pg']:.2f} rushing TDs allowed a game on designed runs ({_ord(d['rank_rush_td'])} fewest).")
+    L.append("- Not in this data: snap share by week (the pipeline does not load snap counts).")
+    L.append("")
+    return L
 
 # ---------------------------------------------------------------------------------------------------- yardage / count
 def render_stat(line, vol=None, layer=None, sibling=None, calibration=None, band="10th/90th", asof=None, opp=None, published=True):

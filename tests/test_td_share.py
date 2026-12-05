@@ -34,3 +34,18 @@ def test_kill_switch(monkeypatch):
     assert not T.enabled()
     monkeypatch.setenv("FIQ_TD_SHARE", "v2")
     assert T.enabled()
+
+
+def test_td_writeup_v2_chain_and_facts():
+    import json
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "football"))
+    import line_why as LW
+    e = json.load(open(os.path.join(os.path.dirname(__file__), "fixtures", "etd_why_v2_taylor_w11.json")))
+    w = LW.render_td({"player": "Jonathan Taylor", "team": "IND", "td_prob": e["v2"]["p"]}, etd_why=e)
+    t = w["text"]
+    assert w["math"]["ok"] and w["math"]["flag"] is None
+    assert "History check (calibration)" in t and "Raw expected TDs" in t
+    assert "Football facts behind it" in t and "inside the 5" in t
+    assert "not in the team points" in t and "already carry the opponent" not in t
+    w2 = LW.render_td({"player": "Jonathan Taylor", "team": "IND", "td_prob": e["v2"]["p"] + 0.05}, etd_why=e)
+    assert w2["math"]["flag"] == "break"
