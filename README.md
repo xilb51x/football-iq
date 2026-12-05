@@ -6,6 +6,7 @@ plus Notte functions and a NoCodeBackend (NCB) layer for the operational tables.
 
 GitHub: https://github.com/xilb51x/football-iq  ·  Notte functions (schedules off): see `code/notte/FUNCTION-IDS.json` — nightly `524e564d-056a-4809-ba58-18927d805893`, inactives `ead7ad7f-2bfc-40a8-87f3-cbcb0154766b`, weekly-review `ced6c117-8822-4920-af3f-12b5e0f84d65`, daily-done `a103cab1-792e-4d2b-8188-19647d7d7553`  ·
 NCB instance: `<dedicated football instance — CTO>`
+Dashboard Queued slips (several shared draft slips, bot loader): `docs/QUEUED-SLIP.md`.
 
 ## Hard rules (read first — full text: knowledge/RULES.md; takeover runbook: docs/KNOWLEDGE_TRANSFER.md)
 - **No betting or line data, ever** (James, Oct 27 2026): never look at, test, cite or use spreads, totals, odds,

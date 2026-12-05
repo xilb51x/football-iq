@@ -41,6 +41,11 @@
     <label class="check"><input id="fBest" type="checkbox"> Sort by best side</label>
     <label class="check"><input id="fStrongNo" type="checkbox"> Only show 65%+ Under/No picks</label>
   </div>
+  <div id="addTo" class="addto none">
+    <label for="addToSel">Adding picks to</label>
+    <select id="addToSel" aria-label="Slip that new picks are added to"></select>
+    <button id="addToNew" class="qbtn txt" type="button">+ New slip</button>
+  </div>
   <details class="legend-box">
     <summary>How to read this</summary>
     <p class="legend small">Over / Yes means at least that many. Under / No means fewer than that. Game bets use our own winner, margin and total. The percent is our model's chance from football stats only.</p>
@@ -50,47 +55,26 @@
 <main class="layout">
   <section id="board" class="board" aria-label="Player lines"></section>
 
-  <aside id="slip" class="slip" aria-label="Slip">
+  <aside id="slip" class="slip qs-root" aria-label="Queued slips">
     <button id="slipToggle" class="slip-handle" type="button" aria-expanded="false">
-      <span class="h-left"><b>Slip</b> <span id="slipCount" class="pill">0</span> <span id="slipModeHandle" class="muted"></span></span>
+      <span class="h-left"><b>Slips</b> <span id="slipCount" class="pill">0</span> <span id="slipModeHandle" class="muted"></span></span>
       <span class="h-right"><b id="slipPHandle"></b> <span class="chev" aria-hidden="true">▲</span></span>
     </button>
     <div class="slip-body">
-      <div class="seg mode" role="radiogroup" aria-label="Mode">
-        <label><input type="radio" name="mode" value="combo" checked><span>Combo</span></label>
-        <label><input type="radio" name="mode" value="singles"><span>Singles</span></label>
-      </div>
-      <p id="modeRules" class="rules small"></p>
       <div class="slip-head">
-        <h2>Legs</h2>
-        <button id="clearSlip" class="link" type="button">Clear all</button>
+        <h2>Queued slips</h2>
+        <button id="qsNew" class="qbtn txt" type="button">+ New slip</button>
       </div>
-      <ol id="legs" class="legs"></ol>
-      <p id="emptySlip" class="muted">Tap any <b>Over / Under</b> or <b>Yes / No</b> button, or a game bet, to add a leg.</p>
-
-      <div id="slipSummary" class="summary" hidden>
-        <div class="row big"><span id="slipPLabel">Model chance (all legs hit)</span><b id="slipP">–</b></div>
-        <div class="seg money" role="radiogroup" aria-label="Paper or live">
-          <label><input type="radio" name="money" value="paper" checked><span>Paper</span></label>
-          <label class="live"><input type="radio" name="money" value="live"><span>Live</span></label>
-        </div>
-        <label class="stake">Stake (USD)
-          <span class="stake-row">
-            <button type="button" class="chip" data-stake="5">$5</button>
-            <button type="button" class="chip" data-stake="10">$10</button>
-            <button type="button" class="chip" data-stake="25">$25</button>
-            <input id="stake" type="number" min="0.01" step="0.01" value="10" inputmode="decimal">
-          </span>
-        </label>
-        <label class="note">Note <input id="note" type="text" maxlength="200" placeholder="optional"></label>
-        <p id="sendBlock" class="warn small" hidden></p>
-        <button id="submit" class="primary" type="button">Send to trade bot</button>
-        <p id="submitMsg" class="small" role="status"></p>
+      <div class="queue-bar">
+        <span id="queueState" class="small muted" role="status"></span>
+        <button id="queueSync" class="link" type="button" hidden>Sync across devices</button>
       </div>
-
-      <details id="historyBox" class="history">
-        <summary>Sent slips</summary>
-        <ol id="history"></ol>
+      <p id="queuePreview" class="warn small" hidden>PREVIEW build: slips sent from here are stored in a test area. The trade bot never sees them.</p>
+      <div id="qsList" class="qs-list"></div>
+      <p id="emptySlip" class="muted small">No slips yet. Tap any <b>Over / Under</b>, <b>Yes / No</b> or game bet and it starts one. Make as many slips as you like; they save for your phone and desktop.</p>
+      <details id="sentBox" class="qs-sent" hidden>
+        <summary>Sent <span id="sentCount"></span></summary>
+        <div id="sentList" class="qs-list"></div>
       </details>
     </div>
   </aside>
@@ -113,6 +97,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
+<script src="slips.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

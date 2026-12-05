@@ -12,8 +12,8 @@ assert.equal(statuses["2026_11_CIN_WAS"].final, false);
 assert.equal(statuses["2026_11_LA_KC"].final, true);
 assert.equal(JSON.stringify(statuses).includes("odds"), false);
 // Exercise the exact page functions, including display-vs-send separation; no copied implementation.
-const code = fs.readFileSync(new URL("../web/app.js", import.meta.url), "utf8").replace(/boot\(\);/g, "");
-const c = vm.createContext({ console, document: { querySelector: () => ({ value: "combo" }) } });
+const code = fs.readFileSync(new URL("../web/slips.js", import.meta.url), "utf8") + "\n" + fs.readFileSync(new URL("../web/app.js", import.meta.url), "utf8").replace(/boot\(\);/g, "");
+const c = vm.createContext({ console, crypto: globalThis.crypto, document: { querySelector: () => ({ value: "combo" }) } });
 vm.runInContext(code, c);
 vm.runInContext(`
   S.slate = { season: 2026, week: 11 };
@@ -37,17 +37,20 @@ vm.runInContext(`
   S.games.set('mnf',mnf);
   const l3={...l,line_id:'c',game_id:'mnf',team:'CIN'};
   for (const line of [l,l2,l3]) S.lines.set(line.line_id,line);
-  for (const id of ['a','b','c']) S.slip.set(id,{tier:'ceil',side:'under',threshold:10});
+  const snap = (id, side, threshold, tier) => ({ line_id: id, key: S.lines.get(id).game_id + '|' + S.lines.get(id).player + '|rec yds', side, threshold, tier });
+  const sl = makeSlip('T', { legs: ['a','b','c'].map(id => snap(id, 'under', 10, 'ceil')) }); B.slips = [sl]; B.active = sl.id;
   g.kickoff_et=new Date(now-3600e3).toISOString();
-  let why=enforceRules('b');
-  result.inGameSameGameCeilingsKept=S.slip.size===3 && why.length===0;            // t172/t173: in-game, same game, ceilings all OK
+  const blocked = id => legFlags(sl.legs.find(x => x.line_id === id)).some(f => f.block);
+  let why=enforceRules();
+  result.inGameSameGameCeilingsKept=sl.legs.length===3 && !blocked('a') && !blocked('b') && why.length===0;            // t172/t173: in-game, same game, ceilings all OK
   result.inGameButtonsOn=canAddLeg(g,true) && canAddLeg(g,false);
-  S.lines.set('d',{...l,line_id:'d',stat:'receptions'}); S.slip.set('d',{tier:'floor',side:'over',threshold:3});
+  S.lines.set('d',{...l,line_id:'d',stat:'receptions'}); sl.legs.push(snap('d','over',3,'floor'));
   why=enforceRules();
-  result.sharedPlayerKept=S.slip.has('a') && S.slip.has('d');
+  result.sharedPlayerKept=sl.legs.some(x=>x.line_id==='a') && sl.legs.some(x=>x.line_id==='d') && !blocked('a') && !blocked('d');
   S.status.set('live',{state:'post',final:true});
   why=enforceRules();
-  result.finalRemoved=!S.slip.has('a') && !S.slip.has('b') && S.slip.has('c') && why.some(w=>w.includes('is over'));
+  // multi-slip page: a leg on a finished game is FLAGGED and blocks Send until removed (nothing is dropped behind your back)
+  result.finalFlagged=blocked('a') && blocked('b') && !blocked('c') && why.some(w=>w.includes('need attention')) && /final/.test(sendBlocker(sl));
   result.finalButtonsOff=!canAddLeg(g,true) && !canAddLeg(g,false);
 `, c);
 for (const [k,v] of Object.entries(c.result)) { assert.equal(v,true,k); console.log('ok', k); }

@@ -78,7 +78,7 @@ export function validateShape(b) {
 }
 
 
-function allSlateLines(slate) {
+export function allSlateLines(slate) {
   const out = [...(slate.lines || [])];
   for (const g of slate.games || []) for (const b of g.bets || []) out.push(b);
   return out;

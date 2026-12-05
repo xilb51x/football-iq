@@ -13,6 +13,7 @@ import { loadFullDist } from "../lib/full_dist.mjs";
 import { createHash } from "node:crypto";
 import { ESPN_SCOREBOARD, statusFromScoreboard } from "../lib/game_status.mjs";
 import { kickTradeBot } from "../lib/trade_bot_kick.mjs";
+import { isPreview, storeName } from "../lib/env_guard.mjs";
 
 // Scoreboard status, read only when a slip has a leg on a game that already kicked off. Any failure -> null, and
 // validateAgainstSlate falls back to kickoff + 4.5 h.
@@ -48,7 +49,7 @@ export default async (req: Request, context: Context) => {
   const isList = req.method === "GET" && !id;
   const denied = gate(context, req, { write: req.method !== "GET", list: isList });
   if (denied) return denied;
-  const slips = getStore({ name: "trade-slips", consistency: "strong" });
+  const slips = getStore({ name: storeName("trade-slips", context), consistency: "strong" });
 
   if (req.method === "GET") {
     if (!id) {
@@ -86,7 +87,7 @@ export default async (req: Request, context: Context) => {
 
   // Duplicate content within 5 min (another slip_id, same legs + sides + mode) -> 409, unless that slip was rejected by the bot.
   // One key per content in store "slip-dedupe" (not "trade-slips": the bot lists that store). Conditional writes make it atomic.
-  const dedupe = getStore({ name: "slip-dedupe", consistency: "strong" });
+  const dedupe = getStore({ name: storeName("slip-dedupe", context), consistency: "strong" });
   const dkey = createHash("sha256").update(slipSignature(body)).digest("hex");
   const claim = { slip_id: body.slip_id, at: now };
   const blocking = async (cur: any) => {
@@ -114,7 +115,8 @@ export default async (req: Request, context: Context) => {
     return json({ ...publicSlip(again), duplicate: true });
   }
   // New slip is stored. Kick the trade bot now (await only the 202 start, not the tick). On failure the 3-min schedule is the backup.
-  await kickTradeBot();
+  if (!isPreview(context)) await kickTradeBot();   // previews write to "trade-slips-preview" (the bot never lists it) and never kick Notte
+  if (isPreview(context)) return json({ slip_id: row.slip_id, status: "received", preview: true, message: "PREVIEW deploy: stored in the preview store only. The trade bot was not notified and cannot see it." });
   return json({ slip_id: row.slip_id, status: "received", message: row.paper ? "paper slip queued for the trade bot" : "live slip queued; the trade bot's own live switch decides" });
 };
 
