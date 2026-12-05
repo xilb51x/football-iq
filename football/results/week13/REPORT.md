@@ -1,6 +1,6 @@
 # Week 13 results (football-grade)
 
-Generated 2026-12-04 11:40 ET by `tools/football_grade.py` on GitHub Actions. Football metrics only; no betting or line data.
+Generated 2026-12-05 11:59 ET by `tools/football_grade.py` on GitHub Actions. Football metrics only; no betting or line data.
 Predictions graded are the ones published/frozen BEFORE each kickoff (no look-ahead); only FINAL games are graded.
 
 Games graded: 1 of 14 listed; pending: 13; coverage gaps: 0.
