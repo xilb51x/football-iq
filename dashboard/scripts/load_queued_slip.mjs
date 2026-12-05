@@ -9,7 +9,7 @@
 //   node scripts/load_queued_slip.mjs --show [--preview]                                          list ALL slips (open and sent) with their legs
 //   node scripts/load_queued_slip.mjs --delete "Sunday early" [--preview]                         delete one slip by name or id
 //   cat spec.json | node scripts/load_queued_slip.mjs - ...
-// ONE slip:   { "slip":"Sunday early", "legs":[ ... ], "mode":"combo", "paper":true, "stake_usd":10, "replace":true, "strict":false,
+// ONE slip:   { "slip":"Sunday early", "legs":[ ... ], "mode":"combo", "paper":true, "stake_usd":0.50, "replace":true, "strict":false,
 //               "by":"Football bot", "loaded_note":"4 legs from the model" }
 // SEVERAL:    { "slips":[ {"slip":"Sunday early","legs":[...]}, {"slip":"Night games","legs":[...],"paper":true} ], "by":"Football bot" }
 //   "slip" = a slip NAME or id. An existing open slip with that name/id is updated (legs replaced; "replace":false adds instead); a new name
@@ -17,7 +17,7 @@
 // legs:       {"player":"Jared Goff","stat":"pass yds","side":"over","threshold":250}
 //             {"player":"Amon-Ra St. Brown","stat":"anytime TD","side":"over"}          (Yes; "under" = No)
 //             {"stat":"game winner","team":"DET"}   {"stat":"spread","team":"DET","side":"over","threshold":2.5}   {"line_id":"...","side":"under","threshold":3}
-//   paper defaults to the slip's current value (a new slip starts as paper). "paper": false pre-selects Live; the page still asks James to confirm a live send.
+//   paper defaults to the slip's current value (a new slip starts as paper). Stake defaults to the slip's current value (a new slip starts at $0.50). "paper": false pre-selects Live; the page still asks James to confirm a live send.
 // Credentials: NETLIFY_TOKEN_FILE (default /workspace/.secrets/netlify_teadaddy_token, read at run time, never printed) and
 // NETLIFY_SITE_ID (default Tea Daddy football-iq-dash 36d4d633-...). Tests set NETLIFY_BLOBS_CONTEXT instead.
 // --preview uses the "slip-draft-preview" store (what a deploy preview reads), so tests never touch the real slips.

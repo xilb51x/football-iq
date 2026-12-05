@@ -28,6 +28,7 @@ export const CLAIM_TTL_MS = 3 * 60e3;
 export const MAX_LEGS = 200;
 export const MAX_OPEN = 40;
 export const MAX_SENT = 60;
+export const DEFAULT_STAKE = 0.5;   // James's usual exact-stake $0.50 combos; new slips (page and loader) start here
 const SIDES = ["over", "under"];
 const TIERS = ["floor", "pred", "under", "over", "ceil", "td_yes", "td_no", "game"];
 const ID_RE = /^[A-Za-z0-9-]{3,40}$/;
@@ -84,7 +85,7 @@ function uniqueName(book, want, skipId) {
 
 function blankSlip(book, id, want, now, by) {
   const { name, auto } = uniqueName(book, want);
-  return { id, name, auto_name: auto, rev: 1, season: null, week: null, mode: "combo", paper: true, stake_usd: 10, note: "", legs: [],
+  return { id, name, auto_name: auto, rev: 1, season: null, week: null, mode: "combo", paper: true, stake_usd: DEFAULT_STAKE, note: "", legs: [],
     status: "open", pending: null, sent: null, created_at: iso(now), updated_at: iso(now), updated_by: by, loaded_note: "" };
 }
 const touch = (sl, by, now, extra = {}) => ({ ...sl, ...extra, rev: sl.rev + 1, updated_at: iso(now), updated_by: by });

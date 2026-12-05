@@ -77,6 +77,7 @@ for (const bad of [{ id: "slipaaa", base_rev: 2, legs: "x" }, { id: "slipaaa", b
 // ---- create / copy / delete
 r = await call("POST", "create", { name: "Night games" });
 check(r.status === 200 && r.body.book.slips.length === 3 && slipOf(r.body.book, "Night games").legs.length === 0, "create makes a named empty slip");
+check(slipOf(r.body.book, "Night games").stake_usd === 0.5, "a newly created slip defaults to a $0.50 stake");
 const nightId = slipOf(r.body.book, "Night games").id;
 r = await call("POST", "create", { from: "slipaaa" });
 const copyOf = r.body.book.slips.find((s: any) => s.id === r.body.slip_id);

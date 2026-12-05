@@ -9,6 +9,7 @@
 
 const LS_BOOK = "fiq.book.v2", LS_SETTLE = "fiq.draft.settle2", LS_PENDING = "fiq.pendingSlip2", LS_OPEN = "fiq.qs.open", LS_PASS = "fiq.slipPasscode";
 const COMBO_MIN = 2;                         // Kalshi combo minimum (KXMVECROSSCATEGORY size_min 2)
+const DEFAULT_STAKE = 0.5;                   // James's usual exact-stake $0.50 combos; new slips start here
 const SEND_TIMEOUT_MS = (globalThis.__FIQ_SEND_TIMEOUT_MS || 15000);   // override is for the headless phone test only
 const SHORT_STAT = { "pass att": "pass att", "completions": "cmp", "pass yds": "pass yds", "pass TD": "pass TD", "INT": "INT", "rush att": "rush att",
   "rush yds": "rush yds", "receptions": "rec", "rec yds": "rec yds", "rush+rec yds": "rush+rec yds", "anytime TD": "TD", "game winner": "to win", "spread": "spread", "total pts": "total" };
@@ -28,6 +29,7 @@ const openSlips = () => B.slips.filter(s => s.status !== "sent");
 const sentSlips = () => B.slips.filter(s => s.status === "sent").sort((a, b) => String(b.sent && b.sent.at).localeCompare(String(a.sent && a.sent.at)));
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const clockET = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }); };
+const money = n => (typeof n === "number" && isFinite(n) ? (Number.isInteger(n) ? "$" + n : "$" + n.toFixed(2)) : "");
 function passcode() { try { return localStorage.getItem(LS_PASS) || ""; } catch { return ""; } }
 const syncOn = () => !!passcode() && !S.sample && !!S.config.intake_url;
 function bookSave() { save(LS_BOOK, { slips: B.slips, active: B.active, rev: B.rev, tomb: B.tomb }); }
@@ -133,7 +135,7 @@ function uniqueLocalName(want, skipId) {
 }
 function makeSlip(name, extra = {}) {
   return { id: newSlipId(), name: name || autoName(), auto_name: !name, rev: 0, season: S.slate && S.slate.season, week: S.slate && S.slate.week,
-    mode: "combo", paper: S.config.default_paper !== false, stake_usd: 10, note: "", legs: [], status: "open", pending: null, sent: null,
+    mode: "combo", paper: S.config.default_paper !== false, stake_usd: DEFAULT_STAKE, note: "", legs: [], status: "open", pending: null, sent: null,
     created_at: new Date().toISOString(), updated_at: new Date().toISOString(), updated_by: "page", loaded_note: "", dirty: true, edit: 1, ...extra };
 }
 function touch(sl, opts = {}) {            // call after any change to a slip
@@ -236,7 +238,7 @@ function moveMenu(sl, leg) {
   }
   return box;
 }
-const modeText = sl => `${sl.mode === "combo" ? "Combo" : "Singles"} · ${sl.paper ? "paper" : "LIVE"} · $${sl.stake_usd}`;
+const modeText = sl => `${sl.mode === "combo" ? "Combo" : "Singles"} · ${sl.paper ? "paper" : "LIVE"} · ${money(sl.stake_usd)}`;
 function seg(name, options, value, onPick) {
   const wrap = el("div", { class: "qseg", role: "radiogroup", "aria-label": name });
   for (const [val, text, cls] of options) wrap.append(el("button", { type: "button", role: "radio", "aria-checked": String(val === value), class: `${val === value ? "on " : ""}${cls || ""}`, text, onclick: () => onPick(val) }));
@@ -268,7 +270,7 @@ function slipCard(sl) {
   const stake = el("input", { class: "qstake", type: "number", min: "0.01", step: "0.01", inputmode: "decimal", value: String(sl.stake_usd), "aria-label": "Stake in dollars",
     oninput: e => { const n = +e.target.value; if (n > 0) { sl.stake_usd = n; sl.dirty = true; sl.edit++; bookSave(); queueSync(sl.id); } } });
   const srow = el("div", { class: "qstake-row" }, el("span", { class: "muted", text: "Stake $" }));
-  for (const v of [5, 10, 25]) srow.append(el("button", { class: `qchip${sl.stake_usd === v ? " on" : ""}`, type: "button", text: `$${v}`, onclick: () => { sl.stake_usd = v; touch(sl); } }));
+  for (const v of [0.5, 5, 10, 25]) srow.append(el("button", { class: `qchip${sl.stake_usd === v ? " on" : ""}`, type: "button", text: money(v), onclick: () => { sl.stake_usd = v; touch(sl); } }));
   srow.append(stake);
   body.append(srow);
   body.append(el("input", { class: "qnote", type: "text", maxlength: "200", placeholder: "note (optional)", value: sl.note || "", "aria-label": "Note",
@@ -297,7 +299,7 @@ function sentCard(sl) {
       el("span", { class: `qs-state ${/placed|filled|settled/.test(stText) ? "okst" : /reject|review/.test(stText) ? "bad" : "sent"}`, text: stText }))));
   if (!open) return card;
   const body = el("div", { class: "qs-body" });
-  body.append(el("p", { class: "qs-sentline", text: `Sent ${clockET(info.at)} ET · ${info.mode || sl.mode} · $${info.stake_usd ?? sl.stake_usd}${bot && bot.message ? " · " + bot.message : ""}` }));
+  body.append(el("p", { class: "qs-sentline", text: `Sent ${clockET(info.at)} ET · ${info.mode || sl.mode} · ${money(info.stake_usd ?? sl.stake_usd)}${bot && bot.message ? " · " + bot.message : ""}` }));
   const ol = el("ol", { class: "qlegs" }); for (const leg of sl.legs) ol.append(legRow(sl, leg, true)); body.append(ol);
   body.append(el("div", { class: "qacts" },
     el("button", { class: "qbtn txt", type: "button", text: "Copy to a new slip", onclick: () => copySlip(sl) }),
@@ -356,7 +358,7 @@ async function draftCall(method, path, body) {
 function payloadOf(sl) {
   return { id: sl.id, base_rev: sl.rev, name: sl.name, season: sl.season || S.slate.season, week: sl.week || S.slate.week, by: "page",
     legs: sl.legs.map(l => ({ line_id: l.line_id, key: l.key || "", side: l.side, threshold: l.threshold, tier: l.tier, player: l.player || "", team: l.team || "", stat: l.stat || "", game_id: l.game_id || "", label: l.label || "" })),
-    mode: sl.mode, paper: sl.paper, stake_usd: sl.stake_usd > 0 ? sl.stake_usd : 10, note: sl.note || "" };
+    mode: sl.mode, paper: sl.paper, stake_usd: sl.stake_usd > 0 ? sl.stake_usd : DEFAULT_STAKE, note: sl.note || "" };
 }
 // base = what the server last had for this slip, as this device knew it. If the server moved on while this device has unsaved edits,
 // rebase() replays only THIS device's changes (legs added or removed, fields changed) on top of the newer server copy instead of losing them.

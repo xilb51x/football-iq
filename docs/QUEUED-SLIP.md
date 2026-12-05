@@ -19,7 +19,7 @@ Football numbers only: slips carry no prices, tickers or market data, and the pa
   `role unsure` (the model marks the player's role uncertain, i.e. not on the published list), `not on slate` (the line no longer exists, e.g. the
   game re-froze), `no model chance`. Anything but LIVE **blocks Send** with a plain-words reason until the leg is removed. Nothing is dropped silently.
   A true out/questionable status is **not** on the page today; `role unsure` is the closest signal.
-- **Per slip:** Combo/Singles, Paper/Live, stake ($5/$10/$25 or typed), note, Rename, Copy, Delete, and its own **Send paper combo / Send LIVE combo** button.
+- **Per slip:** Combo/Singles, Paper/Live, stake (defaults to $0.50, James's usual exact-stake combo; chips $0.50/$5/$10/$25 or typed), note, Rename, Copy, Delete, and its own **Send paper combo / Send LIVE combo** button.
   Names must be unique; new slips are auto-named *Slip 1, Slip 2…*. Paper is the default; LIVE still asks for confirmation.
 - **Sent section** (below the list): a sent slip moves here, read-only, with the sent time, mode, stake, and the trade bot's status when the bot answers
   (read from `GET /api/slips`). *Copy to a new slip* and *Remove from list* are the only actions. The newest 60 are kept.
@@ -71,7 +71,7 @@ node scripts/load_queued_slip.mjs --delete "Sunday early"                    # d
 `spec.json`, one slip or several:
 ```json
 { "slips": [
-  { "slip": "Sunday early", "mode": "combo", "paper": true, "stake_usd": 10, "loaded_note": "4 legs from the model",
+  { "slip": "Sunday early", "mode": "combo", "paper": true, "stake_usd": 0.50, "loaded_note": "4 legs from the model",
     "legs": [ {"player":"Jared Goff","stat":"pass yds","side":"over","threshold":250},
               {"player":"Amon-Ra St. Brown","stat":"anytime TD"},
               {"stat":"game winner","team":"DET"},
@@ -82,7 +82,7 @@ node scripts/load_queued_slip.mjs --delete "Sunday early"                    # d
 Rules: `slip` is a name or id (case-insensitive). An existing open slip is updated (legs replaced; `"replace": false` adds), a new name creates a slip, no name creates
 the next *Slip N*. A slip already sent is read-only (load into a new name). Every leg is checked with the intake's own slate checks (on the current slate, game not finished,
 a real model chance); refused legs are listed with the reason and skipped (`"strict": true` refuses the whole slip). `paper` defaults to the slip's current value and a
-new slip is paper; `"paper": false` pre-selects Live and the page still asks James to confirm. The loader never sends and never touches the trade bot. Credentials:
+new slip is paper; stake defaults to the slip's current value and a new slip is $0.50; `"paper": false` pre-selects Live and the page still asks James to confirm. The loader never sends and never touches the trade bot. Credentials:
 the Netlify token file `/workspace/.secrets/netlify_teadaddy_token` (name only, read at run time, never printed) and site id `36d4d633-e8b6-411c-a9a6-5f492192dba4` (Tea Daddy).
 The same payload works over HTTP at `/api/slip-draft/load`.
 
