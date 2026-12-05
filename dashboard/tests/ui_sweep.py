@@ -206,7 +206,7 @@ SNAPSHOT_JS = r"""() => {
     history_open: !!( $('historyBox') && $('historyBox').open ),
     history_hidden: hidden('historyBox'),
     history_items: document.querySelectorAll('#history li').length,
-    legs: document.querySelectorAll('#legs li').length,
+    legs: document.querySelectorAll('.qleg').length,
     body_hash: hash(body),
   };
 }"""
@@ -329,7 +329,7 @@ def locator_for(item):
     if item.get("cls") and "pick" in item.get("cls", "") and item.get("text"):
         return {"how": "pick", "text": item["text"], "line": item.get("data_line") or "", "game": item.get("data_game") or ""}
     if item["typ"] == "summary":
-        return {"how": "css", "value": "details#historyBox > summary"}
+        return {"how": "css", "value": "details#sentBox > summary"}
     if item.get("text"):
         return {"how": "text-btn", "value": item["text"]}
     return {"how": "unknown", "value": str(item)}
@@ -596,7 +596,7 @@ SEMANTIC_JS = r"""() => {
     const headerBottom = (document.querySelector('header.top') || {}).getBoundingClientRect?.().bottom || 0;
     const slip = document.getElementById('slip') || document.getElementById('slipToggle');
     if (slip && overlaps(tr, slip.getBoundingClientRect())) issues.push({kind:'toast_covers_slip', text: text(toast)});
-    for (const sel of ['button.pick', '#submit', '#slipToggle', '.tab', '#statChips button', '#gameChips button']) {
+    for (const sel of ['button.pick', '.qsend', '#slipToggle', '.tab', '#statChips button', '#gameChips button']) {
       for (const b of document.querySelectorAll(sel)) {
         const r = b.getBoundingClientRect();
         if (r.width < 8 || r.height < 8) continue;
@@ -826,7 +826,7 @@ def sweep_viewport(page, viewport, out_dir: Path):
     page.wait_for_timeout(200)
     if viewport == "mobile":
         ensure_slip_open(page, viewport)
-    slip_labels = page.evaluate(r"""() => [...document.querySelectorAll('#legs .who')].map(n => (n.textContent||'').replace(/\s+/g,' ').trim())""")
+    slip_labels = page.evaluate(r"""() => [...document.querySelectorAll('.qleg .qwho')].map(n => (n.textContent||'').replace(/\s+/g,' ').trim())""")
     toast_player = page.evaluate("""() => { const t=document.getElementById('toast'); return t && !t.hidden ? (t.textContent||'').trim() : ''; }""")
     results.append({"name": f"{viewport}:toast WAS +4.5", "effect": True, "changed": {}, "console": [],
                     "toast_spread": toast_spread, "toast_geom": toast_geom})
@@ -923,7 +923,7 @@ def sweep_viewport(page, viewport, out_dir: Path):
             lambda amt=amt: page.locator(f"[data-stake='{amt}']").click(), bucket))
     results.append(act_and_record(
         page, f"{viewport}:stake custom input",
-        lambda: page.locator("#stake").fill("7"), bucket))
+        lambda: page.locator(".qstake").fill("7"), bucket))
 
     results.append(act_and_record(
         page, f"{viewport}:note input",
@@ -931,7 +931,7 @@ def sweep_viewport(page, viewport, out_dir: Path):
 
     # remove one leg (✕)
     def remove_one():
-        btn = page.locator("#legs button.x").first
+        btn = page.locator(".qleg .qx").first
         if btn.count():
             btn.click()
     results.append(act_and_record(page, f"{viewport}:remove one leg", remove_one, bucket))
@@ -943,7 +943,7 @@ def sweep_viewport(page, viewport, out_dir: Path):
     page.evaluate(f"() => {{ try {{ localStorage.setItem('fiq.slipPasscode', {json.dumps(FAKE_PASS)}); }} catch (e) {{}} }}")
     results.append(act_and_record(
         page, f"{viewport}:Send to trade bot (stubbed)",
-        lambda: page.locator("#submit").click(), bucket, settle_ms=800))
+        lambda: page.locator(".qsend").click(), bucket, settle_ms=800))
     shot("09-after-send")
 
     # if send cleared the slip, add legs again for clear-all
@@ -956,11 +956,11 @@ def sweep_viewport(page, viewport, out_dir: Path):
         lambda: page.locator("#clearSlip").click(), bucket))
 
     # history (may be hidden until a stubbed send landed)
-    hist = page.locator("#historyBox")
+    hist = page.locator("#sentBox")
     if hist.count() and not hist.is_hidden():
         results.append(act_and_record(
             page, f"{viewport}:Sent slips summary",
-            lambda: page.locator("#historyBox > summary").click(), bucket))
+            lambda: page.locator("#sentBox > summary").click(), bucket))
 
     # Clear all when already empty (expected-noop)
     results.append(act_and_record(

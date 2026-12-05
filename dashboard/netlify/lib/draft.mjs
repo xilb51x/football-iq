@@ -1,40 +1,49 @@
-// Queued slip ("draft"): ONE shared basket kept server-side in Netlify Blobs (store "slip-draft", key "current") so it
-// is the same on James's phone and desktop, and so a bot can pre-load it. Pure state transitions, no storage and no
-// network, so tests/slip_draft_test.mjs can run them directly. The HTTP layer is netlify/functions/slip_draft.mts.
+// Queued slips ("book"): a LIST of draft slips kept server-side in Netlify Blobs (store "slip-draft", key "book"), so James's phone and
+// desktop show the same slips and a bot can pre-load them. One document holds every slip so moving a leg between slips, creating and
+// deleting are atomic (one conditional write); each slip still has its OWN revision, so an edit to Slip 1 on the phone never collides
+// with an edit to Slip 2 on the desktop. Pure state transitions, no storage and no network: tests/slip_draft_test.mts runs them directly.
+// The HTTP layer is netlify/functions/slip_draft.mts. The old single draft ("current", v1) is migrated into slip "Slip 1" on first read
+// and left untouched in Blobs (inert; rollback).
 //
-// Draft row:
-//   { v, rev, season, week, mode, paper, stake_usd, note, legs:[{line_id,key,side,threshold,tier}],
-//     status: "open" | "submitting", pending: {slip_id, created_at, at} | null,
-//     last_submitted: {slip_id, at, legs, mode, paper, stake_usd, outcome} | null,
-//     updated_at, updated_by, loaded_note }
-// Lifecycle:  open --claim--> submitting --done--> open (legs cleared, last_submitted set)
-//                                         \--release--> open (legs kept; the intake refused it or it timed out)
-// Double-submit guard: claim hands out ONE slip_id. A second tap or a second device gets the SAME slip_id back, and the
-// slip intake is idempotent on slip_id (plus its own 5-minute duplicate-content check), so it cannot become two bets.
-// A claim older than CLAIM_TTL_MS is treated as abandoned (the page crashed): edits and a fresh claim are allowed again.
+// Book: { v:2, rev, seq, slips:[slip], updated_at }
+// Slip: { id, name, auto_name, rev, season, week, mode, paper, stake_usd, note, legs:[leg],
+//         status: "open" | "submitting" | "sent", pending:{slip_id,created_at,at}|null,
+//         sent:{slip_id, at, legs, mode, paper, stake_usd, outcome}|null, created_at, updated_at, updated_by, loaded_note }
+// Leg:  { line_id, key, side, threshold, tier, player?, team?, stat?, game_id?, label? }   (the optional fields are a display snapshot so a
+//         sent slip stays readable after the slate moves on)
+// Lifecycle of one slip:  open --claim--> submitting --done--> sent (read-only, kept in the Sent section)
+//                                                    \--release--> open (legs kept; the intake refused it or it timed out)
+// Double-submit guard (per slip): claim hands out ONE slip_id. A second tap or a second device gets the SAME slip_id back, and the slip
+// intake is idempotent on slip_id (plus its own 5-minute duplicate-content check), so it cannot become two bets. A claim older than
+// CLAIM_TTL_MS is treated as abandoned (the page crashed): edits and a fresh claim are allowed again.
 // Football numbers only: nothing here reads prices.
 import { randomUUID } from "node:crypto";
 import { allSlateLines, validateAgainstSlate, pAtLeast, GAME_STATS } from "./slips.mjs";
 import { normName, findExportLine, isDistLineId } from "./full_dist.mjs";
 
 export const DRAFT_STORE = "slip-draft";
-export const DRAFT_KEY = "current";
+export const BOOK_KEY = "book";
+export const LEGACY_KEY = "current";
 export const CLAIM_TTL_MS = 3 * 60e3;
 export const MAX_LEGS = 200;
+export const MAX_OPEN = 40;
+export const MAX_SENT = 60;
 const SIDES = ["over", "under"];
 const TIERS = ["floor", "pred", "under", "over", "ceil", "td_yes", "td_no", "game"];
+const ID_RE = /^[A-Za-z0-9-]{3,40}$/;
 
 const isNum = v => typeof v === "number" && Number.isFinite(v);
 const clip = (s, n) => String(s ?? "").slice(0, n);
+const iso = now => new Date(now).toISOString();
+const refuse = (status, code, error, book) => ({ error, status, code, book });
 
-export function newDraft(now = Date.now()) {
-  return { v: 1, rev: 0, season: null, week: null, mode: "combo", paper: true, stake_usd: 10, note: "", legs: [],
-    status: "open", pending: null, last_submitted: null, updated_at: new Date(now).toISOString(), updated_by: "none", loaded_note: "" };
-}
+export const newBook = (now = Date.now()) => ({ v: 2, rev: 0, seq: 0, slips: [], updated_at: iso(now) });
+export const claimLive = (sl, now) => !!(sl && sl.status === "submitting" && sl.pending && now - sl.pending.at < CLAIM_TTL_MS);
+export const isSent = sl => !!sl && sl.status === "sent";
+const find = (book, id) => book.slips.find(x => x.id === id);
+const nameKey = n => String(n || "").trim().toLowerCase();
 
-export const claimLive = (d, now) => !!(d && d.status === "submitting" && d.pending && now - d.pending.at < CLAIM_TTL_MS);
-
-// Shape check for legs coming from the page. Returns {legs} or {error}.
+// Shape check for legs coming from the page or a loader. Returns {legs} or {error}.
 export function cleanLegs(raw) {
   if (!Array.isArray(raw)) return { error: "legs must be a list" };
   if (raw.length > MAX_LEGS) return { error: `too many legs (max ${MAX_LEGS})` };
@@ -46,8 +55,9 @@ export function cleanLegs(raw) {
     if (!isNum(l.threshold) || !(l.threshold > 0)) return { error: `leg ${l.line_id}: threshold must be a number above 0` };
     if (seen.has(l.line_id)) continue;                 // one leg per line, same as the page
     seen.add(l.line_id);
-    legs.push({ line_id: l.line_id, key: clip(l.key, 200), side: l.side, threshold: l.threshold,
-      tier: TIERS.includes(l.tier) ? l.tier : l.side });
+    const leg = { line_id: l.line_id, key: clip(l.key, 200), side: l.side, threshold: l.threshold, tier: TIERS.includes(l.tier) ? l.tier : l.side };
+    for (const k of ["player", "team", "stat", "game_id", "label"]) if (typeof l[k] === "string" && l[k]) leg[k] = clip(l[k], 120);
+    legs.push(leg);
   }
   return { legs };
 }
@@ -62,21 +72,124 @@ function settings(body, base) {
   return { set: { ...base, ...out } };
 }
 
-const bump = (d, by, now, extra = {}) => ({ ...d, ...extra, rev: (d.rev || 0) + 1, updated_at: new Date(now).toISOString(), updated_by: by });
-const refuse = (status, code, error, draft) => ({ error, status, code, draft });
+// A unique, tidy name. `want` may be empty (auto "Slip N"); a taken explicit name gets " (2)", " (3)" ...
+function uniqueName(book, want, skipId) {
+  const taken = new Set(book.slips.filter(x => x.id !== skipId).map(x => nameKey(x.name)));
+  let base = clip(String(want || "").trim().replace(/\s+/g, " "), 40);
+  if (!base) { let n = book.seq; do { n++; base = `Slip ${n}`; } while (taken.has(nameKey(base))); book.seq = n; return { name: base, auto: true }; }
+  let name = base, i = 2;
+  while (taken.has(nameKey(name))) name = `${clip(base, 34)} (${i++})`;
+  return { name, auto: false };
+}
 
-// The page saved its basket. base_rev = the revision it last saw; a mismatch means someone else changed the draft.
-export function applyPut(cur, body, now = Date.now()) {
-  const d = cur || newDraft(now);
+function blankSlip(book, id, want, now, by) {
+  const { name, auto } = uniqueName(book, want);
+  return { id, name, auto_name: auto, rev: 1, season: null, week: null, mode: "combo", paper: true, stake_usd: 10, note: "", legs: [],
+    status: "open", pending: null, sent: null, created_at: iso(now), updated_at: iso(now), updated_by: by, loaded_note: "" };
+}
+const touch = (sl, by, now, extra = {}) => ({ ...sl, ...extra, rev: sl.rev + 1, updated_at: iso(now), updated_by: by });
+const withSlip = (book, sl, now) => ({ ...book, rev: (book.rev || 0) + 1, updated_at: iso(now), slips: book.slips.map(x => x.id === sl.id ? sl : x) });
+const withBook = (book, now, slips, seq) => ({ ...book, rev: (book.rev || 0) + 1, updated_at: iso(now), seq: seq ?? book.seq, slips });
+const openCount = book => book.slips.filter(x => !isSent(x)).length;
+function prune(slips) {      // keep the newest MAX_SENT sent slips
+  const sent = slips.filter(isSent).sort((a, b) => String(b.sent?.at).localeCompare(String(a.sent?.at)));
+  const drop = new Set(sent.slice(MAX_SENT).map(x => x.id));
+  return slips.filter(x => !drop.has(x.id));
+}
+const newId = () => "s" + randomUUID().replace(/-/g, "").slice(0, 7);
+
+// The v1 single draft becomes "Slip 1" (only when it has legs or a live claim). Deterministic, so every reader agrees before the first write.
+export function migrateLegacy(legacy, now = Date.now()) {
+  const book = newBook(now);
+  if (legacy && Array.isArray(legacy.legs) && legacy.legs.length) {
+    const c = cleanLegs(legacy.legs);
+    if (!c.error) {
+      const sl = blankSlip(book, "s-legacy", "", now, "migrated");
+      const s = settings({ mode: legacy.mode, paper: legacy.paper, stake_usd: legacy.stake_usd, note: legacy.note, season: legacy.season, week: legacy.week }, sl);
+      book.slips.push({ ...(s.set || sl), legs: c.legs, loaded_note: clip(legacy.loaded_note, 200), updated_by: "migrated" });
+    }
+  }
+  return book;
+}
+
+// ---- operations. Each returns { book (new, to be written), slip?, claim?, again?, ignored? } or { error, status, code, book }.
+
+// The page saved one slip. base_rev = the slip revision it last saw (0 = a brand-new slip the page made itself).
+export function opPut(cur, body, now = Date.now()) {
+  const book = cur ? { ...cur } : newBook(now);
   if (!body || typeof body !== "object") return refuse(400, "bad_body", "body must be a JSON object");
+  if (typeof body.id !== "string" || !ID_RE.test(body.id)) return refuse(400, "bad_body", "id (3-40 letters, digits, dashes) is required");
   if (!Number.isInteger(body.base_rev) || body.base_rev < 0) return refuse(400, "bad_body", "base_rev (whole number) is required");
-  if (body.base_rev !== (d.rev || 0)) return refuse(409, "stale", "the queued slip changed somewhere else; reload it", d);
-  if (claimLive(d, now)) return refuse(409, "submitting", "this slip is being sent right now", d);
-  const c = cleanLegs(body.legs ?? []);
+  let sl = find(book, body.id), creating = false;
+  const by = clip(body.by, 40) || "page";
+  if (!sl) {
+    if (body.base_rev !== 0) return refuse(404, "gone", "this slip was deleted somewhere else", book);
+    if (openCount(book) >= MAX_OPEN) return refuse(409, "too_many", `too many open slips (max ${MAX_OPEN})`, book);
+    sl = blankSlip(book, body.id, body.name, now, by); creating = true;
+  } else {
+    if (body.base_rev !== sl.rev) return refuse(409, "stale", "this slip changed somewhere else; reload it", book);
+    if (isSent(sl)) return refuse(409, "sent", "this slip was already sent and is read-only", book);
+    if (claimLive(sl, now)) return refuse(409, "submitting", "this slip is being sent right now", book);
+  }
+  const c = cleanLegs(body.legs ?? sl.legs);
   if (c.error) return refuse(400, "bad_body", c.error);
-  const s = settings(body, d);
+  const s = settings(body, sl);
   if (s.error) return refuse(400, "bad_body", s.error);
-  return { draft: bump({ ...s.set, legs: c.legs, status: "open", pending: null, loaded_note: c.legs.length ? d.loaded_note : "" }, clip(body.by, 40) || "page", now) };
+  let name = sl.name, auto = sl.auto_name;
+  if (!creating && typeof body.name === "string" && nameKey(body.name) !== nameKey(sl.name)) {
+    const n = clip(body.name.trim().replace(/\s+/g, " "), 40);
+    if (!n) return refuse(400, "bad_body", "name cannot be empty");
+    if (book.slips.some(x => x.id !== sl.id && nameKey(x.name) === nameKey(n))) return refuse(409, "name_taken", `another slip is already called "${n}"`, book);
+    name = n; auto = false;
+  }
+  const next = creating ? { ...s.set, name, auto_name: auto, legs: c.legs, rev: 1, updated_by: by, updated_at: iso(now) }
+    : touch({ ...s.set, name, auto_name: auto, legs: c.legs, status: "open", pending: null, loaded_note: c.legs.length ? sl.loaded_note : "" }, by, now);
+  const slips = creating ? [...book.slips, next] : book.slips.map(x => x.id === next.id ? next : x);
+  return { book: withBook(book, now, slips), slip: next };
+}
+
+// New empty slip, or a copy of an existing one (including a sent one: "copy to a new slip").
+export function opCreate(cur, body, now = Date.now()) {
+  const book = cur || newBook(now);
+  if (openCount(book) >= MAX_OPEN) return refuse(409, "too_many", `too many open slips (max ${MAX_OPEN})`, book);
+  const b = { ...book }; const base = (body && body.from) ? find(book, body.from) : null;
+  if (body && body.from && !base) return refuse(404, "gone", "the slip to copy was not found", book);
+  const sl = blankSlip(b, newId(), body && body.name, now, clip(body && body.by, 40) || "page");
+  if (base) { sl.legs = base.legs.map(l => ({ ...l })); sl.mode = base.mode; sl.paper = base.paper; sl.stake_usd = base.stake_usd; sl.season = base.season; sl.week = base.week; }
+  return { book: withBook(b, now, [...book.slips, sl], b.seq), slip: sl };
+}
+
+export function opDelete(cur, body, now = Date.now()) {
+  const book = cur || newBook(now), sl = body && find(book, body.id);
+  if (!sl) return { book, ignored: true };
+  if (claimLive(sl, now)) return refuse(409, "submitting", "this slip is being sent right now", book);
+  return { book: withBook(book, now, book.slips.filter(x => x.id !== sl.id)), deleted: sl.id };
+}
+
+// Move or copy one leg between slips. `to` may be "new" (a fresh slip). Op-based (no base_rev) so it never loses to a stale page.
+export function opMove(cur, body, now = Date.now()) {
+  const book = cur || newBook(now);
+  const from = body && find(book, body.from);
+  if (!from) return refuse(404, "gone", "the slip to take the leg from was not found", book);
+  const leg = from.legs.find(l => l.line_id === body.line_id);
+  if (!leg) return refuse(404, "gone", "that leg is no longer in the slip", book);
+  let b = { ...book }, to = null, slips = [...book.slips];
+  if (body.to === "new") {
+    if (openCount(book) >= MAX_OPEN) return refuse(409, "too_many", `too many open slips (max ${MAX_OPEN})`, book);
+    to = blankSlip(b, newId(), body.name, now, "page"); to.season = from.season; to.week = from.week; to.mode = from.mode; to.paper = from.paper; to.stake_usd = from.stake_usd;
+    slips.push(to);
+  } else to = find(book, body.to);
+  if (!to) return refuse(404, "gone", "the slip to move the leg to was not found", book);
+  if (to.id === from.id) return { book, slip: from, ignored: true };
+  for (const x of [from, to]) {
+    if (isSent(x)) return refuse(409, "sent", `"${x.name}" was already sent and is read-only`, book);
+    if (claimLive(x, now)) return refuse(409, "submitting", `"${x.name}" is being sent right now`, book);
+  }
+  const copy = !!body.copy;
+  const nTo = touch({ ...to, legs: [...to.legs.filter(l => l.line_id !== leg.line_id), { ...leg }], status: "open", pending: null }, "page", now);
+  const nFrom = copy ? from : touch({ ...from, legs: from.legs.filter(l => l.line_id !== leg.line_id) }, "page", now);
+  const out = slips.map(x => x.id === nTo.id ? nTo : x.id === nFrom.id ? nFrom : x);
+  return { book: withBook(b, now, out, b.seq), slip: nTo, from: nFrom };
 }
 
 // Find a slate line for a loader leg spec. Returns {line} or {error}.
@@ -140,55 +253,72 @@ export function resolveLegs(specs, slate, dist, now = Date.now(), status = null)
     if (seen.has(l.line_id)) { rejected.push({ spec, reason: "already in this load" }); continue; }
     seen.add(l.line_id);
     legs.push({ line_id: l.line_id, key: `${l.game_id}|${l.player}|${l.stat}`, side, threshold,
+      player: l.player, team: l.team, stat: l.stat, game_id: l.game_id, label: l.label || "",
       tier: isGame ? "game" : l.stat === "anytime TD" ? (side === "over" ? "td_yes" : "td_no") : side });
   }
   return { legs, rejected };
 }
 
-// A bot (or script) loads legs for James. replace=true (default) swaps the whole basket; false adds to it.
-export function applyLoad(cur, body, resolved, slate, now = Date.now()) {
-  const d = cur || newDraft(now);
-  if (claimLive(d, now)) return refuse(409, "submitting", "this slip is being sent right now", d);
-  const s = settings(body || {}, d);
+// A bot (or script) loads legs for James. target = slip id or name (case-insensitive); not found -> a new slip with that name; none given -> a
+// new auto-named slip. replace=true (default) swaps that slip's legs; false adds to them.
+export function opLoad(cur, body, resolved, slate, now = Date.now()) {
+  const book = cur || newBook(now), b = { ...book };
+  const want = body && typeof body.slip === "string" ? body.slip.trim() : "";
+  let sl = want ? (find(book, want) || book.slips.find(x => nameKey(x.name) === nameKey(want))) : null;
+  if (sl && isSent(sl)) return refuse(409, "sent", `"${sl.name}" was already sent and is read-only; load into a new name`, book);
+  if (sl && claimLive(sl, now)) return refuse(409, "submitting", `"${sl.name}" is being sent right now`, book);
+  if (body && body.strict && resolved.rejected.length) return refuse(422, "rejected_legs", `${resolved.rejected.length} leg(s) refused; nothing loaded`, book);
+  if (!resolved.legs.length && !(body && body.allow_empty)) return refuse(422, "no_legs", "none of the legs could be loaded", book);
+  const by = "loader" + (body && body.by ? ":" + clip(body.by, 30).replace(/[^\w .-]/g, "") : "");
+  const creating = !sl;
+  if (creating) {
+    if (openCount(book) >= MAX_OPEN) return refuse(409, "too_many", `too many open slips (max ${MAX_OPEN})`, book);
+    sl = blankSlip(b, newId(), want || (body && body.name), now, by);
+  }
+  const s = settings(body || {}, sl);
   if (s.error) return refuse(400, "bad_body", s.error);
-  if (body && body.strict && resolved.rejected.length) return refuse(422, "rejected_legs", `${resolved.rejected.length} leg(s) refused; nothing loaded`, d);
-  if (!resolved.legs.length && !(body && body.allow_empty)) return refuse(422, "no_legs", "none of the legs could be loaded", d);
-  const keep = body && body.replace === false ? d.legs : [];
+  const keep = body && body.replace === false ? sl.legs : [];
   const ids = new Set(resolved.legs.map(l => l.line_id));
   const legs = [...keep.filter(l => !ids.has(l.line_id)), ...resolved.legs];
-  const by = "loader" + (body && body.by ? ":" + clip(body.by, 30).replace(/[^\w .-]/g, "") : "");
-  return { draft: bump({ ...s.set, season: slate.season, week: slate.week, legs, status: "open", pending: null, loaded_note: clip(body && body.loaded_note, 200) }, by, now) };
+  const base = { ...s.set, season: slate.season, week: slate.week, legs, status: "open", pending: null, loaded_note: clip(body && body.loaded_note, 200) };
+  const next = creating ? { ...base, updated_by: by, updated_at: iso(now) } : touch(base, by, now);
+  const slips = creating ? [...book.slips, next] : book.slips.map(x => x.id === next.id ? next : x);
+  return { book: withBook(b, now, slips, b.seq), slip: next, created: creating };
 }
 
-// Press Submit. Hands out the one slip_id for this draft (idempotent while the claim is live).
-export function applyClaim(cur, body, now = Date.now()) {
-  const d = cur;
-  if (!d || !d.legs.length) return refuse(422, "empty", "the queued slip has no legs", d || undefined);
-  if (claimLive(d, now)) return { draft: d, claim: d.pending, again: true };
-  if (!Number.isInteger(body && body.rev) || body.rev !== d.rev) return refuse(409, "stale", "the queued slip changed; reload it before sending", d);
-  if (d.mode === "combo" && d.legs.length < 2) return refuse(422, "combo_min", "a combo needs at least 2 legs", d);
-  const pending = { slip_id: randomUUID(), created_at: new Date(now).toISOString(), at: now };
-  return { draft: bump({ ...d, status: "submitting", pending }, "submit", now), claim: pending, again: false };
+// Press Send on one slip. Hands out the one slip_id for it (idempotent while the claim is live).
+export function opClaim(cur, body, now = Date.now()) {
+  const book = cur || newBook(now), sl = body && find(book, body.id);
+  if (!sl) return refuse(404, "gone", "this slip was not found", book);
+  if (isSent(sl)) return refuse(409, "sent", "this slip was already sent", book);
+  if (!sl.legs.length) return refuse(422, "empty", "the slip has no legs", book);
+  if (claimLive(sl, now)) return { book, slip: sl, claim: sl.pending, again: true };
+  if (!Number.isInteger(body.rev) || body.rev !== sl.rev) return refuse(409, "stale", "the slip changed; reload it before sending", book);
+  if (sl.mode === "combo" && sl.legs.length < 2) return refuse(422, "combo_min", "a combo needs at least 2 legs", book);
+  const pending = { slip_id: randomUUID(), created_at: iso(now), at: now };
+  const next = touch({ ...sl, status: "submitting", pending }, "submit", now);
+  return { book: withSlip(book, next, now), slip: next, claim: pending, again: false };
 }
 
-// The intake accepted (or already had) the slip: clear the legs and remember what was sent.
-export function applyDone(cur, body, now = Date.now()) {
-  const d = cur;
-  if (!d || !d.pending || !body || d.pending.slip_id !== body.slip_id) return { draft: d || newDraft(now), ignored: true };
-  const last = { slip_id: d.pending.slip_id, at: new Date(now).toISOString(), legs: d.legs.length, mode: d.mode, paper: d.paper,
-    stake_usd: d.stake_usd, outcome: clip(body.outcome, 20) || "received" };
-  return { draft: bump({ ...d, legs: [], status: "open", pending: null, note: "", last_submitted: last, loaded_note: "" }, "submit", now) };
+// The intake accepted (or already had) the slip: it moves to Sent, read-only, with when it was sent.
+export function opDone(cur, body, now = Date.now()) {
+  const book = cur || newBook(now), sl = body && find(book, body.id);
+  if (!sl || !sl.pending || body.slip_id !== sl.pending.slip_id) return { book, slip: sl || null, ignored: true };
+  const sent = { slip_id: sl.pending.slip_id, at: iso(now), legs: sl.legs.length, mode: sl.mode, paper: sl.paper, stake_usd: sl.stake_usd, outcome: clip(body.outcome, 20) || "received" };
+  const next = touch({ ...sl, status: "sent", pending: null, sent }, "submit", now);
+  return { book: withBook(book, now, prune(book.slips.map(x => x.id === next.id ? next : x))), slip: next };
 }
 
 // The intake refused it (or the page gave up): keep the legs, drop the claim so it can be edited and sent again.
-export function applyRelease(cur, body, now = Date.now()) {
-  const d = cur;
-  if (!d || !d.pending || !body || d.pending.slip_id !== body.slip_id) return { draft: d || newDraft(now), ignored: true };
-  return { draft: bump({ ...d, status: "open", pending: null }, "submit", now) };
+export function opRelease(cur, body, now = Date.now()) {
+  const book = cur || newBook(now), sl = body && find(book, body.id);
+  if (!sl || !sl.pending || body.slip_id !== sl.pending.slip_id) return { book, slip: sl || null, ignored: true };
+  const next = touch({ ...sl, status: "open", pending: null }, "submit", now);
+  return { book: withSlip(book, next, now), slip: next };
 }
 
-// What the page and the loader see. Same row; the claim's slip_id is only needed by the sender.
-export function publicDraft(d, now = Date.now()) {
-  if (!d) return null;
-  return { ...d, claim_live: claimLive(d, now) };
+// What the page and the loader see: the book with a live-claim flag per slip.
+export function publicBook(book, now = Date.now()) {
+  if (!book) return null;
+  return { ...book, slips: book.slips.map(sl => ({ ...sl, claim_live: claimLive(sl, now) })) };
 }

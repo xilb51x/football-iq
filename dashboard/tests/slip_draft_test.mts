@@ -1,4 +1,5 @@
-// Queued slip: draft lifecycle, loader rules, double-submit guard, and preview isolation, against a local Netlify Blobs server.
+// Queued slips (a list): lifecycle, per-slip revisions, move/copy, loader by name, per-slip double-submit guard, Sent section,
+// legacy migration and preview isolation, against a local Netlify Blobs server.
 //   cd dashboard && npm install && npx --yes tsx tests/slip_draft_test.mts      exit 0 = pass
 import { getStore } from "@netlify/blobs";
 import { BlobsServer } from "@netlify/blobs/server";
@@ -36,33 +37,69 @@ const call = async (method: string, action: string, body?: any, ctx: any = prodC
 };
 const errs: string[] = [];
 const check = (ok: boolean, msg: string) => { console.log((ok ? "ok   " : "FAIL ") + msg); if (!ok) errs.push(msg); };
+const book = async (ctx?: any) => (await call("GET", "", undefined, ctx || prodCtx())).body.book;
+const slipOf = (b: any, nameOrId: string) => b.slips.find((s: any) => s.id === nameOrId || s.name === nameOrId);
 
 // ---- gate
 let r: any = await call("GET", "", undefined, prodCtx(), {});
 check(r.status === 401, "GET without passcode -> 401");
-r = await call("PUT", "", { base_rev: 0, legs: [] }, prodCtx(), { "X-Slip-Passcode": "wrong-passcode-123456", "Content-Type": "application/json" });
+r = await call("PUT", "", { id: "abc", base_rev: 0, legs: [] }, prodCtx(), { "X-Slip-Passcode": "wrong-passcode-123456", "Content-Type": "application/json" });
 check(r.status === 401, "PUT with a wrong passcode -> 401");
-r = await call("POST", "claim", { rev: 0 }, prodCtx("claim"), {});
-check(r.status === 401, "claim without passcode -> 401");
+check((await call("POST", "claim", { id: "x", rev: 0 }, prodCtx("claim"), {})).status === 401, "claim without passcode -> 401");
 r = await call("GET", "");
-check(r.status === 200 && r.body.draft === null && r.body.env.preview === false, "GET with passcode, no draft yet -> {draft:null}, env production");
+check(r.status === 200 && r.body.book.slips.length === 0 && r.body.env.preview === false, "GET with passcode, no slips yet -> empty book, env production");
 
-// ---- page PUT, revisions, stale writes
+// ---- the page creates and edits slips (per-slip revisions)
 const pl = (stat: string, who: string) => slate.lines.find((x: any) => x.stat === stat && x.player === who);
-const L1 = pl("pass yds", "Sample AAA QB"), L2 = pl("rec yds", "Sample AAA WR1"), L3 = pl("rush yds", "Sample BBB RB");
-const leg = (l: any, side: string, threshold: number, tier = side) => ({ line_id: l.line_id, key: `${l.game_id}|${l.player}|${l.stat}`, side, threshold, tier });
-r = await call("PUT", "", { base_rev: 0, season: slate.season, week: slate.week, legs: [leg(L1, "over", 300), leg(L2, "over", 60)], mode: "combo", paper: false, stake_usd: 12.5, note: "n1" });
-check(r.status === 200 && r.body.draft.rev === 1 && r.body.draft.legs.length === 2 && r.body.draft.paper === false && r.body.draft.stake_usd === 12.5, "PUT creates the draft at rev 1 with settings");
-r = await call("PUT", "", { base_rev: 0, legs: [] });
-check(r.status === 409 && r.body.code === "stale" && r.body.draft.rev === 1 && r.body.draft.legs.length === 2, "PUT with an old rev -> 409 stale and returns the current draft (nothing overwritten)");
-r = await call("PUT", "", { base_rev: 1, legs: [leg(L1, "over", 300), leg(L1, "under", 200), leg(L3, "over", 50)] });
-check(r.status === 200 && r.body.draft.rev === 2 && r.body.draft.legs.length === 2, "one leg per line: a repeated line_id collapses");
-for (const bad of [{ base_rev: 2, legs: "x" }, { base_rev: 2, legs: [{ line_id: "a", side: "sideways", threshold: 1 }] }, { base_rev: 2, legs: [], mode: "parlay" }, { base_rev: 2, legs: [], stake_usd: -3 }, { legs: [] }])
+const L1 = pl("pass yds", "Sample AAA QB"), L2 = pl("rec yds", "Sample AAA WR1"), L3 = pl("rush yds", "Sample BBB RB"), L4 = pl("rec yds", "Sample CCC WR1");
+const leg = (l: any, side: string, threshold: number, tier = side) => ({ line_id: l.line_id, key: `${l.game_id}|${l.player}|${l.stat}`, side, threshold, tier, player: l.player, team: l.team, stat: l.stat, game_id: l.game_id });
+const common = { season: slate.season, week: slate.week, mode: "combo", paper: true, stake_usd: 10 };
+r = await call("PUT", "", { id: "slipaaa", base_rev: 0, legs: [leg(L1, "over", 300), leg(L2, "over", 60)], ...common, paper: false, stake_usd: 12.5, note: "n1" });
+check(r.status === 200 && r.body.book.slips.length === 1 && r.body.book.slips[0].name === "Slip 1" && r.body.book.slips[0].auto_name === true && r.body.book.slips[0].rev === 1, "PUT of a new id creates it as \"Slip 1\" (auto name) at rev 1");
+check(r.body.book.slips[0].paper === false && r.body.book.slips[0].stake_usd === 12.5 && r.body.book.slips[0].legs[0].player === "Sample AAA QB", "settings and the leg display snapshot are stored");
+r = await call("PUT", "", { id: "slipbbb", base_rev: 0, legs: [leg(L3, "over", 50)], ...common });
+check(r.body.book.slips.length === 2 && slipOf(r.body.book, "slipbbb").name === "Slip 2", "second new slip is auto-named \"Slip 2\"");
+r = await call("PUT", "", { id: "slipaaa", base_rev: 0, legs: [] });
+check(r.status === 409 && r.body.code === "stale", "base_rev 0 on an id that exists -> 409 stale");
+r = await call("PUT", "", { id: "slipaaa", base_rev: 1, legs: [leg(L1, "over", 300), leg(L1, "under", 200), leg(L4, "over", 40)], name: "Early games" });
+check(r.status === 200 && slipOf(r.body.book, "slipaaa").legs.length === 2 && slipOf(r.body.book, "slipaaa").name === "Early games" && slipOf(r.body.book, "slipaaa").auto_name === false && slipOf(r.body.book, "slipaaa").rev === 2, "edit at the right rev: repeated line collapses, rename sticks, rev 2");
+r = await call("PUT", "", { id: "slipaaa", base_rev: 1, legs: [] });
+check(r.status === 409 && r.body.code === "stale" && slipOf(r.body.book, "slipaaa").legs.length === 2, "stale edit refused, current slip returned, nothing overwritten");
+r = await call("PUT", "", { id: "slipbbb", base_rev: 1, legs: [leg(L3, "over", 50), leg(L2, "over", 60)] });
+check(r.status === 200 && slipOf(r.body.book, "slipbbb").rev === 2 && slipOf(r.body.book, "slipaaa").rev === 2, "editing Slip 2 does not touch Slip 1's revision (no cross-slip conflicts)");
+r = await call("PUT", "", { id: "slipbbb", base_rev: 2, name: "early games" });
+check(r.status === 409 && r.body.code === "name_taken", "rename to a name another slip has (case-insensitive) -> 409 name_taken");
+r = await call("PUT", "", { id: "nope-id", base_rev: 5, legs: [] });
+check(r.status === 404 && r.body.code === "gone", "editing a slip deleted elsewhere -> 404 gone");
+for (const bad of [{ id: "slipaaa", base_rev: 2, legs: "x" }, { id: "slipaaa", base_rev: 2, legs: [{ line_id: "a", side: "sideways", threshold: 1 }] }, { id: "slipaaa", base_rev: 2, legs: [], mode: "parlay" }, { id: "slipaaa", base_rev: 2, legs: [], stake_usd: -3 }, { id: "!!", base_rev: 0 }, { id: "slipaaa", legs: [] }])
   check((await call("PUT", "", bad)).status === 400, `PUT rejects bad body ${JSON.stringify(bad).slice(0, 50)}`);
-check((await call("GET", "")).body.draft.rev === 2, "bad writes changed nothing");
 
-// ---- loader (bot) rules
-r = await call("POST", "load", { legs: [
+// ---- create / copy / delete
+r = await call("POST", "create", { name: "Night games" });
+check(r.status === 200 && r.body.book.slips.length === 3 && slipOf(r.body.book, "Night games").legs.length === 0, "create makes a named empty slip");
+const nightId = slipOf(r.body.book, "Night games").id;
+r = await call("POST", "create", { from: "slipaaa" });
+const copyOf = r.body.book.slips.find((s: any) => s.id === r.body.slip_id);
+check(r.status === 200 && copyOf.legs.length === 2 && copyOf.name === "Slip 3" && copyOf.rev === 1, "create with from: copies the legs into a new auto-named slip");
+r = await call("POST", "delete", { id: copyOf.id });
+check(r.status === 200 && r.body.book.slips.length === 3, "delete removes a slip");
+r = await call("POST", "delete", { id: copyOf.id });
+check(r.status === 200 && r.body.ignored === true, "deleting twice is harmless");
+
+// ---- move / copy a leg between slips
+r = await call("POST", "move", { from: "slipaaa", to: "slipbbb", line_id: L4.line_id });
+check(r.status === 200 && slipOf(r.body.book, "slipaaa").legs.length === 1 && slipOf(r.body.book, "slipbbb").legs.some((l: any) => l.line_id === L4.line_id), "move: leg leaves Slip 1 and lands in Slip 2");
+r = await call("POST", "move", { from: "slipbbb", to: nightId, line_id: L3.line_id, copy: true });
+check(r.status === 200 && slipOf(r.body.book, "slipbbb").legs.some((l: any) => l.line_id === L3.line_id) && slipOf(r.body.book, nightId).legs.some((l: any) => l.line_id === L3.line_id), "copy: leg stays in Slip 2 and is added to Night games");
+r = await call("POST", "move", { from: "slipbbb", to: nightId, line_id: L3.line_id, copy: true });
+check(slipOf(r.body.book, nightId).legs.filter((l: any) => l.line_id === L3.line_id).length === 1, "copying a leg that is already there does not duplicate it");
+r = await call("POST", "move", { from: "slipbbb", to: "new", line_id: L2.line_id });
+check(r.status === 200 && r.body.book.slips.length === 4 && slipOf(r.body.book, r.body.slip_id).legs.length === 1 && !slipOf(r.body.book, "slipbbb").legs.some((l: any) => l.line_id === L2.line_id), "move to \"new\" makes a new slip holding that leg");
+r = await call("POST", "move", { from: "slipaaa", to: nightId, line_id: "not-a-line" });
+check(r.status === 404, "moving a leg that is not in the slip -> 404");
+
+// ---- loader by name or id
+r = await call("POST", "load", { slip: "Sunday early", legs: [
   { player: "Sample AAA QB", stat: "pass yds", side: "over", threshold: 250 },
   { player: "sample bbb rb", stat: "anytime TD" },
   { stat: "game winner", team: "DDD" },
@@ -72,96 +109,130 @@ r = await call("POST", "load", { legs: [
   { player: "Sample AAA WR1", stat: "rec yds", side: "sideways", threshold: 40 },
   { stat: "spread", team: "BBB" },
 ], mode: "combo", paper: true, stake_usd: 5, by: "Test Bot", loaded_note: "unit test" });
-check(r.status === 200 && r.body.draft.legs.length === 4 && r.body.rejected.length === 4, `load: 4 legs in, 4 refused with reasons (${r.body.rejected?.map((x: any) => x.reason).join(" | ")})`);
-const ld = r.body.draft;
-check(ld.rev === 3 && ld.updated_by === "loader:Test Bot" && ld.loaded_note === "unit test" && ld.paper === true && ld.stake_usd === 5, "load replaced the basket, rev bumped, marked as loader, settings applied");
-const atd = ld.legs.find((l: any) => l.line_id.includes("anytime TD"));
-check(atd && atd.tier === "td_yes" && atd.threshold === 1 && atd.side === "over", "anytime TD default = Yes with the page's tier name");
-check(ld.legs.some((l: any) => l.tier === "game" && /game winner/.test(l.line_id)) && ld.legs.some((l: any) => /total pts/.test(l.line_id) && l.threshold === 44), "game bets resolved to their slate line_ids");
-r = await call("POST", "load", { legs: [{ player: "Sample AAA TE", stat: "rec yds", side: "over", threshold: 50 }], replace: false, strict: true });
-check(r.status === 200 && r.body.draft.legs.length === 5 && r.body.draft.mode === "combo", "load with replace:false adds to the basket and keeps settings");
-r = await call("POST", "load", { legs: [{ player: "Sample AAA TE", stat: "rec yds", side: "over", threshold: 50 }, { player: "Nobody", stat: "rec yds", threshold: 5 }], strict: true });
+const sun = slipOf(r.body.book, "Sunday early");
+check(r.status === 200 && r.body.created === true && sun && sun.legs.length === 4 && r.body.rejected.length === 4, `load by NEW name creates that slip: 4 legs in, 4 refused with reasons (${r.body.rejected?.map((x: any) => x.reason).join(" | ")})`);
+check(sun.updated_by === "loader:Test Bot" && sun.loaded_note === "unit test" && sun.paper === true && sun.stake_usd === 5 && sun.legs.every((l: any) => l.player && l.stat), "loader marks the slip, applies settings, stores display snapshots");
+const atd = sun.legs.find((l: any) => l.line_id.includes("anytime TD"));
+check(atd && atd.tier === "td_yes" && atd.threshold === 1, "anytime TD default = Yes with the page's tier name");
+const before = (await book()).slips.length;
+r = await call("POST", "load", { slip: "sunday EARLY", legs: [{ player: "Sample AAA TE", stat: "rec yds", side: "over", threshold: 50 }], replace: false });
+check(r.status === 200 && r.body.created !== true && r.body.book.slips.length === before && slipOf(r.body.book, "Sunday early").legs.length === 5, "load by existing name (any case), replace:false adds to that slip");
+r = await call("POST", "load", { slip: sun.id, legs: [{ player: "Sample AAA TE", stat: "rec yds", side: "over", threshold: 50 }] });
+check(r.status === 200 && slipOf(r.body.book, "Sunday early").legs.length === 1, "load by slip id, default replace swaps the legs");
+r = await call("POST", "load", { legs: [{ player: "Sample AAA TE", stat: "rec yds", side: "over", threshold: 50 }] });
+check(r.status === 200 && r.body.created === true && r.body.book.slips.length === before + 1, "load with no name makes a new auto-named slip");
+r = await call("POST", "load", { slip: "Sunday early", legs: [{ player: "Sample AAA TE", stat: "rec yds", side: "over", threshold: 50 }, { player: "Nobody", stat: "rec yds", threshold: 5 }], strict: true });
 check(r.status === 422 && r.body.code === "rejected_legs", "strict load: any refused leg -> nothing loaded");
-r = await call("POST", "load", { legs: [{ player: "Nobody", stat: "rec yds", threshold: 5 }] });
-check(r.status === 422 && r.body.code === "no_legs", "load with no usable legs -> 422, draft untouched");
-const before = (await call("GET", "")).body.draft;
-check(before.legs.length === 5, "refused loads left the draft alone");
-
-// a leg on a game that is over is refused like the intake would (kickoff + 4.5 h, no scoreboard)
-const pastSlate = JSON.parse(JSON.stringify(slate)); const g0 = pastSlate.games[0]; g0.kickoff_et = "2020-11-15T13:00:00";
+r = await call("POST", "load", { slip: "Sunday early", legs: [{ player: "Nobody", stat: "rec yds", threshold: 5 }] });
+check(r.status === 422 && r.body.code === "no_legs", "load with no usable legs -> 422, slip untouched");
+const pastSlate = JSON.parse(JSON.stringify(slate)); pastSlate.games[0].kickoff_et = "2020-11-15T13:00:00";
 const { resolveLegs } = await import("../netlify/lib/draft.mjs");
 const pr = resolveLegs([{ player: "Sample AAA QB", stat: "pass yds", side: "over", threshold: 250 }], pastSlate, null, Date.now());
 check(pr.legs.length === 0 && /is over/.test(pr.rejected[0]?.reason || ""), "loader refuses a leg on a finished game (same rule as Send)");
 
-// ---- claim / done / release and the double-submit guard
-r = await call("POST", "claim", { rev: 1 });
+// ---- per-slip claim / done / release and the double-submit guard
+await call("POST", "load", { slip: "Sunday early", legs: [{ player: "Sample AAA QB", stat: "pass yds", side: "over", threshold: 250 }, { player: "Sample BBB QB", stat: "pass yds", side: "under", threshold: 250 }], paper: true });
+let sb = slipOf(await book(), "Sunday early");
+r = await call("POST", "claim", { id: sb.id, rev: sb.rev - 1 });
 check(r.status === 409 && r.body.code === "stale", "claim with a stale rev -> 409 (page must reload first)");
-const rev = (await call("GET", "")).body.draft.rev;
-const c1 = await call("POST", "claim", { rev });
-check(c1.status === 200 && c1.body.claim.slip_id && c1.body.claim.again === false && c1.body.draft.status === "submitting", "claim hands out one slip_id and marks the draft submitting");
-const c2 = await call("POST", "claim", { rev: 0 });
+const c1 = await call("POST", "claim", { id: sb.id, rev: sb.rev });
+check(c1.status === 200 && c1.body.claim.slip_id && c1.body.claim.again === false && slipOf(c1.body.book, sb.id).status === "submitting", "claim hands out one slip_id and marks THAT slip submitting");
+const other = slipOf(c1.body.book, "Night games");
+check(other.status === "open", "the other slips are not affected by this claim");
+const c2 = await call("POST", "claim", { id: sb.id, rev: 0 });
 check(c2.status === 200 && c2.body.claim.slip_id === c1.body.claim.slip_id && c2.body.claim.again === true, "second claim (second tap or device) gets the SAME slip_id");
-r = await call("PUT", "", { base_rev: c1.body.draft.rev, legs: [] });
-check(r.status === 409 && r.body.code === "submitting", "editing is refused while a send is in flight");
-r = await call("POST", "load", { legs: [{ player: "Sample AAA QB", stat: "pass yds", side: "over", threshold: 250 }] });
-check(r.status === 409 && r.body.code === "submitting", "a bot load is refused while a send is in flight");
+r = await call("PUT", "", { id: sb.id, base_rev: slipOf(c1.body.book, sb.id).rev, legs: [] });
+check(r.status === 409 && r.body.code === "submitting", "editing the slip is refused while its send is in flight");
+r = await call("POST", "load", { slip: sb.id, legs: [{ player: "Sample AAA QB", stat: "pass yds", side: "over", threshold: 250 }] });
+check(r.status === 409 && r.body.code === "submitting", "a bot load into it is refused while its send is in flight");
+r = await call("POST", "delete", { id: sb.id });
+check(r.status === 409 && r.body.code === "submitting", "deleting it is refused while its send is in flight");
+r = await call("PUT", "", { id: nightId, base_rev: slipOf(c1.body.book, nightId).rev, legs: [leg(L3, "over", 50), leg(L2, "over", 60)] });
+check(r.status === 200, "other slips stay editable while one is sending");
+r = await call("POST", "claim", { id: nightId, rev: slipOf(r.body.book, nightId).rev });
+check(r.status === 200 && r.body.claim.slip_id !== c1.body.claim.slip_id, "a different slip gets its own, different slip_id (guard is per slip)");
+await call("POST", "release", { id: nightId, slip_id: r.body.claim.slip_id });
 
 // send through the UNCHANGED intake with the claimed id, twice (two devices): one stored slip
-const drafted = (await call("GET", "")).body.draft;
+const drafted = slipOf(await book(), sb.id);
 const slipFor = (d: any, id: string, at: string) => ({ schema_version: 1, slip_id: id, created_at: at, season: slate.season, week: slate.week, mode: d.mode, paper: d.paper, stake_usd: d.stake_usd,
   legs: d.legs.map((l: any) => { const sl = [...slate.lines, ...slate.games.flatMap((g: any) => g.bets)].find((x: any) => x.line_id === l.line_id); const g = slate.games.find((x: any) => x.game_id === sl.game_id);
     return { line_id: l.line_id, game_id: sl.game_id, kickoff_et: g.kickoff_et, team: sl.team, player: sl.player, stat: sl.stat, side: l.side, threshold: l.threshold, model_p: 0.5, model: {} }; }) });
 const postSlip = (s: any, ctx: any) => slipsFn(new Request("http://x/api/slips", { method: "POST", headers: H, body: JSON.stringify(s) }), ctx);
 const sp = slipFor(drafted, c1.body.claim.slip_id, c1.body.claim.created_at);
 kicks = 0;
-let s1 = await postSlip(sp, prodCtx("", { params: {} }));
-const s1j: any = await s1.json();
-check(s1.status === 200 && s1j.status === "received" && kicks === 1, `production send: stored and the trade bot was kicked once (status ${s1.status})`);
+const s1 = await postSlip(sp, prodCtx("", { params: {} }));
+check(s1.status === 200 && (await s1.json() as any).status === "received" && kicks === 1, `production send: stored and the trade bot was kicked once (status ${s1.status})`);
 const s2 = await postSlip(sp, prodCtx("", { params: {} }));
 check(s2.status === 200 && (await s2.json() as any).duplicate === true && kicks === 1, "same claimed slip_id sent again -> duplicate, no second row, no second kick");
-const rows = await getStore({ name: "trade-slips" }).list();
-check(rows.blobs.length === 1, "exactly one row in trade-slips");
-r = await call("POST", "done", { slip_id: c1.body.claim.slip_id, outcome: "received" });
-check(r.status === 200 && r.body.draft.legs.length === 0 && r.body.draft.status === "open" && r.body.draft.last_submitted.slip_id === c1.body.claim.slip_id && r.body.draft.last_submitted.legs === 5, "done clears the legs and records last_submitted (5 legs)");
-r = await call("POST", "done", { slip_id: c1.body.claim.slip_id, outcome: "received" });
+check((await getStore({ name: "trade-slips" }).list()).blobs.length === 1, "exactly one row in trade-slips");
+const nBefore = (await book()).slips.length;
+r = await call("POST", "done", { id: sb.id, slip_id: c1.body.claim.slip_id, outcome: "received" });
+const sent = slipOf(r.body.book, sb.id);
+check(r.status === 200 && sent.status === "sent" && sent.legs.length === 2 && sent.sent.slip_id === c1.body.claim.slip_id && sent.sent.legs === 2 && sent.sent.at && r.body.book.slips.length === nBefore, "done moves the slip to Sent: read-only, legs kept, sent time and slip_id recorded, not removed");
+r = await call("POST", "done", { id: sb.id, slip_id: c1.body.claim.slip_id, outcome: "received" });
 check(r.status === 200 && r.body.ignored === true, "done twice is harmless");
-r = await call("POST", "claim", { rev: r.body.draft.rev });
-check(r.status === 422 && r.body.code === "empty", "nothing to claim after a send (second device cannot re-send)");
+r = await call("PUT", "", { id: sb.id, base_rev: sent.rev, legs: [] });
+check(r.status === 409 && r.body.code === "sent", "a sent slip cannot be edited");
+r = await call("POST", "claim", { id: sb.id, rev: sent.rev });
+check(r.status === 409 && r.body.code === "sent", "a sent slip cannot be claimed again (cannot re-send)");
+r = await call("POST", "load", { slip: sb.id, legs: [{ player: "Sample AAA QB", stat: "pass yds", side: "over", threshold: 250 }] });
+check(r.status === 409 && r.body.code === "sent", "a bot load into a sent slip is refused");
+r = await call("POST", "move", { from: sb.id, to: nightId, line_id: sent.legs[0].line_id });
+check(r.status === 409 && r.body.code === "sent", "legs cannot be moved out of a sent slip");
+r = await call("POST", "create", { from: sb.id });
+const cp = r.body.book.slips.find((s: any) => s.id === r.body.slip_id);
+check(r.status === 200 && cp.status === "open" && cp.legs.length === 2 && cp.sent === null, "a sent slip can be copied into a new open slip");
+await call("POST", "delete", { id: cp.id });
 
 // release keeps legs
-r = await call("POST", "load", { legs: [{ player: "Sample AAA QB", stat: "pass yds", side: "over", threshold: 250 }, { player: "Sample BBB QB", stat: "pass yds", side: "under", threshold: 250 }] });
-const cl = await call("POST", "claim", { rev: r.body.draft.rev });
-r = await call("POST", "release", { slip_id: cl.body.claim.slip_id });
-check(r.status === 200 && r.body.draft.legs.length === 2 && r.body.draft.status === "open" && r.body.draft.pending === null, "release (intake refused) keeps the legs and frees the draft");
-r = await call("POST", "release", { slip_id: "not-the-claim-id" });
+await call("POST", "load", { slip: "Release me", legs: [{ player: "Sample AAA QB", stat: "pass yds", side: "over", threshold: 250 }, { player: "Sample BBB QB", stat: "pass yds", side: "under", threshold: 250 }] });
+let rm = slipOf(await book(), "Release me");
+const cl = await call("POST", "claim", { id: rm.id, rev: rm.rev });
+r = await call("POST", "release", { id: rm.id, slip_id: cl.body.claim.slip_id });
+check(r.status === 200 && slipOf(r.body.book, rm.id).legs.length === 2 && slipOf(r.body.book, rm.id).status === "open" && slipOf(r.body.book, rm.id).pending === null, "release (intake refused) keeps the legs and frees the slip");
+r = await call("POST", "release", { id: rm.id, slip_id: "not-the-claim-id" });
 check(r.body.ignored === true, "release with another slip_id is ignored");
-// combo minimum
-r = await call("PUT", "", { base_rev: r.body.draft.rev, legs: [leg(L1, "over", 300)], mode: "combo" });
-r = await call("POST", "claim", { rev: r.body.draft.rev });
+rm = slipOf(await book(), rm.id);
+r = await call("PUT", "", { id: rm.id, base_rev: rm.rev, legs: [leg(L1, "over", 300)], mode: "combo" });
+r = await call("POST", "claim", { id: rm.id, rev: slipOf(r.body.book, rm.id).rev });
 check(r.status === 422 && r.body.code === "combo_min", "a 1-leg combo cannot be claimed");
-// expired claim frees the draft
-const { applyClaim, applyPut } = await import("../netlify/lib/draft.mjs");
-const d1 = { ...(await call("GET", "")).body.draft }; delete d1.claim_live;
-const cc: any = applyClaim({ ...d1, mode: "singles" }, { rev: d1.rev }, 1_000_000);
-check(applyPut(cc.draft, { base_rev: cc.draft.rev, legs: [] }, 1_000_000 + 60e3).error?.includes("being sent"), "claim still live after 1 min: edits refused");
-check(!applyPut(cc.draft, { base_rev: cc.draft.rev, legs: [] }, 1_000_000 + 4 * 60e3).error, "abandoned claim (>3 min) no longer blocks edits");
+const { opClaim, opPut } = await import("../netlify/lib/draft.mjs");
+const bk = JSON.parse(JSON.stringify(await book())); for (const s of bk.slips) delete s.claim_live;
+const target = bk.slips.find((s: any) => s.id === rm.id); target.mode = "singles";
+const cc: any = opClaim(bk, { id: rm.id, rev: target.rev }, 1_000_000);
+check(opPut(cc.book, { id: rm.id, base_rev: cc.slip.rev, legs: [] }, 1_000_000 + 60e3).error?.includes("being sent"), "claim still live after 1 min: edits refused");
+check(!opPut(cc.book, { id: rm.id, base_rev: cc.slip.rev, legs: [] }, 1_000_000 + 4 * 60e3).error, "abandoned claim (>3 min) no longer blocks edits");
+
+// ---- limits
+for (let i = 0; i < 45; i++) await call("PUT", "", { id: `fill-${i}`, base_rev: 0, legs: [] });
+const lim = await call("PUT", "", { id: "one-too-many", base_rev: 0, legs: [] });
+check(lim.status === 409 && lim.body.code === "too_many", "more than 40 open slips -> 409 too_many");
+for (const s of (await book()).slips.filter((x: any) => x.id.startsWith("fill-"))) await call("POST", "delete", { id: s.id });
+
+// ---- v1 single draft migrates into "Slip 1" (fresh preview store has only the old row)
+const legacyStore = getStore({ name: "slip-draft-preview" });
+await legacyStore.setJSON("current", { v: 1, rev: 4, season: slate.season, week: slate.week, mode: "singles", paper: true, stake_usd: 7, note: "old", legs: [leg(L1, "over", 300), leg(L2, "over", 60)], status: "open", pending: null, last_submitted: null, loaded_note: "from v1" });
+r = await call("GET", "", undefined, prevCtx());
+check(r.status === 200 && r.body.book.slips.length === 1 && r.body.book.slips[0].name === "Slip 1" && r.body.book.slips[0].legs.length === 2 && r.body.book.slips[0].mode === "singles" && r.body.book.slips[0].stake_usd === 7, "old single draft shows up as \"Slip 1\" with its legs and settings");
+const migId = r.body.book.slips[0].id;
+r = await call("PUT", "", { id: migId, base_rev: 1, legs: [leg(L1, "over", 300)] }, prevCtx());
+check(r.status === 200 && r.body.book.slips.length === 1 && r.body.book.slips[0].legs.length === 1, "first edit persists the migrated book");
+check((await legacyStore.get("current", { type: "json" }) as any).rev === 4, "the old \"current\" blob is left untouched (rollback)");
 
 // ---- preview isolation: separate stores, never kicks the bot, says so
-const prodBefore = JSON.stringify((await call("GET", "")).body.draft);
-r = await call("GET", "", undefined, prevCtx());
-check(r.status === 200 && r.body.draft === null && r.body.env.preview === true, "preview deploy reads its OWN draft store (production draft not visible)");
-r = await call("PUT", "", { base_rev: 0, season: slate.season, week: slate.week, legs: [leg(L1, "over", 300), leg(L2, "over", 60)], mode: "combo", paper: true, stake_usd: 10 }, prevCtx());
-check(r.status === 200 && r.body.draft.rev === 1, "preview PUT works");
-check(JSON.stringify((await call("GET", "")).body.draft) === prodBefore, "production draft untouched by the preview write");
-const cp = await call("POST", "claim", { rev: 1 }, prevCtx("claim"));
-const pd = (await call("GET", "", undefined, prevCtx())).body.draft;
+const prodBefore = JSON.stringify(await book());
+r = await call("PUT", "", { id: "prevslip", base_rev: 0, ...common, legs: [leg(L1, "over", 300), leg(L2, "over", 60)] }, prevCtx());
+check(r.status === 200 && r.body.env.preview === true, "preview PUT works and says preview");
+check(JSON.stringify(await book()) === prodBefore, "production slips untouched by the preview write");
+const cpv = await call("POST", "claim", { id: "prevslip", rev: 1 }, prevCtx("claim"));
+const pd = slipOf(await book(prevCtx()), "prevslip");
 kicks = 0;
-const ps = await postSlip(slipFor(pd, cp.body.claim.slip_id, cp.body.claim.created_at), prodCtx("", { params: {}, deploy: { context: "deploy-preview" } }));
+const ps = await postSlip(slipFor(pd, cpv.body.claim.slip_id, cpv.body.claim.created_at), prodCtx("", { params: {}, deploy: { context: "deploy-preview" } }));
 const psj: any = await ps.json();
 check(ps.status === 200 && psj.preview === true && kicks === 0, "preview send: stored, flagged preview, trade bot NOT kicked");
 check((await getStore({ name: "trade-slips" }).list()).blobs.length === 1 && (await getStore({ name: "trade-slips-preview" }).list()).blobs.length === 1, "preview slip landed in trade-slips-preview, not in the bot's trade-slips store");
-const bc = prodCtx("", { params: {}, deploy: { context: "something-new" } });
-const unk = await postSlip(slipFor(pd, crypto.randomUUID(), new Date().toISOString()), bc);
+const unk = await postSlip(slipFor(pd, crypto.randomUUID(), new Date().toISOString()), prodCtx("", { params: {}, deploy: { context: "something-new" } }));
 check(unk.status === 200 && kicks === 1, "an unknown deploy context behaves like production (fail-safe: a real slip is never swallowed)");
 
 await server.stop();

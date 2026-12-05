@@ -69,7 +69,7 @@ const toml = readFileSync(join(DASH, "..", "netlify.toml"), "utf8");
 check(!/market/i.test(toml), "netlify.toml unchanged by the panel");
 
 // page: only the panel code touches S.mflags / the endpoint; model and pick code never does
-const app = readFileSync(join(DASH, "web/app.js"), "utf8");
+const app = readFileSync(join(DASH, "web/app.js"), "utf8") + "\n" + readFileSync(join(DASH, "web/slips.js"), "utf8");   // slips live in slips.js
 function body_of(name: string): string {
   const m = new RegExp(`(?:async )?function ${name}\\(`).exec(app);
   if (!m) return "";
@@ -80,7 +80,7 @@ function body_of(name: string): string {
 const TOUCH = /mflags|market-flags|renderMarketPanel|MF_LABELS|mfOpen|mfHow/;
 for (const name of ["pAtLeast", "legP", "bestSideP", "isStrongNo", "enforceRules", "ensureGameBets", "toggleLeg", "submit", "calFor", "pickText", "renderGameBets", "renderLine", "renderSlip", "pickButton"]) {
   const b = body_of(name);
-  check(b.length > 40, `found ${name}() in app.js`);
+  check(b.length > 40, `found ${name}() in app.js or slips.js`);
   check(!TOUCH.test(b), `${name}() never reads the market labels`);
 }
 check(!/S\.(slate|games|lines|slip)\b[^;\n]*mflags|mflags[^;\n]*S\.(slate|games|lines|slip)\b/.test(app.replace(/\/\/.*$/gm, "")), "market data is never merged into slate / games / lines / slip");
