@@ -380,6 +380,10 @@ Do not run `--apply` from a laptop.
 | `dashboard/web/*`, `dashboard/netlify/**`, `netlify.toml`, `stamp-version.mjs` | A Netlify **site** deploy is required, and only after James + CTO approval. The build runs `node scripts/stamp-version.mjs`, which stamps `web/version.json` with the 7-char SHA (`source: "netlify"` when `COMMIT_REF` is set). |
 | `football/*.py` used by the model | The next publish overlays git onto the bundle. A site deploy does nothing for those files. Ship the code by the approved merge path, then dispatch publish. Do not rely on the tarball, which can be days older (see section 6). |
 
+### Queued slip (Dec 5 2026, PR pending)
+
+Full doc: `docs/QUEUED-SLIP.md`. One shared draft slip in Blobs `slip-draft/current` (`-preview` suffix on previews), served by `/api/slip-draft` (`dashboard/netlify/functions/slip_draft.mts`, state machine in `dashboard/netlify/lib/draft.mjs`). The page (`dashboard/web/app.js`, "Queued slip" module) syncs its basket with it; Send does `claim` (one `slip_id`) -> unchanged `POST /api/slips` -> `done`/`release`. Double-send guard = the claimed id (intake is idempotent on it) + the intake's 5-minute content dedupe. A bot loads legs with `dashboard/scripts/load_queued_slip.mjs spec.json` (Blobs direct with the Netlify token file name `/workspace/.secrets/netlify_token`, read at run time) or `POST /api/slip-draft/load`; it never sends and never kicks the bot. Preview safety: `dashboard/netlify/lib/env_guard.mjs` (preview contexts use `-preview` stores and skip the Notte kick; unknown contexts behave like production). Tests: `dashboard/tests/slip_draft_test.mts`, `queued_slip_harness.mts` + `queued_slip_ui.py`. Gotchas: the page shows no prices by design; a claim older than 3 minutes is treated as abandoned; the draft is per-week (a draft from another week is dropped when the page loads).
+
 ### Post-week grading and root cause
 
 `tools/football_grade.py` via `football-grade.yml`. Only FINAL games. A projection timestamped at or after kickoff is never used. One version per game: `*_post_inactives` preferred, else the latest pre-kickoff source.

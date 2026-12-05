@@ -28,6 +28,7 @@ football.duckdb (box)                       Netlify (project football-iq-dash, P
     `SITE_PROTECTION=private` alone never opens POST. Anything else is 401.
 - **Storage:** Netlify Blobs, site-wide stores:
   - `football` / key `slate.json`: written by the box job, read by `GET /data/slate.json`.
+  - `slip-draft` / key `current`: the Queued slip (one shared draft; `docs/QUEUED-SLIP.md`). Previews use `slip-draft-preview`, `trade-slips-preview`, `slip-dedupe-preview`.
   - `trade-slips` / key `<slip_id>`: row `{slip_id, created_at, paper, mode, stake_usd, status, slip_json, result_json,
     submitted_by}` (same row shape as the old Worker). The intake writes it with `status: "received"`.
 - **The box reaches Blobs directly**, not through the website (a Private project blocks non-logged-in requests): Node
@@ -44,6 +45,7 @@ football.duckdb (box)                       Netlify (project football-iq-dash, P
 | `netlify/functions/slate.mts`, `slips.mts`, `kalshi_strikes.mts` | slate + slip intake + listed-strike picker feed (betting layer only); `netlify/lib/slips.mjs`, `kalshi_strikes.mjs`, `auth.mjs` |
 | `export_slate.py` | builds `data/slate.json` from DuckDB. Run after every freeze / re-freeze, then upload to Blobs. |
 | `full_dist.py` + `football-deploy-box/publish_full_dist_blob.py` | weekly full-distribution export (frozen-run VOLUME_ALL.md + US.pkl, no recompute) uploaded to Blobs `football/full_dist.json` by the weekly GitHub Actions publish. `netlify/lib/full_dist.mjs` reads it at runtime (strict: non-empty list, `|dist|` ids, `{season}_{week:02d}_` games, same week as the slate; otherwise fail closed). No site deploy per week. |
+| `netlify/functions/slip_draft.mts`, `netlify/lib/draft.mjs`, `netlify/lib/env_guard.mjs`, `scripts/load_queued_slip.mjs` | Queued slip: the slip basket saved server-side (`/api/slip-draft`), bot loader, preview isolation. See `../docs/QUEUED-SLIP.md` |
 | `slip.schema.json` | the slip contract the trade bot must accept |
 | `tests/make_sample.py` | exporter test on a fixture DB with made-up players; writes `web/sample/slate.sample.json` |
 | `tests/netlify_functions_test.mts` | functions against a local Blobs server: gate, slate, every intake rule, full-dist blob fail-closed cases |
@@ -60,6 +62,7 @@ python3 -m http.server -d dashboard/web 8080                # local look (sample
 node dashboard/scripts/stamp-version.mjs                    # optional: write web/version.json (git SHA); otherwise the header shows "build dev"
 python3 dashboard/tests/make_sample.py                      # exporter test, exit 0 = pass
 cd dashboard && npm install && npx --yes tsx tests/netlify_functions_test.mts   # function tests, exit 0 = pass
+cd dashboard && npx --yes tsx tests/slip_draft_test.mts                  # queued slip + preview isolation, exit 0 = pass
 cd dashboard && npx --yes tsx tests/market_flags_test.mts                 # market-activity endpoint + isolation, exit 0 = pass
 node dashboard/tests/kalshi_strikes_test.mjs                              # strike picker helpers, exit 0 = pass
 node dashboard/tests/build_label_test.mjs                                 # header version-label formatter, exit 0 = pass

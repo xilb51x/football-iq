@@ -62,11 +62,18 @@
       </div>
       <p id="modeRules" class="rules small"></p>
       <div class="slip-head">
-        <h2>Legs</h2>
+        <h2>Queued slip</h2>
         <button id="clearSlip" class="link" type="button">Clear all</button>
       </div>
+      <div class="queue-bar">
+        <span id="queueState" class="small muted" role="status"></span>
+        <button id="queueSync" class="link" type="button" hidden>Sync across devices</button>
+      </div>
+      <p id="queuePreview" class="warn small" hidden>PREVIEW build: slips sent from here are stored in a test area. The trade bot never sees them.</p>
+      <p id="queueLoaded" class="small queue-loaded" hidden></p>
       <ol id="legs" class="legs"></ol>
-      <p id="emptySlip" class="muted">Tap any <b>Over / Under</b> or <b>Yes / No</b> button, or a game bet, to add a leg.</p>
+      <p id="emptySlip" class="muted">Your queued slip is empty. Tap any <b>Over / Under</b> or <b>Yes / No</b> button, or a game bet, to add a leg. It saves for your phone and desktop.</p>
+      <p id="lastSent" class="muted small" hidden></p>
 
       <div id="slipSummary" class="summary" hidden>
         <div class="row big"><span id="slipPLabel">Model chance (all legs hit)</span><b id="slipP">–</b></div>

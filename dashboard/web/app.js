@@ -722,9 +722,10 @@ function toggleLeg(l, pk) {
   const added = `Added ${toastLabel(l, S.slip.get(l.line_id))}`;
   toast(reasons.length ? `${added}. ${reasons.join(" · ")}` : added, reasons.length > 0);
 }
-function afterSlipChange() {
+function afterSlipChange(noSync) {
   save(LS_SLIP, [...S.slip]);
   renderBoard(); renderSlip();
+  if (!noSync) queueSync();
 }
 
 function slipStats() {
@@ -867,11 +868,15 @@ async function submit() {
       : `Send LIVE singles: ${slip.legs.length} leg(s), $${slip.stake_usd} total? The trade bot will place real orders if its own live switch is on.`)) return;
   const btn = $("submit");
   S.sending = true; btn.disabled = true; btn.textContent = retry ? "Retrying…" : "Sending…";
-  let status = "saved-file", detail = "", keep = false;
+  let status = "saved-file", detail = "", keep = false, claim = null;
   try {
     if (!S.config.intake_url) throw new Error("no intake");
     const code = slipPasscode();
     if (!code) { flash("No passcode entered, so nothing was sent.", true); return; }
+    // Queued slip: take the one slip_id the server hands out for this draft (a second tap or a second device gets the same id back).
+    const c = await draftClaim();
+    if (c.stale) { flash("The queued slip was changed on another device. Review it, then tap Send again. Nothing was sent.", true); return; }
+    if (c.claim) { claim = c.claim; slip.slip_id = claim.slip_id; slip.created_at = claim.created_at; }
     save(LS_PENDING, { sig, slip_id: slip.slip_id, created_at: slip.created_at, paper: slip.paper, stake_usd: slip.stake_usd });
     const ac = new AbortController(), timer = setTimeout(() => ac.abort(), SEND_TIMEOUT_MS);
     let r;
@@ -886,8 +891,9 @@ async function submit() {
     const body = await r.json().catch(() => ({}));
     localStorage.removeItem(LS_PENDING);  // got a real answer: this slip_id is settled one way or the other
     if (r.status === 401 && body.code === "passcode") localStorage.removeItem(LS_PASS);
-    if (!r.ok) { flash(explainRefusal(r.status, body.error || `HTTP ${r.status}`, body.code), true); return; }
+    if (!r.ok) { await draftSettle(claim, "release"); flash(explainRefusal(r.status, body.error || `HTTP ${r.status}`, body.code), true); return; }
     status = body.status || "received"; detail = body.message || "";
+    await draftSettle(claim, "done", body.duplicate ? "duplicate" : status);
     flash(`${body.duplicate ? "Already received earlier" : "Sent"}. Trade bot status: ${status}${detail ? " — " + detail : ""}`);
   } catch (e) {
     download(slip);
@@ -900,7 +906,7 @@ async function submit() {
     S.history.unshift({ slip_id: slip.slip_id, at: slip.created_at, legs: slip.legs.length, paper: slip.paper, stake: slip.stake_usd, status });
     S.history = S.history.slice(0, 30); save(LS_HIST, S.history); renderHistory();
   }
-  if (status !== "saved-file") { S.slip.clear(); afterSlipChange(); }
+  if (status !== "saved-file") { S.slip.clear(); afterSlipChange(!!claim); }
 }
 
 function download(slip) {
@@ -926,6 +932,175 @@ function renderHistory() {
   }
 }
 
+
+// ---------- Queued slip: the basket above, kept on the server so phone, desktop and a bot share one slip ----------
+// Server side: /api/slip-draft (netlify/functions/slip_draft.mts, store "slip-draft"). Needs the same slip passcode as Send
+// (already on this device if you have ever sent or opened My bets); without it the basket stays on this device only, as before.
+// Rules: the server copy wins when it changed somewhere else (a bot pre-loaded legs, or your other device edited);
+// your own edits are saved ~0.7 s after the last tap. Submit takes ONE slip_id from the server (claim), so a second tap or a
+// second device re-sends the same slip and the intake cannot make two bets of it. Sending itself is unchanged (POST /api/slips).
+const LS_DRAFT = "fiq.draft.v1", LS_SETTLE = "fiq.draft.settle";
+const D = { rev: 0, dirty: false, edit: 0, ready: false, pushing: false, adopting: false, timer: 0, info: null, env: null, state: "off" };
+function draftPass() { try { return localStorage.getItem(LS_PASS) || ""; } catch { return ""; } }
+const draftOn = () => !!draftPass() && !S.sample && !!S.config.intake_url;
+function saveDraftMeta() { save(LS_DRAFT, { rev: D.rev, dirty: D.dirty }); }
+function mapLegId(id, leg) {
+  if (S.lines.has(id)) return id;
+  if (!leg || !leg.key) return null;
+  if (!mapLegId.idx || mapLegId.n !== S.lines.size) {
+    mapLegId.idx = new Map([...S.lines.values()].map(l => [`${l.game_id}|${l.player}|${l.stat}`, l.line_id])); mapLegId.n = S.lines.size;
+  }
+  return mapLegId.idx.get(leg.key) || null;
+}
+async function draftCall(method, path, body) {
+  const code = draftPass(); if (!code) throw new Error("nopass");
+  const r = await fetch(`/api/slip-draft${path}`, { method, cache: "no-store", credentials: "same-origin",
+    headers: { "X-Slip-Passcode": code, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(10000) });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && j.code === "passcode") { try { localStorage.removeItem(LS_PASS); } catch { /* private mode */ } }
+  if (j && j.env) D.env = j.env;
+  return { status: r.status, body: j };
+}
+function draftPayload() {
+  return {
+    base_rev: D.rev, season: S.slate.season, week: S.slate.week, by: "page",
+    legs: [...S.slip].map(([id, l]) => ({ line_id: id, key: l.key || "", side: l.side, threshold: l.threshold, tier: l.tier })),
+    mode: isCombo() ? "combo" : "singles", paper: !isLive(), stake_usd: +$("stake").value > 0 ? +$("stake").value : 10, note: $("note").value.trim(),
+  };
+}
+const clock = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); };
+function setQueueState(state) { D.state = state; renderQueueBar(); }
+function renderQueueBar() {
+  if (!$("queueState")) return;
+  const info = D.info, preview = D.env && D.env.preview;
+  const txt = { off: "Saved on this device only.", saving: "Saving…", offline: "Offline: kept here, will sync when it can.",
+    bad: "Sync passcode was wrong. Saved on this device only.", ok: `Saved for all your devices${info && info.updated_at ? " · " + clock(info.updated_at) : ""}` }[D.state] || "";
+  $("queueState").textContent = txt;
+  $("queueState").className = "small " + (D.state === "offline" || D.state === "bad" ? "err" : "muted");
+  $("queueSync").hidden = !(D.state === "off" || D.state === "bad");
+  $("queuePreview").hidden = !preview;
+  const bot = info && info.legs.length && info.updated_by && info.updated_by.startsWith("loader");
+  $("queueLoaded").hidden = !bot; $("queueLoaded").textContent = bot ? `Pre-loaded for you${info.loaded_note ? ": " + info.loaded_note : ""}. Add or remove anything, then Send.` : "";
+  const ls = info && info.last_submitted;
+  $("lastSent").hidden = !ls;
+  if (ls) $("lastSent").textContent = `Last sent ${clock(ls.at)}: ${ls.legs} leg${ls.legs === 1 ? "" : "s"}, ${ls.mode}, $${ls.stake_usd}${ls.paper ? " paper" : " LIVE"} (${ls.outcome}).`;
+}
+function adoptDraft(d, quiet) {
+  D.adopting = true;
+  try {
+    S.slip.clear();
+    const dropped = [], sameWeek = !d.week || (d.season === S.slate.season && d.week === S.slate.week);
+    if (sameWeek) for (const l of d.legs) {
+      const nid = mapLegId(l.line_id, l), line = nid && S.lines.get(nid);
+      if (line) S.slip.set(nid, { side: l.side, threshold: l.threshold, tier: l.tier, key: `${line.game_id}|${line.player}|${line.stat}` });
+      else dropped.push(l.key || l.line_id);
+    }
+    const mode = document.querySelector(`input[name=mode][value=${d.mode === "singles" ? "singles" : "combo"}]`); if (mode) mode.checked = true;
+    const money = document.querySelector(`input[name=money][value=${d.paper === false ? "live" : "paper"}]`); if (money) money.checked = true;
+    if (d.stake_usd > 0) { $("stake").value = d.stake_usd; $("stake").dispatchEvent(new Event("input")); }
+    $("note").value = d.note || "";
+    D.rev = d.rev; D.dirty = false; D.info = d;
+    const why = enforceRules();
+    save(LS_SLIP, [...S.slip]); saveDraftMeta();
+    renderFilters(); renderBoard(); renderSlip(); renderQueueBar();
+    const msgs = [...why, ...(dropped.length ? [`${dropped.length} saved leg(s) are not on this week's slate and were dropped`] : [])];
+    if (msgs.length) { D.adopting = false; queueSync(); toast(msgs.join(" · "), true); }
+    else if (!quiet) toast(`Queued slip updated: ${S.slip.size} leg${S.slip.size === 1 ? "" : "s"}`);
+  } finally { D.adopting = false; }
+}
+function queueSync() {
+  if (D.adopting || !S.slate) return;
+  D.dirty = true; D.edit++; saveDraftMeta();
+  if (!draftOn()) { if (D.state !== "off" && D.state !== "bad") setQueueState("off"); return; }
+  clearTimeout(D.timer);
+  D.timer = setTimeout(() => { if (D.ready) pushDraft(); }, 700);
+}
+// -> "ok" | "adopted" (the server copy won; the page now shows it) | "busy" | "fail"
+async function pushDraft(force) {
+  if (!draftOn() || (S.sending && !force)) return "fail";
+  if (D.pushing) { D.again = true; return "busy"; }
+  D.pushing = true; const v = D.edit;
+  try {
+    setQueueState("saving");
+    const r = await draftCall("PUT", "", draftPayload());
+    if (r.status === 200) { D.rev = r.body.draft.rev; D.info = r.body.draft; D.dirty = D.edit !== v; saveDraftMeta(); setQueueState("ok"); return "ok"; }
+    if (r.status === 409 && r.body.draft) {
+      adoptDraft(r.body.draft, true);
+      toast(r.body.code === "submitting" ? "That slip is being sent from another device." : "The queued slip was changed elsewhere. Showing the latest.", true);
+      return "adopted";
+    }
+    setQueueState(r.status === 401 ? "bad" : "offline"); return "fail";
+  } catch { setQueueState(draftPass() ? "offline" : "off"); return "fail"; }
+  finally { D.pushing = false; if (D.again) { D.again = false; if (D.dirty) queueSync(); } }
+}
+// Finish a claimed send: "done" (intake took it: legs clear, remembered as last sent) or "release" (intake refused: keep the legs).
+// Written to local storage first, so a dropped connection is retried on the next sync instead of leaving the slip stuck.
+async function trySettle() {
+  const st = load(LS_SETTLE, null); if (!st) return true;
+  try {
+    const r = await draftCall("POST", `/${st.kind}`, { slip_id: st.slip_id, outcome: st.outcome });
+    if (r.status === 200) { try { localStorage.removeItem(LS_SETTLE); } catch { /* private mode */ } if (r.body.draft) { D.rev = r.body.draft.rev; D.info = r.body.draft; D.dirty = false; saveDraftMeta(); renderQueueBar(); } return true; }
+    if (r.status === 400 || r.status === 404) { try { localStorage.removeItem(LS_SETTLE); } catch { /* private mode */ } return true; }
+  } catch { /* offline: try again on the next sync */ }
+  return false;
+}
+async function draftClaim() {          // -> {claim} | {stale:true} | {off:true}
+  if (!draftOn()) return { off: true };
+  try {
+    clearTimeout(D.timer);
+    for (let i = 0; i < 30 && D.pushing; i++) await new Promise(res => setTimeout(res, 100));   // let an in-flight save land first
+    if (D.dirty || !D.ready) {
+      const p = await pushDraft(true);
+      if (p === "adopted") return { stale: true };
+      if (p !== "ok") return { off: true };
+    }
+    const r = await draftCall("POST", "/claim", { rev: D.rev });
+    if (r.status === 200 && r.body.claim) { if (r.body.draft) { D.rev = r.body.draft.rev; D.info = r.body.draft; saveDraftMeta(); } return { claim: r.body.claim }; }
+    if (r.status === 409 && r.body.draft) { adoptDraft(r.body.draft, true); return { stale: true }; }
+  } catch { /* fall through: old send path, local retry guard still applies */ }
+  return { off: true };
+}
+async function draftSettle(claim, kind, outcome) {
+  if (!claim) return;
+  save(LS_SETTLE, { slip_id: claim.slip_id, kind, outcome: outcome || "" });
+  await trySettle();
+}
+async function pullDraft() {
+  if (!draftOn() || S.sending || D.pushing || !S.slate) return;
+  if (!(await trySettle())) return;
+  let r;
+  try { r = await draftCall("GET", ""); } catch { setQueueState(draftPass() ? "offline" : "off"); return; }
+  if (r.status === 401) { setQueueState("bad"); return; }
+  if (r.status !== 200) { setQueueState("offline"); return; }
+  const d = r.body.draft;
+  if (!d) { D.ready = true; if (S.slip.size || D.dirty) { await pushDraft(); } else setQueueState("ok"); return; }
+  if (D.rev === d.rev) {
+    D.ready = true; D.info = d;
+    if (D.dirty) pushDraft(); else setQueueState("ok");
+    return;
+  }
+  const lost = D.dirty && D.ready;
+  adoptDraft(d, !D.ready);              // the server copy changed elsewhere (or this is the first sync): it wins
+  D.ready = true;
+  if (lost) toast("Your last edits were replaced by a newer queued slip.", true);
+  else if (S.slip.size && !(d.updated_by || "").startsWith("page")) toast(`Queued slip loaded: ${S.slip.size} leg${S.slip.size === 1 ? "" : "s"}`);
+}
+function draftInit() {
+  const m = load(LS_DRAFT, { rev: 0, dirty: false });
+  D.rev = Number.isInteger(m.rev) ? m.rev : 0; D.dirty = !!m.dirty;
+  D.state = draftOn() ? "saving" : "off";
+  $("queueSync").addEventListener("click", () => {
+    const c = (prompt("Slip passcode (asked once on this device):") || "").trim();
+    if (!c) return;
+    try { localStorage.setItem(LS_PASS, c); } catch { /* private mode */ }
+    D.ready = false; setQueueState("saving"); pullDraft();
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pullDraft(); });
+  setInterval(pullDraft, 20000);
+  renderQueueBar();
+  if (draftOn()) pullDraft();
+}
 
 // ---------- My bets (James t179u): list from GET /api/slips using the stored Send passcode ----------
 const BETS_POLL_MS = 45000;
@@ -1154,9 +1329,8 @@ async function boot() {
   document.querySelector(`input[name=money][value=${S.config.default_paper === false ? "live" : "paper"}]`).checked = true;
 
   // saved legs: same line_id, or (after the game froze / re-froze) the same game + player + stat on its new line
-  const byKey = new Map([...S.lines.values()].map(l => [`${l.game_id}|${l.player}|${l.stat}`, l.line_id]));
   for (const [id, leg] of load(LS_SLIP, [])) {
-    const nid = S.lines.has(id) ? id : leg.key && byKey.get(leg.key);
+    const nid = mapLegId(id, leg);
     if (nid && leg.tier) S.slip.set(nid, leg);
   }
   S.history = load(LS_HIST, []);
@@ -1170,25 +1344,27 @@ async function boot() {
   if ($("fBest")) $("fBest").addEventListener("change", renderBoard);
   if ($("fStrongNo")) $("fStrongNo").addEventListener("change", renderBoard);
   for (const r of document.querySelectorAll("input[name=mode]")) r.addEventListener("change", () => {
-    const why = enforceRules(); save(LS_SLIP, [...S.slip]); renderBoard(); renderSlip(); if (why.length) toast(why.join(" · "), true); });
-  for (const r of document.querySelectorAll("input[name=money]")) r.addEventListener("change", renderSlip);
+    const why = enforceRules(); save(LS_SLIP, [...S.slip]); queueSync(); renderBoard(); renderSlip(); if (why.length) toast(why.join(" · "), true); });
+  for (const r of document.querySelectorAll("input[name=money]")) r.addEventListener("change", () => { renderSlip(); queueSync(); });
   const syncStakeChips = () => {
     const v = String($("stake").value || "");
     for (const b of document.querySelectorAll("[data-stake]")) b.classList.toggle("on", b.dataset.stake === v);
   };
-  for (const b of document.querySelectorAll("[data-stake]")) b.addEventListener("click", () => { $("stake").value = b.dataset.stake; syncStakeChips(); });
-  $("stake").addEventListener("input", syncStakeChips);
+  for (const b of document.querySelectorAll("[data-stake]")) b.addEventListener("click", () => { $("stake").value = b.dataset.stake; syncStakeChips(); queueSync(); });
+  $("stake").addEventListener("input", () => { syncStakeChips(); queueSync(); });
+  $("note").addEventListener("input", queueSync);
   syncStakeChips();
   $("clearSlip").addEventListener("click", () => { S.slip.clear(); afterSlipChange(); });
   $("submit").addEventListener("click", submit);
   $("slipToggle").addEventListener("click", () => { const s = $("slip"); const o = s.classList.toggle("open"); $("slipToggle").setAttribute("aria-expanded", String(o)); });
+  draftInit();
   loadStatus(); setInterval(loadStatus, 60000);
   loadStrikes(); setInterval(loadStrikes, 60000);
   loadMarketFlags(); setInterval(loadMarketFlags, 60000);
   let lockSig = lockSignature();
   setInterval(() => { // re-check kickoff locks each minute; redraw only when a game has kicked off
     const s = lockSignature();
-    if (s !== lockSig) { lockSig = s; const why = enforceRules(); save(LS_SLIP, [...S.slip]); renderFilters(); renderBoard(); renderSlip(); if (why.length) toast(why.join(" · "), true); }
+    if (s !== lockSig) { lockSig = s; const why = enforceRules(); save(LS_SLIP, [...S.slip]); queueSync(); renderFilters(); renderBoard(); renderSlip(); if (why.length) toast(why.join(" · "), true); }
   }, 60000);
 }
 function lockSignature() { return [...S.games.values()].map(g => (isLocked(g) ? 1 : 0) + (isOver(g) ? 2 : 0)).join("");
