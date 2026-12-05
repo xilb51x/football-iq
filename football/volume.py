@@ -117,13 +117,13 @@ def player_rows(a,h):
         mf=1.0;yf=mf*(0.9 if iq>=2 else 1)*(0.95 if windy else 1)
         ym=A[2][1]*ypa*yf*CF*IE
         Y=two(gl.yds.values if len(gl) else [],A[2][1]/max(1,gl.att.mean())*yf*CF*IE if len(gl) else 1,ym,(gl.yds.std(ddof=1) if len(gl)>1 else ym*0.25),count=False)
-        pick=Y[2].copy();_ref=pick[1]/(0.9 if iq>=2 else 1);_ovn=''
+        pick=Y[2].copy();_ref=pick[1]/(0.9 if iq>=2 else 1);_ovn='';_pull=''
         if p33 or iq>=2:
             if p33=='decline' and iq<2 and QB_OVL_DEC_CUT is not None: pick=pick*(1-float(QB_OVL_DEC_CUT));_ovn=f'; 3.3 via 4.2 decline only: fixed -{float(QB_OVL_DEC_CUT):.0%} (TNF fix 1, replaces floor-band pull)'
-            else: pick[1]=pick[0]+0.5*(pick[1]-pick[0])
+            else: _pre=float(pick[1]);pick[1]=pick[0]+0.5*(pick[1]-pick[0]);_pull=f' {_pre:.0f} -> {float(pick[1]):.0f} ({float(pick[1])/_pre-1:+.0%})' if _pre>0 else ''  # FIX D: size of the pull
         if QB_OVL_CAP>0 and pick[1]<_ref*(1-QB_OVL_CAP): pick=pick*(_ref*(1-QB_OVL_CAP)/pick[1]);_ovn+=f'; IQ+3.3 stacked cut capped at -{QB_OVL_CAP:.0%} (TNF fix 1)'
         Y=(Y[0],Y[1],pick,Y[3])
-        L((qbn,'pass yds',Y,len(gl),f'att x YPA {ypa:.2f} (75/25 season/L2 per backtest R13, shrunk) {mf:.2f}{"; IQ fade -10%" if iq>=2 else ""}{"; 8.2 circadian x0.93" if CF<1 else ""}{f"; 7.3/7.4 official inactives x{IE:.3f}" if abs(IE-1)>1e-6 else ""}{"; 3.3 median pulled to floor band" if ((p33 or iq>=2) and not _ovn.startswith('; 3.3 via')) else ""}{_ovn}{"; wind -5%" if windy else ""}'))
+        L((qbn,'pass yds',Y,len(gl),f'att x YPA {ypa:.2f} (75/25 season/L2 per backtest R13, shrunk) {mf:.2f}{"; IQ fade -10%" if iq>=2 else ""}{"; 8.2 circadian x0.93" if CF<1 else ""}{f"; 7.3/7.4 official inactives x{IE:.3f}" if abs(IE-1)>1e-6 else ""}{("; 3.3 median pulled to floor band"+_pull) if ((p33 or iq>=2) and not _ovn.startswith('; 3.3 via')) else ""}{_ovn}{"; wind -5%" if windy else ""}'))
         # QB rushing
         qr=P[(P.posteam==t)&(P.rusher_player_id==qid)&(P.rush_attempt==1)] if qid else P.iloc[0:0]
         qrg=qr.groupby('week').agg(att=('rush_attempt','sum'),yds=('rushing_yards','sum'))
@@ -232,7 +232,7 @@ def player_rows(a,h):
                 ym_=Cr[2][1]*ypc*f_*notch*lf
                 ys=c['pr'].yds*(Cr[2][1]/max(0.5,c['pr'].car.mean()))*f_*notch*lf
                 Yr=two(ys.values,1.0,ym_,ys.std(ddof=1) if n>1 else ym_*0.35,count=False)
-                L((nm,'rush yds',Yr,n,f"carries x YPC {ypc:.2f} (shrunk 50 car) (no opponent YPC factor: backtest R17); script {lead}{'; IQ lead-cut' if iq>=2 else ''}"))
+                L((nm,'rush yds',Yr,n,f"carries x YPC {ypc:.2f} (shrunk 50 car) (no opponent YPC factor: backtest R17); script {lead} x{((1.03 if lead=='LEAD' else 0.97) if MOD else 1.0):.2f}{'; IQ lead-cut x0.92' if iq>=2 else ''}{'; 8.2 circadian x0.93' if CF<1 else ''}"))  # FIX D Dec 5 2026: every modifier prints its number
             # targets -> receptions (+ rec yds)
             tm=tgt_pool*c['ts']
             cr=(c['pt'].rec.sum()+LGCR.get(pos,0.65)*20)/(c['pt'].tgt.sum()+20)
@@ -323,6 +323,14 @@ def capped(a,h):
             for x in nr:
                 if x[1]=='rush+rec yds' and x[0] in dl: A_,B_,K,lab=x[2];x[2]=(A_,B_,np.maximum(K+dl[x[0]],nry.get(x[0],0)),lab)
             V['recon']['publish_cal']=PUB_CAL
+        # FIX E (Dec 5 2026): rush+rec median = rush yds median + rec yds median (the published parts). The old 'rush + 0.85 x rec'
+        # partial-covariance haircut ran the wrong way: for RBs 2023-25 the median of the sum is 1.07x the sum of the medians (nflverse),
+        # and on graded 2026 weeks 8-11 the sum of parts matched the mean actual (56.8 vs 56.8; old 54.2). The whole band shifts by the same amount, so the spread is unchanged.
+        _ry={x[0]:float(x[2][2][1]) for x in nr if x[1]=='rush yds'};_cy={x[0]:float(x[2][2][1]) for x in nr if x[1]=='rec yds'}
+        for x in nr:
+            if x[1]=='rush+rec yds' and x[0] in _ry and x[0] in _cy:
+                A_,B_,K,lab=x[2];K=np.array(K,float);_old=K[1];_d=_ry[x[0]]+_cy[x[0]]-_old;K=K+_d;K[0]=max(0.0,K[0])  # whole band shifts, spread kept
+                x[2]=(A_,B_,K,lab);x[4]+=f"; median = rush {_ry[x[0]]:.1f} + rec {_cy[x[0]]:.1f} = {K[1]:.1f} (was {_old:.1f}; Fix E sum of parts)"
         out.append((t,o,V,nr,lead,iq,p33,qbn))
     return out
 def table(a,h):

@@ -183,7 +183,7 @@ def test_weather_lines():
     missing = PW.parse_weather("Raymond James Stadium: weather.gov hourly NOT FOUND (run wx.py); ESPN: {'temperature': 68, 'gust': 8, 'precipitation': 43}")
     assert "no usable game-time forecast" in PW.weather_sentence(missing).lower()
     windy = PW.parse_weather(raw.replace("wind 2 mph", "wind 18 mph") + " -> **WEATHER FLAG (8.1)** (wind)")
-    assert "trimmed passing numbers" in PW.weather_sentence(windy) and "windy" in PW.weather_sentence(windy)
+    assert "trimmed passing yards and receiving yards 5%" in PW.weather_sentence(windy) and "by 1 point" in PW.weather_sentence(windy) and "windy" in PW.weather_sentence(windy)
 
 
 def test_how_it_plays_out_uses_only_model_numbers():

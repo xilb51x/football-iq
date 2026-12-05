@@ -2,6 +2,12 @@
 
 Newest first. Times are ET. Maintained by the CTO bot.
 
+
+## 2026-12-05: Fixes D, E, F (PR pending)
+- D: every modifier prints its number (rush yds script x0.97/x1.03, pass yds floor-band pull size, weather -5% yards / -1 point, check-down +10%). Text only.
+- E: rush+rec median = rush median + rec median, with the band shifted (was rush + 0.85 x rec). Evidence: nflverse RB 2023-25 and graded 2026 weeks 8-11.
+- F: USER_STATS.md header relabelled. The cells are legacy conservative numbers, not the dashboard prediction. Doc: `docs/FIX_DEF_20261205.md`.
+
 ## 2026-12-05 12:24 PM ET: Default stake on queued slips is $0.50 (extends PR #88, not yet deployed)
 - What: new queued slips (created on the page or by the loader) now default to a **$0.50** stake, matching James's usual exact-stake $0.50 combos. The page's stake chips start at $0.50 ($0.50 / $5 / $10 / $25, or type any amount). Other defaults are unchanged (paper, combo, auto "Slip N"). Existing test fixtures that pass an explicit $10 are unchanged. The preview store's three Week 13 paper slips were set to $0.50; the old migrated "Slip 1" and the Sent test slip were cleared from the preview store only.
 - Why: follow-up on PR #88 so a new slip is ready to send at James's usual $0.50 without editing the stake first.
