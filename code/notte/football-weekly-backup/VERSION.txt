@@ -1,0 +1,3 @@
+football-weekly-backup v1.0 2026-12-05
+state: DEPLOYED + SCHEDULED (mode=auto) Dec 5 2026 3:05 PM ET (James approved 2:56 PM ET via Football IQ Bot)
+function 23232003-84bb-4edb-b28e-b2ec33e2a71d, Notte version v20261205_200443

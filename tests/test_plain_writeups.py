@@ -81,7 +81,7 @@ def test_every_model_number_still_appears():
     dak = _by(recs, "Dak Prescott", "pass yds")
     assert "Floor 170 · Prediction 250 · Ceiling 325" in dak["text"]
     assert "-16.6 yards" in dak["text"]                # Seattle's defense, the biggest mover
-    assert "275 to 250" in dak["text"]                 # starting number to published prediction
+    assert "275 to 247.5 before rounding" in dak["text"] and "publishes as 250" in dak["text"]   # starting number, unrounded result, published prediction
     assert dak["prediction"] == 250 and dak["floor"]["value"] == 170 and dak["ceiling"]["value"] == 325
 
 
@@ -107,7 +107,7 @@ def test_technical_text_is_kept_behind_the_game_only_tech_field():
              "lines": [{"line_id": "x", "game_id": "2026_13_DAL_SEA", "team": "DAL", "player": "Dak Prescott",
                         "stat": "pass yds", "floor": 170, "prediction": 250, "ceiling": 325}]}
     E.attach_to_slate(slate, recs)
-    assert set(slate["lines"][0]["why"]) == {"text", "asof"}          # player cards stay small (6 MB slate limit)
+    assert set(slate["lines"][0]["why"]) <= {"text", "asof", "math"}          # player cards stay small (6 MB slate limit): text + a tiny math flag
     w = slate["games"][0]["why"]
     assert w["tech"] and "R21" in w["tech"] and PW.find_leaks(w["text"]) == []
 
@@ -306,3 +306,17 @@ def test_published_margin_explained_when_it_differs():
 def test_charters_typo_is_fixed():
     assert "charters call" not in PW.FACTORS["ftn_charting"][2]
     assert "charting services call interception-worthy" in PW.FACTORS["ftn_charting"][2]
+
+
+def test_fix_d_printed_modifiers_are_read_by_reconcile():
+    """Fix D (Dec 5 2026): the rush-yds script / lead-cut / circadian factors and the 3.3 pull size are read, not flagged as unnumbered."""
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "football"))
+    import reconcile as RC
+    d = RC.parse_driver("rush yds", "carries x YPC 4.15 (shrunk 50 car); script TRAIL x0.97; IQ lead-cut x0.92; 8.2 circadian x0.93")
+    assert [round(m["factor"], 2) for m in d["mods"]] == [0.97, 0.92, 0.93]
+    assert "script TRAIL" not in d["no_number"]
+    p = RC.parse_driver("pass yds", "att x YPA 6.90 (75/25) 1.00; 3.3 median pulled to floor band 253 -> 216 (-15%)")
+    assert p["pull"] == (253.0, 216.0)
+    old = RC.parse_driver("rush yds", "carries x YPC 4.15; script TRAIL")
+    assert "script TRAIL" in old["no_number"]

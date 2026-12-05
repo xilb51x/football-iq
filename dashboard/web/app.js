@@ -380,10 +380,9 @@ function renderBoard() {
     for (const [k, ls] of byPlayer) {
       const [team, player] = k.split("|");
       const nameRow = el("div", { class: "player-name" }, el("b", { text: player }), el("span", { class: "team", text: team }));
-      if (ls.some(l => l.why && l.why.text) || (g.why && g.why.text)) {
-        nameRow.append(el("button", { type: "button", class: "why-btn", text: "Why these numbers",
-          onclick: ev => { ev.stopPropagation(); openWhy(g, player, team, ls); } }));
-      }
+      nameRow.append(el("button", { type: "button", class: "why-btn", text: "All stats for this player",
+        title: "One tab per stat line. Each stat line also has its own Why these numbers button.",
+        onclick: ev => { ev.stopPropagation(); openWhy(g, player, team, ls); } }));
       const p = el("div", { class: "player" }, nameRow);
       ls.sort((a, b) => STAT_ORDER.indexOf(a.stat) - STAT_ORDER.indexOf(b.stat));
       for (const l of ls) p.append(renderLine(l, !canAddLeg(g, isCombo())));
@@ -535,6 +534,7 @@ function renderGameBets(g, locked, onlyStat) {
     const rows = bets.filter(b => b.stat === stat);
     if (!rows.length) return;
     const sec = el("div", { class: "gb-sec" }, el("div", { class: "stat", text: title }));
+    sec.firstChild.append(whyButton(g, { line_id: `${g.game_id}|game|${stat}|why`, game_id: g.game_id, stat, kind: "game", player: `${g.away} @ ${g.home}`, team: "" }));
     if (stat === "total pts") {
       const by = new Map();
       for (const b of rows) { if (!by.has(b.threshold)) by.set(b.threshold, []); by.get(b.threshold).push(b); }
@@ -576,7 +576,9 @@ function renderLine(l, locked) {
   const row = el("div", { class: "line" + (displayOnly ? " display-only" : ""), "data-line": l.line_id });
   const nums = l.stat === "anytime TD" ? el("span", { class: "nums" }, "TD chance ", el("b", { text: pct(l.td_prob) }))
     : el("span", { class: "nums num" }, `F ${fmtNum(l.floor)} · `, el("b", { text: `P ${fmtNum(l.prediction)}` }), ` · C ${fmtNum(l.ceiling)}`);
+  const gForWhy = S.games.get(l.game_id);
   row.append(el("div", { class: "line-head" }, el("span", { class: "stat", text: STAT_LABEL[l.stat] || l.stat }), nums,
+    whyButton(gForWhy, l),
     l.lower_prob ? el("span", { class: "flag", title: "Model marked this line lower probability", text: "▽ lower prob" }) : null,
     displayOnly ? el("span", { class: "badge role-uncertain", title: "This player was blanked or absent on the published list, so this line is display-only.",
       text: "role uncertain, not on published list" }) : null,
@@ -607,22 +609,116 @@ function renderLine(l, locked) {
 }
 
 
+// ---------- per-line write-ups: every line shown has its own "Why these numbers" ----------
+// The publish builds a rich write-up for each line (l.why, with the arithmetic chain). A line from an older publish has none,
+// so the page builds a plain one from the line's own numbers and says what it could not show. It never invents a number.
+const WHY_NOUN = { "pass att": "pass attempts", "completions": "completions", "pass yds": "passing yards", "pass TD": "passing TDs", "INT": "interceptions",
+  "rush att": "rush attempts", "rush yds": "rushing yards", "receptions": "receptions", "rec yds": "receiving yards",
+  "rush+rec yds": "rush + receiving yards", "anytime TD": "anytime touchdown", "game winner": "game winner", "spread": "margin (spread)", "total pts": "total points" };
+const whyN = v => v == null ? "–" : (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toString());
+const whyPct = (p, d = 0) => p == null ? "–" : `${(p * 100).toFixed(d)}%`;
+function whyTeamPoints(g, team) {
+  if (!g || g.margin == null || g.total_pts == null || !g.winner) return null;
+  const hi = (g.total_pts + g.margin) / 2, lo = (g.total_pts - g.margin) / 2;
+  return team === g.winner ? hi : lo;
+}
+function fallbackTdWhy(l, g) {
+  const yes = l.td_prob, no = yes == null ? null : 1 - yes;
+  const L = [`${l.player} (${l.team}): anytime touchdown`];
+  if (yes == null) { L.push("No TD chance is published for this player yet, so there is nothing to explain."); return { text: L.join("\n") + "\n", math: { ok: false, flag: "gap", summary: "No TD chance on this line." } }; }
+  const strong = no >= STRONG_NO;
+  L.push(`Chance he scores: ${whyPct(yes)} · Chance he does not: ${whyPct(no)}${strong ? ` · Strong No` : ""}`, "",
+    "## What the two percentages mean",
+    `- Yes ${whyPct(yes, 1)} = our chance he scores at least one rushing or receiving TD in this game.`,
+    `- No ${whyPct(no, 1)} = 100% − ${whyPct(yes, 1)}. It is not a separate forecast: No is always 100% minus Yes.`,
+    `- ${strong ? `Strong No: the No side is ${whyPct(no)}, at or above the ${whyPct(STRONG_NO)} cutoff.` : `No tag: the No side is ${whyPct(no)}, under the ${whyPct(STRONG_NO)} cutoff for a 'Strong No'.`} Only the No (or Under) side is ever tagged. The dashboard has no 'Strong Yes' label, so a high Yes chance shows no tag.`, "",
+    "## How the number was built",
+    "This build did not record the step-by-step inputs for this line, so only the last two steps can be checked. Nothing below is estimated.");
+  const etd = -Math.log(1 - Math.min(yes, 0.99));
+  L.push(`- Chance of at least one TD = 1 − e^(−expected TDs). Working back from ${whyPct(yes, 1)}: expected TDs = −ln(1 − ${yes.toFixed(4)}) = ${etd.toFixed(3)} (exact).`);
+  const pts = whyTeamPoints(g, l.team);
+  if (pts != null) {
+    const tds = pts / 6.95;
+    L.push(`- ${l.team} is projected at ${whyN(pts)} points. At 6.95 points per touchdown that is at most ${tds.toFixed(2)} team touchdowns before field goals come out, so his ${etd.toFixed(3)} is about ${Math.round(etd / tds * 100)}% of ${l.team}'s touchdown potential.`);
+  }
+  L.push("- Not recorded in this build: field goals taken out, the pass/rush split, his share of rush yards, receiving yards, goal-line carries and red-zone targets. The next scheduled publish records all of them.", "",
+    "## Inputs that go into the TD chance, and ones that do not",
+    "- Used: the team's projected points (which already carry the opponent, game script and weather), the team's pass-vs-rush touchdown mix, his share of projected yards, his share of red-zone and goal-line work this season.",
+    "- Not used here: the opponent's red-zone defense as its own input (it only enters through the team's projected points), the player's own TD history beyond the red-zone shares, and a separate quarterback-status adjustment (the only quarterback effect is a cap on the team's passing TDs for some quarterbacks).",
+    "- Not feeding this number: the display-only TD model and any betting or money-flow data.", "",
+    "> Football data only. A flagged line means the model did not record a step; the missing step is listed, never filled in.");
+  return { text: L.join("\n") + "\n", math: { ok: true, flag: "gap", summary: "Step-by-step inputs were not recorded for this line, so the arithmetic cannot be shown past the Poisson step.", kind: "td" } };
+}
+function fallbackStatWhy(l) {
+  const noun = WHY_NOUN[l.stat] || l.stat, cal = (S.slate && S.slate.calibration && S.slate.calibration[l.stat]) || null;
+  const L = [`${l.player} (${l.team}): ${noun}`];
+  if (l.floor != null && l.prediction != null && l.ceiling != null) L.push(`Floor ${whyN(l.floor)} · Prediction ${whyN(l.prediction)} · Ceiling ${whyN(l.ceiling)}`);
+  const unpub = isDisplayOnly(l) || String(l.line_id || "").includes("|dist|");
+  L.push("", "## What the three numbers mean",
+    `- Prediction ${whyN(l.prediction)}: the model's most likely single number for his ${noun}.`,
+    unpub ? `- Floor ${whyN(l.floor)} and ceiling ${whyN(l.ceiling)}: for this line they are the model's 20th and 80th percentile (about 1 game in 5 below the floor and 1 in 5 above the ceiling).`
+          : `- Floor ${whyN(l.floor)}: the model's 10th percentile. About 1 game in 10 should come in below it.`,
+    unpub ? "- Flagged: published lines use the wider 10th and 90th percentile. This line is not on the published list, so its floor is higher and its ceiling lower than a published floor and ceiling would be."
+          : `- Ceiling ${whyN(l.ceiling)}: the model's 90th percentile. About 1 game in 10 should come in above it.`);
+  if (cal) L.push(`- The Over/Under percentages on the buttons are not read off that range. They come from graded past weeks (n=${cal.n}): at the floor ${whyPct(cal.p_floor)} of players got there, at the prediction ${whyPct(cal.p_pred)}, at the ceiling ${whyPct(cal.p_ceil)}, joined with straight lines in between. A model floor that really is a 10th percentile would show about 90% at the floor and about 10% at the ceiling; where the graded numbers differ, the range is too narrow or too wide for this stat.`);
+  L.push(`- 'Strong Under' tag: shown when the Under side of the prediction button is ${whyPct(STRONG_NO)} or more. It reads the graded-results curve above, not the model range. Only the Under side is ever tagged; there is no 'Strong Over'.`, "",
+    "## The arithmetic",
+    "This build did not attach this line's step-by-step record (start value, each adjustment with its number, running total), so the numbers above are what the model published and they have not been recomputed here. The next scheduled publish attaches it.", "",
+    "> Football data only: play-by-play, usage, injuries, weather and travel, never betting lines.");
+  return { text: L.join("\n") + "\n", math: { ok: false, flag: "gap", summary: "Step-by-step record not attached to this line.", kind: "stat" } };
+}
+function fallbackBetWhy(g, stat) {
+  const L = [`${g.away} @ ${g.home}: ${WHY_NOUN[stat] || stat}`, "", "## Our numbers",
+    `- Projected margin: ${g.winner} by ${whyN(g.margin)}; projected total: ${whyN(g.total_pts)} points.`, "", "## How the percentages are built"];
+  if (stat === "game winner") L.push("- Chance a team wins = the normal-curve chance that the true margin is above zero, with a spread of 13.5 points: P(win) = Φ(projected margin ÷ 13.5). The other team's chance is 100% minus that.");
+  else if (stat === "spread") L.push("- Chance a team covers a spread = 1 − Φ((spread − projected margin) ÷ 13.5). The Under side of a spread line is simply 100% minus the Over side.");
+  else L.push(`- Chance of at least N total points = 1 − Φ(((N − 0.5) − projected total) ÷ ${whyN((S.slate && S.slate.total_sd) || TOTAL_SD_DEFAULT)}). The Under side is 100% minus the Over side.`);
+  L.push("- The 13.5-point margin spread (and the total-points spread) is a fixed width, not a per-game forecast. Flagged: it does not widen for games with more uncertain quarterbacks or weather.",
+    "- 'Strong No/Under' means the No or Under side is at or above 65%.", "", "## Where the projected margin and total come from",
+    "See the game overview for each team's drives, points per drive and adjustments. The projected score there is the source for both numbers above.", "",
+    "> Football data only. These are our model's probabilities, not betting lines.");
+  return { text: L.join("\n") + "\n", math: { ok: true, flag: null, summary: "Adds up.", kind: "game" } };
+}
+const BETS_WHY_KEY = { "game winner": "winner", "spread": "margin", "total pts": "total" };   // g.bets_why keys (a "spread" key is banned from the slate)
+// One write-up per line, always: the publish's own when present, else the plain fallback.
+function whyFor(l, g) {
+  if (l && l.why && l.why.text) return l.why;
+  if (!l) return null;
+  if (isGameLine(l)) { const k = BETS_WHY_KEY[l.stat]; return g && g.bets_why && g.bets_why[k] ? g.bets_why[k] : fallbackBetWhy(g || {}, l.stat); }
+  return l.stat === "anytime TD" ? fallbackTdWhy(l, g) : fallbackStatWhy(l);
+}
+// The flag shown on the line: a non-reconciling chain is "math doesn't add up yet"; a missing step is "steps missing".
+function whyFlag(w) {
+  const f = w && w.math && w.math.flag;
+  return f === "break" ? { cls: "break", text: "math doesn't add up yet" } : f === "gap" ? { cls: "gap", text: "some steps missing" } : null;
+}
+function whyButton(g, l, label) {
+  const w = whyFor(l, g), fl = whyFlag(w);
+  const b = el("button", { type: "button", class: "why-btn why-line", "data-why-line": l.line_id, text: label || "Why these numbers",
+    onclick: ev => { ev.stopPropagation(); openWhy(g, l.player, l.team, [l], l.line_id); } });
+  if (fl) b.append(el("span", { class: `why-flag ${fl.cls}`, title: w.math.summary || "", text: fl.text }));
+  return b;
+}
+
 // ---------- why these numbers (deterministic write-ups from the model; no betting data) ----------
-function openWhy(g, player, team, lines) {
+function openWhy(g, player, team, lines, activeId) {
   closeWhy();
   const tabs = [];
-  if (g && g.why && g.why.text) tabs.push({ id: "game", label: "Game overview", text: g.why.text, tech: g.why.tech || null });
+  const single = !!activeId && (lines || []).length === 1;   // one line's own write-up: show it first, game overview as a second tab
+  if (!single && g && g.why && g.why.text) tabs.push({ id: "game", label: "Game overview", text: g.why.text, tech: g.why.tech || null });
   for (const l of lines || []) {
-    if (!(l.why && l.why.text)) continue;
+    const w = whyFor(l, g);
+    if (!(w && w.text)) continue;
     const fl = l.floor, pr = l.prediction, ce = l.ceiling;
     const nums = l.stat === "anytime TD" ? "" : ` F/P/C ${fmtNum(fl)}/${fmtNum(pr)}/${fmtNum(ce)}`;
-    tabs.push({ id: l.line_id, label: `${STAT_LABEL[l.stat] || l.stat}${nums}`, text: l.why.text });
+    tabs.push({ id: l.line_id, label: `${STAT_LABEL[l.stat] || l.stat}${nums}`, text: w.text });
   }
+  if (single && g && g.why && g.why.text) tabs.push({ id: "game", label: "Game overview", text: g.why.text, tech: g.why.tech || null });
   if (!tabs.length) return;
-  let on = player ? (tabs.find(t => t.id !== "game") || tabs[0]).id : tabs[0].id;
+  let on = activeId && tabs.find(t => t.id === activeId) ? activeId : player ? (tabs.find(t => t.id !== "game") || tabs[0]).id : tabs[0].id;
   const overlay = el("div", { class: "why-overlay", role: "presentation", onclick: ev => { if (ev.target === overlay) closeWhy(); } });
   const dlg = el("div", { class: "why-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "whyTitle" });
-  const title = player ? `Why these numbers — ${player}` : `Why these numbers — ${g.away} @ ${g.home}`;
+  const title = single ? `Why these numbers — ${player}, ${(lines[0].stat && (STAT_LABEL[lines[0].stat] || lines[0].stat)) || ""}` : player ? `Why these numbers — ${player}` : `Why these numbers — ${g.away} @ ${g.home}`;
   dlg.append(el("header", { class: "why-head" },
     el("h2", { id: "whyTitle", text: title }),
     el("button", { type: "button", class: "why-close", "aria-label": "Close", text: "Close", onclick: closeWhy })));
