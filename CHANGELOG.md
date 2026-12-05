@@ -2,6 +2,14 @@
 
 Newest first. Times are ET. Maintained by the CTO bot.
 
+## 2026-12-05 3:30 PM ET: Notte backup trigger for football-weekly (CTO)
+- What: new Notte function `football-weekly-backup` (`23232003-84bb-4edb-b28e-b2ec33e2a71d`, v20261205_200443) with two schedules (`10/15 12-23 ? * THU,FRI,SAT,SUN,MON *` id `23232003-...`, `10/15 0-1 ? * FRI,SAT,SUN,MON,TUE *` id `ffd3122b-f7dd-4d79-ad27-a155749b60f1`, mode=auto). It dispatches `football-weekly.yml` (`slot=injury|final`, or `slot=window publish_window=<w>`) only when GitHub did not run that Saturday slot or game-day tick. Dedupe in NCB `load_log` `tbl=notte:weekly-backup`.
+- Why: Sat Dec 5 2026 GitHub ran none of the daytime football-weekly schedules (10 AM, 2 PM, the */15 ticks) while football-db and football-grade fired. James approved the backup 2:56 PM ET.
+- Files: `code/notte/_src/football-weekly-backup.py`, `code/notte/football-weekly-backup/{main.py,VERSION.txt,schedule.json}`, `code/notte/FUNCTION-IDS.json`, `code/notte/README.md`, `tests/test_weekly_backup.py`, `docs/KNOWLEDGE_TRANSFER.md`, `README.md`.
+- Tests: offline 6/6 (plus test_weekly_schedule + test_publish_dispatch 19/19); live dry from the box and from Notte (run `696f2e6d-476c-4258-9359-86dadae34423`): Sat 2 PM final -> would dispatch (dropped), 2:45 PM tick -> fired (run 47561950977). No real dispatch was made in testing.
+- Runs on: Notte (no box, no new GitHub workflow). No model logic changed.
+- Undo: `python3 tools/notte_call.py schedule-del 23232003-84bb-4edb-b28e-b2ec33e2a71d <schedule_id>` for both schedule ids (or re-add them with mode=dry). Do not delete the function.
+
 ## 2026-12-05 3:00 PM ET: Deploy record for PR #90
 - Production deploy `6b146bb4a07680520003ec65` = main `2df0b28` (one deploy, no retries). Rollback target: `6b145bed1b626ef65a216ad1` (PR #88). Chain behind it: `6b12f2d1d63901b1951435ac`, `6b124546568ea0bbecd0ff7a`, `6b123aaa20ad7954feaac776`.
 - Review: reviewed head `b389d81`. Same inputs, main vs PR: 0 numeric differences (outputs byte-identical apart from new write-up fields). Merged slate with write-ups measured at about 3.5 MB (limit 6 MB), growth about 0.2 MB per extra game. pytest 422, why_coverage 137/137, gitleaks 0. `kalshi_strikes_test` 1 of 95 fails the same on main.

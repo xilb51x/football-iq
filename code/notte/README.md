@@ -70,3 +70,23 @@ per game + 5 strongest floors by graded floor-hit rate; alerts priority 1: step 
 GitHub issue (labels football-report / football-alert), which stays as the backup log. Schedule variables (names only):
 gh_token, ncb_api_key, ncb_instance, netlify_token, pushover_user, pushover_token, mode=auto, kind=auto. kind=test sends one
 [TEST] report for the next window today. Tests: tests/test_gameday_report.py (offline, fixture slate).
+
+## football-weekly-backup v1.0 (Dec 5 2026) — DEPLOYED + SCHEDULED (mode=auto)
+Function `23232003-84bb-4edb-b28e-b2ec33e2a71d` (v20261205_200443). Backup trigger for `.github/workflows/football-weekly.yml`
+after GitHub dropped every daytime schedule on Sat Dec 5 2026 (James approved 2:56 PM ET). `football/weekly_schedule.py`
+stays the only decider; this function only re-creates a slot GitHub did not run, with one `workflow_dispatch`.
+- **Slots:** Saturday 10:00 (`slot=injury`), 14:00 (`slot=final`), 18:00 ET (`slot=injury`); and each 15-min game-day tick
+  GitHub's interval crons cover, when `due_window()` (copy of weekly_schedule's, test-asserted equal) has a window due at that
+  tick -> `slot=window publish_window=<w>`. Football-publish then runs official inactives + `wx_fresh.py` (fresh weather.gov
+  hourly); a missing outdoor forecast fails the run and `ncb/alert_publish.py` alerts.
+- **Dropped test:** checked between slot+grace and slot+max age (fixed 20-60 min, ticks 8-20 min, so one check per tick).
+  Fixed slot covered = a football-weekly run (schedule or workflow_dispatch) created in [slot-1 min, now] whose `publish` job
+  did not skip, or is still deciding. Tick covered = any football-weekly run created in [tick-1 min, now]. Kickoff already
+  passed = no dispatch.
+- **Dedupe:** NCB `load_log` `tbl=notte:weekly-backup`, `note.request_key=backup:<slot>:<UTC time>`; a row = handled.
+- **Overlap:** football-publish jobs share concurrency group `football-publish` (no cancel-in-progress), so a late GitHub
+  run and a backup run build one after another.
+- **Schedules (UTC):** `10/15 12-23 ? * THU,FRI,SAT,SUN,MON *` and `10/15 0-1 ? * FRI,SAT,SUN,MON,TUE *`; vars gh_token,
+  ncb_api_key, ncb_instance, mode=auto. `schedule.json` has ids, cost and rollback.
+- **Modes:** `dry` (reads only), `auto`. `probe=1` adds a GitHub + NCB reachability read. `test_assume_due=1` (dry only) treats
+  every tick as due so the GitHub check can be tested on a past date. Tests: `tests/test_weekly_backup.py` (offline).
