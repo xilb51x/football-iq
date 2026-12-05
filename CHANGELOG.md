@@ -2,6 +2,11 @@
 
 Newest first. Times are ET. Maintained by the CTO bot.
 
+
+## 2026-12-05: Fix C, full-distribution lines use the 10th/90th band (PR pending); Fix B backtest (hold)
+- `dashboard/full_dist.py`: `band_p10_p90()` widens VOLUME_ALL's 20th/80th band to the 10th/90th that published lines use. Lines carry `band: p10_p90`; predictions are unchanged. Doc: `docs/FIX_C_DIST_BAND.md`.
+- Fix B (published floor coverage) walk-forward on graded weeks 8-11: floor coverage .826 to .887 with widening, but only 2 test weeks. HOLD; see `backtest/FIX_B_BAND_20261205.md`.
+
 ## 2026-12-05 12:24 PM ET: Default stake on queued slips is $0.50 (extends PR #88, not yet deployed)
 - What: new queued slips (created on the page or by the loader) now default to a **$0.50** stake, matching James's usual exact-stake $0.50 combos. The page's stake chips start at $0.50 ($0.50 / $5 / $10 / $25, or type any amount). Other defaults are unchanged (paper, combo, auto "Slip N"). Existing test fixtures that pass an explicit $10 are unchanged. The preview store's three Week 13 paper slips were set to $0.50; the old migrated "Slip 1" and the Sent test slip were cleared from the preview store only.
 - Why: follow-up on PR #88 so a new slip is ready to send at James's usual $0.50 without editing the stake first.
