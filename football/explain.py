@@ -613,6 +613,8 @@ def match_metric_line(ml, pub):
         return None
     st = ML_STAT.get(pub.get("stat"), pub.get("stat"))
     for ln in ml["lines"]:
+        if ln.get("dist"):
+            continue   # FIX G: display-only (full-distribution) records never attach to a published line
         if ln.get("stat") != st or (pub.get("team") and ln.get("team") != pub.get("team")):
             continue
         if st == "team points" or same_player(ln.get("name"), pub.get("player")) or same_player(ln.get("name"), pub.get("player_short")):
@@ -625,7 +627,7 @@ def unused_metrics(ml):
     reg = (ml or {}).get("registry")
     if not isinstance(reg, list):
         return []
-    used = {m.get("metric_id") for ln in (ml or {}).get("lines") or [] for m in ln.get("metrics") or []}
+    used = {m.get("metric_id") for ln in (ml or {}).get("lines") or [] if not ln.get("dist") for m in ln.get("metrics") or []}
     out = []
     for r in reg:
         if not isinstance(r, dict) or r.get("id") in used or r.get("id") in getattr(PW, "FACTOR_SKIP", ()):
@@ -1213,6 +1215,64 @@ def _range_paragraph(rec, stat, name, noun):
     return out
 
 
+def factor_section(ln, stat, unit, opp, pred_in, unused=None, name=None):
+    """The 'football factors' part of a write-up from one metric-layer record (published lines and, since Fix G Dec 5 2026,
+    full-distribution lines). Returns the lines; an absent record gives the 'not attached' paragraph."""
+    L = []
+    if ln:
+        movers, quiet, elsewhere, nodata = PW.classify_rows(metric_rows(ln))
+        L.append("")
+        L.append("## What else moved it: football factors")
+        net = (float(ln["pred"]) - pred_in) if ln.get("pred") is not None else None
+        total = sum(m["delta"] for m in movers)
+        any_reduced = False
+        if movers:
+            _raw = pred_in * float(ln.get("mult") or 1.0)
+            L.append(f"These factors take the starting number from {RC.num(pred_in, stat)} to {RC.num(_raw, stat)} before rounding "
+                     f"(×{float(ln.get('mult') or 1.0):.3f}); it publishes as {_fmt(ln.get('pred'), stat)}. Biggest effects first:")
+            for m in movers[:8]:
+                t = PW.factor_text(m["metric_id"], opp)
+                red = " (reduced strength)" if m.get("reduced") else ""
+                any_reduced = any_reduced or bool(m.get("reduced"))
+                L.append(f"- {t['name']}: {PW.signed(m['delta'])} {unit}{red}. {PW.cap1(t['what'])}.")
+            rest = movers[8:]
+            if rest:
+                L.append("- Smaller effects: " + "; ".join(f"{PW.factor_text(m['metric_id'], opp)['name']} ({PW.signed(m['delta'])})" for m in rest) + ".")
+            if any_reduced:
+                L.append("Factors marked 'reduced strength' have not been reliable in earlier weeks, so they only count for a fraction of their size.")
+            cap = ln.get("cap") or {}
+            if net is not None and abs(abs(total) - abs(net)) > 1.0 and abs(total) > abs(net):
+                lim = round((1 - float(cap.get("lo", 0.9))) * 100)
+                L.append(f"Added up, these would change the number by {PW.signed(total)}, but the factors together are limited to a {lim}% change, "
+                         f"so the net change is {PW.signed(net)}.")
+        else:
+            L.append("None of the football factors moved this number.")
+        L.append("")
+        L.append("## Checked, but no effect on this line")
+        sect = False
+        for theme, rows in PW.by_theme([(m["metric_id"], None) for m in quiet], opp):
+            names = "; ".join(r[0] for r in rows)
+            L.append(f"- {names}." if names == theme else f"- {theme}: {names}.")
+            sect = True
+        if elsewhere:
+            L.append("- Counted somewhere else, so not added twice: " + "; ".join(_elsewhere_items([m["metric_id"] for m in elsewhere], opp)) + ".")
+            sect = True
+        if nodata:
+            L.append("- Not enough weeks of data yet to move a number: " + "; ".join(PW.factor_text(m["metric_id"], opp)["name"] for m in nodata) + ".")
+            sect = True
+        if unused:
+            L.append("- Flagged, used in no number on any line this week: " + "; ".join(rec["unused_metrics"]) + ".")
+            sect = True
+        if not sect:
+            L.append("- Nothing else.")
+    else:
+        L.append("")
+        L.append("## Football factors")
+        L.append("The detailed factor check (opposing defense, line health, referees, situational spots and so on) was not attached to this line in this build, "
+                 "so none of it is applied here. The game tab lists what each factor measures.")
+    return L
+
+
 def render_player(rec):
     """User-facing player-line write-up: floor / prediction / ceiling in plain words, then the football reasons."""
     name = rec.get("player") or "This player"
@@ -1273,57 +1333,7 @@ def render_player(rec):
         L.append("")
         L.append(f"Weather: {rec['weather_plain']}")
 
-    if ln:
-        movers, quiet, elsewhere, nodata = PW.classify_rows(metric_rows(ln))
-        L.append("")
-        L.append("## What else moved it: football factors")
-        net = (float(ln["pred"]) - pred_in) if ln.get("pred") is not None else None
-        total = sum(m["delta"] for m in movers)
-        any_reduced = False
-        if movers:
-            _raw = pred_in * float(ln.get("mult") or 1.0)
-            L.append(f"These factors take the starting number from {RC.num(pred_in, stat)} to {RC.num(_raw, stat)} before rounding "
-                     f"(×{float(ln.get('mult') or 1.0):.3f}); it publishes as {_fmt(ln.get('pred'), stat)}. Biggest effects first:")
-            for m in movers[:8]:
-                t = PW.factor_text(m["metric_id"], opp)
-                red = " (reduced strength)" if m.get("reduced") else ""
-                any_reduced = any_reduced or bool(m.get("reduced"))
-                L.append(f"- {t['name']}: {PW.signed(m['delta'])} {unit}{red}. {PW.cap1(t['what'])}.")
-            rest = movers[8:]
-            if rest:
-                L.append("- Smaller effects: " + "; ".join(f"{PW.factor_text(m['metric_id'], opp)['name']} ({PW.signed(m['delta'])})" for m in rest) + ".")
-            if any_reduced:
-                L.append("Factors marked 'reduced strength' have not been reliable in earlier weeks, so they only count for a fraction of their size.")
-            cap = ln.get("cap") or {}
-            if net is not None and abs(abs(total) - abs(net)) > 1.0 and abs(total) > abs(net):
-                lim = round((1 - float(cap.get("lo", 0.9))) * 100)
-                L.append(f"Added up, these would change the number by {PW.signed(total)}, but the factors together are limited to a {lim}% change, "
-                         f"so the net change is {PW.signed(net)}.")
-        else:
-            L.append("None of the football factors moved this number.")
-        L.append("")
-        L.append("## Checked, but no effect on this line")
-        sect = False
-        for theme, rows in PW.by_theme([(m["metric_id"], None) for m in quiet], opp):
-            names = "; ".join(r[0] for r in rows)
-            L.append(f"- {names}." if names == theme else f"- {theme}: {names}.")
-            sect = True
-        if elsewhere:
-            L.append("- Counted somewhere else, so not added twice: " + "; ".join(_elsewhere_items([m["metric_id"] for m in elsewhere], opp)) + ".")
-            sect = True
-        if nodata:
-            L.append("- Not enough weeks of data yet to move a number: " + "; ".join(PW.factor_text(m["metric_id"], opp)["name"] for m in nodata) + ".")
-            sect = True
-        if rec.get("unused_metrics"):
-            L.append("- Flagged, used in no number on any line this week: " + "; ".join(rec["unused_metrics"]) + ".")
-            sect = True
-        if not sect:
-            L.append("- Nothing else.")
-    else:
-        L.append("")
-        L.append("## Football factors")
-        L.append("The detailed factor check (opposing defense, line health, referees, situational spots and so on) was not attached to this line in this build, "
-                 "so none of it is applied here. The game tab lists what each factor measures.")
+    L.extend(factor_section(ln, stat, unit, opp, pred_in, rec.get("unused_metrics"), name=name))
     L.append("")
     L.append("> Football data only: play-by-play, usage, injuries, weather and travel, never betting lines."
              + (f" Built {_clean_asof(rec.get('asof'))}." if rec.get("asof") else ""))
