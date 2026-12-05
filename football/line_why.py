@@ -25,6 +25,18 @@ LABEL = {"pass att": "pass attempts", "completions": "completions", "pass yds": 
 YARD = {"pass yds", "rush yds", "rec yds", "rush+rec yds"}
 
 
+def _asof_txt(asof):
+    """'2026-12-05T14:00:35' -> 'Dec 05, 2026 2:00 PM ET' (the build clock is Eastern); anything else is returned as given."""
+    if not asof:
+        return None
+    import datetime as _dt
+    try:
+        d = _dt.datetime.fromisoformat(str(asof).replace("Z", "+00:00")[:19])
+        return d.strftime("%b %d, %Y ") + d.strftime("%I:%M %p").lstrip("0") + " ET"
+    except ValueError:
+        return str(asof)
+
+
 def pct(p, nd=0):
     return "–" if p is None else f"{p * 100:.{nd}f}%"
 
@@ -119,7 +131,7 @@ def render_td(line, team_pts=None, opp=None, etd_why=None, asof=None):
     L.append("- Not used here: the opponent's red-zone defense as its own input (it only enters through the team's projected points), the player's own TD history beyond the red-zone shares, and a separate quarterback-status adjustment (the only quarterback effect is a cap on the team's passing TDs for some quarterbacks).")
     L.append("- Not feeding this number: the display-only TD model (football/td_live.py) and any betting or money-flow data.")
     L.append("")
-    L.append("> Football data only. A flagged line means the model did not record a step; the missing step is listed, never filled in." + (f" Built {asof}." if asof else ""))
+    L.append("> Football data only. A flagged line means the model did not record a step; the missing step is listed, never filled in." + (f" Built {_asof_txt(asof)}." if asof else ""))
     return {"text": "\n".join(L) + "\n", "math": {"ok": ok_math, "flag": flag, "summary": ("; ".join(issues) if issues else "Adds up."), "kind": "td"}}
 
 
@@ -186,7 +198,7 @@ def render_stat(line, vol=None, layer=None, sibling=None, calibration=None, band
         L.append("The build did not attach this line's volume record, so the start value and adjustments cannot be shown. The three numbers above are what the model published; they have not been recomputed.")
         L.append("")
         math_state = {"ok": False, "flag": "gap", "summary": "No volume record attached to this line.", "kind": "stat"}
-    L.append("> Football data only: play-by-play, usage, injuries, weather and travel, never betting lines." + (f" Built {asof}." if asof else ""))
+    L.append("> Football data only: play-by-play, usage, injuries, weather and travel, never betting lines." + (f" Built {_asof_txt(asof)}." if asof else ""))
     return {"text": "\n".join(L).strip() + "\n", "math": math_state}
 
 
@@ -214,7 +226,7 @@ def render_game_bet(game, stat, bets=None, total_sd=None, asof=None):
     L.append("## Where the projected margin and total come from")
     L.append("See the game overview for each team's drives, points per drive and adjustments. The projected score there is the source for both numbers above.")
     L.append("")
-    L.append("> Football data only. These are our model's probabilities, not betting lines." + (f" Built {asof}." if asof else ""))
+    L.append("> Football data only. These are our model's probabilities, not betting lines." + (f" Built {_asof_txt(asof)}." if asof else ""))
     return {"text": "\n".join(L) + "\n", "math": {"ok": True, "flag": None, "summary": "Adds up.", "kind": "game"}}
 
 
