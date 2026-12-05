@@ -15,6 +15,14 @@ Do not write it under dashboard/web/; the dashboard reads the blob at runtime.
 from __future__ import annotations
 import argparse, datetime as dt, json, math, os, pickle, re, sys
 
+_HERE = os.path.dirname(os.path.abspath(__file__))
+try:   # per-line write-ups are optional: a missing/broken engine never blocks the export (the dashboard builds a plain fallback)
+    sys.path.insert(0, os.path.join(_HERE, "..", "football"))
+    import explain as _EX            # noqa: E402
+    import line_why as _LW           # noqa: E402
+except Exception:                    # pragma: no cover
+    _EX = _LW = None
+
 PLAYER_STATS = ["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds",
                 "receptions", "rec yds", "rush+rec yds", "anytime TD"]
 GAME_HDR = re.compile(r"^##\s+([A-Z]{2,3})\s+@\s+([A-Z]{2,3})\b")
@@ -118,6 +126,49 @@ def etd_map(us):
     return out
 
 
+def etd_why_map(us):
+    """(team, norm_name) -> the inputs of that etd, recorded by football/user_stats.py (absent in older builds)."""
+    out = {}
+    for key, e in (us or {}).get("etd_why", {}).items():
+        if isinstance(key, (list, tuple)) and len(key) >= 2 and isinstance(e, dict):
+            out[(key[0], norm_name(key[1]))] = e
+    return out
+
+
+def _team_points(path_dir, away, home):
+    """{team: projected points} from the game markdown in a run folder (None when absent)."""
+    out = {}
+    fn = os.path.join(path_dir or "", f"{away}_at_{home}.md")
+    try:
+        t = open(fn, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return out
+    m = re.search(r"Projected score: \*\*(\w+) ([\d.]+) [–-] (\w+) ([\d.]+)\*\*", t)
+    if m:
+        out[m.group(1)] = float(m.group(2))
+        out[m.group(3)] = float(m.group(4))
+    return out
+
+
+def _why_ctx(vol_path, pub_path):
+    """Rich volume rows + METRICS_APPLIED lines for write-ups; ({}, {}, {}) when the engine is unavailable."""
+    if _EX is None or _LW is None:
+        return {}, {}
+    try:
+        rows = _EX.parse_volume_all(open(vol_path, encoding="utf-8", errors="replace").read())
+    except Exception:
+        return {}, {}
+    layers = {}
+    ml_path = os.path.join(os.path.dirname(pub_path or vol_path), "METRICS_APPLIED.json")
+    try:
+        ml = json.load(open(ml_path, encoding="utf-8")) if os.path.isfile(ml_path) else {}
+        for ln in (ml.get("lines") or []):
+            layers[(ln.get("team"), _LW._last(ln.get("name")), ln.get("stat"))] = ln
+    except Exception:
+        layers = {}
+    return _LW.index_volume(rows), layers
+
+
 def resolve_player(team, raw, names):
     return names.get((team, norm_name(raw))) or raw
 
@@ -202,6 +253,37 @@ def _load_published(path):
         return {}
 
 
+def _stat_why(row, vidx, layers, asof):
+    """Per-line write-up for a full-distribution stat line (floor/ceiling are the 10th/90th percentile since Fix C, Dec 5 2026)."""
+    if _LW is None or not vidx:
+        return None
+    try:
+        key = (row["team"], _LW._last(row["player"]), row["stat"])
+        vol = vidx.get(key)
+        if not vol:
+            return None
+        sib = _LW.siblings_for(vidx, row["team"], row["player"])
+        w = _LW.render_stat(row, vol=vol, layer=None, sibling=sib, band="10th/90th", published=False,
+                            asof=asof.isoformat() if asof else None)
+        return {"text": w["text"], "math": w["math"], "asof": asof.isoformat() if asof else None}
+    except Exception:
+        return None
+
+
+def _td_why(row, etd_why, gid, vol_path, asof):
+    if _LW is None:
+        return None
+    try:
+        parts = gid.split("_")
+        away, home = (parts[2], parts[3]) if len(parts) >= 4 else (None, None)
+        pts = _team_points(os.path.dirname(vol_path), away, home).get(row["team"])
+        w = _LW.render_td(row, team_pts=(etd_why or {}).get("pts") or pts, etd_why=etd_why,
+                          asof=asof.isoformat() if asof else None)
+        return {"text": w["text"], "math": w["math"], "asof": asof.isoformat() if asof else None}
+    except Exception:
+        return None
+
+
 def build_full_dist(season, week, football_root, postinact_root, kickoffs=None):
     """Build the full-distribution payload from frozen-run artifacts only."""
     kickoffs = kickoffs or {}
@@ -218,7 +300,10 @@ def build_full_dist(season, week, football_root, postinact_root, kickoffs=None):
             continue
         rows = parse_volume_all(text)
         names = name_map_from_published(_load_published(pub_path))
-        etd = etd_map(_load_us(us_path))
+        _us = _load_us(us_path)
+        etd = etd_map(_us)
+        etd_w = etd_why_map(_us)
+        vidx, layers = _why_ctx(vol_path, pub_path)
         games = {}
         for r in rows:
             games.setdefault((r["away"], r["home"]), []).append(r)
@@ -233,11 +318,11 @@ def build_full_dist(season, week, football_root, postinact_root, kickoffs=None):
             cur = per_game.get(gid)
             if cur is not None and cur[0] <= pri:
                 continue  # keep the earlier (more specific) source
-            per_game[gid] = (pri, asof, label, grows, names, etd, us_path, vol_path)
+            per_game[gid] = (pri, asof, label, grows, names, etd, us_path, vol_path, etd_w, vidx, layers, pub_path)
 
     lines = []
     sources = []
-    for gid, (pri, asof, label, grows, names, etd, us_path, vol_path) in sorted(per_game.items()):
+    for gid, (pri, asof, label, grows, names, etd, us_path, vol_path, etd_w, vidx, layers, pub_path) in sorted(per_game.items()):
         sources.append({"game_id": gid, "source": label, "volume_all": vol_path,
                         "us_pkl": us_path, "asof_et": asof.isoformat() if asof else None})
         seen = set()
@@ -249,12 +334,16 @@ def build_full_dist(season, week, football_root, postinact_root, kickoffs=None):
                 continue
             seen.add(key)
             team_players.setdefault(r["team"], set()).add((norm_name(player), player, r["player_raw"]))
-            lines.append({
+            row = {
                 "line_id": line_id(gid, r["team"], player, r["stat"]),
                 "game_id": gid, "team": r["team"], "player": player, "stat": r["stat"],
                 "floor": r["floor"], "prediction": r["prediction"], "ceiling": r["ceiling"],
                 "td_prob": None, "lower_prob": False, "published": False, "kind": "player", "band": "p10_p90",
-            })
+            }
+            w = _stat_why(row, vidx, layers, asof)
+            if w:
+                row["why"] = w
+            lines.append(row)
         # Anytime TD for every player the model stored an expected-TD for in this run.
         used_etd = set()
         for team, plist in team_players.items():
@@ -269,12 +358,16 @@ def build_full_dist(season, week, football_root, postinact_root, kickoffs=None):
                     continue
                 used_etd.add((team, nrm))
                 used_etd.add((team, norm_name(raw)))
-                lines.append({
+                row = {
                     "line_id": line_id(gid, team, display, "anytime TD"),
                     "game_id": gid, "team": team, "player": display, "stat": "anytime TD",
                     "floor": None, "prediction": None, "ceiling": None,
                     "td_prob": round(p, 4), "lower_prob": False, "published": False, "kind": "player",
-                })
+                }
+                w = _td_why(row, etd_w.get((team, nrm)) or etd_w.get((team, norm_name(raw))), gid, vol_path, asof)
+                if w:
+                    row["why"] = w
+                lines.append(row)
         # etd entries that didn't already attach to a volume player (still from this run)
         parts = gid.split("_")
         away, home = (parts[2], parts[3]) if len(parts) >= 4 else (None, None)
@@ -285,12 +378,16 @@ def build_full_dist(season, week, football_root, postinact_root, kickoffs=None):
             p = p_td(e)
             if p is None:
                 continue
-            lines.append({
+            row = {
                 "line_id": line_id(gid, team, display, "anytime TD"),
                 "game_id": gid, "team": team, "player": display if names.get((team, nrm)) else display,
                 "stat": "anytime TD", "floor": None, "prediction": None, "ceiling": None,
                 "td_prob": round(p, 4), "lower_prob": False, "published": False, "kind": "player",
-            })
+            }
+            w = _td_why(row, etd_w.get((team, nrm)), gid, vol_path, asof)
+            if w:
+                row["why"] = w
+            lines.append(row)
     return {
         "schema_version": 1,
         "season": int(season) if str(season).isdigit() else season,

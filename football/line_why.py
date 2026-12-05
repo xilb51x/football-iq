@@ -1,0 +1,265 @@
+"""One 'Why these numbers' write-up per dashboard line (football numbers only; no betting data).
+
+Every line the dashboard shows gets its own write-up: published lines, full-distribution lines, anytime-TD lines.
+A write-up shows the real arithmetic the model printed (start value -> each adjustment with its number -> running
+total -> published numbers), then flags what it could not show. Nothing here invents a number: a step the model
+did not record is listed as missing, never filled in.
+
+Plain text with light structure ('## ' heading, '- ' bullet, '> ' small print), same as explain.py.
+"""
+from __future__ import annotations
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import reconcile as RC  # noqa: E402
+
+STRONG_NO = 0.65          # dashboard/web/app.js STRONG_NO
+TD_PTS = 6.95             # football/user_stats.py: team TDs = (points - 3 * field goals) / 6.95
+LABEL = {"pass att": "pass attempts", "completions": "completions", "pass yds": "passing yards", "pass TD": "passing TDs",
+         "INT": "interceptions", "rush att": "rush attempts", "rush yds": "rushing yards", "receptions": "receptions",
+         "rec yds": "receiving yards", "rush+rec yds": "rush + receiving yards", "anytime TD": "anytime touchdown",
+         "game winner": "game winner", "spread": "margin (spread)", "total pts": "total points"}
+YARD = {"pass yds", "rush yds", "rec yds", "rush+rec yds"}
+
+
+def _asof_txt(asof):
+    """'2026-12-05T14:00:35' -> 'Dec 05, 2026 2:00 PM ET' (the build clock is Eastern); anything else is returned as given."""
+    if not asof:
+        return None
+    import datetime as _dt
+    try:
+        d = _dt.datetime.fromisoformat(str(asof).replace("Z", "+00:00")[:19])
+        return d.strftime("%b %d, %Y ") + d.strftime("%I:%M %p").lstrip("0") + " ET"
+    except ValueError:
+        return str(asof)
+
+
+def pct(p, nd=0):
+    return "–" if p is None else f"{p * 100:.{nd}f}%"
+
+
+def _n(v):
+    if v is None:
+        return "–"
+    v = float(v)
+    return str(int(round(v))) if abs(v - round(v)) < 0.05 else f"{v:.1f}"
+
+
+def td_chance_from_etd(etd):
+    """Same as dashboard/full_dist.p_td: chance of at least one TD when TDs are Poisson with mean etd (capped at 99%)."""
+    if etd is None or not math.isfinite(etd) or etd < 0:
+        return None
+    return min(0.99, max(0.0, 1.0 - math.exp(-float(etd))))
+
+
+def etd_from_chance(p):
+    """Exact inverse of the Poisson step (used when the build did not record the expected TDs)."""
+    if p is None or not (0 <= p < 1):
+        return None
+    return -math.log(1.0 - p)
+
+
+def label_note(no_p):
+    """What 'Strong No' means, in the dashboard's own words and cutoff."""
+    if no_p >= STRONG_NO:
+        return f"Strong No: the No side is {pct(no_p)}, at or above the {pct(STRONG_NO)} cutoff."
+    return f"No tag: the No side is {pct(no_p)}, under the {pct(STRONG_NO)} cutoff for a 'Strong No'."
+
+
+# ---------------------------------------------------------------------------------------------------- anytime TD
+def render_td(line, team_pts=None, opp=None, etd_why=None, asof=None):
+    """Anytime-TD write-up. `etd_why` is the dict recorded by user_stats.py (see ETD_WHY_KEYS); None = not recorded."""
+    name = line.get("player") or "This player"
+    team = line.get("team") or ""
+    yes = line.get("td_prob")
+    if yes is None:
+        return {"text": f"{name}: anytime touchdown\nNo TD chance is published for this player yet, so there is nothing to explain.\n", "math": {"ok": False, "flag": "gap", "summary": "No TD chance on this line."}}
+    no = 1.0 - yes
+    etd = (etd_why or {}).get("etd")
+    implied = etd_from_chance(yes)
+    L = [f"{name} ({team}): anytime touchdown",
+         f"Chance he scores: {pct(yes)} · Chance he does not: {pct(no)}" + (f" · {label_note(no)}" if no >= STRONG_NO else ""),
+         "",
+         "## What the two percentages mean",
+         f"- Yes {pct(yes, 1)} = our chance he scores at least one rushing or receiving TD in this game.",
+         f"- No {pct(no, 1)} = 100% − {pct(yes, 1)}. It is not a separate forecast: No is always 100% minus Yes.",
+         f"- {label_note(no)} Only the No (or Under) side is ever tagged. The dashboard has no 'Strong Yes' label, so a high Yes chance shows no tag.",
+         ""]
+    L.append("## How the number was built")
+    ok_math, flag, issues = True, None, []
+    if etd_why:
+        e = etd_why
+        L.append(f"1. Team points: {team} is projected at {_n(e['pts'])} points.")
+        L.append(f"2. Take out field goals: {_n(e['fg'])} expected field goals × 3 = {_n(3 * e['fg'])} points. ({_n(e['pts'])} − {_n(3 * e['fg'])}) ÷ {TD_PTS} points per touchdown (6 plus the usual extra point) = {e['tds']:.2f} team touchdowns (never below 0.5).")
+        L.append(f"3. Split passing and rushing: pass share = 50% × {pct(e['shp'])} (the share of {team}'s touchdowns that were passes this season) + 50% × {pct(e['pass_yd_share'])} (the passing share of projected yards: {_n(e['pyd'])} pass / {_n(e['ryd'])} rush yards) = {pct(e['pass_share'])}. "
+                 f"That gives {e['passTD_raw']:.2f} passing and {e['rushTD']:.2f} rushing touchdowns."
+                 + (f" A quarterback cap then held the passing TDs to {e['passTD']:.2f} (his median TDs in earlier games, never below 0.8) and rushing = {e['rushTD']:.2f}." if e.get("qb_cap") else ""))
+        if e.get("is_qb"):
+            L.append("4. He is a quarterback, so only his rushing piece counts (a passing TD goes to the receiver, not to him).")
+        L.append(f"{4 if not e.get('is_qb') else 5}. His rushing piece: {e['rushTD']:.2f} rushing TDs × (50% × {pct(e['ry_share'])} his share of projected rush yards ({_n(e['ry'])} of {_n(e['rush_tot'])}) + 50% × {pct(e['rz_share'])} his share of {team}'s carries inside the 10-yard line) = {e['rush_part']:.3f}.")
+        if not e.get("is_qb"):
+            L.append(f"5. His receiving piece: {e['passTD']:.2f} passing TDs × (50% × {pct(e['cy_share'])} his share of projected receiving yards ({_n(e['cy'])} of {_n(e['rec_tot'])}) + 50% × {pct(e['rzt_share'])} his share of {team}'s targets inside the 20-yard line) = {e['rec_part']:.3f}.")
+        L.append(f"Expected TDs = {e['rush_part']:.3f} + {e['rec_part']:.3f} = {e['etd']:.3f}.")
+        p_chk = td_chance_from_etd(e["etd"])
+        L.append(f"Chance of at least one TD (Poisson: 1 − e^(−{e['etd']:.3f})) = {pct(p_chk, 1)}.")
+        if abs((p_chk or 0) - yes) > 0.006:
+            ok_math, flag = False, "break"
+            issues.append(f"1 − e^(−{e['etd']:.3f}) = {pct(p_chk, 1)}, but the line shows {pct(yes, 1)}.")
+        notes = []
+        if e.get("blank_teammates"):
+            notes.append(f"{e['blank_teammates']} of {team}'s listed skill players had blank projections (Questionable, small sample or volatile role), so their yardage counts as zero in this calculation, which moves everyone else's share.")
+        if notes:
+            L.append("")
+            L.append("Flagged:")
+            for t in notes:
+                L.append(f"- {t}")
+    else:
+        L.append(f"This build did not record the step-by-step inputs for this line, so only the last two steps can be checked. Nothing below is estimated.")
+        L.append(f"- Chance of at least one TD = 1 − e^(−expected TDs). Working back from {pct(yes, 1)}: expected TDs = −ln(1 − {yes:.4f}) = {implied:.3f} (exact).")
+        if team_pts:
+            teamtds = team_pts / TD_PTS
+            L.append(f"- {team} is projected at {_n(team_pts)} points. At {TD_PTS} points per touchdown that is at most {teamtds:.2f} team touchdowns before field goals come out, so his {implied:.3f} is about {implied / teamtds * 100:.0f}% of {team}'s touchdown potential.")
+        L.append("- Not recorded in this build: field goals taken out, the pass/rush split, his share of rush yards, receiving yards, goal-line carries and red-zone targets. The next scheduled publish records all of them.")
+        ok_math, flag = True, "gap"
+        issues.append("Step-by-step inputs were not recorded for this line, so the arithmetic cannot be shown past the Poisson step.")
+    L.append("")
+    L.append("## Inputs that go into the TD chance, and ones that do not")
+    L.append("- Used: the team's projected points (which already carry the opponent, game script and weather), the team's pass-vs-rush touchdown mix, his share of projected yards, his share of red-zone and goal-line work this season.")
+    L.append("- Not used here: the opponent's red-zone defense as its own input (it only enters through the team's projected points), the player's own TD history beyond the red-zone shares, and a separate quarterback-status adjustment (the only quarterback effect is a cap on the team's passing TDs for some quarterbacks).")
+    L.append("- Not feeding this number: the display-only TD model (football/td_live.py) and any betting or money-flow data.")
+    L.append("")
+    L.append("> Football data only. A flagged line means the model did not record a step; the missing step is listed, never filled in." + (f" Built {_asof_txt(asof)}." if asof else ""))
+    return {"text": "\n".join(L) + "\n", "math": {"ok": ok_math, "flag": flag, "summary": ("; ".join(issues) if issues else "Adds up."), "kind": "td"}}
+
+
+# ---------------------------------------------------------------------------------------------------- yardage / count
+def render_stat(line, vol=None, layer=None, sibling=None, calibration=None, band="10th/90th", asof=None, opp=None, published=True):
+    """Write-up for one player stat line from the model's own printed numbers (no old write-up needed)."""
+    name = line.get("player") or "This player"
+    team = line.get("team") or ""
+    stat = line.get("stat")
+    lab = LABEL.get(stat, stat)
+    fl, pv, ce = line.get("floor"), line.get("prediction"), line.get("ceiling")
+    L = [f"{name} ({team}): {lab}"]
+    if fl is not None and pv is not None and ce is not None:
+        L.append(f"Floor {_n(fl)} · Prediction {_n(pv)} · Ceiling {_n(ce)}")
+    L.append("")
+    L.append("## What the three numbers mean")
+    if band == "20th/80th":
+        L.append(f"- Prediction {_n(pv)}: the model's most likely single number for his {lab}.")
+        L.append(f"- Floor {_n(fl)} and ceiling {_n(ce)}: for this line they are the model's 20th and 80th percentile (about 1 game in 5 below the floor and 1 in 5 above the ceiling).")
+        L.append("- Flagged: published lines use the wider 10th and 90th percentile. This line is not on the published list, so its floor is higher and its ceiling lower than a published floor and ceiling would be.")
+    else:
+        L.append(f"- Prediction {_n(pv)}: the model's most likely single number for his {lab} after the football factors.")
+        L.append(f"- Floor {_n(fl)}: the model's 10th percentile. About 1 game in 10 should come in below it.")
+        L.append(f"- Ceiling {_n(ce)}: the model's 90th percentile. About 1 game in 10 should come in above it.")
+        if not published:
+            L.append("- This line is not on the published list. Its floor and ceiling are the volume model's 20th/80th band (median -/+ 0.84 SD) widened to the 10th/90th (median -/+ 1.2816 SD), the same reading the published lines use (Fix C, Dec 5 2026).")
+    cal = (calibration or {}).get(stat) or {}
+    if cal:
+        L.append(f"- Over/Under percentages on the buttons are not read off that range. They come from graded past weeks (n={cal.get('n')}): at the floor {pct(cal.get('p_floor'))} of players got there, at the prediction {pct(cal.get('p_pred'))}, at the ceiling {pct(cal.get('p_ceil'))}, joined with straight lines in between. "
+                 f"A model floor that really is a 10th percentile would show about 90% at the floor and about 10% at the ceiling; where the graded numbers differ, the range is too narrow or too wide for this stat.")
+    L.append(f"- 'Strong Under' tag: shown when the Under side of the prediction button is {pct(STRONG_NO)} or more. It reads the graded-results curve above, not the model range. Only the Under side is ever tagged; there is no 'Strong Over'.")
+    L.append("")
+    math_state = {"ok": True, "flag": None, "summary": "Adds up.", "kind": "stat"}
+    if vol:
+        res = RC.reconcile_volume_line(stat, vol, layer=layer, pub={"floor": fl, "prediction": pv, "ceiling": ce} if published else None, sibling=sibling or {})
+        L.append("## The arithmetic, step by step")
+        L.extend(RC.chain_lines(res, stat))
+        L.append("")
+        flagged = [i for i in res["issues"] if i["severity"] in ("break", "gap")]
+        notes = [i for i in res["issues"] if i["severity"] == "note"]
+        if flagged:
+            L.append("## Flagged: the math does not fully add up yet" if any(i["severity"] == "break" for i in flagged) else "## Flagged: some steps have no number")
+            for i in flagged:
+                L.append(f"- {i['text']}")
+            L.append("")
+        if notes:
+            L.append("## Worth knowing")
+            for i in notes:
+                L.append(f"- {i['text']}")
+            L.append("")
+        math_state = {"ok": res["ok"], "flag": ("break" if any(i["severity"] == "break" for i in flagged) else ("gap" if flagged else None)),
+                      "summary": res["summary"], "kind": "stat", "issues": [i["code"] for i in res["issues"]]}
+    elif stat in ("pass TD", "INT") and fl is not None:
+        res = RC.reconcile_poisson_line(stat, {"floor": fl, "prediction": pv, "ceiling": ce})
+        L.append("## The arithmetic, step by step")
+        L.extend(RC.chain_lines(res, stat))
+        L.append("")
+        L.append("## Flagged: some steps have no number")
+        for i in res["issues"]:
+            if i["severity"] in ("break", "gap"):
+                L.append(f"- {i['text']}")
+        L.append("")
+        math_state = {"ok": res["ok"], "flag": ("break" if not res["ok"] else "gap"), "summary": res["summary"], "kind": "stat"}
+    else:
+        L.append("## The arithmetic")
+        L.append("The build did not attach this line's volume record, so the start value and adjustments cannot be shown. The three numbers above are what the model published; they have not been recomputed.")
+        L.append("")
+        math_state = {"ok": False, "flag": "gap", "summary": "No volume record attached to this line.", "kind": "stat"}
+    L.append("> Football data only: play-by-play, usage, injuries, weather and travel, never betting lines." + (f" Built {_asof_txt(asof)}." if asof else ""))
+    return {"text": "\n".join(L).strip() + "\n", "math": math_state}
+
+
+# ---------------------------------------------------------------------------------------------------- game bets
+def render_game_bet(game, stat, bets=None, total_sd=None, asof=None):
+    """One write-up for a game-level line group (winner / spread / total)."""
+    away, home = game.get("away"), game.get("home")
+    margin, total, winner = game.get("margin"), game.get("total_pts"), game.get("winner")
+    L = [f"{away} @ {home}: {LABEL.get(stat, stat)}", ""]
+    L.append("## Our numbers")
+    L.append(f"- Projected margin: {winner} by {_n(margin)}; projected total: {_n(total)} points.")
+    L.append("")
+    L.append("## How the percentages are built")
+    if stat == "game winner":
+        L.append("- Chance a team wins = the normal-curve chance that the true margin is above zero, with a spread of 13.5 points: P(win) = Φ(projected margin ÷ 13.5).")
+        L.append(f"- Check: Φ({_n(margin)} ÷ 13.5) = Φ({(margin or 0) / 13.5:.3f}) = {pct(0.5 * (1 + math.erf(((margin or 0) / 13.5) / math.sqrt(2))), 1)} for {winner}; the other team is 100% minus that.")
+    elif stat == "spread":
+        L.append("- Chance a team covers a spread = 1 − Φ((spread − projected margin) ÷ 13.5). The Under side of a spread line is simply 100% minus the Over side.")
+    else:
+        sd = total_sd or 13.7
+        L.append(f"- Chance of at least N total points = 1 − Φ(((N − 0.5) − projected total) ÷ {sd:g}). The Under side is 100% minus the Over side.")
+    L.append("- The spread of 13.5 points for margins (and the total-points spread) is a fixed width, not a per-game forecast. Flagged: it does not widen for games with more uncertain quarterbacks or weather.")
+    L.append("- 'Strong No/Under' means the No or Under side is at or above 65%.")
+    L.append("")
+    L.append("## Where the projected margin and total come from")
+    L.append("See the game overview for each team's drives, points per drive and adjustments. The projected score there is the source for both numbers above.")
+    L.append("")
+    L.append("> Football data only. These are our model's probabilities, not betting lines." + (f" Built {_asof_txt(asof)}." if asof else ""))
+    return {"text": "\n".join(L) + "\n", "math": {"ok": True, "flag": None, "summary": "Adds up.", "kind": "game"}}
+
+
+# ---------------------------------------------------------------------------------------------------- helpers
+import re as _re
+
+
+def _last(name):
+    if not name:
+        return ""
+    n = _re.sub(r"\s+(Jr\.|Sr\.|II|III|IV)$", "", str(name).strip())
+    if "." in n and " " not in n:      # "J.Goff" -> "goff"
+        n = n.split(".", 1)[1]
+    return n.split()[-1].lower() if n.split() else ""
+
+
+def index_volume(rows):
+    """{(team, last name, stat): volume row} from explain.parse_volume_all rows."""
+    out = {}
+    for r in rows or []:
+        out.setdefault((r.get("team"), _last(r.get("player") or r.get("player_raw")), r.get("stat")), r)
+    return out
+
+
+def siblings_for(idx, team, player):
+    """Start-value context from the same player's other volume lines (targets, carries, attempts)."""
+    out = {}
+    for stat in ("receptions", "rec yds", "rush att", "rush yds", "pass att", "pass yds", "completions"):
+        r = idx.get((team, _last(player), stat))
+        if not r:
+            continue
+        d = RC.parse_driver(stat, r.get("driver"))
+        out[stat] = {"median": r["model_prediction"], "uncal": d.get("uncal"), "targets": d.get("targets")}
+    return out

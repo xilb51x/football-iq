@@ -402,3 +402,10 @@ a[href*="netlify.com"], .netlify-badge, #netlify-badge, [data-nf-badge] { displa
 .qs.sent { opacity: .92; }
 .slip.is-live .slip-handle { background: var(--under-bg); }
 @media (max-width: 999px) { .qs-root .slip-handle { min-height: 52px; font-size: 14px; } .h-right b { font-size: 16px; } }
+
+/* per-line "Why these numbers" (Dec 5 2026): one button per stat line, with a flag when the math does not add up */
+.why-btn.why-line { margin-left: 0; min-height: 30px; padding: 3px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+.why-flag { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+.why-flag.break { background: #7a1f24; color: #ffd9db; }
+.why-flag.gap { background: #5c4a1f; color: #f3e6b3; }
+.gb-sec > .stat { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }

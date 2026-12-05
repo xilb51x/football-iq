@@ -81,7 +81,7 @@ def test_every_model_number_still_appears():
     dak = _by(recs, "Dak Prescott", "pass yds")
     assert "Floor 170 · Prediction 250 · Ceiling 325" in dak["text"]
     assert "-16.6 yards" in dak["text"]                # Seattle's defense, the biggest mover
-    assert "275 to 250" in dak["text"]                 # starting number to published prediction
+    assert "275 to 247.5 before rounding" in dak["text"] and "publishes as 250" in dak["text"]   # starting number, unrounded result, published prediction
     assert dak["prediction"] == 250 and dak["floor"]["value"] == 170 and dak["ceiling"]["value"] == 325
 
 
@@ -107,7 +107,7 @@ def test_technical_text_is_kept_behind_the_game_only_tech_field():
              "lines": [{"line_id": "x", "game_id": "2026_13_DAL_SEA", "team": "DAL", "player": "Dak Prescott",
                         "stat": "pass yds", "floor": 170, "prediction": 250, "ceiling": 325}]}
     E.attach_to_slate(slate, recs)
-    assert set(slate["lines"][0]["why"]) == {"text", "asof"}          # player cards stay small (6 MB slate limit)
+    assert set(slate["lines"][0]["why"]) <= {"text", "asof", "math"}          # player cards stay small (6 MB slate limit): text + a tiny math flag
     w = slate["games"][0]["why"]
     assert w["tech"] and "R21" in w["tech"] and PW.find_leaks(w["text"]) == []
 

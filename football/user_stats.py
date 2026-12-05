@@ -86,10 +86,12 @@ for (a,h),rows in VP.items():  # all games computed (US.pkl feeds THRESHOLDS); o
         # TD split: pass share = 50% team 2026 pass-TD share + 50% projected pass-yds share; player share = 50% 2026 red-zone share (rush inside 10 / targets inside 20) + 50% projected yards share
         tp=P[(P.posteam==t)&(P.touchdown==1)&(P.td_team==t)];shp=(tp.pass_touchdown==1).sum()/max(1,len(tp))
         passTD=k['tds']*(0.5*shp+0.5*k['pyd']/max(1,k['pyd']+k['ryd']));rushTD=max(0.1,k['tds']-passTD)
+        _passTD_raw=passTD;_qbcap=False  # WHY-RECORD (Dec 5 2026): recording only, no model change
         _p33=r['iq'][t][2];_qb=r['iq'][t][3]
         if _p33 or r['iq'][t][0]>=2:  # FIX Oct 19: 3.3/§10 'remove passing-TD upside (at or below his median TDs)' was applied only to the unpublished game-file row
             _g=P[(P.posteam==t)&(P.passer_player_name==_qb)&(P.pass_attempt==1)&(P.sack!=1)].groupby('week').agg(a=('pass_attempt','sum'),td=('pass_touchdown','sum'));_g=_g[_g.a>=10]
-            if len(_g): passTD=min(passTD,max(float(_g.td.median()),0.8))
+            if len(_g):
+                passTD=min(passTD,max(float(_g.td.median()),0.8));_qbcap=passTD<_passTD_raw-1e-9
         from scipy.stats import poisson as _po
         pt=(int(_po.ppf(.2,passTD)),int(_po.median(passTD)),passTD)  # FIX Oct 19: pass TD floor/median from the published team-TD model (was the legacy game-file RZ-ratio λ, e.g. Purdy λ 4.70)
         _fn=f'{OUT}/{a}_at_{h}.md'
@@ -108,6 +110,13 @@ for (a,h),rows in VP.items():  # all games computed (US.pkl feeds THRESHOLDS); o
             rr=v.get('rush+rec yds',(ry[0]+cy[0],ry[1]+cy[1]) if not isqb else ry)
             etd=rushTD*(0.5*ry[1]/rush_tot+0.5*(rz.get(nm,0)/rzs if rzs else ry[1]/rush_tot))+(passTD*(0.5*cy[1]/rec_tot+0.5*(rzt.get(nm,0)/rzts if rzts else cy[1]/rec_tot)) if not isqb else 0)
             US.setdefault('etd',{})[(t,nm)]=etd
+            # WHY-RECORD (Dec 5 2026): every input of this etd, so the dashboard can show the arithmetic (recording only, no model change)
+            _rs=(ry[1]/rush_tot);_rzs=(rz.get(nm,0)/rzs if rzs else ry[1]/rush_tot);_cs=(cy[1]/rec_tot);_rzts=(rzt.get(nm,0)/rzts if rzts else cy[1]/rec_tot)
+            US.setdefault('etd_why',{})[(t,nm)]=dict(pts=float(k['pts']),fg=float(k['fg']),tds=float(k['tds']),shp=float(shp),pyd=float(k['pyd']),ryd=float(k['ryd']),
+                pass_yd_share=float(k['pyd']/max(1,k['pyd']+k['ryd'])),pass_share=float(_passTD_raw/k['tds']) if k['tds'] else 0.0,passTD_raw=float(_passTD_raw),passTD=float(passTD),rushTD=float(rushTD),qb_cap=bool(_qbcap),
+                is_qb=bool(isqb),ry=float(ry[1]),rush_tot=float(rush_tot),ry_share=float(_rs),rz_share=float(_rzs),cy=float(cy[1]),rec_tot=float(rec_tot),cy_share=float(_cs),rzt_share=float(_rzts),
+                rush_part=float(rushTD*(0.5*_rs+0.5*_rzs)),rec_part=float(0 if isqb else passTD*(0.5*_cs+0.5*_rzts)),etd=float(etd),
+                blank_teammates=int(sum(1 for _n,_v in mine.items() if 'pass att' not in _v and _v.get('rush yds',(0,0))[1]==0 and _v.get('rec yds',(0,0))[1]==0 and _n!=nm)))
             fl_=rc[0]+0.1*(ry[0]+cy[0])+0.04*py[0]+((4*pt[0]-2*(it[1] if it else 0)) if isqb and pt else 0)
             md_=rc[1]+0.1*(ry[1]+cy[1])+0.04*py[1]+6*etd+((4*passTD-2*(it[2] if it else 0.7)) if isqb else 0)
             US.setdefault('fant',{})[(t,nm)]=md_;US.setdefault('long',{})[(t,nm)]=(lr,lc)
