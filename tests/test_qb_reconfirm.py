@@ -29,6 +29,12 @@ def test_same_qb_abbreviation_and_full():
     assert not Q.same_qb('Fernando Mendoza', "Aidan O'Connell")
     assert not Q.same_qb('Shedeur Sanders', 'D.Watson')
     assert not Q.same_qb('J.Johnson', 'Josh Allen')  # last name differs
+    # Dec 6 2026 SNF false failure: ESPN "C.J. Stroud" vs projection "C.Stroud"
+    assert Q.same_qb('C.J. Stroud', 'C.Stroud')
+    assert Q.same_qb('C.J. Stroud', 'CJ Stroud')
+    assert Q.same_qb('Michael Penix Jr.', 'M.Penix')
+    assert Q.same_qb('T.J. Watt', 'Tj Watt')
+    assert not Q.same_qb('C.J. Stroud', 'Davis Mills')
 
 
 def test_short_name():
@@ -133,7 +139,7 @@ def test_refresh_matching_starter_updates_note_and_not_file_timestamp(tmp_path):
     assert SQ.note_checked_iso('ARI', out) == out['checked_iso']
 
 
-def test_conflict_fails_and_does_not_write(tmp_path):
+def test_conflict_switches_note_to_official_starter(tmp_path):
     notes_path = tmp_path / 'week12.json'
     notes = {
         'checked_iso': '2026-11-26T12:05:22-05:00',
@@ -150,14 +156,13 @@ def test_conflict_fails_and_does_not_write(tmp_path):
         team_ids={'LV': '13', 'CLE': '5'}, roster_names=_names(),
         write=True, notes_path=str(notes_path),
     )
-    assert R['ok'] is False
-    assert 'Shedeur Sanders' in R['message']
-    assert 'D.Watson' in R['message']
-    assert 'Nothing was frozen' in R['message']
-    # original file not overwritten (CLE still Watson; no QB_CHECKED)
+    assert R['ok'] is True, R['message']
+    assert R['teams']['CLE']['status'] == 'SWITCHED'
+    assert 'STARTER SWITCHED' in R['message'] and 'Shedeur Sanders' in R['message']
     out = json.load(open(notes_path))
-    assert out['QB']['CLE'][0] == 'D.Watson'
-    assert 'QB_CHECKED' not in out
+    assert out['QB']['CLE'][1] == 'Shedeur Sanders'
+    assert 'Switched from D.Watson' in out['QB']['CLE'][2]
+    assert out['QB_CHECKED']['CLE'].startswith('2026-11-29T18:50')
 
 
 def test_missing_roster_is_not_a_failure(tmp_path):

@@ -61,17 +61,14 @@ def http_json(url, opener=None):
 
 
 def _last_first(name):
-    """Return (optional first initial, last name) for F.Mendoza / Fernando Mendoza / Mendoza."""
+    """Return (optional first initial, last name) for F.Mendoza / Fernando Mendoza / Mendoza / C.J. Stroud / C.Stroud.
+    The last name is always the last token, so initials like "C.J." do not break the match."""
     s = re.sub(r"['’]", '', name or '')
-    s = re.sub(r'\b(jr|sr|iii|ii|iv)\.?\b', '', s, flags=re.I)
+    s = re.sub(r'\b(jr|sr|iii|ii|iv)\.?(?=\s|$)', '', s, flags=re.I)
     s = re.sub(r'[^A-Za-z.\s]', ' ', s)
-    s = re.sub(r'\s+', ' ', s).strip()
-    if not s:
+    parts = [p for p in re.split(r'[.\s]+', s) if p]
+    if not parts:
         return None, ''
-    if re.match(r'^[A-Za-z]\.[A-Za-z]', s):
-        initial, last = s.split('.', 1)
-        return initial[0].lower(), last.strip().lower()
-    parts = s.replace('.', ' ').split()
     if len(parts) == 1:
         return None, parts[0].lower()
     return parts[0][0].lower(), parts[-1].lower()
@@ -237,6 +234,7 @@ def run(window, now=None, opener=None, notes=None, events=None, week=None,
 
     results = {}
     fails = []
+    switched = []
     for e in games:
         for t, side in ((e.get('a'), 'a'), (e.get('h'), 'h')):
             if t not in teams:
@@ -253,12 +251,16 @@ def run(window, now=None, opener=None, notes=None, events=None, week=None,
             elif starter:
                 confirmed = starter['full']
                 if proj and not (same_qb(confirmed, proj['full']) or same_qb(confirmed, proj['abbr'])):
-                    fails.append(
-                        f"{t}: confirmed starter is {confirmed} (ESPN game-roster starter flag, event {eid}) "
-                        f"but the projection uses {proj['abbr']} / {proj['full']} ({proj['source']}). "
-                        f"Re-run this game after the notes and projection are updated. Nothing was frozen."
+                    # Official starter differs from the projection's QB: switch the note to the confirmed starter so the
+                    # post-inactives rebuild that follows projects him (same as the manual Fagnano fix, Nov 16).
+                    src = (
+                        f"{confirmed} starts (ESPN game-roster starter flag true, event {eid}, "
+                        f"pulled {now.strftime('%a %b %d %Y %-I:%M %p')} ET). "
+                        f"Switched from {proj['abbr']} / {proj['full']} ({proj['source']}); rebuilt with official starter."
                     )
-                    rec['status'] = 'FAIL'
+                    notes = refresh_note(notes, t, starter, now, src)
+                    switched.append(f"{t}: {proj['abbr']} -> {confirmed}")
+                    rec['status'] = 'SWITCHED'
                 else:
                     src = (
                         f"{confirmed} starts (ESPN game-roster starter flag true, event {eid}, "
@@ -276,7 +278,7 @@ def run(window, now=None, opener=None, notes=None, events=None, week=None,
         return dict(ok=False, teams=results, notes=notes, message=msg, fails=fails)
 
     path = notes_path or f'notes/week{week}.json'
-    if write and any(v.get('status') == 'OK' for v in results.values()):
+    if write and any(v.get('status') in ('OK', 'SWITCHED') for v in results.values()):
         parent = os.path.dirname(path)
         if parent:
             os.makedirs(parent, exist_ok=True)
@@ -287,7 +289,9 @@ def run(window, now=None, opener=None, notes=None, events=None, week=None,
     ok_n = sum(1 for v in results.values() if v.get('status') == 'OK')
     miss = [t for t, v in results.items() if v.get('status') == 'NO_STARTER']
     msg = f'QB RECONFIRM OK window {window}: refreshed {ok_n}' + (f'; no ESPN starter yet for {", ".join(miss)}' if miss else '')
-    return dict(ok=True, teams=results, notes=notes, message=msg)
+    if switched:
+        msg += '; STARTER SWITCHED (note updated, rebuild uses official starter): ' + ' | '.join(switched)
+    return dict(ok=True, teams=results, notes=notes, message=msg, switched=switched)
 
 
 def main(argv=None):
