@@ -488,3 +488,12 @@ Dec 10 2026: dashboard site deploys now go through GHA workflow `dashboard-site-
 
 ### Anytime-TD range (FIB-31, Dec 10 2026)
 Display-only 10th/90th range for the anytime-TD chance on full-distribution lines. Fields: `td_floor`, `td_ceiling`, `band: p10_p90`, `td_range` (inputs and per-step arithmetic). Built in `football/td_share.py::p_range` from `US['etd_why']` (team points, FG, TD mix) and the model's game-total SD (`dashboard/full_dist.py::resolve_total_sd`: `--total-sd`/`FIQ_TOTAL_SD`, else graded SD from the football duckdb, else 13.7). Only team-points uncertainty is modelled; shares and pass/rush mix are held fixed (flagged in the write-up). Never changes `td_prob`, picks or grading. Roll back by reverting the PR.
+
+## 2026-12-10 — FIB-32: 2+/3+ TD No boxes, collapsed players/lines, smaller mobile fonts (PR #125, eaf62dc)
+
+- `dashboard/web/app.js`: `picksFor` renders six TD boxes: Yes/No for 1+, 2+ and 3+ TDs. `td_multi_no` = No, under n TDs = 1 − Poisson P(TDs ≥ n). Player cards are `<details class="player">` and stat lines `<details class="line">`. No `open` attribute and no storage, so everything starts collapsed on every load.
+- `dashboard/web/style.css`: FIB-32 mobile block (≤600px): smaller fonts (12–14px), pick boxes min-height 44px.
+- `dashboard/netlify/lib/draft.mjs`: keeps the TD threshold 2/3, and uses tier `td_multi_no` for under.
+- `football/line_why.py`: adds "## 2+ and 3+ TDs: Yes and No". This text is generated at publish time, so it appears only after the next publish rebuild.
+- Trade bot (trading-system PR #18): Poisson pricing for x = 2/3. Source only, not deployed to Notte.
+- Undo: revert #125 / restore deploy 6b1b0b18ebe62489ef38af1f.
