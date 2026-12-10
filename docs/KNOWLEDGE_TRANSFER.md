@@ -497,3 +497,9 @@ Display-only 10th/90th range for the anytime-TD chance on full-distribution line
 - `football/line_why.py`: adds "## 2+ and 3+ TDs: Yes and No". This text is generated at publish time, so it appears only after the next publish rebuild.
 - Trade bot (trading-system PR #18): Poisson pricing for x = 2/3. Source only, not deployed to Notte.
 - Undo: revert #125 / restore deploy 6b1b0b18ebe62489ef38af1f.
+
+## 2026-12-10 — FIB-32b: collapsed game-bets block, Why button ≥36px
+
+- `dashboard/web/app.js` `renderGameBets` returns `<details class="game-bets">` with summary `.gb-head` (matchup + total prediction). No `open` attribute, no storage.
+- `style.css` FIB-32b block: mobile `.gb-sec .stat`, `.ou-thr` 13px; `.why-btn` and `.why-btn.why-line` min-height 36px.
+- Undo: revert the PR.

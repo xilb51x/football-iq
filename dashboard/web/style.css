@@ -430,5 +430,18 @@ details.line > summary.line-head { min-height: 36px; align-items: center; margin
   .pick .p { font-size: 11px; }
   .picks { gap: 6px; }
   .line { padding: 2px 0 4px; }
-  .why-btn { font-size: 11px; min-height: 32px; }
+  .why-btn { font-size: 11px; min-height: 36px; }
+}
+
+/* FIB-32b (Dec 10 2026, James 4:23 PM): game-bets block collapsed by default; Why button tap height >= 36px. */
+details.game-bets { padding: 0 14px; }
+details.game-bets > summary.gb-head { display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 14px; }
+details.game-bets > summary.gb-head .stat { font-size: 14px; font-weight: 800; }
+details.game-bets[open] > summary.gb-head { border-bottom: 1px solid var(--border); margin-bottom: 6px; }
+.why-btn.why-line { min-height: 36px; }
+@media (max-width: 600px) {
+  .gb-sec .stat { font-size: 13px; }
+  .ou-thr { font-size: 13px; }
+  .ou-row { grid-template-columns: 40px 1fr 1fr; gap: 6px; }
+  .ou-row .pick { min-height: 44px; }
 }
