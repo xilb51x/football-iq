@@ -250,6 +250,25 @@ def _save(path, notes):
         f.write('\n')
 
 
+def depth_mismatch_teams(checked):
+    """Teams with no QB note whose depth-chart QB1 is not the QB gen.py would project.
+
+    stale_qb_check only FAILs on STALE/DRIFT. A benched or injured starter who still leads the last two games
+    (Week 14: CLE projected D.Watson, depth chart and schedule Shedeur Sanders) is only a FLAG there, so gen.py
+    projected him and the roster gate stopped the whole publish. Filling these from the ESPN depth chart fixes that.
+    """
+    out = []
+    for t, v in sorted((checked.get('teams') or {}).items()):
+        if t in checked.get('fails', []) or v.get('note'):
+            continue
+        q1 = v.get('depth_qb1')
+        if not q1 or q1 == 'NOT FOUND':
+            continue
+        if not same_qb(str(v.get('projected') or ''), str(q1)):
+            out.append(t)
+    return out
+
+
 def run(now=None, opener=None, get=None, notes=None, notes_path=None, week=None,
         teams=None, l2_passers=None, write=True, max_age_h=None):
     """Fill notes for `teams` that are missing or stale. Default teams are stale_qb_check fails.
@@ -279,7 +298,7 @@ def run(now=None, opener=None, get=None, notes=None, notes_path=None, week=None,
             checked = SQ.run(write=False)
         except Exception as e:
             return _fail(f'stale_qb_check could not read the slate ({e})', notes)
-        teams = list(checked['fails'])
+        teams = list(checked['fails']) + depth_mismatch_teams(checked)
         if l2_passers is None:
             l2_passers = {t: v.get('l2_qb') for t, v in checked['teams'].items()}
     l2_passers = l2_passers or {}

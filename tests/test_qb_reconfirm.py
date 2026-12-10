@@ -29,6 +29,12 @@ def test_same_qb_abbreviation_and_full():
     assert not Q.same_qb('Fernando Mendoza', "Aidan O'Connell")
     assert not Q.same_qb('Shedeur Sanders', 'D.Watson')
     assert not Q.same_qb('J.Johnson', 'Josh Allen')  # last name differs
+    # Dec 6 2026 SNF false failure: ESPN "C.J. Stroud" vs projection "C.Stroud"
+    assert Q.same_qb('C.J. Stroud', 'C.Stroud')
+    assert Q.same_qb('C.J. Stroud', 'CJ Stroud')
+    assert Q.same_qb('Michael Penix Jr.', 'M.Penix')
+    assert Q.same_qb('T.J. Watt', 'Tj Watt')
+    assert not Q.same_qb('C.J. Stroud', 'Davis Mills')
 
 
 def test_short_name():
@@ -180,3 +186,12 @@ def test_postinactives_runs_reconfirm_before_stale_check():
     i = src.index('qb_reconfirm.py --window')
     j = src.index('stale_qb_check.py --strict')
     assert i < j
+
+
+def test_short_name_drops_suffixes():
+    from qb_reconfirm import short_name
+    assert short_name('Anthony Richardson Sr.') == 'A.Richardson'   # Week 14 publish blocker ('A..')
+    assert short_name('Michael Penix Jr.') == 'M.Penix'
+    assert short_name('Robert Griffin III') == 'R.Griffin'
+    assert short_name('C.J. Stroud') == 'C.Stroud'
+    assert short_name('Fernando Mendoza') == 'F.Mendoza'

@@ -92,7 +92,18 @@ for r in s.itertuples():
         except Exception as e:
             # Keep the hourly rows; a grid/gust failure must not wipe a good forecast.
             print(f'WX GUST SKIP {k}: {e}')
-    except Exception as e: out[k]=str(e)
+    except Exception as e:
+        # Dec 10 2026: weather.gov 500'd on the MIA gridpoint for hours and blocked the whole Week 14 publish at the
+        # freshness gate. Fall back to Open-Meteo hourly at the same stadium (same row format, source noted in _src).
+        try:
+            V2={**V,'lat':la,'lon':lo,'tz':tz,'stadium':V.get('stadium') or f'{r.home_team} home stadium','city':V.get('city') or r.home_team}
+            if V2.get('kickoff_utc') is None: V2['kickoff_utc']=ko.astimezone(dt.timezone.utc)
+            fb=openmeteo(k,V2)
+            if isinstance(fb,list):
+                out[k]=fb;SRC[k]=f'weather.gov failed ({str(e)[:80]}); fallback '+SRC.get(k,'Open-Meteo hourly')
+                print(f'WX FALLBACK {k}: weather.gov failed ({e}); used Open-Meteo')
+            else: out[k]=f'{e}; Open-Meteo fallback: {fb}'
+        except Exception as e2: out[k]=f'{e}; Open-Meteo fallback failed: {e2}'
 pulled=dt.datetime.now(ZoneInfo('America/New_York')).strftime('%Y-%m-%d %H:%M ET')
 pg={}
 if ONLY:

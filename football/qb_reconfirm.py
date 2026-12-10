@@ -71,17 +71,14 @@ def http_json(url, opener=None):
 
 
 def _last_first(name):
-    """Return (optional first initial, last name) for F.Mendoza / Fernando Mendoza / Mendoza."""
+    """Return (optional first initial, last name) for F.Mendoza / Fernando Mendoza / Mendoza / C.J. Stroud / C.Stroud.
+    The last name is always the last token, so initials like "C.J." do not break the match."""
     s = re.sub(r"['’]", '', name or '')
-    s = re.sub(r'\b(jr|sr|iii|ii|iv)\.?\b', '', s, flags=re.I)
+    s = re.sub(r'\b(jr|sr|iii|ii|iv)\.?(?=\s|$)', '', s, flags=re.I)
     s = re.sub(r'[^A-Za-z.\s]', ' ', s)
-    s = re.sub(r'\s+', ' ', s).strip()
-    if not s:
+    parts = [p for p in re.split(r'[.\s]+', s) if p]
+    if not parts:
         return None, ''
-    if re.match(r'^[A-Za-z]\.[A-Za-z]', s):
-        initial, last = s.split('.', 1)
-        return initial[0].lower(), last.strip().lower()
-    parts = s.replace('.', ' ').split()
     if len(parts) == 1:
         return None, parts[0].lower()
     return parts[0][0].lower(), parts[-1].lower()
@@ -102,8 +99,8 @@ def same_qb(a, b):
 def short_name(full):
     """Fernando Mendoza -> F.Mendoza (stale_qb_check / gen.py note[0] style)."""
     s = re.sub(r"['’]", '', full or '').strip()
-    s = re.sub(r'\b(jr|sr|iii|ii|iv)\.?\b', '', s, flags=re.I).strip()
-    parts = [p for p in re.split(r'\s+', s) if p]
+    s = re.sub(r'\b(jr|sr|iii|ii|iv)\.?(?=\s|,|$)', '', s, flags=re.I).strip(' ,')
+    parts = [p for p in re.split(r'\s+', s) if p and p.strip('.')]
     if not parts:
         return full
     if len(parts) == 1:
