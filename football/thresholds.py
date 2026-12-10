@@ -125,7 +125,9 @@ def _vratio(team,name,cat):
     except Exception as _e: print('VPC lookup failed -> mult 1.0',team,name,cat,_e);return None
 def _ml_apply(team,name,cat,v,game,old_floor=None,rng=None):
     if _MLL is None or not _MLL.ok or cat not in _MLS or team is None: return None
-    try: return _MLL.apply(team,name,cat,float(v),ctx=dict(_MLCTX,vol_ratio=_vratio(team,name,cat),old_floor=old_floor,range=rng),game=game)
+    try:
+        _res=_MLL.apply(team,name,cat,float(v),ctx=dict(_MLCTX,vol_ratio=_vratio(team,name,cat),old_floor=old_floor,range=rng),game=game)
+        return None if (_res and _res.get('info_only')) else _res  # FIX G: info-only records stay in METRICS_APPLIED for the write-up; numbers use the old rules
     except Exception as _e: print('metric layer apply failed',team,name,cat,_e);return None
 _VPS={}  # MODEL RANGE: (team, volume name, stat) -> volume band (p20, p50, p80); missing -> p20/p50 from VP.pkl
 try:
@@ -365,6 +367,21 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
         _rg[(TN[t],'team total yards')]=dict(kind='normal',p20=T[t]['yds'][0],p50=T[t]['yds'][1])
         if sk: _rg[(TN[t],'team sacks')]=dict(kind='poisson',lam=sk[2])
         _cons_lines(L,_i0c,G_['header'][3:],t,rng=_rg)  # MODEL RANGE floors/ceilings (this team's block only)
+        # FIX G (Dec 5 2026, James: "why isn't all data being used"): the football-factor layer also runs on every full-distribution
+        # (display-only) line of this team, from the volume median and the same model range. Records are marked dist=True and only
+        # full_dist.py reads them; published lines and their numbers are untouched. OFF unless flags metric_layer.dist_lines is true.
+        if _MLL is not None and _MLL.ok and _MLF.get('dist_lines'):
+            try:
+                _gm=G_['header'][3:];_done={(x.get('team'),x.get('name'),x.get('stat')) for x in _MLL.why if x.get('game')==_gm}
+                for (tt_,nm_),v_ in sorted(pl.items()):
+                    if tt_!=t: continue
+                    fn_=full(t,nm_)
+                    for st_,(fl_,md_) in sorted(v_.items()):
+                        if st_ not in _MLS or st_=='team points' or (t,fn_,st_) in _done or (t,nm_,st_) in _done: continue
+                        _k3=_VPS.get((t,nm_,st_));_md=float(_k3[1]) if _k3 else float(md_)
+                        _x=_MLL.apply(t,fn_,st_,_md,ctx=dict(_MLCTX,vol_ratio=_vratio(t,nm_,st_),range=_rg.get((fn_,st_)),info_only=not _MLF.get('dist_apply')),game=_gm)
+                        if _x is not None: _x['dist']=True;_x['vol_name']=nm_;_x['dist_apply']=bool(_MLF.get('dist_apply'))
+            except Exception as _e: print('metric layer dist pass failed (published lines unaffected):',_e)
         MK.append((len(L),None,None,None))
         for p_td,fn in sorted(tds,reverse=True): L.append(f"- {fn} anytime TD ({_TL.pct_num(p_td)})")
         for (i0,tt,nm,fn),(i1,*_) in zip(MK[:-1],MK[1:]): PUB.append(dict(game=G_['header'][3:],a=a,h=h,team=tt,name=nm,full=fn,lines=L[i0:i1]))

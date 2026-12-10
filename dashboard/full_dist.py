@@ -253,6 +253,25 @@ def _load_published(path):
         return {}
 
 
+def _factor_text(row, ln):
+    """FIX G (Dec 5 2026): the football-factor section for a full-distribution line, from its own metric-layer record
+    (thresholds.py dist pass). Says plainly when the layer did not run for this line, never hides it."""
+    if _EX is None:
+        return None
+    stat = row.get("stat")
+    if not ln or not ln.get("dist"):
+        return ("## Football factors\nThe football-factor layer (opposing defense, line health, fronts and boxes, referees, situational spots) "
+                "did not run for this display-only line in this build, so none of it is in these numbers.\n")
+    try:
+        parts = str(row.get("game_id") or "").split("_")
+        opp = (parts[3] if row.get("team") == parts[2] else parts[2]) if len(parts) >= 4 else None
+        unit = _EX.PW.UNIT.get(stat, "")
+        L = _EX.factor_section(ln, stat, unit, opp, float(ln.get("pred_in")), None, name=row.get("player"))
+        return "\n".join(L).strip() + "\n"
+    except Exception:
+        return None
+
+
 def _stat_why(row, vidx, layers, asof):
     """Per-line write-up for a full-distribution stat line (floor/ceiling are the 10th/90th percentile since Fix C, Dec 5 2026)."""
     if _LW is None or not vidx:
@@ -265,7 +284,13 @@ def _stat_why(row, vidx, layers, asof):
         sib = _LW.siblings_for(vidx, row["team"], row["player"])
         w = _LW.render_stat(row, vol=vol, layer=None, sibling=sib, band="10th/90th", published=False,
                             asof=asof.isoformat() if asof else None)
-        return {"text": w["text"], "math": w["math"], "asof": asof.isoformat() if asof else None}
+        text = w["text"]
+        fx = _factor_text(row, layers.get(key))
+        if fx:
+            tail = "\n> Football data only"
+            k = text.rfind(tail)
+            text = (text[:k] + "\n" + fx + text[k:]) if k >= 0 else (text + "\n" + fx)
+        return {"text": text, "math": w["math"], "asof": asof.isoformat() if asof else None}
     except Exception:
         return None
 
@@ -340,6 +365,14 @@ def build_full_dist(season, week, football_root, postinact_root, kickoffs=None):
                 "floor": r["floor"], "prediction": r["prediction"], "ceiling": r["ceiling"],
                 "td_prob": None, "lower_prob": False, "published": False, "kind": "player", "band": "p10_p90",
             }
+            _ln = layers.get((row["team"], _LW._last(row["player"]), row["stat"])) if _LW is not None else None
+            if _ln and _ln.get("dist") and _ln.get("dist_apply") and _ln.get("mult"):
+                # FIX G: the factor layer moves the whole display band by its multiplier (same rule as published lines)
+                _m = float(_ln["mult"])
+                for _k in ("floor", "prediction", "ceiling"):
+                    if row.get(_k) is not None:
+                        row[_k] = round(float(row[_k]) * _m, 1) if row["stat"] in ("receptions", "rush att") else round(float(row[_k]) * _m)
+                row["factor_mult"] = _m
             w = _stat_why(row, vidx, layers, asof)
             if w:
                 row["why"] = w

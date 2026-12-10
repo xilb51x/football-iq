@@ -465,6 +465,10 @@ Data-gap fixes (PR #86, Dec 4 2026): the refit job runs `football/wayback_backfi
 
 Known gotchas: `dashboard/tests/kalshi_strikes_test.mjs` reports 1 failed of 95 on main (pre-existing); `tools/repo_market_scan.py` exits 1 on main (pre-existing, same files). Drive-mirror export: this repo as a git bundle; the Notte source is `code/notte/*/main.py`; no secret values are stored.
 
+## Fix G (Dec 5 2026): factor layer on every line
+- metric_state rows carry `core: {stat: bool}`. Non-core rows and full-distribution lines get METRICS_APPLIED records with `info_only: true` (mult 1.0, `mult_info` = would-be). `dist: true` marks full-distribution records, which never attach to published lines.
+- Flags (football/rules/flags_override.json → metric_layer): `dist_lines` (compute and show), `dist_apply` (move the numbers; keep it off until a walk-forward test shows a gain).
+- Evidence and the trench/defense audit: backtest/FIX_G_FACTOR_LAYER_20261205.md.
 
 ### Fix C: dist band 10/90 (Dec 5 2026)
 full_dist.py widens the VOLUME_ALL 20/80 band to 10/90 (band_p10_p90) so unpublished lines match published lines and the probability anchors. Fix B (coverage widening) was backtested and held: backtest/FIX_B_BAND_20261205.md.

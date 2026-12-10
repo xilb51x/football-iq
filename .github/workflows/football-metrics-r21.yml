@@ -28,6 +28,7 @@ on:
     inputs:
       commit: {description: "true | false: push metric_state.json to the football-metrics data branch (main only)", required: false, default: "false"}
       years: {description: "season range, e.g. 2021-2026", required: false, default: "2021-2026"}
+      wide: {description: "Fix G: 1 = fit on core rows and also score every displayed player (default); 0 = old core-only set", required: false, default: "1"}
 permissions: {}
 concurrency: {group: football-metrics-r21, cancel-in-progress: false}
 jobs:
@@ -49,9 +50,10 @@ jobs:
         run: python -m pytest -q tests/test_metric_layer.py tests/test_explain.py tests/test_plain_writeups.py tests/test_free_sources.py
       - name: Wayback backfill (ESPN trench and Sharp; curl --compressed; fail-soft)
         continue-on-error: true
+        timeout-minutes: 10   # Fix G: Wayback can stall for an hour; the step is fail-soft, so cap it
         run: python football/wayback_backfill.py --out /tmp/wayback_history.json --personnel-html tests/fixtures/sharp/offensive_personnel_2026.html --coverage-html tests/fixtures/sharp/coverage_schemes_2026.html
       - name: Walk-forward fit + backtest (R21)
-        env: {IN_YEARS: "${{ github.event.inputs.years }}"}
+        env: {IN_YEARS: "${{ github.event.inputs.years }}", FIQ_R21_WIDE: "${{ github.event.inputs.wide == '0' && '0' || '1' }}"}
         run: |
           Y="${IN_YEARS:-2021-2026}"; [[ "$Y" =~ ^20[0-9]{2}-20[0-9]{2}$ ]] || { echo "bad years"; exit 1; }
           LG=""; [ -d _lastgood ] && LG="--last-good _lastgood"
