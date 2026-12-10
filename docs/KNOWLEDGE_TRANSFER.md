@@ -484,3 +484,7 @@ See docs/FIX_DEF_20261205.md. rush+rec median is now the sum of the published ru
 
 
 Dec 10 2026: dashboard site deploys now go through GHA workflow `dashboard-site-deploy.yml` (dispatch with `confirm=DEPLOY`, secret name `NETLIFY_TOKEN`). Never deploy the site from the box.
+
+
+### Anytime-TD range (FIB-31, Dec 10 2026)
+Display-only 10th/90th range for the anytime-TD chance on full-distribution lines. Fields: `td_floor`, `td_ceiling`, `band: p10_p90`, `td_range` (inputs and per-step arithmetic). Built in `football/td_share.py::p_range` from `US['etd_why']` (team points, FG, TD mix) and the model's game-total SD (`dashboard/full_dist.py::resolve_total_sd`: `--total-sd`/`FIQ_TOTAL_SD`, else graded SD from the football duckdb, else 13.7). Only team-points uncertainty is modelled; shares and pass/rush mix are held fixed (flagged in the write-up). Never changes `td_prob`, picks or grading. Roll back by reverting the PR.

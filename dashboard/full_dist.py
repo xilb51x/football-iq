@@ -20,8 +20,9 @@ try:   # per-line write-ups are optional: a missing/broken engine never blocks t
     sys.path.insert(0, os.path.join(_HERE, "..", "football"))
     import explain as _EX            # noqa: E402
     import line_why as _LW           # noqa: E402
+    import td_share as _TS           # noqa: E402
 except Exception:                    # pragma: no cover
-    _EX = _LW = None
+    _EX = _LW = _TS = None
 
 PLAYER_STATS = ["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds",
                 "receptions", "rec yds", "rush+rec yds", "anytime TD"]
@@ -309,9 +310,49 @@ def _td_why(row, etd_why, gid, vol_path, asof):
         return None
 
 
-def build_full_dist(season, week, football_root, postinact_root, kickoffs=None):
+def resolve_total_sd(season, week, explicit=None):
+    """(sd, n_graded, source) for the TD range: --total-sd / FIQ_TOTAL_SD, else the model's graded game-total SD
+    (same function export_slate.py uses for slate.total_sd), else the 13.7 default."""
+    default = getattr(_TS, "TOTAL_SD_DEFAULT", 13.7) if _TS is not None else 13.7
+    v = explicit if explicit is not None else os.environ.get("FIQ_TOTAL_SD")
+    if v not in (None, ""):
+        return float(v), None, "given"
+    try:
+        import duckdb
+        from game_bets import total_sd_from_grades
+        for p in (os.environ.get("FOOTBALL_DB"), "/workspace/football-db/football.duckdb"):
+            if p and os.path.exists(p):
+                con = duckdb.connect(p, read_only=True)
+                sd, n = total_sd_from_grades(con, int(season), int(week))
+                con.close()
+                return float(sd), int(n), ("graded games" if n else "default")
+    except Exception:
+        pass
+    return float(default), None, "default"
+
+
+def _td_range_row(row, etd_why, total_sd):
+    """Attach the display-only 10th/90th range to an anytime-TD line (no change to td_prob)."""
+    if _TS is None:
+        return
+    try:
+        r = _TS.p_range(etd_why, total_sd)
+    except Exception:
+        r = None
+    if not r:
+        return
+    row["td_floor"] = round(r["lo"], 4)
+    row["td_ceiling"] = round(r["hi"], 4)
+    row["band"] = "p10_p90"
+    row["td_range"] = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in r.items() if k not in ("lo_step", "hi_step")}
+    row["td_range"]["lo_step"] = {k: round(v, 4) for k, v in r["lo_step"].items()}
+    row["td_range"]["hi_step"] = {k: round(v, 4) for k, v in r["hi_step"].items()}
+
+
+def build_full_dist(season, week, football_root, postinact_root, kickoffs=None, total_sd=None):
     """Build the full-distribution payload from frozen-run artifacts only."""
     kickoffs = kickoffs or {}
+    tsd, tsd_n, tsd_src = resolve_total_sd(season, week, total_sd)
     per_game = {}  # gid -> (priority, asof, source, rows, names, etd, us_path)
     # Lower index in discover list is more specific (window) and should win over the week file
     # if the file actually contains that game and is not after kickoff.
@@ -397,6 +438,9 @@ def build_full_dist(season, week, football_root, postinact_root, kickoffs=None):
                     "floor": None, "prediction": None, "ceiling": None,
                     "td_prob": round(p, 4), "lower_prob": False, "published": False, "kind": "player",
                 }
+                _td_range_row(row, etd_w.get((team, nrm)) or etd_w.get((team, norm_name(raw))), tsd)
+                if row.get("td_range"):
+                    row["td_range"].update(total_sd_n=tsd_n, total_sd_source=tsd_src)
                 w = _td_why(row, etd_w.get((team, nrm)) or etd_w.get((team, norm_name(raw))), gid, vol_path, asof)
                 if w:
                     row["why"] = w
@@ -417,6 +461,9 @@ def build_full_dist(season, week, football_root, postinact_root, kickoffs=None):
                 "stat": "anytime TD", "floor": None, "prediction": None, "ceiling": None,
                 "td_prob": round(p, 4), "lower_prob": False, "published": False, "kind": "player",
             }
+            _td_range_row(row, etd_w.get((team, nrm)), tsd)
+            if row.get("td_range"):
+                row["td_range"].update(total_sd_n=tsd_n, total_sd_source=tsd_src)
             w = _td_why(row, etd_w.get((team, nrm)), gid, vol_path, asof)
             if w:
                 row["why"] = w
@@ -475,8 +522,9 @@ def main(argv=None):
     ap.add_argument("--football-root", default=os.environ.get("FOOTBALL_ROOT", "/workspace/football"))
     ap.add_argument("--postinact-root", default=os.environ.get("FOOTBALL_POSTINACT", "/workspace/football_postinact"))
     ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "full_dist.json"))
+    ap.add_argument("--total-sd", type=float, default=None, help="game-total SD for the anytime-TD range (default: graded SD from the football db, else 13.7)")
     a = ap.parse_args(argv)
-    dist = build_full_dist(a.season, a.week, a.football_root, a.postinact_root)
+    dist = build_full_dist(a.season, a.week, a.football_root, a.postinact_root, total_sd=a.total_sd)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)) or ".", exist_ok=True)
     with open(a.out, "w") as f:
         json.dump(dist, f, indent=1)
@@ -484,7 +532,8 @@ def main(argv=None):
     n = len(dist["lines"])
     games = len({l["game_id"] for l in dist["lines"]})
     atd = sum(1 for l in dist["lines"] if l["stat"] == "anytime TD")
-    print(f"FULL DIST OK: {a.season} wk{a.week} {games} games, {n} lines ({atd} anytime TD) -> {a.out}")
+    atr = sum(1 for l in dist["lines"] if l["stat"] == "anytime TD" and l.get("td_range"))
+    print(f"FULL DIST OK: {a.season} wk{a.week} {games} games, {n} lines ({atd} anytime TD, {atr} with a 10th/90th range) -> {a.out}")
     return 0
 
 

@@ -106,6 +106,26 @@ class TestFullDist(unittest.TestCase):
             jj = next(l for l in dist["lines"] if l["player"] == "Justin Jefferson" and l["stat"] == "anytime TD")
             self.assertLess(jj["td_prob"], 0.5)  # the No side is the strong pick
 
+    def test_td_lines_get_a_display_only_range(self):
+        import json
+        e = json.load(open(os.path.join(os.path.dirname(__file__), "..", "..", "tests", "fixtures", "etd_why_v2_taylor_w11.json")))
+        with tempfile.TemporaryDirectory() as td:
+            week = os.path.join(td, "football", "week11")
+            os.makedirs(week)
+            open(os.path.join(week, "VOLUME_ALL.md"), "w").write(VOL)
+            json.dump({"items": []}, open(os.path.join(week, "PUBLISHED.json"), "w"))
+            etd = -math.log(1 - e["v2"]["p"])
+            us = {"etd": {("SF", "Christian McCaffrey"): etd}, "etd_why": {("SF", "Christian McCaffrey"): dict(e, etd=etd)}}
+            pickle.dump(us, open(os.path.join(td, "football", "US.pkl"), "wb"))
+            dist = F.build_full_dist(2026, 11, os.path.join(td, "football"), os.path.join(td, "missing"), total_sd=13.7)
+            cmc = next(l for l in dist["lines"] if l["player"] == "Christian McCaffrey" and l["stat"] == "anytime TD")
+            self.assertEqual(cmc["band"], "p10_p90")
+            self.assertLess(cmc["td_floor"], cmc["td_prob"])
+            self.assertGreater(cmc["td_ceiling"], cmc["td_prob"])
+            self.assertEqual((cmc["floor"], cmc["prediction"], cmc["ceiling"]), (None, None, None))   # no stat-line range, grading unchanged
+            self.assertAlmostEqual(cmc["td_prob"], round(e["v2"]["p"], 4), places=3)
+            self.assertIn("Range", (cmc.get("why") or {}).get("text", "Range"))
+
     def test_blanked_player_is_not_sendable(self):
         published = {"line_id": "pub-1", "game_id": "2026_11_MIN_SF", "team": "MIN",
                      "player": "Aaron Jones", "stat": "receptions", "floor": 1, "prediction": 2, "ceiling": 4}

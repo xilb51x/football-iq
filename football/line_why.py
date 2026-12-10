@@ -222,6 +222,10 @@ def _render_td_core(line, team_pts=None, opp=None, etd_why=None, asof=None):
         ok_math, flag = True, "gap"
         issues.append("Step-by-step inputs were not recorded for this line, so the arithmetic cannot be shown past the Poisson step.")
     L.append("")
+    rng = line.get("td_range")
+    if rng and line.get("td_floor") is not None and line.get("td_ceiling") is not None:
+        L.extend(_td_range_lines(line, rng, yes))
+        L.append("")
     facts = (etd_why or {}).get("facts")
     if facts:
         L.extend(_facts_lines(name, team, facts))
@@ -233,6 +237,25 @@ def _render_td_core(line, team_pts=None, opp=None, etd_why=None, asof=None):
     L.append("> Football data only. A flagged line means the model did not record a step; the missing step is listed, never filled in." + (f" Built {_asof_txt(asof)}." if asof else ""))
     return {"text": "\n".join(L) + "\n", "math": {"ok": ok_math, "flag": flag, "summary": ("; ".join(issues) if issues else "Adds up."), "kind": "td"}}
 
+
+
+def _td_range_lines(line, r, yes):
+    """Display-only 10th/90th range for the anytime-TD chance (td_share.p_range). Same arithmetic, written out."""
+    lo, hi = line["td_floor"], line["td_ceiling"]
+    L_, H_ = r["lo_step"], r["hi_step"]
+    team = line.get("team") or ""
+    z, sd, tsd = r["z"], r["pts_sd"], r["total_sd"]
+    _s = r.get("total_sd_source")
+    src = f"{r.get('total_sd_n')} graded games" if _s == "graded games" else ("given" if _s == "given" else "the 13.7 default, too few graded games")
+    out = [f"## How sure is this chance? Range {pct(lo, 0)}\u2013{pct(hi, 0)}, prediction {pct(yes, 0)}",
+           f"- Range {pct(lo, 1)} to {pct(hi, 1)} (10th to 90th percentile), prediction {pct(yes, 1)}. The prediction is the number above and is unchanged; the range is display only and does not change any pick or its grading (he still counts as a hit if he scores).",
+           f"1. The biggest uncertainty the model records is {team}'s projected points ({_n(r['pts'])}). The model's own game-total miss is {tsd:g} points (standard deviation, {src}); shared by two teams: {tsd:g} \u00f7 \u221a2 = {sd:.2f} points per team.",
+           f"2. 10th and 90th percentile of {team} points (normal curve, \u00b1{z:.3f} spreads): {_n(r['pts'])} \u2212 {z:.3f} \u00d7 {sd:.2f} = {_n(L_['pts'])} and {_n(r['pts'])} + {z:.3f} \u00d7 {sd:.2f} = {_n(H_['pts'])}.",
+           f"3. Same steps as above (take out {_n(3 * r['fg'])} field-goal points, divide by {TD_PTS}, never below 0.5): {L_['team_tds']:.2f} and {H_['team_tds']:.2f} team touchdowns, which is \u00d7{L_['k']:.3f} and \u00d7{H_['k']:.3f} of the published team TDs. The pass/rush mix and his shares stay as published" + (", and the quarterback cap on passing TDs still applies." if r.get("qb_cap") else "."),
+           f"4. Rushing TDs {L_['rushTD']:.2f} / {H_['rushTD']:.2f}, passing TDs {L_['passTD']:.2f} / {H_['passTD']:.2f} give raw expected TDs {L_['raw_etd']:.3f} (low) and {H_['raw_etd']:.3f} (high).",
+           f"5. The same history calibration as the prediction turns those into {pct(lo, 1)} (low) and {pct(hi, 1)} (high).",
+           "Flagged: this range only reflects uncertainty in team points. The model does not record a spread for his shares of yards, carries and targets or for the pass/rush mix, so the real uncertainty is wider than shown."]
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------- TD v2 + facts
