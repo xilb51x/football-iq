@@ -150,5 +150,25 @@ t(pub.legs[0].snap === "Under 345 -> Under 350", "publicSlip keeps snap text");
 t(pub.legs[0].matched_threshold === 350, "publicSlip keeps matched strike");
 t(pub.legs[0].ticker == null && pub.legs[0].ask == null, "publicSlip still strips ticker and ask");
 
+// FIB-8 nit 5: series are fetched in parallel, but pagination inside one series stays serial.
+{
+  let inFlight = 0, maxInFlight = 0;
+  const order = [];
+  const slow = async (url) => {
+    const u = new URL(url);
+    const series = u.searchParams.get("series_ticker");
+    inFlight++; maxInFlight = Math.max(maxInFlight, inFlight);
+    await new Promise(r => setTimeout(r, 15));
+    inFlight--;
+    order.push(series + ":" + (u.searchParams.get("cursor") || "p1"));
+    if (series === "KXNFLPASSTDS" && !(u.searchParams.get("cursor"))) return { ok: true, json: async () => ({ markets: [], cursor: "next" }) };
+    return { ok: true, json: async () => ({ markets: [], cursor: "" }) };
+  };
+  await strikesForGames([{ game_id: "2026_13_KC_LA", kickoff_et: "2026-12-03T20:15:00" }], slow);
+  const nSeries = Object.keys(STAT_SERIES).length;
+  t(maxInFlight === nSeries, "picker fetches all " + nSeries + " stat series in parallel (max in flight " + maxInFlight + ")");
+  t(order.indexOf("KXNFLPASSTDS:p1") < order.indexOf("KXNFLPASSTDS:next"), "pages of one series stay in order");
+}
+
 if (failed) { console.error(failed + " failed of " + n); process.exit(1); }
 console.log("all " + n + " ok");

@@ -2,6 +2,12 @@
 
 Newest first. Times are ET. Maintained by the CTO bot.
 
+## 2026-12-10 1:40 PM ET: FIB-8 Kalshi strike picker fetches series in parallel (Grok Bot)
+- What: `strikesForGames` in `dashboard/netlify/lib/kalshi_strikes.mjs` fetches the 10 stat series with `Promise.all` instead of one after another. Pagination inside one series is still serial (cursor). No change to strikes, cache, or betting data.
+- Why: CTO nit 5 in FIB-8 (James approved Dec 10 2026 1:09 PM ET): a cache miss made 10 serial Kalshi calls. PR only, no deploy.
+- Files: `dashboard/netlify/lib/kalshi_strikes.mjs`, `dashboard/tests/kalshi_strikes_test.mjs`, `CHANGELOG.md`, `docs/KNOWLEDGE_TRANSFER.md`.
+- Tests: `TZ=UTC node dashboard/tests/kalshi_strikes_test.mjs` 97/97. Under a non-UTC TZ one pre-existing test ("a UTC parse of the wall clock is already past kickoff + 4.5h") fails on main too.
+- Site id: gameday-report sources already use Tea Daddy `36d4d633-e8b6-411c-a9a6-5f492192dba4` on main (PR #79), so no change here.
 ## 2026-12-05 4:30 PM ET: Fix G, football-factor layer on every displayed line, info-only for new lines (PR pending)
 - What: the r21 refit covers every displayed player (HB label bug fixed: Chase Brown and Samaje Perine had no state row). The full-distribution lines get a factor record and write-up section. Lines outside the fit set show their factors marked "NOT applied".
 - Why: James, Dec 5 (Chase Brown rush att "not attached"). Walk-forward on the added rows showed no clear gain (rush att +0.59%, rush yds +0.69%, rush+rec +1.22% MAE; rec yds -0.21%), so numbers do not move.
