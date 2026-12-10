@@ -116,5 +116,35 @@
     "strike_logloss": 0.63292
    }
   }
+ },
+ "qb_volatility_fib34": {
+  "shipped_total": false,
+  "shipped_margin": false,
+  "oos_total_nll": [
+   4.02658,
+   4.02651
+  ],
+  "oos_total_nll_diff_se": [
+   -7e-05,
+   0.00097
+  ],
+  "seasons_better": "7/12",
+  "oos_margin_nll": [
+   4.00193,
+   4.00318
+  ],
+  "oos_win_brier": [
+   0.2251,
+   0.22497
+  ],
+  "real2026_total_nll": [
+   4.08835,
+   4.09385
+  ],
+  "real2026_win_brier": [
+   0.18925,
+   0.18944
+  ],
+  "report": "docs/audit/GAME-SD-QB-BACKTEST.md"
  }
 }

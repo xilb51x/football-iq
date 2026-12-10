@@ -513,3 +513,8 @@ Display-only 10th/90th range for the anytime-TD chance on full-distribution line
 - Slate key names avoid the no-market guard words (no "spread"/"odds" keys): `total_sd`, `margin_sd`, `sd_math`, `strikes_source`.
 - Trade bot (Notte 0446f45f) prices game legs from the slate's `model_p` (its `p_at_least` returns None for game stats), so it picks up the new widths without a deploy. Spread matching is exact strike + `market_side_team == leg.team`, so underdog rows (team = underdog) match that team's market. Not changed. Gotcha: a snapped total leg keeps the requested line's model_p (pre-existing; exact strikes now exist for every listed total).
 - Gotchas: margin/winner per-game width failed the backtest (kept flat); QB status/volatility is not an input yet; widths only move about 13–15 points.
+
+## 2026-12-10 — FIB-34: QB volatility for game-line widths (tested, not shipped)
+- Harness: `football-db/backtest/game_sd_qb_backtest.py` (imports `game_sd_backtest.py`); report `docs/audit/GAME-SD-QB-BACKTEST.md`; result block `qb_volatility_fib34` in `dashboard/game_sd_coef.json`.
+- Total: tie with current (NLL diff -0.00007, SE 0.00097) and worse on real 2026; margin: worse NLL. Nothing shipped; write-ups say "tested, not used" with numbers.
+- Gotcha: historical starter = games.*_qb_id (actual starter); production would need the projected starter from the QB notes mapped to gsis ids. Not built because nothing shipped.
