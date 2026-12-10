@@ -33,6 +33,9 @@ Newest first. Times are ET. Maintained by the CTO bot.
 - Not changed: no projection, floor, ceiling, TD chance, probability curve, slip or trade-bot path. Model fixes found by the audit are listed in the audit report and are separate PRs.
 - Undo: revert the commit. Stored slates keep the old text until the next publish.
 
+## 2026-12-05: Fix C, full-distribution lines use the 10th/90th band (PR pending); Fix B backtest (hold)
+- `dashboard/full_dist.py`: `band_p10_p90()` widens VOLUME_ALL's 20th/80th band to the 10th/90th that published lines use. Lines carry `band: p10_p90`; predictions are unchanged. Doc: `docs/FIX_C_DIST_BAND.md`.
+- Fix B (published floor coverage) walk-forward on graded weeks 8-11: floor coverage .826 to .887 with widening, but only 2 test weeks. HOLD; see `backtest/FIX_B_BAND_20261205.md`.
 ## 2026-12-05: Fixes D, E, F (PR pending)
 - Merged with main after PR #90: `football/reconcile.py` now reads the newly printed factors (rush yds script/lead-cut/circadian x-factors; the 3.3 pull "A -> B"), so the per-line math check shows them as steps. Week-11 rebuild (650 volume rows): "no printed number" gaps on rush yds 59 -> 10, pass yds 16 -> 3; math breaks 4 -> 3 (one rush+rec break fixed by E); no new breaks. When the pull does not line up with the chain (IQ+3.3 stacked cap), it stays an inferred step, never a false break.
 - D: every modifier prints its number (rush yds script x0.97/x1.03, pass yds floor-band pull size, weather -5% yards / -1 point, check-down +10%). Text only.

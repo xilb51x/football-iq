@@ -673,7 +673,7 @@ function fallbackStatWhy(l) {
   const noun = WHY_NOUN[l.stat] || l.stat, cal = (S.slate && S.slate.calibration && S.slate.calibration[l.stat]) || null;
   const L = [`${l.player} (${l.team}): ${noun}`];
   if (l.floor != null && l.prediction != null && l.ceiling != null) L.push(`Floor ${whyN(l.floor)} · Prediction ${whyN(l.prediction)} · Ceiling ${whyN(l.ceiling)}`);
-  const unpub = isDisplayOnly(l) || String(l.line_id || "").includes("|dist|");
+  const unpub = (isDisplayOnly(l) || String(l.line_id || "").includes("|dist|")) && l.band !== "p10_p90";  // Fix C: dist lines with band p10_p90 use the 10th/90th
   L.push("", "## What the three numbers mean",
     `- Prediction ${whyN(l.prediction)}: the model's most likely single number for his ${noun}.`,
     unpub ? `- Floor ${whyN(l.floor)} and ceiling ${whyN(l.ceiling)}: for this line they are the model's 20th and 80th percentile (about 1 game in 5 below the floor and 1 in 5 above the ceiling).`

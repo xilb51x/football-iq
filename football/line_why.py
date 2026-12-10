@@ -233,6 +233,8 @@ def _render_stat_core(line, vol=None, layer=None, sibling=None, calibration=None
         L.append(f"- Prediction {_n(pv)}: the model's most likely single number for his {lab} after the football factors.")
         L.append(f"- Floor {_n(fl)}: the model's 10th percentile. About 1 game in 10 should come in below it.")
         L.append(f"- Ceiling {_n(ce)}: the model's 90th percentile. About 1 game in 10 should come in above it.")
+        if not published:
+            L.append("- This line is not on the published list. Its floor and ceiling are the volume model's 20th/80th band (median -/+ 0.84 SD) widened to the 10th/90th (median -/+ 1.2816 SD), the same reading the published lines use (Fix C, Dec 5 2026).")
     cal = (calibration or {}).get(stat) or {}
     if cal:
         L.append(f"- Over/Under percentages on the buttons are not read off that range. They come from graded past weeks (n={cal.get('n')}): at the floor {pct(cal.get('p_floor'))} of players got there, at the prediction {pct(cal.get('p_pred'))}, at the ceiling {pct(cal.get('p_ceil'))}, joined with straight lines in between. "
