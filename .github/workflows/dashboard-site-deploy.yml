@@ -5,10 +5,10 @@ name: dashboard-site-deploy
 on:
   workflow_dispatch:
     inputs:
-      confirm: {description: "type DEPLOY to deploy main to production", required: true, default: ""}
+      confirm: {description: "type DEPLOY to deploy main to production (or SMOKE for the smoke checks only, no deploy)", required: true, default: ""}
 jobs:
   deploy:
-    if: ${{ inputs.confirm == 'DEPLOY' }}
+    if: ${{ inputs.confirm == 'DEPLOY' || inputs.confirm == 'SMOKE' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -16,11 +16,14 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: "22", cache: npm, cache-dependency-path: dashboard/package-lock.json}
       - name: Install dashboard deps
+        if: ${{ inputs.confirm == 'DEPLOY' }}
         run: cd dashboard && npm ci --omit=dev --no-audit --no-fund
       - name: Stamp version
+        if: ${{ inputs.confirm == 'DEPLOY' }}
         env: {COMMIT_REF: "${{ github.sha }}"}
         run: node dashboard/scripts/stamp-version.mjs && cat dashboard/web/version.json
       - name: Bundle functions and prove @netlify/blobs is inside
+        if: ${{ inputs.confirm == 'DEPLOY' }}
         run: |
           set -e
           mkdir -p /tmp/zit && cd /tmp/zit && npm init -y >/dev/null && npm i @netlify/zip-it-and-ship-it --no-audit --no-fund >/dev/null
@@ -37,11 +40,14 @@ jobs:
           [ "$seen" -ge 5 ] || { echo "FAIL expected >=5 blobs functions, saw $seen"; fail=1; }
           exit $fail
       - name: Deploy to production (once)
+        if: ${{ inputs.confirm == 'DEPLOY' }}
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_SITE_DEPLOY_TOKEN }}
         run: |
           set -eo pipefail
           [ -n "$NETLIFY_AUTH_TOKEN" ] || { echo "FAIL NETLIFY_SITE_DEPLOY_TOKEN missing"; exit 1; }
+          PREV=$(curl -s -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" https://api.netlify.com/api/v1/sites/36d4d633-e8b6-411c-a9a6-5f492192dba4 | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{console.log((JSON.parse(d).published_deploy||{}).id||"unknown")}catch(e){console.log("unknown")}})')
+          echo "ROLLBACK_TARGET $PREV (restore: POST /api/v1/sites/36d4d633-e8b6-411c-a9a6-5f492192dba4/deploys/$PREV/restore)"
           npx --yes netlify-cli@17 deploy --prod --json --dir dashboard/web --functions dashboard/netlify/functions --site 36d4d633-e8b6-411c-a9a6-5f492192dba4 --message "main ${GITHUB_SHA:0:7} via dashboard-site-deploy" | tee /tmp/deploy.json
           node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/deploy.json","utf8"));console.log("DEPLOY_ID",d.deploy_id||d.deployId)' 
       - name: Smoke
@@ -49,10 +55,11 @@ jobs:
           B=https://football-iq-dash.netlify.app
           bad=0
           for p in / /version.json /data/slate.json /api/slips /api/kalshi-strikes "/api/market""-flags"; do
-            c=$(curl -s -o /dev/null -w '%{http_code}' "$B$p"); echo "$p $c"
-            [ "$c" = 200 ] || bad=1; done
+            c=$(curl -s -o /tmp/smoke_body -w '%{http_code}' "$B$p"); echo "$p $c"
+            # /api/slips and /api/kalshi-strikes are passcode-gated: 401 with the passcode error means the function is up
+            if [ "$c" = 401 ] && grep -q '"code":"passcode"' /tmp/smoke_body; then echo "  (passcode-gated, function responding)"
+            elif [ "$c" != 200 ]; then bad=1; fi; done
           curl -s "$B/version.json"; echo
           curl -s "$B/app.js" | grep -c p10_p90 | sed 's/^/app.js p10_p90 hits: /'
           curl -s "$B/app.js" | grep -q p10_p90 || { echo "FAIL live app.js lacks #93 p10_p90 code"; bad=1; }
-          echo "Rollback target before this deploy: 6b1ae67671dc9573111ea1b3"
           exit $bad
