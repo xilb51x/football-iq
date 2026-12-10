@@ -108,8 +108,9 @@ def test_postinactives_refuses_per_game_and_copy_back_is_fatal():
     lines = [l for l in code.splitlines() if 'cp -p' in l]
     soft = [l for l in lines if '|| true' in l or '; true' in l]
     # only the optional ESPN-window copy, the optional why-these-numbers files (WHY.json / METRICS_APPLIED.json) and the optional
-    # transactions.json picture (fail-soft: a missed list keeps the stored picture) may fail
-    assert len(soft) == 3 and any('espn_window_' in l for l in soft) and any('build/WHY.json' in l and 'PUBLISHED' not in l for l in soft)
+    # transactions.json picture (fail-soft: a missed list keeps the stored picture) and the optional auto starter-swap notes
+        # (week<N>_auto.json exists only when qb_reconfirm swapped a QB; copied to football/notes and QB_AUTO.json) may fail
+    assert len(soft) == 5 and any('_auto.json' in l for l in soft) and any('espn_window_' in l for l in soft) and any('build/WHY.json' in l and 'PUBLISHED' not in l for l in soft)
     assert any('transactions.json' in l for l in soft)
     assert any('cmp ' in l and 'PUBLISHED.json' in l for l in lines)      # copy-back verified
 

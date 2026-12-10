@@ -8,7 +8,7 @@ Steps (real run):
      Per game: a game that has kicked off is skipped (never rebuilt/frozen late; never --force-late); the window's other games still run.
   3. Scratch copy /workspace/football_postinact/<week>_<window>/ (code + inputs, no history dirs) with order.json cut to the window games
      and GAME_COUNT_RELAX=1 -> a CLE/MIN-style full-slate roster or game-count gate elsewhere cannot block the window (TNF-only style).
-  4. In the scratch copy: qb_notes_auto.py (ESPN depth chart for teams whose week note is missing or stale; fresh manual notes stay), qb_reconfirm.py --window (ESPN game-roster starter flag for the window's teams; refreshes notes/checked timestamps; if the confirmed starter differs from the projected QB the note is switched to him and the rebuild projects him; fails only on several flagged starters), stale_qb_check --strict, inactives_fetch.py --window (ESPN game roster didNotPlay [+ --file]; fails if a team's list is not out yet),
+  4. In the scratch copy: qb_notes_auto.py (ESPN depth chart for teams whose week note is missing or stale; fresh manual notes stay), qb_reconfirm.py --window (ESPN game-roster starter flag + official inactives for the window's teams; refreshes notes/checked timestamps; AUTO-SWAPS the starting QB into notes/week<N>_auto.json when the starter flag names a different QB or the projected QB is inactive (next healthy QB by depth chart), and fails only when the sources conflict or no healthy QB resolves), stale_qb_check --strict, inactives_fetch.py --window (ESPN game roster didNotPlay [+ --file]; fails if a team's list is not out yet),
      gate, gen, volume, user_stats, TD labels, thresholds, slate, published_sync, verify, window_merge (window pulled time stamped in PUBLISHED.json).
   5. Output -> /workspace/football/week<N>/post_inactives/<window>/ (main slate files are not touched); the official inactives rows
      (official_inactives.csv, released.json, last_window.json) are copied back to /workspace/football/inactives/.
@@ -107,7 +107,7 @@ code=f"import json;o=json.load(open('order.json'));w={keep!r};o['events']=[e for
 sh(f'{PY} -c "{code}"',cwd=S)
 env=dict(OUT='build',PUB=f'week{WEEK}',GAME_COUNT_RELAX='1',NO_WEEK_CHECK='1')
 fa=f" --file {os.path.abspath(A.file)}" if A.file else ''
-steps=[f'.venv/bin/python practice_log.py',f'.venv/bin/python injury_fresh.py',f'.venv/bin/python qb_notes_auto.py',f'.venv/bin/python qb_reconfirm.py --window {A.window}',f'.venv/bin/python stale_qb_check.py --strict',
+steps=[f'.venv/bin/python practice_log.py',f'.venv/bin/python injury_fresh.py',f'.venv/bin/python qb_notes_auto.py',f'.venv/bin/python qb_reconfirm.py --window {A.window}{fa}',f'.venv/bin/python stale_qb_check.py --strict',
        (f'.venv/bin/python inactives_fetch.py --window {A.window}{fa} --min {A.min}' if not A.test_build else
         f"{PY} -c \"import json,datetime as d;json.dump(dict(window='{A.window}',pulled=d.datetime.now().strftime('%Y-%m-%d %H:%M'),games={keep!r},teams=[],sources={{}},test_build=True),open('inactives/last_window.json','w'),indent=1)\""),
        'rm -rf build && mkdir -p build','.venv/bin/python gate.py','.venv/bin/python gen.py','.venv/bin/python volume.py > /dev/null','.venv/bin/python user_stats.py',
@@ -150,6 +150,10 @@ if not A.test_build:
     sh(f'rm -rf {OUTP} && mkdir -p {OUTP} && cp -p {S}/merged/* {OUTP}/ && cmp {S}/merged/PUBLISHED.json {OUTP}/PUBLISHED.json')
     sh(f'cp -p {S}/inactives/official_inactives.csv {S}/inactives/released.json {S}/inactives/last_window.json {H}/inactives/')
     sh(f'cp -p {S}/transactions.json {H}/transactions.json 2>/dev/null || true')
+    # Auto starter swap (qb_reconfirm.py): keep the _auto notes next to the hand notes so the fingerprint write, the next window run
+    # and the slate export see the QB this build used. The hand-written notes/week<N>.json is never overwritten.
+    sh(f'mkdir -p {H}/notes && cp -p {S}/notes/week{WEEK}_auto.json {H}/notes/ 2>/dev/null || true')
+    sh(f'cp -p {S}/notes/week{WEEK}_auto.json {OUTP}/QB_AUTO.json 2>/dev/null || true')
     sh(f'cp -p {S}/inactives/espn_window_{A.window}_*.json {H}/inactives/ 2>/dev/null || true')
     # Why-these-numbers: the window build's write-ups and metric-layer file live in build/ (merged/ does not carry them).
     # Optional (never fails the window): export_slate.py reads weekN/post_inactives/<window>/WHY.json.

@@ -69,8 +69,85 @@ def label_note(no_p):
     return f"No tag: the No side is {pct(no_p)}, under the {pct(STRONG_NO)} cutoff for a 'Strong No'."
 
 
+# ---------------------------------------------------------------------------------------------------- starter change note
+def _load_starter_changes():
+    """{team: QB_AUTO record} for the current week, from notes/week<N>_auto.json (written by qb_reconfirm.py).
+
+    Looked up under FOOTBALL_ROOT, the working directory, /workspace/football, then this folder. Empty when there is
+    no week.json or no auto file (nothing changed). Merged with the hand notes, so a newer hand edit hides a stale swap.
+    """
+    import json
+    import notes_lib as NL
+    seen = []
+    for root in (os.environ.get("FOOTBALL_ROOT") or "", os.getcwd(), "/workspace/football", HERE):
+        if not root or root in seen:
+            continue
+        seen.append(root)
+        try:
+            wk = json.load(open(os.path.join(root, "week.json")))["week"]
+        except Exception:
+            continue
+        path = os.path.join(root, "notes", f"week{wk}.json")
+        if os.path.exists(NL.auto_path(path)):
+            return dict(NL.load_notes_path(path).get("QB_AUTO") or {})
+        return {}
+    return {}
+
+
+def starter_text(team=None, away=None, home=None, changes=None):
+    """Plain-English paragraph saying a starting QB changed and why, for a line on `team` in away@home.
+
+    team=None (game write-up) covers every changed team in the game. Returns None when nothing changed.
+    """
+    ch = _load_starter_changes() if changes is None else changes
+    if not ch:
+        return None
+    teams = [t for t in (away, home) if t and t in ch] if (away or home) else ([team] if team in ch else [])
+    if team and not (away or home):
+        teams = [team] if team in ch else []
+    if not teams:
+        return None
+    parts = []
+    for t in teams:
+        c = ch[t]
+        mine = (team is None) or (team == t)
+        who = c.get("to_qb") or "the backup"
+        old = c.get("from_qb") or "the projected starter"
+        why = str(c.get("why") or "").rstrip(".")
+        if mine:
+            parts.append(
+                f"{who} is starting at quarterback for {t} instead of {old}: {why}. This game was rebuilt after that news, so this "
+                f"number already uses {who}'s passing and rushing history and the {t} volume (carries, targets, red-zone work) that "
+                f"follows from a {'returning regular starter' if c.get('returning') else 'backup or new starter'} at QB.")
+        else:
+            parts.append(
+                f"{t}'s starting quarterback changed from {old} to {who}: {why}. This game was rebuilt after that news, so the "
+                f"opposing offense and the game script behind this number already reflect it.")
+    return " ".join(parts)
+
+
+def with_starter_note(text, team=None, away=None, home=None, changes=None):
+    """Insert a '## Starter change' section right after the first line of a write-up (unchanged when no QB changed)."""
+    if not text:
+        return text
+    note = starter_text(team, away, home, changes)
+    if not note or "## Starter change" in text:
+        return text
+    head, sep, rest = text.partition("\n")
+    return f"{head}\n\n## Starter change\n{note}\n{sep}{rest.lstrip(chr(10)) if rest else ''}".rstrip("\n") + "\n"
+
+
+def _line_game(line):
+    """(away, home) from a slate/full-dist line's game id (season_week_AWAY_HOME), else (None, None)."""
+    gid = str(line.get("game_id") or "")
+    parts = gid.split("_")
+    if len(parts) >= 4:
+        return parts[2], parts[3]
+    return line.get("away"), line.get("home")
+
+
 # ---------------------------------------------------------------------------------------------------- anytime TD
-def render_td(line, team_pts=None, opp=None, etd_why=None, asof=None):
+def _render_td_core(line, team_pts=None, opp=None, etd_why=None, asof=None):
     """Anytime-TD write-up. `etd_why` is the dict recorded by user_stats.py (see ETD_WHY_KEYS); None = not recorded."""
     name = line.get("player") or "This player"
     team = line.get("team") or ""
@@ -136,7 +213,7 @@ def render_td(line, team_pts=None, opp=None, etd_why=None, asof=None):
 
 
 # ---------------------------------------------------------------------------------------------------- yardage / count
-def render_stat(line, vol=None, layer=None, sibling=None, calibration=None, band="10th/90th", asof=None, opp=None, published=True):
+def _render_stat_core(line, vol=None, layer=None, sibling=None, calibration=None, band="10th/90th", asof=None, opp=None, published=True):
     """Write-up for one player stat line from the model's own printed numbers (no old write-up needed)."""
     name = line.get("player") or "This player"
     team = line.get("team") or ""
@@ -202,8 +279,22 @@ def render_stat(line, vol=None, layer=None, sibling=None, calibration=None, band
     return {"text": "\n".join(L).strip() + "\n", "math": math_state}
 
 
+def render_td(line, team_pts=None, opp=None, etd_why=None, asof=None):
+    out = _render_td_core(line, team_pts=team_pts, opp=opp, etd_why=etd_why, asof=asof)
+    a, h = _line_game(line)
+    out["text"] = with_starter_note(out["text"], line.get("team"), a, h)
+    return out
+
+
+def render_stat(line, vol=None, layer=None, sibling=None, calibration=None, band="10th/90th", asof=None, opp=None, published=True):
+    out = _render_stat_core(line, vol=vol, layer=layer, sibling=sibling, calibration=calibration, band=band, asof=asof, opp=opp, published=published)
+    a, h = _line_game(line)
+    out["text"] = with_starter_note(out["text"], line.get("team"), a, h)
+    return out
+
+
 # ---------------------------------------------------------------------------------------------------- game bets
-def render_game_bet(game, stat, bets=None, total_sd=None, asof=None):
+def _render_game_bet_core(game, stat, bets=None, total_sd=None, asof=None):
     """One write-up for a game-level line group (winner / spread / total)."""
     away, home = game.get("away"), game.get("home")
     margin, total, winner = game.get("margin"), game.get("total_pts"), game.get("winner")
@@ -228,6 +319,12 @@ def render_game_bet(game, stat, bets=None, total_sd=None, asof=None):
     L.append("")
     L.append("> Football data only. These are our model's probabilities, not betting lines." + (f" Built {_asof_txt(asof)}." if asof else ""))
     return {"text": "\n".join(L) + "\n", "math": {"ok": True, "flag": None, "summary": "Adds up.", "kind": "game"}}
+
+
+def render_game_bet(game, stat, bets=None, total_sd=None, asof=None):
+    out = _render_game_bet_core(game, stat, bets=bets, total_sd=total_sd, asof=asof)
+    out["text"] = with_starter_note(out["text"], None, game.get("away"), game.get("home"))
+    return out
 
 
 # ---------------------------------------------------------------------------------------------------- helpers

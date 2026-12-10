@@ -1092,7 +1092,7 @@ CANT_SEE = ("Exact personnel groupings and coverage calls for this season are no
             "tendencies and snap counts instead. Paid player-level line grades are not used; team-level blocking and pass-rush win rates stand in.")
 
 
-def render_game(rec):
+def _render_game_core(rec):
     """User-facing game write-up in plain football English."""
     away, home = rec.get("away") or "Away", rec.get("home") or "Home"
     fa, fh = PW.team_full(away), PW.team_full(home)
@@ -1181,6 +1181,16 @@ def render_game(rec):
     return "\n".join(L).strip() + "\n"
 
 
+def render_game(rec):
+    """Game write-up; says so first when a starting QB changed (qb_reconfirm auto swap)."""
+    return LW.with_starter_note(_render_game_core(rec), None, rec.get("away"), rec.get("home"))
+
+
+def render_player(rec):
+    """Player-line write-up; says so first when a starting QB changed for this game."""
+    return LW.with_starter_note(_render_player_core(rec), rec.get("team"), rec.get("away"), rec.get("home"))
+
+
 def cap_first(s):
     return PW.cap1(s)
 
@@ -1213,7 +1223,7 @@ def _range_paragraph(rec, stat, name, noun):
     return out
 
 
-def render_player(rec):
+def _render_player_core(rec):
     """User-facing player-line write-up: floor / prediction / ceiling in plain words, then the football reasons."""
     name = rec.get("player") or "This player"
     stat = norm_stat(rec.get("stat"))
