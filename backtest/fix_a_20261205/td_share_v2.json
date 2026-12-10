@@ -1,0 +1,30 @@
+{
+ "version": "td_share_v2",
+ "fit": "NNLS on player TD counts, 2019-2026 wk1-12 nflverse REG pbp, season-to-date (prior weeks only) features",
+ "rush_weights": {
+  "proj_rush_yds_share": 0.5176,
+  "proj_carry_share": 0.0968,
+  "inside10_carry_share": 0.2019,
+  "inside5_carry_share": 0.0383
+ },
+ "rec_weights": {
+  "proj_rec_yds_share": 0.2524,
+  "target_share": 0.5987,
+  "inside20_target_share": 0.0067,
+  "inside10_target_share": 0.0551
+ },
+ "calibration": {
+  "form": "p = 1/(1+exp(-(a + b*ln(e) + c*e + pos_offset))), e = max(etd,0.005)",
+  "a": -0.5501602892964572,
+  "b": 0.5576810941390234,
+  "c": 1.4840266342690815,
+  "pos_offset": {
+   "RB": -0.328625465350257,
+   "WR": -0.30017644961779055,
+   "TE": -0.17060070876802758,
+   "QB": 0.00440567719255216
+  },
+  "other_pos_offset": 0.0
+ },
+ "backtest": "backtest/FIX_A_TD_SHARE_20261205.md"
+}

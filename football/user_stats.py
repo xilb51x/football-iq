@@ -7,10 +7,46 @@ OUT=os.environ.get('OUT','week7')
 R={(r['a'],r['h']):r for r in pickle.load(open('R.pkl','rb'))};VP=pickle.load(open('VP.pkl','rb'))
 P=pd.read_pickle('all.pkl');c=pd.read_pickle('clean.pkl');off=pd.read_pickle('off.pkl');de=pd.read_pickle('de.pkl')
 dn=dict(pd.read_csv('players.csv',low_memory=False)[['gsis_id','display_name']].dropna().values)
+import td_share as _TS  # FIX A (Dec 5 2026): TD share model v2, backtest/FIX_A_TD_SHARE_20261205.md
+_PO={'QB':0,'RB':1,'FB':1,'WR':2,'TE':3};_pp=pd.read_csv('players.csv',low_memory=False)
+_pp=_pp[_pp.position.isin(list(_PO))].dropna(subset=['display_name']).assign(o=lambda d:d.position.map(_PO)).sort_values('o')
+POSN=_pp.drop_duplicates('display_name').set_index('display_name').position.replace({'FB':'RB'}).to_dict()
 # drive-level rates
 d=P[P.drive.notna()&P.posteam.notna()].groupby(['game_id','posteam','fixed_drive']).agg(res=('fixed_drive_result','first'),defteam=('defteam','first')).reset_index()
 fgd=d.assign(fg=d.res.eq('Field goal'),td=d.res.eq('Touchdown'))
 LGfg,LGtd=fgd.fg.mean(),fgd.td.mean()
+# TD-FACTS (Dec 5 2026, James: TD write-ups must show the football, not generalizations): season-to-date red-zone facts per team,
+# offense and defense, with league ranks. Recording only; no number below feeds a projection.
+_rzd=P[P.drive.notna()&P.posteam.notna()].groupby(['game_id','posteam','fixed_drive']).agg(minyl=('yardline_100','min'),res=('fixed_drive_result','first'),defteam=('defteam','first')).reset_index()
+_rzd=_rzd[_rzd.minyl<=20]
+def _rz_table(col):
+    g=P[P.posteam.notna()].groupby(col).game_id.nunique()
+    x=_rzd.groupby(col).agg(trips=('res','size'),td=('res',lambda r:(r=='Touchdown').sum()))
+    x['games']=g;x['trips_pg']=x.trips/x.games;x['td_rate']=x.td/x.trips
+    return x
+RZO=_rz_table('posteam');RZD=_rz_table('defteam')
+RZO['rank_td_rate']=RZO.td_rate.rank(ascending=False,method='min').astype(int);RZO['rank_trips']=RZO.trips_pg.rank(ascending=False,method='min').astype(int)
+RZD['rank_td_rate']=RZD.td_rate.rank(ascending=True,method='min').astype(int);RZD['rank_trips']=RZD.trips_pg.rank(ascending=True,method='min').astype(int)  # defense rank 1 = allows the fewest
+_rtd=P[(P.rush_touchdown==1)&(P.qb_scramble!=1)&P.defteam.notna()].groupby('defteam').size()
+RZD['rush_td_pg']=(_rtd.reindex(RZD.index).fillna(0)/RZD.games);RZD['rank_rush_td']=RZD.rush_td_pg.rank(ascending=True,method='min').astype(int)
+def td_facts(t,o,nm):
+    """Season-to-date football facts for one player's TD write-up (counts from 2026 pbp in all.pkl)."""
+    c=P[P.posteam==t];r=c[c.rush_attempt==1];q=c[(c.pass_attempt==1)&c.receiver_player_id.notna()]
+    rn=r.rusher_player_id.map(dn);qn=q.receiver_player_id.map(dn)
+    def cnt(m,yl): return int(((m==nm)&(yl)).sum())
+    out=dict(games=int(c.game_id.nunique()),player_games=int(pd.concat([r.loc[rn==nm,'game_id'],q.loc[qn==nm,'game_id']]).nunique()),
+        car=int((rn==nm).sum()),tgt=int((qn==nm).sum()),
+        car20=cnt(rn,r.yardline_100<=20),car10=cnt(rn,r.yardline_100<=10),car5=cnt(rn,r.yardline_100<=5),
+        tgt20=cnt(qn,q.yardline_100<=20),tgt10=cnt(qn,q.yardline_100<=10),
+        team_car20=int((r.yardline_100<=20).sum()),team_car10=int((r.yardline_100<=10).sum()),team_car5=int((r.yardline_100<=5).sum()),
+        team_tgt20=int((q.yardline_100<=20).sum()),team_tgt10=int((q.yardline_100<=10).sum()),
+        tds=int(((c.td_player_id.map(dn)==nm)&((c.rush_touchdown==1)|(c.pass_touchdown==1))&(c.td_team==t)).sum()),
+        gl_leader=(r[r.yardline_100<=5].rusher_player_id.map(dn).value_counts().head(1).to_dict()),
+        team_tds=int(((c.touchdown==1)&(c.td_team==t)&((c.rush_touchdown==1)|(c.pass_touchdown==1))).sum()))
+    if t in RZO.index: out['off']={k_:float(RZO.loc[t,k_]) for k_ in ('trips_pg','td_rate','rank_td_rate','rank_trips')}
+    if o in RZD.index: out['opp']=dict(team=o,**{k_:float(RZD.loc[o,k_]) for k_ in ('trips_pg','td_rate','rank_td_rate','rank_trips','rush_td_pg','rank_rush_td')})
+    out['n_teams']=int(len(RZO))
+    return out
 def rate(t,o,col):
     a=fgd[fgd.posteam==t][col];b=fgd[fgd.defteam==o][col];lg=fgd[col].mean()
     return lg+0.6*(a.mean()-lg)+0.6*(b.mean()-lg)
@@ -100,6 +136,14 @@ for (a,h),rows in VP.items():  # all games computed (US.pkl feeds THRESHOLDS); o
         rz=P[(P.posteam==t)&(P.yardline_100<=10)&(P.rush_attempt==1)].rusher_player_id.map(dn).value_counts(normalize=True)
         rzt=P[(P.posteam==t)&(P.yardline_100<=20)&(P.pass_attempt==1)].receiver_player_id.map(dn).value_counts(normalize=True)
         rzs=sum(rz.get(nm,0) for nm in mine);rzts=sum(rzt.get(nm,0) for nm in mine)
+        # FIX A v2 shares (season-to-date usage among this team's listed players; projected carries from the volume model)
+        _r5=P[(P.posteam==t)&(P.yardline_100<=5)&(P.rush_attempt==1)].rusher_player_id.map(dn).value_counts()
+        _t10=P[(P.posteam==t)&(P.yardline_100<=10)&(P.pass_attempt==1)].receiver_player_id.map(dn).value_counts()
+        _tg=P.loc[(P.posteam==t)&(P.pass_attempt==1)&P.receiver_player_id.notna(),['week','receiver_player_id']].copy();_tg['n_']=_tg.receiver_player_id.map(dn);_tgp=(_tg.n_.value_counts()/_tg.groupby('n_').week.nunique()).fillna(0)
+        def _sh(d):
+            _s=sum(d.values());return {k_:(v_/_s if _s>0 else 0.0) for k_,v_ in d.items()}
+        _V2=dict(car=_sh({n_:max(0.0,float(v_.get('rush att',(0,0))[1])) for n_,v_ in mine.items()}),c5=_sh({n_:float(_r5.get(n_,0)) for n_ in mine}),
+                 t10=_sh({n_:float(_t10.get(n_,0)) for n_ in mine}),tgt=_sh({n_:float(_tgp.get(n_,0)) for n_ in mine}))
         US.setdefault('tdsplit',{})[t]=(passTD,rushTD)
         L.append(f"\n**{t}**\n\n| Player | "+' | '.join(COLS)+" |\n|---|"+'---|'*len(COLS))
         for nm,v in mine.items():
@@ -109,14 +153,23 @@ for (a,h),rows in VP.items():  # all games computed (US.pkl feeds THRESHOLDS); o
             ry=v.get('rush yds',(0,0));cy=v.get('rec yds',(0,0));rc=v.get('receptions',(0,0));py=v.get('pass yds',(0,0))
             rr=v.get('rush+rec yds',(ry[0]+cy[0],ry[1]+cy[1]) if not isqb else ry)
             etd=rushTD*(0.5*ry[1]/rush_tot+0.5*(rz.get(nm,0)/rzs if rzs else ry[1]/rush_tot))+(passTD*(0.5*cy[1]/rec_tot+0.5*(rzt.get(nm,0)/rzts if rzts else cy[1]/rec_tot)) if not isqb else 0)
+            if _TS.enabled():  # FIX A (Dec 5 2026): v2 weights + calibration; the old etd is kept in US['etd_v1']
+                US.setdefault('etd_v1',{})[(t,nm)]=etd
+                _s2=dict(proj_rush_yds_share=ry[1]/rush_tot,proj_carry_share=_V2['car'][nm],inside10_carry_share=(rz.get(nm,0)/rzs if rzs else ry[1]/rush_tot),inside5_carry_share=(_V2['c5'][nm] if sum(_V2['c5'].values()) else ry[1]/rush_tot),
+                         proj_rec_yds_share=cy[1]/rec_tot,target_share=_V2['tgt'][nm],inside20_target_share=(rzt.get(nm,0)/rzts if rzts else cy[1]/rec_tot),inside10_target_share=(_V2['t10'][nm] if sum(_V2['t10'].values()) else cy[1]/rec_tot))
+                _pos='QB' if isqb else POSN.get(nm,'other');_rp,_cp,_raw=_TS.raw_etd(rushTD,passTD,_s2,isqb);_p2=_TS.calibrated_p(_raw,_pos)
+                US.setdefault('td_v2',{})[(t,nm)]=dict(version=_TS.VERSION,pos=_pos,rushTD=float(rushTD),passTD=float(passTD),shares={k_:float(v_) for k_,v_ in _s2.items()},rush_part=float(_rp),rec_part=float(_cp),raw_etd=float(_raw),p=float(_p2),p_v1=float(1-np.exp(-etd)))
+                etd=_TS.etd_equiv(_p2)
             US.setdefault('etd',{})[(t,nm)]=etd
             # WHY-RECORD (Dec 5 2026): every input of this etd, so the dashboard can show the arithmetic (recording only, no model change)
             _rs=(ry[1]/rush_tot);_rzs=(rz.get(nm,0)/rzs if rzs else ry[1]/rush_tot);_cs=(cy[1]/rec_tot);_rzts=(rzt.get(nm,0)/rzts if rzts else cy[1]/rec_tot)
             US.setdefault('etd_why',{})[(t,nm)]=dict(pts=float(k['pts']),fg=float(k['fg']),tds=float(k['tds']),shp=float(shp),pyd=float(k['pyd']),ryd=float(k['ryd']),
                 pass_yd_share=float(k['pyd']/max(1,k['pyd']+k['ryd'])),pass_share=float(_passTD_raw/k['tds']) if k['tds'] else 0.0,passTD_raw=float(_passTD_raw),passTD=float(passTD),rushTD=float(rushTD),qb_cap=bool(_qbcap),
                 is_qb=bool(isqb),ry=float(ry[1]),rush_tot=float(rush_tot),ry_share=float(_rs),rz_share=float(_rzs),cy=float(cy[1]),rec_tot=float(rec_tot),cy_share=float(_cs),rzt_share=float(_rzts),
-                rush_part=float(rushTD*(0.5*_rs+0.5*_rzs)),rec_part=float(0 if isqb else passTD*(0.5*_cs+0.5*_rzts)),etd=float(etd),
-                blank_teammates=int(sum(1 for _n,_v in mine.items() if 'pass att' not in _v and _v.get('rush yds',(0,0))[1]==0 and _v.get('rec yds',(0,0))[1]==0 and _n!=nm)))
+                rush_part=float(rushTD*(0.5*_rs+0.5*_rzs)),rec_part=float(0 if isqb else passTD*(0.5*_cs+0.5*_rzts)),etd=float(etd),  # with v2 on, rush_part/rec_part are the v1 pieces and etd is the v2-equivalent
+               
+                blank_teammates=int(sum(1 for _n,_v in mine.items() if 'pass att' not in _v and _v.get('rush yds',(0,0))[1]==0 and _v.get('rec yds',(0,0))[1]==0 and _n!=nm)),
+                v2=US.get('td_v2',{}).get((t,nm)),etd_v1=float(US.get('etd_v1',{}).get((t,nm),etd)),facts=td_facts(t,(h if t==a else a),nm))
             fl_=rc[0]+0.1*(ry[0]+cy[0])+0.04*py[0]+((4*pt[0]-2*(it[1] if it else 0)) if isqb and pt else 0)
             md_=rc[1]+0.1*(ry[1]+cy[1])+0.04*py[1]+6*etd+((4*passTD-2*(it[2] if it else 0.7)) if isqb else 0)
             US.setdefault('fant',{})[(t,nm)]=md_;US.setdefault('long',{})[(t,nm)]=(lr,lc)

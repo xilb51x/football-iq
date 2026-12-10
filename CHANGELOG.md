@@ -38,6 +38,10 @@ Newest first. Times are ET. Maintained by the CTO bot.
 - Not changed: no projection, floor, ceiling, TD chance, probability curve, slip or trade-bot path. Model fixes found by the audit are listed in the audit report and are separate PRs.
 - Undo: revert the commit. Stored slates keep the old text until the next publish.
 
+## 2026-12-05: Fix A, anytime-TD share model v2 (PR pending; not live until James approves)
+- `football/td_share.py` (new) and `football/user_stats.py`: refit TD share weights plus position-aware calibration (walk-forward 2019-2026). Kill switch: `FIQ_TD_SHARE=v1`.
+- Backtest: `backtest/FIX_A_TD_SHARE_20261205.md`. Log loss .5049 to .4959 and Brier .1623 to .1609, better in 7 of 7 test seasons. Harness: `backtest/fix_a_20261205/`.
+- Week 13 preview page: `dashboard/web/fixes/td-share-v2-w13.html`. Test: `tests/test_td_share.py`.
 ## 2026-12-05: Fix C, full-distribution lines use the 10th/90th band (PR pending); Fix B backtest (hold)
 - `dashboard/full_dist.py`: `band_p10_p90()` widens VOLUME_ALL's 20th/80th band to the 10th/90th that published lines use. Lines carry `band: p10_p90`; predictions are unchanged. Doc: `docs/FIX_C_DIST_BAND.md`.
 - Fix B (published floor coverage) walk-forward on graded weeks 8-11: floor coverage .826 to .887 with widening, but only 2 test weeks. HOLD; see `backtest/FIX_B_BAND_20261205.md`.

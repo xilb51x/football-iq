@@ -465,6 +465,9 @@ Data-gap fixes (PR #86, Dec 4 2026): the refit job runs `football/wayback_backfi
 
 Known gotchas: `dashboard/tests/kalshi_strikes_test.mjs` reports 1 failed of 95 on main (pre-existing); `tools/repo_market_scan.py` exits 1 on main (pre-existing, same files). Drive-mirror export: this repo as a git bundle; the Notte source is `code/notte/*/main.py`; no secret values are stored.
 
+
+### Fix A: TD share v2 (Dec 5 2026)
+Anytime-TD chance = calibrated v2 share model (`football/td_share.py`), called from `user_stats.py`. US['etd'] = -ln(1-p), so readers are unchanged. v1 is kept in US['etd_v1'] and inputs in US['td_v2']. Revert with env FIQ_TD_SHARE=v1. To refit: `backtest/fix_a_20261205/final_td.py` (nflverse pbp 2019 to the current week), then paste the weights into td_share.py. Backtest doc: backtest/FIX_A_TD_SHARE_20261205.md.
 ## Fix G (Dec 5 2026): factor layer on every line
 - metric_state rows carry `core: {stat: bool}`. Non-core rows and full-distribution lines get METRICS_APPLIED records with `info_only: true` (mult 1.0, `mult_info` = would-be). `dist: true` marks full-distribution records, which never attach to published lines.
 - Flags (football/rules/flags_override.json → metric_layer): `dist_lines` (compute and show), `dist_apply` (move the numbers; keep it off until a walk-forward test shows a gain).
