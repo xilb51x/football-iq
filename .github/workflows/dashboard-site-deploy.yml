@@ -45,7 +45,7 @@ jobs:
       - name: Smoke
         run: |
           B=https://football-iq-dash.netlify.app
-          for p in / /version.json /data/slate.json /api/slips /api/kalshi-strikes /api/market-flags; do
+          for p in / /version.json /data/slate.json /api/slips /api/kalshi-strikes /api/market"-flags; do
             printf '%s ' "$p"; curl -s -o /dev/null -w '%{http_code}\n' "$B$p"; done
           curl -s "$B/version.json"; echo
           grep -oE 'Deploy is live!?.*|https://[a-z0-9]+--football-iq-dash\.netlify\.app|Deploy ID: *[a-z0-9]+' /tmp/deploy.log || true
