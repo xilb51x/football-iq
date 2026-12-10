@@ -38,15 +38,21 @@ jobs:
           exit $fail
       - name: Deploy to production (once)
         env:
-          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_TOKEN }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_SITE_DEPLOY_TOKEN }}
         run: |
           set -eo pipefail
-          [ -n "$NETLIFY_AUTH_TOKEN" ] || { echo "FAIL NETLIFY_TOKEN missing"; exit 1; }
-          npx --yes netlify-cli@17 deploy --prod --dir dashboard/web --functions dashboard/netlify/functions --site 36d4d633-e8b6-411c-a9a6-5f492192dba4 --message "main ${GITHUB_SHA:0:7} via dashboard-site-deploy" 2>&1 | tee /tmp/deploy.log
+          [ -n "$NETLIFY_AUTH_TOKEN" ] || { echo "FAIL NETLIFY_SITE_DEPLOY_TOKEN missing"; exit 1; }
+          npx --yes netlify-cli@17 deploy --prod --json --dir dashboard/web --functions dashboard/netlify/functions --site 36d4d633-e8b6-411c-a9a6-5f492192dba4 --message "main ${GITHUB_SHA:0:7} via dashboard-site-deploy" | tee /tmp/deploy.json
+          node -e 'const d=JSON.parse(require("fs").readFileSync("/tmp/deploy.json","utf8"));console.log("DEPLOY_ID",d.deploy_id||d.deployId)' 
       - name: Smoke
         run: |
           B=https://football-iq-dash.netlify.app
+          bad=0
           for p in / /version.json /data/slate.json /api/slips /api/kalshi-strikes /api/market"-flags; do
-            printf '%s ' "$p"; curl -s -o /dev/null -w '%{http_code}\n' "$B$p"; done
+            c=$(curl -s -o /dev/null -w '%{http_code}' "$B$p"); echo "$p $c"
+            [ "$c" = 200 ] || bad=1; done
           curl -s "$B/version.json"; echo
-          grep -oE 'Deploy is live!?.*|https://[a-z0-9]+--football-iq-dash\.netlify\.app|Deploy ID: *[a-z0-9]+' /tmp/deploy.log || true
+          curl -s "$B/app.js" | grep -c p10_p90 | sed 's/^/app.js p10_p90 hits: /'
+          curl -s "$B/app.js" | grep -q p10_p90 || { echo "FAIL live app.js lacks #93 p10_p90 code"; bad=1; }
+          echo "Rollback target before this deploy: 6b1ae67671dc9573111ea1b3"
+          exit $bad
