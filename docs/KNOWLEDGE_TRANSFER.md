@@ -477,3 +477,7 @@ Anytime-TD chance = calibrated v2 share model (`football/td_share.py`), called f
 full_dist.py widens the VOLUME_ALL 20/80 band to 10/90 (band_p10_p90) so unpublished lines match published lines and the probability anchors. Fix B (coverage widening) was backtested and held: backtest/FIX_B_BAND_20261205.md.
 ### Fixes D/E/F (Dec 5 2026)
 See docs/FIX_DEF_20261205.md. rush+rec median is now the sum of the published rush and rec medians (last step of volume.capped()).
+## FIB-8 (2026-12-10, Grok Bot, PR only)
+
+- Kalshi strike picker (`dashboard/netlify/lib/kalshi_strikes.mjs`, `GET /api/kalshi-strikes`): the 10 `STAT_SERIES` fetches run in parallel via `Promise.all`; pages of one series stay serial. Test: `TZ=UTC node dashboard/tests/kalshi_strikes_test.mjs`.
+- Gameday-report sources already point at Tea Daddy site `36d4d633-e8b6-411c-a9a6-5f492192dba4` (PR #79 merged).

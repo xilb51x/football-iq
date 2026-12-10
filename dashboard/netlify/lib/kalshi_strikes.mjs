@@ -132,8 +132,9 @@ export async function fetchSeries(series, fetchImpl = fetch) {
 export async function strikesForGames(games, fetchImpl = fetch) {
   const out = {};
   const tails = new Map(games.map(g => [g.game_id, eventTails(g.game_id, g.kickoff_et)]));
-  for (const [stat, series] of Object.entries(STAT_SERIES)) {
-    const mk = await fetchSeries(series, fetchImpl);
+  // FIB-8 nit 5: fetch the stat series in parallel (was one serial call chain per series on a cache miss).
+  const fetched = await Promise.all(Object.entries(STAT_SERIES).map(async ([stat, series]) => [stat, await fetchSeries(series, fetchImpl)]));
+  for (const [stat, mk] of fetched) {
     for (const g of games) {
       const m = strikesFromMarkets(mk, tails.get(g.game_id));
       out[g.game_id] ??= {};
