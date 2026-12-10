@@ -7,7 +7,7 @@ Newest first. Times are ET. Maintained by the CTO bot.
 
 
 
-## Dec 10 2026, 6:45 PM ET (Football IQ Bot, FIB-34): QB volatility tested for game-line widths — not shipped
+## Dec 10 2026, 6:25 PM ET (Football IQ Bot, FIB-34): QB volatility tested for game-line widths — not shipped
 - James 6:20 PM ET: "add QB volatility, backtest it and deploy if it beats current". New harness `football-db/backtest/game_sd_qb_backtest.py`, report `docs/audit/GAME-SD-QB-BACKTEST.md`. QB features (pre-game only): starter's shrunk points SD in earlier starts (EB, K=8, last 16), backup/first-start (<3 starts), QB change vs last game, starter Questionable/Doubtful; both teams combined.
 - Total vs current FIB-33: NLL 4.02651 vs 4.02658 (diff -0.00007, SE 0.00097, t=-0.07, 7/12 seasons better), strike Brier/log loss identical, real 2026 graded NLL 4.09385 vs 4.08835 (worse) → treated as a tie, NOT shipped (judgment call, see report).
 - Margin vs flat: NLL 4.00318 vs 4.00193 (worse); winner Brier 0.22497 vs 0.22510; real 2026 winner Brier 0.18944 vs 0.18925 (worse) → NOT shipped.
