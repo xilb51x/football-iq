@@ -5,6 +5,11 @@ Newest first. Times are ET. Maintained by the CTO bot.
 
 
 
+
+## Dec 10 2026, 4:15 PM ET (Football IQ Bot, FIB-31): NCB sync job timeout 5 -> 15 minutes
+- `.github/workflows/football-publish.yml` and `.github/workflows/football-metrics-r21.yml`: the `ncb_sync` job's `timeout-minutes` goes from 5 to 15. The Dec 10 3:20 PM run 48638148745 lost its NCB sync to the 5-minute cap (a re-run took about 2.7 minutes).
+- Undo: revert this PR.
+
 ## Dec 10 2026, 3:30 PM ET (Football IQ Bot, FIB-31): site-deploy smoke accepts passcode-gated 401
 - `dashboard-site-deploy.yml`: `/api/slips` and `/api/kalshi-strikes` are passcode-gated, so a 401 with `"code":"passcode"` counts as healthy (was marked a failure). New `confirm=SMOKE` runs only the smoke checks (no install, bundle or deploy). The deploy step now prints `ROLLBACK_TARGET <id>` read from the Netlify API before deploying (replaces the hardcoded id).
 - Undo: revert this PR.

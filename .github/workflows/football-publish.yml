@@ -344,7 +344,7 @@ jobs:
     needs: publish
     if: ${{ !cancelled() && needs.publish.result == 'success' && vars.FOOTBALL_PUBLISH_ENABLED == 'true' && inputs.action != 'full_dist' && inputs.action != 'verify' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     continue-on-error: true
     permissions: {contents: read}
     env:
