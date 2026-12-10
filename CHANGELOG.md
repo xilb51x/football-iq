@@ -4,6 +4,11 @@ Newest first. Times are ET. Maintained by the CTO bot.
 
 
 
+
+## Dec 10 2026, 3:30 PM ET (Football IQ Bot, FIB-31): site-deploy smoke accepts passcode-gated 401
+- `dashboard-site-deploy.yml`: `/api/slips` and `/api/kalshi-strikes` are passcode-gated, so a 401 with `"code":"passcode"` counts as healthy (was marked a failure). New `confirm=SMOKE` runs only the smoke checks (no install, bundle or deploy). The deploy step now prints `ROLLBACK_TARGET <id>` read from the Netlify API before deploying (replaces the hardcoded id).
+- Undo: revert this PR.
+
 ## Dec 10 2026, 3:50 PM ET (Football IQ Bot, FIB-31): anytime-TD display range (10th/90th)
 - Anytime-TD full-distribution lines now carry `td_floor` / `td_ceiling` / `band: p10_p90` / `td_range` (the arithmetic). `td_prob` (the prediction) is unchanged; `floor`/`prediction`/`ceiling` stay null; no projection or grading change.
 - Method (`football/td_share.py::p_range`): team points spread = model game-total SD / sqrt 2 (graded SD from the football db, else 13.7); 10th/90th percentile team points go through the model's own team-TD, pass/rush and calibration steps with the player's shares held fixed. Share and pass/rush-mix uncertainty is not recorded by the model and is flagged in the write-up.
