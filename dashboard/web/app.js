@@ -143,7 +143,7 @@ const fmtNum = v => v == null ? "–" : (Math.round(v * 10) / 10).toString();
 //   Ceil   = Under the ceiling (at most the ceiling, i.e. fewer than round(ceiling)+1). Allowed in combos and singles (t173).
 // Anytime TD: Yes / No for 1+, plus Yes for 2+ and 3+ TDs (same model chance, Poisson).
 const TD_COUNTS = [1, 2, 3];
-const TIER_LABEL = { floor: "Floor", pred: "Proj", under: "Under", over: "Over", ceil: "Ceiling", td_yes: "Yes", td_no: "No", td_multi: "Yes", game: "" };
+const TIER_LABEL = { floor: "Floor", pred: "Proj", under: "Under", over: "Over", ceil: "Ceiling", td_yes: "Yes", td_no: "No", td_multi: "Yes", td_multi_no: "No", game: "" };
 function standardThresholds(l) {
   if (isGameLine(l)) return [];
   if (l.stat === "anytime TD") return l.td_prob == null ? [] : TD_COUNTS;
@@ -160,8 +160,10 @@ function picksFor(l) {
   if (isGameLine(l)) return [];
   if (l.stat === "anytime TD") {
     if (l.td_prob == null) return [];
+    // FIB-32 (Dec 10 2026): 2+ and 3+ TDs also get a No box (No, under 2 / under 3 TDs = 1 - the Yes chance), same as the anytime No.
     return [{ tier: "td_yes", side: "over", t: 1 }, { tier: "td_no", side: "under", t: 1 },
-      { tier: "td_multi", side: "over", t: 2 }, { tier: "td_multi", side: "over", t: 3 }];
+      { tier: "td_multi", side: "over", t: 2 }, { tier: "td_multi_no", side: "under", t: 2 },
+      { tier: "td_multi", side: "over", t: 3 }, { tier: "td_multi_no", side: "under", t: 3 }];
   }
   const out = [];
   for (const t of standardThresholds(l)) {
@@ -186,12 +188,13 @@ function liveStrikesFor(l) {
 function tdLegWords(leg, yes1, no1) {
   const t = Number(leg.threshold) || 1;
   if (leg.side === "over") return t > 1 ? `Scores ${t}+ TDs` : yes1;
-  return t > 1 ? `Fewer than ${t} TDs` : no1;
+  return t > 1 ? `No, under ${t} TDs` : no1;
 }
 function pickText(l, pk) {
   if (pk.tier === "td_multi") return `${pk.t}+ TDs`;
   if (pk.tier === "td_yes") return "Yes, scores a TD";
   if (pk.tier === "td_no") return "No TD";
+  if (pk.tier === "td_multi_no") return `No, under ${pk.t} TDs`;
   if (isGameLine(l) && l.label) return l.label;
   return pk.side === "over" ? `Over ${pk.t}` : `Under ${pk.t}`;
 }
@@ -398,11 +401,13 @@ function renderBoard() {
     }
     for (const [k, ls] of byPlayer) {
       const [team, player] = k.split("|");
-      const nameRow = el("div", { class: "player-name" }, el("b", { text: player }), el("span", { class: "team", text: team }));
-      nameRow.append(el("button", { type: "button", class: "why-btn", text: "All stats for this player",
+      // FIB-32 (Dec 10 2026): every player and every stat line starts collapsed on every load (nothing remembered).
+      const nameRow = el("summary", { class: "player-name" }, el("b", { text: player }), el("span", { class: "team", text: team }),
+        el("span", { class: "psum muted", text: playerSummary(ls) }), el("span", { class: "chev", text: "\u25be" }));
+      const p = el("details", { class: "player" }, nameRow);
+      p.append(el("button", { type: "button", class: "why-btn", text: "All stats for this player",
         title: "One tab per stat line. Each stat line also has its own Why these numbers button.",
         onclick: ev => { ev.stopPropagation(); openWhy(g, player, team, ls); } }));
-      const p = el("div", { class: "player" }, nameRow);
       ls.sort((a, b) => STAT_ORDER.indexOf(a.stat) - STAT_ORDER.indexOf(b.stat));
       for (const l of ls) p.append(renderLine(l, !canAddLeg(g, isCombo())));
       card.append(p);
@@ -589,21 +594,32 @@ function renderGameBets(g, locked, onlyStat) {
   return box;
 }
 
+function playerSummary(ls) {
+  const parts = [];
+  for (const l of [...ls].sort((a, b) => STAT_ORDER.indexOf(a.stat) - STAT_ORDER.indexOf(b.stat))) {
+    if (l.stat === "anytime TD") { if (l.td_prob != null) parts.push(`TD ${pct(l.td_prob)}`); }
+    else if (l.prediction != null) parts.push(`${STAT_LABEL[l.stat] || l.stat} ${fmtNum(l.prediction)}`);
+  }
+  return parts.slice(0, 4).join(" \u00b7 ") + (parts.length > 4 ? ` \u00b7 +${parts.length - 4}` : "");
+}
+
 function renderLine(l, locked) {
   const displayOnly = isDisplayOnly(l);
   const rowLocked = locked || displayOnly;
-  const row = el("div", { class: "line" + (displayOnly ? " display-only" : ""), "data-line": l.line_id });
-  const nums = l.stat === "anytime TD" ? el("span", { class: "nums" }, "TD chance ", el("b", { text: pct(l.td_prob) }),
-      (l.td_floor != null && l.td_ceiling != null ? ` · range ${pct(l.td_floor)}–${pct(l.td_ceiling)}` : ""))
-    : el("span", { class: "nums num" }, `F ${fmtNum(l.floor)} · `, el("b", { text: `P ${fmtNum(l.prediction)}` }), ` · C ${fmtNum(l.ceiling)}`);
+  // FIB-32: the stat line starts collapsed (one compact summary row); tapping it opens the Yes/No boxes and the why button.
+  const row = el("details", { class: "line" + (displayOnly ? " display-only" : ""), "data-line": l.line_id });
+  const nums = l.stat === "anytime TD" ? el("span", { class: "nums" }, "TD ", el("b", { text: pct(l.td_prob) }),
+      (l.td_floor != null && l.td_ceiling != null ? ` \u00b7 range ${pct(l.td_floor)}\u2013${pct(l.td_ceiling)}` : ""))
+    : el("span", { class: "nums num" }, `F ${fmtNum(l.floor)} \u00b7 `, el("b", { text: `P ${fmtNum(l.prediction)}` }), ` \u00b7 C ${fmtNum(l.ceiling)}`);
   const gForWhy = S.games.get(l.game_id);
-  row.append(el("div", { class: "line-head" }, el("span", { class: "stat", text: STAT_LABEL[l.stat] || l.stat }), nums,
-    whyButton(gForWhy, l),
-    l.lower_prob ? el("span", { class: "flag", title: "Model marked this line lower probability", text: "▽ lower prob" }) : null,
+  row.append(el("summary", { class: "line-head" }, el("span", { class: "stat", text: STAT_LABEL[l.stat] || l.stat }), nums,
+    l.lower_prob ? el("span", { class: "flag", title: "Model marked this line lower probability", text: "\u25bd lower prob" }) : null,
     displayOnly ? el("span", { class: "badge role-uncertain", title: "This player was blanked or absent on the published list, so this line is display-only.",
-      text: "role uncertain, not on published list" }) : null,
+      text: "role uncertain" }) : null,
     !displayOnly && isStrongNo(l) ? el("span", { class: "badge strong-no", title: "The No or Under side is 65% or higher on our model",
-      text: l.stat === "anytime TD" ? "Strong No" : "Strong Under" }) : null));
+      text: l.stat === "anytime TD" ? "Strong No" : "Strong Under" }) : null,
+    el("span", { class: "chev", text: "\u25be" })));
+  row.append(el("div", { class: "line-tools" }, whyButton(gForWhy, l)));
   if (l.stat === "anytime TD") {
     const box = el("div", { class: "picks atd-picks" });
     for (const pk of picksFor(l)) box.append(pickButton(l, pk, rowLocked));
@@ -663,6 +679,12 @@ function fallbackTdWhy(l, g) {
   const etd = -Math.log(1 - Math.min(yes, 0.99));
   L.push(`- Chance of at least one TD = 1 − e^(−expected TDs). Working back from ${whyPct(yes, 1)}: expected TDs = −ln(1 − ${yes.toFixed(4)}) = ${etd.toFixed(3)} (exact).`);
   L.push(`- Same expected TDs give the multi-TD picks: 2+ TDs ${whyPct(tdAtLeast(yes, 2), 1)}, 3+ TDs ${whyPct(tdAtLeast(yes, 3), 1)} (1 − chance of 0 or 1, or 0 to 2, TDs).`);
+  for (const x of [2, 3]) {
+    const py = tdAtLeast(yes, x), pn = py == null ? null : 1 - py;
+    if (py == null) continue;
+    L.push(`- ${x}+ TDs: Yes ${whyPct(py, 1)} (chance of ${x} or more TDs). No, under ${x} TDs ${whyPct(pn, 1)} = 100% − ${whyPct(py, 1)}.` +
+      (pn >= STRONG_NO ? ` Strong No: the No side is ${whyPct(pn)}, at or above the ${whyPct(STRONG_NO)} cutoff.` : ` No tag: the No side is ${whyPct(pn)}, under the ${whyPct(STRONG_NO)} cutoff.`));
+  }
   const pts = whyTeamPoints(g, l.team);
   if (pts != null) {
     const tds = pts / 6.95;

@@ -30,7 +30,7 @@ export const MAX_OPEN = 40;
 export const MAX_SENT = 60;
 export const DEFAULT_STAKE = 0.5;   // James's usual exact-stake $0.50 combos; new slips (page and loader) start here
 const SIDES = ["over", "under"];
-const TIERS = ["floor", "pred", "under", "over", "ceil", "td_yes", "td_no", "game"];
+const TIERS = ["floor", "pred", "under", "over", "ceil", "td_yes", "td_no", "td_multi", "td_multi_no", "game"];
 const ID_RE = /^[A-Za-z0-9-]{3,40}$/;
 
 const isNum = v => typeof v === "number" && Number.isFinite(v);
@@ -238,7 +238,8 @@ export function resolveLegs(specs, slate, dist, now = Date.now(), status = null)
     if (isGame) { side = l.side; threshold = Number(l.threshold); }
     else {
       side = spec.side === undefined ? "over" : spec.side;
-      threshold = l.stat === "anytime TD" ? 1 : spec.threshold;
+      // FIB-32: anytime TD may be 1 (anytime), 2 (2+) or 3 (3+); default 1.
+      threshold = l.stat === "anytime TD" ? (spec.threshold === undefined ? 1 : spec.threshold) : spec.threshold;
       if (!SIDES.includes(side)) { rejected.push({ spec, reason: "side must be over or under" }); continue; }
       if (!Number.isInteger(threshold) || threshold < 1) { rejected.push({ spec, reason: "threshold must be a whole number of 1 or more" }); continue; }
     }
@@ -255,7 +256,7 @@ export function resolveLegs(specs, slate, dist, now = Date.now(), status = null)
     seen.add(l.line_id);
     legs.push({ line_id: l.line_id, key: `${l.game_id}|${l.player}|${l.stat}`, side, threshold,
       player: l.player, team: l.team, stat: l.stat, game_id: l.game_id, label: l.label || "",
-      tier: isGame ? "game" : l.stat === "anytime TD" ? (side === "over" ? "td_yes" : "td_no") : side });
+      tier: isGame ? "game" : l.stat === "anytime TD" ? (threshold > 1 ? (side === "over" ? "td_multi" : "td_multi_no") : (side === "over" ? "td_yes" : "td_no")) : side });
   }
   return { legs, rejected };
 }

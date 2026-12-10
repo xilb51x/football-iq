@@ -79,7 +79,7 @@ function legView(leg) {
   const stat = (line && line.stat) || leg.stat || "";
   const who = line ? (game ? (line.label || line.player) : line.player) : (leg.label || leg.player || leg.key || "Unknown leg");
   let pick;
-  if (stat === "anytime TD") { const n = Number(leg.threshold) || 1; pick = leg.side === "over" ? (n > 1 ? `${n}+ TDs` : "Yes TD") : (n > 1 ? `Under ${n} TDs` : "No TD"); }
+  if (stat === "anytime TD") { const n = Number(leg.threshold) || 1; pick = leg.side === "over" ? (n > 1 ? `${n}+ TDs` : "Yes TD") : (n > 1 ? `No, under ${n} TDs` : "No TD"); }
   else if (game) pick = "";            // the label already says it ("BBB to win", "AAA +4.5 spread", "Over 46 total")
   else pick = `${leg.side === "over" ? "O" : "U"} ${leg.threshold} ${SHORT_STAT[stat] || stat}`;
   const p = line ? legP(line, leg.side, leg.threshold) : null;
