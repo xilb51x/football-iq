@@ -69,3 +69,5 @@ Wrappers: `box/nightly_fallback.sh [WEEK]` (update -> guard -> grade -> game_scr
 (see .gitignore). Rebuild Notte files after edits: `python3 code/notte/_shared/build.py`.
 
 Notte backup trigger for dropped football-weekly schedules (Dec 5 2026): `code/notte/football-weekly-backup/` — see `code/notte/README.md` and `docs/KNOWLEDGE_TRANSFER.md`.
+
+Game lines (Dec 10 2026, FIB-33): total-points width is per game (`dashboard/game_bets.py`, `dashboard/game_sd_coef.json`, backtest `docs/audit/GAME-SD-BACKTEST.md`); every listed Kalshi total/spread strike value is priced (`dashboard/kalshi_game_strikes.py`, thresholds only). See `docs/KNOWLEDGE_TRANSFER.md`.

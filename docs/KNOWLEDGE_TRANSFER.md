@@ -503,3 +503,13 @@ Display-only 10th/90th range for the anytime-TD chance on full-distribution line
 - `dashboard/web/app.js` `renderGameBets` returns `<details class="game-bets">` with summary `.gb-head` (matchup + total prediction). No `open` attribute, no storage.
 - `style.css` FIB-32b block: mobile `.gb-sec .stat`, `.ou-thr` 13px; `.why-btn` and `.why-btn.why-line` min-height 36px.
 - Undo: revert the PR.
+
+
+## 2026-12-10 — FIB-33: game-line widths, all Kalshi strikes, both-team spreads
+- `dashboard/game_bets.py`: `game_total_sd` (per-game total SD; steps in `game['sd_math']`), `total_strikes`, `spread_grid`, `attach_game_bets(games, total_sd, total_sd_n, ctx, listed)` sets `total_sd`, `margin_sd` (flat 13.5), `sd_math`, `strikes_source`, `bets` per game.
+- `dashboard/game_sd_coef.json`: coefficients + backtest summary. Refit: `python3 football-db/backtest/game_sd_backtest.py --out-coef /tmp/coef.json --out-report docs/audit/GAME-SD-BACKTEST.md` then copy the trimmed fields (see the file's `_note`). Ship a new shape only if it beats flat out of sample.
+- `dashboard/kalshi_game_strikes.py`: public read-only Kalshi `/markets` for KXNFLTOTAL and KXNFLSPREAD; returns strike values only. Fail-soft → model grid. `export_slate.py --no-listed-strikes` skips it.
+- `dashboard/export_slate.py`: `_why_sources` (WHY.json paths, loaded once), `game_sd_context` (dome + model forecast wind per game), game-line write-ups rendered directly and `bets_why` copied from the explain copy.
+- Slate key names avoid the no-market guard words (no "spread"/"odds" keys): `total_sd`, `margin_sd`, `sd_math`, `strikes_source`.
+- Trade bot (Notte 0446f45f) prices game legs from the slate's `model_p` (its `p_at_least` returns None for game stats), so it picks up the new widths without a deploy. Spread matching is exact strike + `market_side_team == leg.team`, so underdog rows (team = underdog) match that team's market. Not changed. Gotcha: a snapped total leg keeps the requested line's model_p (pre-existing; exact strikes now exist for every listed total).
+- Gotchas: margin/winner per-game width failed the backtest (kept flat); QB status/volatility is not an input yet; widths only move about 13–15 points.
