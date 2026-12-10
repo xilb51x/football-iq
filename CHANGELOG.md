@@ -2,6 +2,10 @@
 
 Newest first. Times are ET. Maintained by the CTO bot.
 
+
+## Dec 10 2026: dashboard-site-deploy workflow (GHA manual production site deploy)
+- New `.github/workflows/dashboard-site-deploy.yml`: workflow_dispatch, requires `confirm=DEPLOY`. Runs `npm ci --omit=dev`, stamps version, proves `@netlify/blobs` is bundled in each function zip, then one `netlify deploy --prod --no-build` to site `36d4d633-e8b6-411c-a9a6-5f492192dba4` using the Actions secret `NETLIFY_TOKEN`, then smokes `/`, `/version.json`, `/data/slate.json`, `/api/slips`, `/api/kalshi-strikes`, `/api/market-flags`. No box deploys. Rollback target before this deploy: `6b1ae67671dc9573111ea1b3`.
+
 ## 2026-12-10 1:40 PM ET: FIB-8 Kalshi strike picker fetches series in parallel (Grok Bot)
 - What: `strikesForGames` in `dashboard/netlify/lib/kalshi_strikes.mjs` fetches the 10 stat series with `Promise.all` instead of one after another. Pagination inside one series is still serial (cursor). No change to strikes, cache, or betting data.
 - Why: CTO nit 5 in FIB-8 (James approved Dec 10 2026 1:09 PM ET): a cache miss made 10 serial Kalshi calls. PR only, no deploy.
