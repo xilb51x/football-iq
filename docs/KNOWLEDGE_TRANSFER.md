@@ -131,6 +131,8 @@ Live path (`football/model_range.py`, consumed by `football/thresholds.py`):
 - **QB identity.** `football/qb_notes_auto.py` runs immediately before `football/stale_qb_check.py --strict` (inside `football/run.sh`, `football/postinactives.py`, and `football-publish.yml` `action=verify`). It writes an ESPN depth-chart starter for any team whose note is missing, undated, or older than `QB_NOTE_MAX_AGE_H` (default 48). A fresh dated manual entry is left unchanged. The strict gate still exits 1 if that fill did not happen. Game-day `qb_reconfirm.py` still fails the window when the ESPN game-roster starter flag conflicts with the projected QB. Details are in section 5.
 - **Pushover timing.** `code/notte/_src/football-gameday-report.py`: the only report is the post-inactives report, sent once every game in the window has a same-day `*_post_inactives` freeze (~60–75 min before kickoff). There is no 3-hours-before report (James, Nov 22 2026). Alert if a window is still not frozen `DEADLINE_MIN = 40` minutes before first kickoff, or if a `football-publish` run failed in the last 4 hours. Delivery: Pushover summary + a GitHub issue titled `Football IQ report` / `FOOTBALL ALERT`. Deduped by NCB `load_log` `tbl=report:gameday`. Run inputs (names only): `pushover_user`, `pushover_token`, `gh_token`, `ncb_api_key`, `ncb_instance`, `netlify_token`.
 
+- **Dropped GitHub schedules (Dec 5 2026).** Notte `football-weekly-backup` (`23232003-84bb-4edb-b28e-b2ec33e2a71d`) checks at :10/:25/:40/:55 on Thu-Mon. For a Saturday 10 AM / 2 PM / 6 PM ET slot (checked 20-60 min after) or a game-day 15-min tick with a window due (checked 8-20 min after), if no `football-weekly` run (schedule or workflow_dispatch) exists from the slot on (for fixed slots: one whose `publish` job did not skip), it dispatches `football-weekly.yml` once (`slot=final|injury`, or `slot=window publish_window=<w>`). Dedupe: NCB `load_log` `tbl=notte:weekly-backup`. Overlap: football-publish concurrency group. Disable: delete its two schedules (`code/notte/football-weekly-backup/schedule.json`). Details: `code/notte/README.md`.
+
 ### Governance and security
 
 - Do not merge to `main`. Do not run a Netlify production deploy. Both need explicit approval from James and a CTO review. Scheduled workflows (`football-metrics-r21`, `football-grade`, `football-db`, `notte-usage-check`) only fire from the default branch, so a merge **is** a production schedule change.
@@ -316,7 +318,21 @@ The workflow still copies `football/notes/week${IN_WEEK}.json` from git when the
 
 The auto step fails the job, and does not write a partial file, if the ESPN team list, the injury report, or a needed team's depth chart cannot be fetched, or if every QB on that chart is unavailable. When nobody is missing or stale, it does not call those feeds.
 
-After the auto step, a window run calls `qb_reconfirm.py`. That still fails the window when the ESPN game-roster starter flag names a different QB than the note (manual or automatic). A roster that has no starter flag yet is not a failure.
+After the auto step, a window run calls `qb_reconfirm.py`, which now **swaps the starting QB itself** instead of blocking (James, Dec 5 2026 3:16 PM ET: "If a player is inactive and it will drastically change the outcome like a QB then yes this should be re written and evaluated"). Per team, from the ESPN game roster (starter flag + `didNotPlay`, the official inactive list) and the optional manual `--file` inactives CSV:
+
+| ESPN roster says | Result |
+|---|---|
+| starter flag = the QB the note names | OK, source line and `QB_CHECKED` refreshed |
+| starter flag = a different QB who is not inactive | **auto swap** to the flagged QB |
+| no starter flag, the note's QB is on the inactive list | **auto swap** to the next QB on the ESPN depth chart who is not inactive and is on the game roster (Questionable stays eligible; Out, Doubtful, IR do not) |
+| no starter flag, note's QB not inactive, or roster not posted | no change |
+| flagged starter is also on the inactive list, more than one flagged starter, no healthy QB resolves, or the depth chart is needed and cannot be fetched | **FAIL loudly** (window blocked, `football-publish` failure alert, nothing frozen) |
+
+A swap is written to `football/notes/week<N>_auto.json` (entry, per-team `QB_CHECKED`, and a `QB_AUTO` record with from/to QB, reason, sources, time, skipped QBs). The hand-written `week<N>.json` is never overwritten by a swap. `football/notes_lib.py` merges the two files; per team the newer stamp wins, so a hand edit made after a swap wins. `gen.py`, `stale_qb_check.py` and `changed_games.py` read the merged notes, so the game is rebuilt through the existing 4.4 backup/new-starter logic (a QB who is the team's season-most passer is marked `returning` and gets the normal QB path). The note's source line begins `STARTER CHANGED from X to Y (automatic ...)` and `gen.py` adds a `STARTER CHANGED` driver. Write-ups (`line_why.with_starter_note`, used by `explain.render_player/render_game`, `render_stat`, `render_td`, game bets) open with a `## Starter change` section for every line in that game (own team: who starts and why; opponent: the other side's QB changed). `postinactives.py` copies `week<N>_auto.json` back next to the hand notes and to `post_inactives/<window>/QB_AUTO.json`.
+
+**Rebuild triggers (re-run a game only when something actually changed).** `changed_games.py filter-window` rebuilds a game when its official inactive list differs from the last freeze (any name added or removed, any position, not just QBs), when its game-time weather crosses a freeze-watch threshold, when the transaction picture changed, **or when the starting QB the merged notes name differs from the QB the last build used** (fingerprint `qb`, now also stored on window writes). Identical lists and QBs exit 3 with nothing rebuilt or pushed. A game that has kicked off stays locked.
+
+Sunday if Purdy is inactive: the ~11:30 AM window run (Notte backup dispatches ~11:40 AM if GitHub drops it) sees Purdy on the SF `didNotPlay` list, resolves Mac Jones (Rourke if Jones is also inactive), writes `week13_auto.json`, the filter rebuilds SF@NYG with reason `starting QB SF Brock Purdy -> Mac Jones`, and the freeze note records that reason. Each 15-minute re-run re-derives the same answer from ESPN and exits unchanged. If ESPN flips (Purdy cleared), it swaps back.
 
 Manual note shape, when you do commit one:
 
@@ -408,6 +424,7 @@ Manual local grade (read-only; do not `--apply` NCB from a laptop): `python3 too
 | Symptom | Cause | What to do |
 |---|---|---|
 | `QB NOTES AUTO FAIL` | ESPN team list, injury report, or a needed depth chart could not be fetched, or every QB on the chart is unavailable. | Nothing was written. Re-dispatch when the feed is back. A fresh manual note for those teams also unblocks the gate. |
+| `QB RECONFIRM FAIL ... SOURCES CONFLICT` / `no healthy QB could be resolved` / `depth chart could not be fetched` | ESPN named a starter who is also inactive, flagged two starters, or every QB is inactive or the depth chart feed is down. | Check the ESPN game roster for that event by hand; if the real starter is known, commit a dated `football/notes/week<N>.json` entry (a newer stamp wins over any auto swap) and let the next 15-minute tick rebuild. |
 | `STALE-QB CHECK FAIL` / `GATE FAIL` on a QB | Auto-fill did not run or did not cover that team (missing note, no calendar date, or timestamp older than 48h). | Section 5. `qb_notes_auto.py` is supposed to run first inside `run.sh`, `postinactives.py`, and `action=verify`. |
 | `QB RECONFIRM FAIL` | ESPN game-roster starter flag names a different QB than the projected note. | The window stops on purpose. Fix the note (manual override or a corrected depth chart) and re-dispatch. Never `--force-late`. |
 | Weather gate FAIL at the window | No hourly row, or the Wednesday pull is >6h old once inside 6h of kickoff. | `wx.py` must run inside the rebuild (`run.sh` does this unless `--no-fetch`). Do not bypass `wx_fresh.py`. The Pushover "not frozen 40 min out" alert is the backstop. |
@@ -451,3 +468,5 @@ Known gotchas: `dashboard/tests/kalshi_strikes_test.mjs` reports 1 failed of 95 
 
 ### Fix C: dist band 10/90 (Dec 5 2026)
 full_dist.py widens the VOLUME_ALL 20/80 band to 10/90 (band_p10_p90) so unpublished lines match published lines and the probability anchors. Fix B (coverage widening) was backtested and held: backtest/FIX_B_BAND_20261205.md.
+### Fixes D/E/F (Dec 5 2026)
+See docs/FIX_DEF_20261205.md. rush+rec median is now the sum of the published rush and rec medians (last step of volume.capped()).

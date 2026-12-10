@@ -276,11 +276,11 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
             if n<3: L.append(f"- {fn}: blank, only {n} game{'s' if n>1 else ''} in his current {t} role, no reliable sample"); continue
             core=0;rc0=v.get('receptions',(0,0))[1];ca0=v.get('rush att',(0,0))[1]
             if not isqb and rc0<1.5 and ca0<4:
-                if 'receptions' in v: _r=round(rc0);L+=[f"- {fn} {_r} reception{'s' if _r!=1 else ''}",f"- {fn} {r5(v['rec yds'][1]) if _r else 0} rec yds"];_RAW[L[-1]]=v['rec yds'][1]; continue  # BACKTEST W6 review: minor-role (<1.5 catches) rec lines published - lower error than published lines on tune, old holdout AND week 6
+                if 'receptions' in v and 'rec yds' in v: _r=round(rc0);L+=[f"- {fn} {_r} reception{'s' if _r!=1 else ''}",f"- {fn} {r5(v['rec yds'][1]) if _r else 0} rec yds"];_RAW[L[-1]]=v['rec yds'][1]; continue  # BACKTEST W6 review: minor-role (<1.5 catches) rec lines published - lower error than published lines on tune, old holdout AND week 6
                 L.append(f"- {fn}: blank, minor role (few touches projected), too thin to call"); continue
             rbl=False;cbl=False
             bl=0;g=lambda s_:v[s_][1] if s_ in v else None
-            rel=lambda s_:(v[s_][1]-v[s_][0])/max(v[s_][1],.01)
+            rel=lambda s_:(v[s_][1]-v[s_][0])/max(v[s_][1],.01) if s_ in v else 9.9  # Dec 10 2026: a missing stat reads as too volatile -> blank, not a KeyError that stops the slate
             if isqb:
                 L+=[f"- {fn} {round(g('pass att'))} pass att",f"- {fn} {round(g('completions'))} completions",f"- {fn} {r5(g('pass yds'))} pass yds"]
                 ptl=US['tdsplit'][t][0];pm0=int(__import__('scipy.stats',fromlist=['poisson']).poisson.median(ptl));pm=_pq(ptl,pm0)
@@ -313,7 +313,9 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
                 elif TAG.get(t)=='TRAIL' and rel('rush yds')>0.5: L.append(f"- {fn} rush att / rush yds: blank, {t} projected to trail and lean on the pass, carries too volatile"); bl+=2;rbl=True;core=1
                 elif rel('rush yds')>0.8: L.append(f"- {fn} {round(ca)} rush att"); L.append(f"- {fn} rush yds: blank, game-to-game rushing output too volatile (a dud is as likely as a good game)"); bl+=1;rbl=True
                 else: L+=[f"- {fn} {round(ca)} rush att",f"- {fn} {r5(g('rush yds'))} rush yds"]
-            if 'receptions' in v:
+            if 'receptions' in v and 'rec yds' not in v:
+                L.append(f"- {fn} receptions / rec yds: blank, no receiving-yards projection for him this week"); bl+=1;cbl=True
+            elif 'receptions' in v:
                 rc=g('receptions')
                 if rc<1.5: _r=round(rc);L+=[f"- {fn} {_r} reception{'s' if _r!=1 else ''}",f"- {fn} {r5(g('rec yds')) if _r else 0} rec yds"];_RAW[L[-1]]=g('rec yds');core|=not rb;cbl=True  # BACKTEST W6 review: minor target role now published (was blank)
                 elif rel('rec yds')>0.8: L.append(f"- {fn} {round(rc)} receptions"); L.append(f"- {fn} rec yds: blank, receiving yards swing too much week to week"); bl+=1;cbl=True
@@ -321,7 +323,7 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
                 elif g('rec yds')/rc>17: L.append(f"- {fn} {round(rc)} receptions"); L.append(f"- {fn} rec yds: blank, few catches with big-play dependence, yards per catch unstable"); bl+=1;cbl=True
                 else: L+=[f"- {fn} {round(rc)} receptions",f"- {fn} {r5(g('rec yds'))} rec yds"]
             if not isqb and 'rush att' in v and 'receptions' in v:
-                if rbl or (cbl and g('receptions')>=1.5) or rel('rush+rec yds')>0.8: L.append(f"- {fn} rush+rec yds: blank, components too volatile")
+                if rbl or (cbl and (g('receptions') or 0)>=1.5) or rel('rush+rec yds')>0.8: L.append(f"- {fn} rush+rec yds: blank, components too volatile")
                 else: L.append(f"- {fn} {r5(g('rush+rec yds'))} rush+rec yds")
             if not isqb and 'rush att' not in v and 'receptions' in v:  # AUDIT2: pass-catchers with no carries -> rush+rec = rec yds (2026 carries per game checked)
                 _car=P[(P.posteam==t)&(P.rush_attempt==1)&(P.rusher_player_id.map(dn)==fn)].shape[0]/max(1,N.get((t,nm,'receptions'),1))

@@ -19,7 +19,7 @@ Dashboard Queued slips (several shared draft slips, bot loader): `docs/QUEUED-SL
 ## Layout
 | path | what |
 |---|---|
-| `football/` | live model: `run.sh` pipeline (gate -> gen -> volume -> user_stats -> thresholds -> slate -> published_sync -> verify), injury/inactives/weather/order fetchers, Elo pick, TD model; `config/` (model_flags.json, output_flags.json, venue/order overrides, week.json, lg.json, mods73.json), `rules/rulebook.md`, `audit/`, `notes/` (QB notes), `survivor/used.csv` |
+| `football/` | live model: `run.sh` pipeline (gate -> gen -> volume -> user_stats -> thresholds -> slate -> published_sync -> verify), injury/inactives/weather/order fetchers, Elo pick, TD model; `config/` (model_flags.json, output_flags.json, venue/order overrides, week.json, lg.json, mods73.json), `rules/rulebook.md`, `audit/`, `notes/` (QB notes; `week<N>_auto.json` = game-day auto starter swap from `qb_reconfirm.py`, merged by `notes_lib.py`), `survivor/used.csv` |
 | `football-db/` | DuckDB cycle: `update.py`, `fetch_nflverse.py`, `predict.py`, `grade.py`, `game_script.py`, `review.py`, `pred_lib.py`, `no_market_guard.py`, `book_features.py`, `floor_hitrate.py`, `gen_docs.py`, `inventory.py`, `fdb` query CLI, docs (README, SCHEMA, FIELDS-FOR-CTO, QUALITY, INVENTORY, LINEMATE-NOTE), `backtest/` (baseline) |
 | `backtest/` | backtest scripts and reports: IMPROVE_ROUND*, HYPOTHESES (redacted, see docs/EXCLUSIONS.md), LOG, REVIEW_*, CATEGORY_HIT_RATES, FOOTBALL_MECHANISM_AUDIT, FLAG_LIVE, TRIPLET_*, VARIANCE_ANALYSIS, week reviews, round folders |
 | `code/notte/` | 4 Notte functions (`main.py` + `VERSION.txt` + `schedule.json`, all disabled), `_src/` + `_shared/` + build script |
@@ -67,3 +67,5 @@ Wrappers: `box/nightly_fallback.sh [WEEK]` (update -> guard -> grade -> game_scr
 ## Setup
 `pip install -r requirements.txt` (box already has these). Never commit `.env`, keys, `*.duckdb`, `*.pkl`, `*.parquet`
 (see .gitignore). Rebuild Notte files after edits: `python3 code/notte/_shared/build.py`.
+
+Notte backup trigger for dropped football-weekly schedules (Dec 5 2026): `code/notte/football-weekly-backup/` — see `code/notte/README.md` and `docs/KNOWLEDGE_TRANSFER.md`.

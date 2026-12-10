@@ -28,7 +28,7 @@ def run(write=True):
     s=pd.read_csv('sched.csv');s=s[(s.season==W['season'])&(s.week==WK)]
     SQ={**dict(zip(s.away_team,s.away_qb_name)),**dict(zip(s.home_team,s.home_qb_name))}
     teams=sorted({t for e in json.load(open('order.json'))['events'] if not e['final'] for t in (e['a'],e['h'])})
-    nf=f'notes/week{WK}.json';NJ=json.load(open(nf)) if os.path.exists(nf) else {};NOTE=NJ.get('QB',{})
+    nf=f'notes/week{WK}.json';import notes_lib as _NL;NJ=_NL.load_notes_path(nf);NOTE=NJ.get('QB',{})  # hand notes + auto starter swap (notes/week<N>_auto.json), newer stamp wins
     mx=float(os.environ.get('QB_NOTE_MAX_AGE_H',48));out={}
     for t in teams:
         g=P[P.posteam==t];wks=sorted(g.week.unique())[-2:];l2=g[g.week.isin(wks)]
