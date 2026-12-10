@@ -553,7 +553,11 @@ function pickButton(l, pk, locked) {
 function renderGameBets(g, locked, onlyStat) {
   const bets = (g.bets || []).filter(b => !onlyStat || b.stat === onlyStat);
   if (!bets.length) return null;
-  const box = el("div", { class: "game-bets" }, el("h4", { text: "Game bets — our model only" }));
+  // FIB-32b (Dec 10 2026, James 4:23 PM): game-bets block starts collapsed as one compact row (matchup + total prediction); nothing remembered.
+  const tot = g.total_pts != null ? `total ${fmtNum(g.total_pts)}` : "";
+  const box = el("details", { class: "game-bets" },
+    el("summary", { class: "gb-head" }, el("span", { class: "stat", text: `Game bets · ${g.away} @ ${g.home}` }),
+      tot ? el("span", { class: "psum num", text: tot }) : null, el("span", { class: "chev", text: "▾" })));
   const group = (stat, title) => {
     const rows = bets.filter(b => b.stat === stat);
     if (!rows.length) return;
