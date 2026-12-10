@@ -283,6 +283,19 @@ def qb_inj(t,short):
     nt=(f"NFL.com {n_.practice.iat[0]}{(', '+str(n_.game_status.iat[0])) if pd.notna(n_.game_status.iat[0]) else ''}{(' ('+str(n_.inj.iat[0])+')') if pd.notna(n_.inj.iat[0]) else ''}" if len(n_) else 'NFL.com: not on report')
     et=(f"ESPN {e_.status.iat[0]} ({str(e_.date.iat[0])[:10]})" if len(e_) else 'ESPN: not listed')
     return f"{full}: {nt}; {et} [{INJT}]"
+def sched_qb_fallback(t,S,proj):
+    """Dec 10 2026 (Week 14 full publish stopped twice on one team): the projected QB has no manual note and failed the roster gate.
+    Use the nflverse schedule's QB for this game instead, only when that QB himself passes the same gate (A active + B ACT, not Out/Doubtful/IR).
+    Returns a QB-note tuple (short, full, source) or None (then the build still stops). A manual notes/week<N>.json QB entry is never overridden."""
+    if t in QB: return None
+    full=str(S.home_qb_name if S.home_team==t else S.away_qb_name)
+    if not full or full=='nan' or (t,full) not in PNAME: return None
+    from qb_reconfirm import same_qb,short_name
+    if same_qb(proj,full): return None
+    cand=P[(P.posteam==t)&P.passer_player_name.notna()].passer_player_name.unique()
+    short=next((n for n in cand if same_qb(n,full)),None) or short_name(full)
+    return (short,full,f'AUTO {_dt.datetime.now():%b %d %H:%M} ET: projected {proj} not confirmed by the roster gate (no QB note); '
+                        f'nflverse schedule QB {full} passes the gate (ESPN roster active + nflverse ACT, not Out/Doubtful/IR), so he is projected',True)
 def rep(a,h,date,ko,venue,eid,wxk):
     S=sched[(sched.week==WEEK)&(sched.away_team==a)&(sched.home_team==h)].iloc[0]
     V=venue_of(S);neutral=V['neutral']  # REFINE R1: neutral site from the nflverse schedule (was hard-coded HOU@JAX); VENUE OVERRIDE Oct 20: venue_overrides.json can set it
@@ -292,7 +305,10 @@ def rep(a,h,date,ko,venue,eid,wxk):
         q=qbname(t)
         qfull=QB[t][1] if t in QB else None
         qid_=P[(P.posteam==t)&(P.passer_player_name==q)].passer_player_id.mode()
-        if not ((len(qid_) and (t,qid_.iat[0]) in PASS) or (qfull and (t,qfull) in PNAME)): raise SystemExit(f'GATE FAIL: {t} QB {q} not confirmed by roster gate')
+        if not ((len(qid_) and (t,qid_.iat[0]) in PASS) or (qfull and (t,qfull) in PNAME)):
+            fb=sched_qb_fallback(t,S,q)
+            if not fb: raise SystemExit(f'GATE FAIL: {t} QB {q} not confirmed by roster gate')
+            QB[t]=fb;print(f'QB GATE FALLBACK {t}: {fb[2]}');q=qbname(t);qfull=fb[1]
         T[t]=dict(qb=q,qs=qbstats(t,q),pl=players(t,q),inj=inj(t),outs=out_names(t),opp=o,home=ih)
     lines=[]
     L=lines.append
