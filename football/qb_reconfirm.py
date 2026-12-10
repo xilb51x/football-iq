@@ -89,8 +89,8 @@ def same_qb(a, b):
 def short_name(full):
     """Fernando Mendoza -> F.Mendoza (stale_qb_check / gen.py note[0] style)."""
     s = re.sub(r"['’]", '', full or '').strip()
-    s = re.sub(r'\b(jr|sr|iii|ii|iv)\.?\b', '', s, flags=re.I).strip()
-    parts = [p for p in re.split(r'\s+', s) if p]
+    s = re.sub(r'\b(jr|sr|iii|ii|iv)\.?(?=\s|,|$)', '', s, flags=re.I).strip(' ,')
+    parts = [p for p in re.split(r'\s+', s) if p and p.strip('.')]
     if not parts:
         return full
     if len(parts) == 1:

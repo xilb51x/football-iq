@@ -185,3 +185,12 @@ def test_postinactives_runs_reconfirm_before_stale_check():
     i = src.index('qb_reconfirm.py --window')
     j = src.index('stale_qb_check.py --strict')
     assert i < j
+
+
+def test_short_name_drops_suffixes():
+    from qb_reconfirm import short_name
+    assert short_name('Anthony Richardson Sr.') == 'A.Richardson'   # Week 14 publish blocker ('A..')
+    assert short_name('Michael Penix Jr.') == 'M.Penix'
+    assert short_name('Robert Griffin III') == 'R.Griffin'
+    assert short_name('C.J. Stroud') == 'C.Stroud'
+    assert short_name('Fernando Mendoza') == 'F.Mendoza'
