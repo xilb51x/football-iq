@@ -356,7 +356,81 @@ function syncChipOverflow() {
 }
 
 // ---------- board ----------
+
+// ---------- FIB-35 (Dec 10 2026, James 6:49 PM ET): open sections survive background re-renders; accordion; "Keep sections open" ----------
+// Root cause of "pop open stuff automatically closes": renderBoard() rebuilds the whole board (board.replaceChildren()), and the
+// 60 s background pulls call it: loadStrikes() (every pull; 401 when not signed in for slips), loadStatus() / loadMarketFlags()
+// (when the data changes). Every <details> was recreated closed. Now each collapsible has a stable key and its open state
+// is kept in OS.open, restored after every render; the scroll position is restored too.
+const OS = { open: new Set(), keep: false, restoring: false, wired: false };
+const OS_LS = "fiq_keep_sections_open";
+// [css selector, attribute that holds the stable id]
+const OS_KINDS = [["details.game-bets", "data-gb"], ["details.gb-sec", "data-gbsec"], ["details.player", "data-player"],
+  ["details.line", "data-line"], ["details.mkt", "data-mkt"]];
+function osKey(d) {
+  for (const [sel, attr] of OS_KINDS) if (d.matches(sel) && d.hasAttribute(attr)) return sel + "#" + d.getAttribute(attr);
+  return null;
+}
+function osLevel(d) {
+  // siblings at the same level: same kind, same parent scope
+  for (const [sel] of OS_KINDS) if (d.matches(sel)) return sel;
+  return null;
+}
+function osScope(d) {
+  if (d.matches("details.line")) return d.closest("details.player") || document;
+  if (d.matches("details.gb-sec")) return d.closest("details.game-bets") || document;
+  return document;   // players, game-bets, market panels: one open across the board
+}
+function osCapture() {
+  for (const [sel] of OS_KINDS) for (const d of document.querySelectorAll(sel)) {
+    const k = osKey(d); if (!k) continue;
+    if (d.open) OS.open.add(k); else OS.open.delete(k);
+  }
+}
+function osRestore() {
+  OS.restoring = true;
+  for (const [sel] of OS_KINDS) for (const d of document.querySelectorAll(sel)) {
+    const k = osKey(d); if (k) d.open = OS.open.has(k);
+  }
+  OS.restoring = false;
+}
+function osAccordion(d) {
+  if (OS.keep || !d.open) return;
+  const sel = osLevel(d); if (!sel) return;
+  const scope = osScope(d);
+  for (const o of scope.querySelectorAll(sel)) {
+    if (o === d || !o.open) continue;
+    if (d.contains(o) || o.contains(d)) continue;        // never close a parent or a child of the one just opened
+    if (osScope(o) !== scope) continue;                  // same scope only (e.g. lines only within the same player)
+    o.open = false;
+    const k = osKey(o); if (k) OS.open.delete(k);
+  }
+}
+function osWire() {
+  if (OS.wired) return; OS.wired = true;
+  try { OS.keep = localStorage.getItem(OS_LS) === "1"; } catch { /* private mode */ }
+  const t = $("fKeepOpen");
+  if (t) { t.checked = OS.keep; t.addEventListener("change", () => { OS.keep = t.checked; try { localStorage.setItem(OS_LS, OS.keep ? "1" : "0"); } catch { /* ignore */ } }); }
+  // toggle does not bubble, so listen in the capture phase on the document.
+  document.addEventListener("toggle", ev => {
+    const d = ev.target;
+    if (!(d instanceof HTMLDetailsElement) || OS.restoring) return;
+    const k = osKey(d); if (!k) return;
+    if (d.open) {
+      OS.open.add(k);
+      osAccordion(d);
+    } else {
+      OS.open.delete(k);
+      // a closed section forgets its open children, so reopening it starts collapsed
+      for (const c of d.querySelectorAll("details")) { const ck = osKey(c); if (ck) { OS.open.delete(ck); c.open = false; } }
+    }
+  }, true);
+}
+
 function renderBoard() {
+  osWire();
+  osCapture();
+  const scrollY = window.scrollY;
   const board = $("board"); board.replaceChildren();
   if (!B.idx) buildLegIndex();
   const q = $("fSearch").value.trim().toLowerCase(), showFinished = $("fOpen").checked;
@@ -404,7 +478,7 @@ function renderBoard() {
       // FIB-32 (Dec 10 2026): every player and every stat line starts collapsed on every load (nothing remembered).
       const nameRow = el("summary", { class: "player-name" }, el("b", { text: player }), el("span", { class: "team", text: team }),
         el("span", { class: "psum muted", text: playerSummary(ls) }), el("span", { class: "chev", text: "\u25be" }));
-      const p = el("details", { class: "player" }, nameRow);
+      const p = el("details", { class: "player", "data-player": `${g.game_id}|${k}` }, nameRow);
       p.append(el("button", { type: "button", class: "why-btn", text: "All stats for this player",
         title: "One tab per stat line. Each stat line also has its own Why these numbers button.",
         onclick: ev => { ev.stopPropagation(); openWhy(g, player, team, ls); } }));
@@ -415,6 +489,8 @@ function renderBoard() {
     board.append(card); shown++;
   }
   if (!shown) board.append(el("div", { class: "empty", text: S.games.size ? "No lines match these filters." : "No slate loaded." }));
+  osRestore();
+  if (window.scrollY !== scrollY) window.scrollTo(0, scrollY);
 }
 
 // ---------- market activity panel (Linemate): DISPLAY ONLY ----------
@@ -555,7 +631,7 @@ function renderGameBets(g, locked, onlyStat) {
   if (!bets.length) return null;
   // FIB-32b (Dec 10 2026, James 4:23 PM): game-bets block starts collapsed as one compact row (matchup + total prediction); nothing remembered.
   const tot = g.total_pts != null ? `total ${fmtNum(g.total_pts)}` : "";
-  const box = el("details", { class: "game-bets" },
+  const box = el("details", { class: "game-bets", "data-gb": g.game_id },
     el("summary", { class: "gb-head" }, el("span", { class: "stat", text: `Game bets · ${g.away} @ ${g.home}` }),
       tot ? el("span", { class: "psum num", text: tot }) : null, el("span", { class: "chev", text: "▾" })));
   // FIB-33: every listed Kalshi strike + a +-10 model grid, so the spread and total sections are their own collapsed rows.
@@ -565,7 +641,7 @@ function renderGameBets(g, locked, onlyStat) {
     const wide = stat !== "game winner";
     const nRows = new Set(rows.map(b => `${b.team}|${b.threshold}`)).size;
     const sdTxt = stat === "total pts" && g.total_sd != null ? ` · width ${fmtNum(g.total_sd)}` : (stat !== "total pts" && g.margin_sd != null ? ` · width ${fmtNum(g.margin_sd)}` : "");
-    const sec = wide ? el("details", { class: "gb-sec" }, el("summary", { class: "stat" }, `${title} (${nRows})${sdTxt}`))
+    const sec = wide ? el("details", { class: "gb-sec", "data-gbsec": `${g.game_id}|${stat}` }, el("summary", { class: "stat" }, `${title} (${nRows})${sdTxt}`))
       : el("div", { class: "gb-sec" }, el("div", { class: "stat", text: title }));
     const why = whyButton(g, { line_id: `${g.game_id}|game|${stat}|why`, game_id: g.game_id, stat, kind: "game", player: `${g.away} @ ${g.home}`, team: "" });
     if (wide) sec.append(el("div", { class: "gb-why" }, why)); else sec.firstChild.append(why);
