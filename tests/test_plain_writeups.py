@@ -183,7 +183,7 @@ def test_weather_lines():
     missing = PW.parse_weather("Raymond James Stadium: weather.gov hourly NOT FOUND (run wx.py); ESPN: {'temperature': 68, 'gust': 8, 'precipitation': 43}")
     assert "no usable game-time forecast" in PW.weather_sentence(missing).lower()
     windy = PW.parse_weather(raw.replace("wind 2 mph", "wind 18 mph") + " -> **WEATHER FLAG (8.1)** (wind)")
-    assert "trimmed passing numbers" in PW.weather_sentence(windy) and "windy" in PW.weather_sentence(windy)
+    assert "trimmed passing yards and receiving yards 5%" in PW.weather_sentence(windy) and "by 1 point" in PW.weather_sentence(windy) and "windy" in PW.weather_sentence(windy)
 
 
 def test_how_it_plays_out_uses_only_model_numbers():
@@ -306,3 +306,17 @@ def test_published_margin_explained_when_it_differs():
 def test_charters_typo_is_fixed():
     assert "charters call" not in PW.FACTORS["ftn_charting"][2]
     assert "charting services call interception-worthy" in PW.FACTORS["ftn_charting"][2]
+
+
+def test_fix_d_printed_modifiers_are_read_by_reconcile():
+    """Fix D (Dec 5 2026): the rush-yds script / lead-cut / circadian factors and the 3.3 pull size are read, not flagged as unnumbered."""
+    import sys, os
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "football"))
+    import reconcile as RC
+    d = RC.parse_driver("rush yds", "carries x YPC 4.15 (shrunk 50 car); script TRAIL x0.97; IQ lead-cut x0.92; 8.2 circadian x0.93")
+    assert [round(m["factor"], 2) for m in d["mods"]] == [0.97, 0.92, 0.93]
+    assert "script TRAIL" not in d["no_number"]
+    p = RC.parse_driver("pass yds", "att x YPA 6.90 (75/25) 1.00; 3.3 median pulled to floor band 253 -> 216 (-15%)")
+    assert p["pull"] == (253.0, 216.0)
+    old = RC.parse_driver("rush yds", "carries x YPC 4.15; script TRAIL")
+    assert "script TRAIL" in old["no_number"]

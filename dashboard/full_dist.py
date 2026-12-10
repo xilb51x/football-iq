@@ -77,9 +77,27 @@ def parse_volume_all(text):
             fl, pr, ce = float(m.group("floor")), float(m.group("pred")), float(m.group("ceil"))
         except ValueError:
             continue
+        fl, ce = band_p10_p90(stat, fl, pr, ce)
         rows.append({"away": away, "home": home, "team": team, "player_raw": player,
                      "stat": stat, "floor": fl, "prediction": pr, "ceiling": ce})
     return rows
+
+
+Z_BAND = 0.84                 # VOLUME_ALL floor/ceiling = median -/+ 0.84 SD (the volume model's 20th/80th percentile)
+Z_P10 = 1.2815515655446004    # published lines (football/model_range.py) use the 10th/90th percentile = median -/+ 1.2816 SD
+YARD_STATS = {"pass yds", "rush yds", "rec yds", "rush+rec yds"}
+
+
+def band_p10_p90(stat, fl, pr, ce):
+    """Fix C (Dec 5 2026): full-distribution lines used to show the volume model's 20th/80th percentile as 'floor' and
+    'ceiling', a band about 34% narrower than the 10th/90th that published lines use, under the same labels and the same
+    probability curve. Read the 20/80 band as a normal (same rule as model_range.normal_band) and widen it to 10/90.
+    A floor clipped at 0 stays 0. Yards round to whole yards, counts to 0.1 (the file's existing precision)."""
+    nd = 0 if stat in YARD_STATS else 1
+    f10 = 0.0 if fl <= 0 or pr <= 0 else max(0.0, pr - Z_P10 * (pr - fl) / Z_BAND)
+    c10 = pr + Z_P10 * max(0.0, ce - pr) / Z_BAND
+    f10, c10 = round(min(f10, pr), nd), round(max(c10, pr), nd)
+    return (int(f10) if nd == 0 else f10), (int(c10) if nd == 0 else c10)
 
 
 def name_map_from_published(data):
@@ -255,7 +273,7 @@ def _factor_text(row, ln):
 
 
 def _stat_why(row, vidx, layers, asof):
-    """Per-line write-up for a full-distribution stat line (floor/ceiling here are the 20th/80th percentile band)."""
+    """Per-line write-up for a full-distribution stat line (floor/ceiling are the 10th/90th percentile since Fix C, Dec 5 2026)."""
     if _LW is None or not vidx:
         return None
     try:
@@ -264,7 +282,7 @@ def _stat_why(row, vidx, layers, asof):
         if not vol:
             return None
         sib = _LW.siblings_for(vidx, row["team"], row["player"])
-        w = _LW.render_stat(row, vol=vol, layer=None, sibling=sib, band="20th/80th", published=False,
+        w = _LW.render_stat(row, vol=vol, layer=None, sibling=sib, band="10th/90th", published=False,
                             asof=asof.isoformat() if asof else None)
         text = w["text"]
         fx = _factor_text(row, layers.get(key))
@@ -345,7 +363,7 @@ def build_full_dist(season, week, football_root, postinact_root, kickoffs=None):
                 "line_id": line_id(gid, r["team"], player, r["stat"]),
                 "game_id": gid, "team": r["team"], "player": player, "stat": r["stat"],
                 "floor": r["floor"], "prediction": r["prediction"], "ceiling": r["ceiling"],
-                "td_prob": None, "lower_prob": False, "published": False, "kind": "player",
+                "td_prob": None, "lower_prob": False, "published": False, "kind": "player", "band": "p10_p90",
             }
             _ln = layers.get((row["team"], _LW._last(row["player"]), row["stat"])) if _LW is not None else None
             if _ln and _ln.get("dist") and _ln.get("dist_apply") and _ln.get("mult"):

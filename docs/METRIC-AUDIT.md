@@ -64,7 +64,7 @@ Counts below (unique metrics, not every flag; one table row each): **36 used**, 
 | Venue / roof / dome (indoor games skip 8.1) | weather flag | **yes** `venue_lib.py`; `gen.py:311–322` | operational |
 | Short-field edge §2.3 (≥5 yards) | team points +1.5 when it triggers | **yes** `gen.py:414` | rulebook |
 | Questionable / pending-inactives blanking | line omitted or blank until inactives | **yes** `thresholds.py` / gate flags | operational |
-| Stale-QB check / `qb_reconfirm.py` (PR #50) | which QB is used; not a numeric modifier | **yes** (identity / gate) `football/qb_reconfirm.py`, `stale_qb_check.py` | operational, merged |
+| Stale-QB check / `qb_reconfirm.py` (PR #50; auto starter swap Dec 5 2026) | which QB is used (hand notes + `notes/week<N>_auto.json`); not a numeric modifier | **yes** (identity / gate) `football/qb_reconfirm.py`, `stale_qb_check.py` | operational, merged |
 | F14.17 / F14.26 neutral-state pass rate, 60% last 4 / 40% season | pass rate baseline | **yes** `volume.py:18–23,75` | documented, live |
 | Depth charts | **partial** — roster gate and F1 (OL starter out); not full OL/DL/CB matchup adjustments | `gen.py:336–341,511–512` | F1 is in the IQ score; named-mismatch pressure is NOT FOUND |
 | Line health (OL hit%/sack%, F1, 3.3 conditions) | **partial** — feeds 3.3 and IQ F1, not a stand-alone yards multiplier | `gen.py:327–341` | live as a trigger, not as a continuous grade |

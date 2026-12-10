@@ -184,7 +184,7 @@ def weather_sentence(w, fired_note=None):
         bits.append(pp)
     base = ", ".join(bits) if bits else "Forecast checked"
     if w.get("fired"):
-        return f"{base}. That is rough enough that we trimmed passing numbers and each team's score a little."
+        return f"{base}. That is rough enough that we trimmed passing yards and receiving yards 5% (yards per attempt and per target x0.95) and each team's score by 1 point."  # FIX D: numbers stated (volume.py windy x0.95; game model 8.1 wind -1)
     return f"{base}. Not bad enough to change our numbers."
 
 
@@ -520,7 +520,7 @@ def plain_volume_adjustment(a, rec):
             s = (f"Season calibration: our earlier weeks ran high on this stat, so we scale back {abs(round((v - 1) * 100)):.0f}%"
                  if v < 1 else "Season calibration against earlier weeks")
     elif name.startswith("3.7 check-down"):
-        s = ("Under pressure, throws get shorter: backs and tight ends catch more" if "RB/TE" in inp
+        s = ("Under pressure, throws get shorter: backs and tight ends catch more (+10% catches)" if "RB/TE" in inp
              else "Under pressure, throws get shorter: outside receivers lose yards (-10%)")
     elif "reconciled to the QB" in name:
         m = re.search(r"x([\d.]+)", inp)

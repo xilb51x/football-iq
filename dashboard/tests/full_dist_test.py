@@ -33,8 +33,16 @@ class TestFullDist(unittest.TestCase):
         self.assertEqual(aj["team"], "MIN")
         self.assertEqual(aj["away"], "MIN")
         self.assertEqual(aj["home"], "SF")
-        self.assertEqual((aj["floor"], aj["prediction"], aj["ceiling"]), (1.0, 11.0, 21.0))
+        # Fix C: VOLUME_ALL's 20th/80th band (1 / 11 / 21) is widened to the 10th/90th the published lines use
+        self.assertEqual((aj["floor"], aj["prediction"], aj["ceiling"]), (0, 11.0, 26))
         self.assertEqual(next(r for r in rows if r["player_raw"] == "B.Purdy")["team"], "SF")
+
+    def test_band_p10_p90(self):
+        # yards: median 50, 20/80 band 25..90 -> 10/90 = 50 -/+ 1.2816 x (25 / 0.84, 40 / 0.84)
+        self.assertEqual(F.band_p10_p90("rush yds", 25.0, 50.0, 90.0), (12, 111))
+        # counts keep 0.1 precision; a floor already at 0 stays 0
+        self.assertEqual(F.band_p10_p90("receptions", 1.6, 3.0, 4.3), (0.9, 5.0))
+        self.assertEqual(F.band_p10_p90("rush att", 0.0, 3.1, 5.2), (0.0, 6.3))
 
     def test_p_td(self):
         self.assertAlmostEqual(F.p_td(0), 0.0)

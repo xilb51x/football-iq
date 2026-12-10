@@ -144,9 +144,20 @@ export function validateAgainstSlate(slip, slate, nowMs, status = null, dist = n
 // ---- server-side model numbers (069b item 2): the page's model / model_p are never trusted ----
 const DEFAULT_CAL = { p_floor: 0.8, p_pred: 0.5, p_ceil: 0.15, n: 0 };
 const clampP = p => Math.min(0.99, Math.max(0.01, p));
-// Same curve as README "Probability curve" / app.js pAtLeast / the bot's p_at_least. Returns P(actual >= x) or null (TD with x > 1).
+// Same curve as README "Probability curve" / app.js pAtLeast / the bot's p_at_least. Returns P(actual >= x) or null (TD with x > 3).
+// Anytime TD at x TDs: the model's chance of 1+ TD is 1 - e^(-expected TDs) (Poisson; see the Why panel), so
+// expected TDs = -ln(1 - td_prob) and P(x or more) = 1 - sum_{k<x} e^-lam lam^k / k!. 2+ and 3+ come from the same number.
+export function tdAtLeast(tdProb, x) {
+  if (tdProb == null || !Number.isFinite(+tdProb)) return null;
+  if (x <= 0) return 0.99;
+  if (x > 3) return null;
+  const lam = -Math.log(1 - Math.min(Math.max(+tdProb, 0), 0.99));
+  let cdf = 0, term = Math.exp(-lam);
+  for (let k = 0; k < x; k++) { cdf += term; term *= lam / (k + 1); }
+  return clampP(1 - cdf);
+}
 export function pAtLeast(m, stat, x) {
-  if (stat === "anytime TD") return x <= 1 ? clampP(m.td_prob ?? 0) : null;
+  if (stat === "anytime TD") return tdAtLeast(m.td_prob ?? 0, x);
   const pts = [[0, 1]];
   // p_ceil = share with actual > ceiling = actual >= ceiling + 1 (whole numbers), so it anchors at ceiling + 1 (R20-01b).
   for (const [v, p] of [[m.floor, m.p_floor], [m.prediction, m.p_pred], [m.ceiling == null ? null : m.ceiling + 1, m.p_ceil]]) {

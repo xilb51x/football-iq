@@ -95,4 +95,5 @@ def test_dist_floor_ceiling_band_is_disclosed():
     slate = _week_slate()
     dist = [l for l in slate["lines"] if "|dist|" in l["line_id"] and l["stat"] != "anytime TD"]
     assert dist
-    assert all("20th and 80th percentile" in l["why"]["text"] for l in dist)
+    # Fix C (Dec 5 2026): dist lines now carry the 10th/90th band and say how it was read from the volume model's 20th/80th
+    assert all("widened to the 10th/90th" in l["why"]["text"] and "20th and 80th percentile" not in l["why"]["text"] for l in dist)

@@ -70,7 +70,7 @@ for l in src:
         out.append('| '+' | '.join(c)+' |');continue
     out.append(l)
 flush()
-if _CONS and out and not any(x.startswith('CONSERVATIVE PUBLISHING') for x in out[:6]): out.insert(1,'CONSERVATIVE PUBLISHING (Oct 25 2026): the second number in each cell is the published conservative number (hit = actual >= it), not the model median; floors are capped at it. Model medians: PUBLISHED_MEDIANS.md.')
+if _CONS and out and not any(x.startswith(('CONSERVATIVE PUBLISHING','LEGACY CONSERVATIVE NUMBERS')) for x in out[:6]): out.insert(1,'LEGACY CONSERVATIVE NUMBERS (Oct 25 2026 publish_conservative; Fix F Dec 5 2026 relabel): the second number in each cell is the THRESHOLDS.md conservative number, NOT the dashboard prediction. The dashboard floor / prediction / ceiling are the model range (10th percentile / model median x football factors / 90th percentile, Nov 30 2026 rule): see PUBLISHED.json and PUBLISHED_MEDIANS.md. This file does not feed the TD model (US.pkl is built from the volume-model medians before this rewrite).')
 open(f'{OUT}/USER_STATS.md','w').write(re.sub(r'(\*\*Most rushing yards:\*\*[^\n]*\n)\n+',r'\1\n\n','\n'.join(out)))  # PROCESS Oct 20: idempotent (one blank line after the leaders row)
 # ---- INDEX.md
 from pub_lib import week_label as _wl
