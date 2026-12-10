@@ -7,6 +7,13 @@ Newest first. Times are ET. Maintained by the CTO bot.
 
 
 
+## Dec 10 2026, 6:45 PM ET (Football IQ Bot, FIB-34): QB volatility tested for game-line widths — not shipped
+- James 6:20 PM ET: "add QB volatility, backtest it and deploy if it beats current". New harness `football-db/backtest/game_sd_qb_backtest.py`, report `docs/audit/GAME-SD-QB-BACKTEST.md`. QB features (pre-game only): starter's shrunk points SD in earlier starts (EB, K=8, last 16), backup/first-start (<3 starts), QB change vs last game, starter Questionable/Doubtful; both teams combined.
+- Total vs current FIB-33: NLL 4.02651 vs 4.02658 (diff -0.00007, SE 0.00097, t=-0.07, 7/12 seasons better), strike Brier/log loss identical, real 2026 graded NLL 4.09385 vs 4.08835 (worse) → treated as a tie, NOT shipped (judgment call, see report).
+- Margin vs flat: NLL 4.00318 vs 4.00193 (worse); winner Brier 0.22497 vs 0.22510; real 2026 winner Brier 0.18944 vs 0.18925 (worse) → NOT shipped.
+- Game-line write-ups now say "QB volatility: tested, not used" with these numbers (`football/line_why.py`); `dashboard/game_sd_coef.json` records the result. Widths and probabilities unchanged.
+- Undo: revert this PR and republish.
+
 ## Dec 10 2026, 6:00 PM ET (Football IQ Bot, FIB-33): per-game total width, every Kalshi strike, spreads for both teams
 - Why: every game showed the same 5-row pattern (projection ±2, one league-wide 13.91 width); HOU@WAS (margin 0) had no spread rows.
 - Totals: per-game SD = graded flat SD × exp(0.468·ln(total/44) + 0.0141·dome + 0.0804·[wind≥15] − 0.0473·|margin|/7) ÷ 0.9985 (`dashboard/game_bets.py::game_total_sd`, coefficients `dashboard/game_sd_coef.json`). Wind = the model's own pre-kickoff forecast from the newest WHY.json game record; roof from the schedule.
