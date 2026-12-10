@@ -89,3 +89,14 @@ def test_td_writeup_shows_range_and_math():
     assert "How sure is this chance? Range" in t and "prediction" in t and "13.91 ÷ √2" in t and "33 graded games" in t
     assert w["math"]["ok"]
     assert "How sure is this chance" not in LW.render_td({"player": "J", "team": "IND", "td_prob": e["v2"]["p"]}, etd_why=e)["text"]
+
+
+def test_td_writeup_explains_2plus_3plus_yes_no():
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "football"))
+    import line_why as LW
+    w = LW._render_td_core({"player": "A", "team": "MIN", "td_prob": 0.3})
+    t = w["text"]
+    assert "## 2+ and 3+ TDs: Yes and No" in t and "No, under 2 TDs" in t and "No, under 3 TDs" in t
+    p2 = LW.td_at_least(0.3, 2)
+    lam = -math.log(0.7)
+    assert abs(p2 - (1 - math.exp(-lam) * (1 + lam))) < 1e-12

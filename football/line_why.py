@@ -165,6 +165,7 @@ def _render_td_core(line, team_pts=None, opp=None, etd_why=None, asof=None):
          f"- No {pct(no, 1)} = 100% − {pct(yes, 1)}. It is not a separate forecast: No is always 100% minus Yes.",
          f"- {label_note(no)} Only the No (or Under) side is ever tagged. The dashboard has no 'Strong Yes' label, so a high Yes chance shows no tag.",
          ""]
+    L.extend(_td_multi_lines(yes))
     L.append("## How the number was built")
     ok_math, flag, issues = True, None, []
     if etd_why:
@@ -237,6 +238,31 @@ def _render_td_core(line, team_pts=None, opp=None, etd_why=None, asof=None):
     L.append("> Football data only. A flagged line means the model did not record a step; the missing step is listed, never filled in." + (f" Built {_asof_txt(asof)}." if asof else ""))
     return {"text": "\n".join(L) + "\n", "math": {"ok": ok_math, "flag": flag, "summary": ("; ".join(issues) if issues else "Adds up."), "kind": "td"}}
 
+
+
+def td_at_least(td_prob, x):
+    """P(x or more TDs) from the 1+ TD chance, Poisson with expected TDs = -ln(1 - td_prob). Same as the dashboard's tdAtLeast."""
+    if td_prob is None or x > 3:
+        return None
+    lam = -math.log(1 - min(max(float(td_prob), 0.0), 0.99))
+    cdf, term = 0.0, math.exp(-lam)
+    for k in range(x):
+        cdf += term
+        term *= lam / (k + 1)
+    return max(0.0, min(1.0, 1 - cdf))
+
+
+def _td_multi_lines(yes):
+    lam = -math.log(1 - min(max(float(yes), 0.0), 0.99))
+    out = ["## 2+ and 3+ TDs: Yes and No",
+           f"- Expected TDs = −ln(1 − {min(float(yes), 0.99):.4f}) = {lam:.3f}. P(x or more TDs) = 1 − (chance of 0, 1, … x−1 TDs), Poisson."]
+    for x in (2, 3):
+        py = td_at_least(yes, x)
+        pn = 1 - py
+        out.append(f"- {x}+ TDs: Yes {pct(py, 1)}. No, under {x} TDs {pct(pn, 1)} = 100% − {pct(py, 1)}."
+                   + (f" Strong No: the No side is {pct(pn)}, at or above the 65% cutoff." if pn >= 0.65 else f" No tag: the No side is {pct(pn)}, under the 65% cutoff."))
+    out.append("")
+    return out
 
 
 def _td_range_lines(line, r, yes):

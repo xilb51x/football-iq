@@ -409,3 +409,26 @@ a[href*="netlify.com"], .netlify-badge, #netlify-badge, [data-nf-badge] { displa
 .why-flag.break { background: #7a1f24; color: #ffd9db; }
 .why-flag.gap { background: #5c4a1f; color: #f3e6b3; }
 .gb-sec > .stat { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+/* FIB-32 (Dec 10 2026): collapsed-by-default players and stat lines, smaller mobile fonts. */
+summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+.chev { margin-left: auto; color: var(--muted); font-size: 12px; transition: transform .15s; }
+details[open] > summary .chev { transform: rotate(180deg); }
+details.player > summary.player-name { min-height: 36px; padding: 4px 0; font-size: 14px; margin-bottom: 0; }
+.psum { font-size: 11px; font-weight: 500; }
+details.player { padding: 2px 14px 2px; }
+details.line > summary.line-head { min-height: 36px; align-items: center; margin-bottom: 0; padding: 2px 0; }
+.line-tools { display: flex; justify-content: flex-end; margin: 2px 0 4px; }
+@media (max-width: 600px) {
+  .player-name { font-size: 14px; }
+  .stat { font-size: 13px; }
+  .nums { font-size: 12px; }
+  .pick { min-height: 44px; padding: 4px 3px; gap: 0; }
+  .pick .tier { font-size: 10px; }
+  .pick .val { font-size: 14px; }
+  .pick .p { font-size: 11px; }
+  .picks { gap: 6px; }
+  .line { padding: 2px 0 4px; }
+  .why-btn { font-size: 11px; min-height: 32px; }
+}

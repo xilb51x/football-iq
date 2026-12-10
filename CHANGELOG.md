@@ -6,6 +6,13 @@ Newest first. Times are ET. Maintained by the CTO bot.
 
 
 
+
+## Dec 10 2026, 4:40 PM ET (Football IQ Bot, FIB-32): No boxes for 2+ / 3+ TDs; collapsed players and stat lines; smaller mobile fonts
+- Anytime-TD cards now show No boxes for 2+ TDs ("No, under 2 TDs" = 1 − p) and 3+ TDs, styled like the anytime No box, with the same Strong No tag (No side ≥ 65%). Selectable into slips (leg threshold 2/3, side under). `dashboard/web/app.js`, `slips.js`, `dashboard/netlify/lib/draft.mjs` (loader accepts TD threshold 1/2/3 and sets tier td_multi / td_multi_no).
+- Why write-up: new section "2+ and 3+ TDs: Yes and No" with the Poisson math (`football/line_why.py`). No projection change.
+- Every player and every stat line starts collapsed on every load (`<details>`); the collapsed player row shows name, team and a short summary; tapping a line opens its Yes/No boxes and why button. Mobile fonts shrunk (box titles 14px, labels 10–11px, boxes min-height 44px).
+- Undo: revert this PR; redeploy the previous site deploy 6b1b0b18ebe62489ef38af1f.
+
 ## Dec 10 2026, 4:15 PM ET (Football IQ Bot, FIB-31): NCB sync job timeout 5 -> 15 minutes
 - `.github/workflows/football-publish.yml` and `.github/workflows/football-metrics-r21.yml`: the `ncb_sync` job's `timeout-minutes` goes from 5 to 15. The Dec 10 3:20 PM run 48638148745 lost its NCB sync to the 5-minute cap (a re-run took about 2.7 minutes).
 - Undo: revert this PR.
