@@ -7,7 +7,7 @@ Newest first. Times are ET. Maintained by the CTO bot.
 
 
 
-## Dec 10 2026, 6:55 PM ET (Football IQ Bot, FIB-35): open sections stay open across background refreshes; accordion; "Keep sections open" toggle
+## Dec 10 2026, 6:54 PM ET (Football IQ Bot, FIB-35): open sections stay open across background refreshes; accordion; "Keep sections open" toggle
 - James 6:49 PM ET: "pop open stuff automatically closes randomly… needs a stay open setting and when another tab is opened it should close all other tabs… check both mobile and desktop".
 - Root cause: `renderBoard()` rebuilds the whole board (`board.replaceChildren()`), and the 60 s background pulls call it: `loadStrikes()` on every pull (401 when not signed in for slips), `loadStatus()` / `loadMarketFlags()` when data changes, plus slip changes that redraw the board. Every `<details>` was recreated closed.
 - Fix (`dashboard/web/app.js`): each collapsible gets a stable key (game-bets `data-gb`, gb-sec `data-gbsec`, player `data-player`, line `data-line`, market panel `data-mkt`); open keys are captured before the rebuild and restored after, and the scroll position is restored.
