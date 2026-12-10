@@ -25,27 +25,28 @@ jobs:
           set -e
           mkdir -p /tmp/zit && cd /tmp/zit && npm init -y >/dev/null && npm i @netlify/zip-it-and-ship-it --no-audit --no-fund >/dev/null
           cd "$GITHUB_WORKSPACE"
-          cd /tmp/zit && node -e '
-            const z=require("@netlify/zip-it-and-ship-it");
-            z.zipFunctions("dashboard/netlify/functions","/tmp/fnz",{basePath:"dashboard"}).then(r=>{for(const f of r)console.log("fn",f.name,f.path)}).catch(e=>{console.error(e);process.exit(1)})'
-          fail=0
+          node -e '
+            const z=require("/tmp/zit/node_modules/@netlify/zip-it-and-ship-it");
+            z.zipFunctions(process.env.GITHUB_WORKSPACE+"/dashboard/netlify/functions","/tmp/fnz",{basePath:process.env.GITHUB_WORKSPACE+"/dashboard"}).then(r=>{for(const f of r)console.log("fn",f.name,f.path)}).catch(e=>{console.error(e);process.exit(1)})'
+          fail=0; seen=0
           for f in dashboard/netlify/functions/*; do n=$(basename "$f"); n=${n%.*}
-            if grep -q "@netlify/blobs" "$f"; then
+            if grep -q "@netlify/blobs" "$f"; then seen=$((seen+1))
               if unzip -l "/tmp/fnz/$n.zip" | grep -q "node_modules/@netlify/blobs/"; then echo "OK blobs bundled in $n"; else echo "FAIL blobs missing in $n"; fail=1; fi
             fi
           done
+          [ "$seen" -ge 5 ] || { echo "FAIL expected >=5 blobs functions, saw $seen"; fail=1; }
           exit $fail
       - name: Deploy to production (once)
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_TOKEN }}
         run: |
-          set -e
+          set -eo pipefail
           [ -n "$NETLIFY_AUTH_TOKEN" ] || { echo "FAIL NETLIFY_TOKEN missing"; exit 1; }
-          npx --yes netlify-cli@17 deploy --prod --no-build --dir dashboard/web --functions dashboard/netlify/functions --site 36d4d633-e8b6-411c-a9a6-5f492192dba4 --message "main ${GITHUB_SHA:0:7} via dashboard-site-deploy" 2>&1 | tee /tmp/deploy.log
+          npx --yes netlify-cli@17 deploy --prod --dir dashboard/web --functions dashboard/netlify/functions --site 36d4d633-e8b6-411c-a9a6-5f492192dba4 --message "main ${GITHUB_SHA:0:7} via dashboard-site-deploy" 2>&1 | tee /tmp/deploy.log
       - name: Smoke
         run: |
           B=https://football-iq-dash.netlify.app
-          for p in / /version.json /data/slate.json /api/slips /api/kalshi-strikes /api/market"-flags; do
+          for p in / /version.json /data/slate.json /api/slips /api/kalshi-strikes /api/market-flags; do
             printf '%s ' "$p"; curl -s -o /dev/null -w '%{http_code}\n' "$B$p"; done
           curl -s "$B/version.json"; echo
           grep -oE 'Deploy is live!?.*|https://[a-z0-9]+--football-iq-dash\.netlify\.app|Deploy ID: *[a-z0-9]+' /tmp/deploy.log || true
