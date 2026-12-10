@@ -445,3 +445,10 @@ details.game-bets[open] > summary.gb-head { border-bottom: 1px solid var(--borde
   .ou-row { grid-template-columns: 40px 1fr 1fr; gap: 6px; }
   .ou-row .pick { min-height: 44px; }
 }
+
+/* FIB-33: spread and total sections are their own collapsed rows (many strikes per game). */
+details.gb-sec > summary.stat { cursor: pointer; min-height: 36px; display: flex; align-items: center; list-style: none; font-size: 13px; }
+details.gb-sec > summary.stat::-webkit-details-marker { display: none; }
+details.gb-sec > summary.stat::after { content: "▾"; margin-left: auto; opacity: .6; }
+details.gb-sec[open] > summary.stat::after { content: "▴"; }
+.gb-why { display: flex; justify-content: flex-end; margin: 0 0 6px; }

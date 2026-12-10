@@ -7,6 +7,14 @@ Newest first. Times are ET. Maintained by the CTO bot.
 
 
 
+## Dec 10 2026, 6:00 PM ET (Football IQ Bot, FIB-33): per-game total width, every Kalshi strike, spreads for both teams
+- Why: every game showed the same 5-row pattern (projection ±2, one league-wide 13.91 width); HOU@WAS (margin 0) had no spread rows.
+- Totals: per-game SD = graded flat SD × exp(0.468·ln(total/44) + 0.0141·dome + 0.0804·[wind≥15] − 0.0473·|margin|/7) ÷ 0.9985 (`dashboard/game_bets.py::game_total_sd`, coefficients `dashboard/game_sd_coef.json`). Wind = the model's own pre-kickoff forecast from the newest WHY.json game record; roof from the schedule.
+- Walk-forward backtest (`football-db/backtest/game_sd_backtest.py`, report `docs/audit/GAME-SD-BACKTEST.md`, 2,481 test games 2015-2026 + 30 real graded 2026 games): totals per-game beat flat (NLL 4.02658 vs 4.02796; strike Brier 0.21984 vs 0.21989; real 2026 NLL 4.08835 vs 4.09427) → shipped. Margin/winner per-game did NOT beat flat (NLL 4.00220 vs 4.00193; winner Brier 0.22528 vs 0.22510) → margin stays flat 13.5 (reported, not shipped). Pace tested (b=0.002), dropped. QB volatility not wired (flagged in write-ups).
+- Strikes: every listed Kalshi KXNFLTOTAL / KXNFLSPREAD strike value (thresholds only, no prices; `dashboard/kalshi_game_strikes.py`, fail-soft) + a model grid (totals round(total)±10; spreads X.5 for both teams within ±10 of the margin). Totals keep whole-number thresholds N (= Over N−0.5) so line_ids and the trade bot's matching are unchanged; labels now read "Over 44.5". Underdog spread rows: team = underdog, over = underdog wins by more than s (Kalshi YES on that team's market).
+- Write-ups: per-game step-by-step SD math + worked checks (`football/line_why.py`); export now copies `bets_why` onto the slate (it was built on a copy and dropped). Page: spread / total sections are their own collapsed rows with counts and width (`dashboard/web/app.js`, `style.css`).
+- Means, player projections and the live trade bot are unchanged. Undo: revert this PR; redeploy site 6b1b193e43277c898be329db; republish week 14.
+
 ## Dec 10 2026, 4:40 PM ET (Football IQ Bot, FIB-32): No boxes for 2+ / 3+ TDs; collapsed players and stat lines; smaller mobile fonts
 - Anytime-TD cards now show No boxes for 2+ TDs ("No, under 2 TDs" = 1 − p) and 3+ TDs, styled like the anytime No box, with the same Strong No tag (No side ≥ 65%). Selectable into slips (leg threshold 2/3, side under). `dashboard/web/app.js`, `slips.js`, `dashboard/netlify/lib/draft.mjs` (loader accepts TD threshold 1/2/3 and sets tier td_multi / td_multi_no).
 - Why write-up: new section "2+ and 3+ TDs: Yes and No" with the Poisson math (`football/line_why.py`). No projection change.

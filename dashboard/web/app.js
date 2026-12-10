@@ -558,16 +558,22 @@ function renderGameBets(g, locked, onlyStat) {
   const box = el("details", { class: "game-bets" },
     el("summary", { class: "gb-head" }, el("span", { class: "stat", text: `Game bets · ${g.away} @ ${g.home}` }),
       tot ? el("span", { class: "psum num", text: tot }) : null, el("span", { class: "chev", text: "▾" })));
+  // FIB-33: every listed Kalshi strike + a +-10 model grid, so the spread and total sections are their own collapsed rows.
   const group = (stat, title) => {
     const rows = bets.filter(b => b.stat === stat);
     if (!rows.length) return;
-    const sec = el("div", { class: "gb-sec" }, el("div", { class: "stat", text: title }));
-    sec.firstChild.append(whyButton(g, { line_id: `${g.game_id}|game|${stat}|why`, game_id: g.game_id, stat, kind: "game", player: `${g.away} @ ${g.home}`, team: "" }));
+    const wide = stat !== "game winner";
+    const nRows = new Set(rows.map(b => `${b.team}|${b.threshold}`)).size;
+    const sdTxt = stat === "total pts" && g.total_sd != null ? ` · width ${fmtNum(g.total_sd)}` : (stat !== "total pts" && g.margin_sd != null ? ` · width ${fmtNum(g.margin_sd)}` : "");
+    const sec = wide ? el("details", { class: "gb-sec" }, el("summary", { class: "stat" }, `${title} (${nRows})${sdTxt}`))
+      : el("div", { class: "gb-sec" }, el("div", { class: "stat", text: title }));
+    const why = whyButton(g, { line_id: `${g.game_id}|game|${stat}|why`, game_id: g.game_id, stat, kind: "game", player: `${g.away} @ ${g.home}`, team: "" });
+    if (wide) sec.append(el("div", { class: "gb-why" }, why)); else sec.firstChild.append(why);
     if (stat === "total pts") {
       const by = new Map();
       for (const b of rows) { if (!by.has(b.threshold)) by.set(b.threshold, []); by.get(b.threshold).push(b); }
-      for (const [thr, pair] of by) {
-        const r = el("div", { class: "ou-row" }, el("span", { class: "ou-thr num", text: String(thr) }));
+      for (const [thr, pair] of [...by].sort((x, y) => x[0] - y[0])) {
+        const r = el("div", { class: "ou-row" }, el("span", { class: "ou-thr num", text: canonThr(Number(thr) - 0.5) }));
         for (const side of ["over", "under"]) {
           const b = pair.find(x => x.side === side);
           if (b) r.append(pickButton(b, { tier: side, side: b.side, t: b.threshold }, locked));
@@ -577,10 +583,17 @@ function renderGameBets(g, locked, onlyStat) {
       }
     } else if (stat === "spread") {
       const by = new Map();
-      for (const b of rows) { if (!by.has(b.threshold)) by.set(b.threshold, []); by.get(b.threshold).push(b); }
-      for (const [, pair] of by) {
+      for (const b of rows) { const k = `${b.team}|${b.threshold}`; if (!by.has(k)) by.set(k, []); by.get(k).push(b); }
+      // favorite's rows first (smallest strike up), then the underdog's
+      const fav = g.winner;
+      const keys = [...by.keys()].sort((x, y) => {
+        const [tx, sx] = x.split("|"), [ty, sy] = y.split("|");
+        if (tx !== ty) return tx === fav ? -1 : (ty === fav ? 1 : tx.localeCompare(ty));
+        return Number(sx) - Number(sy);
+      });
+      for (const k of keys) {
         const r = el("div", { class: "ou-row gb-spread-row" });
-        for (const b of pair) r.append(pickButton(b, { tier: "game", side: b.side, t: b.threshold }, locked));
+        for (const b of by.get(k).sort((x, y) => (x.side === "over" ? -1 : 1) - (y.side === "over" ? -1 : 1))) r.append(pickButton(b, { tier: "game", side: b.side, t: b.threshold }, locked));
         markBest(r);
         sec.append(r);
       }
@@ -593,7 +606,7 @@ function renderGameBets(g, locked, onlyStat) {
     box.append(sec);
   };
   group("game winner", "Game winner");
-  group("spread", "Spread lines near our predicted margin");
+  group("spread", "Spread lines");
   group("total pts", "Total points");
   return box;
 }
@@ -725,7 +738,7 @@ function fallbackBetWhy(g, stat) {
     `- Projected margin: ${g.winner} by ${whyN(g.margin)}; projected total: ${whyN(g.total_pts)} points.`, "", "## How the percentages are built"];
   if (stat === "game winner") L.push("- Chance a team wins = the normal-curve chance that the true margin is above zero, with a spread of 13.5 points: P(win) = Φ(projected margin ÷ 13.5). The other team's chance is 100% minus that.");
   else if (stat === "spread") L.push("- Chance a team covers a spread = 1 − Φ((spread − projected margin) ÷ 13.5). The Under side of a spread line is simply 100% minus the Over side.");
-  else L.push(`- Chance of at least N total points = 1 − Φ(((N − 0.5) − projected total) ÷ ${whyN((S.slate && S.slate.total_sd) || TOTAL_SD_DEFAULT)}). The Under side is 100% minus the Over side.`);
+  else L.push(`- Chance of at least N total points = 1 − Φ(((N − 0.5) − projected total) ÷ ${whyN(g.total_sd || (S.slate && S.slate.total_sd) || TOTAL_SD_DEFAULT)}). The Under side is 100% minus the Over side.`);
   L.push("- The 13.5-point margin spread (and the total-points spread) is a fixed width, not a per-game forecast. Flagged: it does not widen for games with more uncertain quarterbacks or weather.",
     "- 'Strong No/Under' means the No or Under side is at or above 65%.", "", "## Where the projected margin and total come from",
     "See the game overview for each team's drives, points per drive and adjustments. The projected score there is the source for both numbers above.", "",

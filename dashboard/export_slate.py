@@ -134,6 +134,57 @@ def add_published(a, now, sched, games, lines):
     return n
 
 
+def _why_sources(a):
+    """(paths, records) for this week's WHY.json files, newest first. Fail-soft: ([], [])."""
+    try:
+        sys.path.insert(0, os.path.join(HERE, "..", "football"))
+        import explain as _EX
+        roots = [os.environ.get("FOOTBALL_ROOT") or "", "/workspace/football",
+                 os.path.join(HERE, "..", "football"), os.path.dirname(a.published or "") if a.published else ""]
+        # Prefer the WHY.json written next to the PUBLISHED.json this export read, so text and numbers come from one build.
+        side = [os.path.join(os.path.dirname(p_), "WHY.json") for p_ in sorted(glob.glob(a.published))] if a.published else []
+        side = [p_ for p_ in side if os.path.exists(p_)]
+        # All of this week's WHY.json files (full publish + every post-inactives window), newest first; a window build only
+        # covers its own games, so earlier windows' write-ups must stay attachable. attach_to_slate keeps only records whose
+        # floor / prediction / ceiling equal the line's.
+        if os.environ.get("WHY_JSON"):
+            paths = [os.environ["WHY_JSON"]]
+        else:
+            paths = sorted(side, key=os.path.getmtime, reverse=True) + [p_ for p_ in _EX.find_whys(a.week, [r for r in roots if r]) if p_ not in side]
+        return paths, (_EX.load_whys(paths) if paths else [])
+    except Exception as e:
+        print(f"WARN why sources: {e}", file=sys.stderr)
+        return [], []
+
+
+def game_sd_context(con, season, week, why_recs):
+    """{game_id: {dome, wind_mph, wind_source}} for the per-game total SD. Roof from the schedule; wind from the model's
+    own pre-kickoff forecast in the newest WHY.json game record (the same forecast the projection used). Unknown wind
+    stays None (treated as under 15 mph and flagged in the write-up)."""
+    ctx = {}
+    try:
+        for gid, roof in con.execute("select game_id, roof from games where season = ? and week = ?", [season, week]).fetchall():
+            ctx[gid] = {"dome": str(roof or "").lower() in ("dome", "closed"), "wind_mph": None, "wind_source": None}
+    except Exception as e:
+        print(f"WARN game sd context: {e}", file=sys.stderr)
+    seen = set()
+    for rec in why_recs or []:   # newest file first: keep the first record per game
+        if rec.get("kind") != "game":
+            continue
+        gid = rec.get("game_id") or (f"{season}_{int(week):02d}_{rec.get('away')}_{rec.get('home')}" if rec.get("away") else None)
+        if not gid or gid in seen:
+            continue
+        seen.add(gid)
+        w = rec.get("weather") or {}
+        c = ctx.setdefault(gid, {"dome": False, "wind_mph": None, "wind_source": None})
+        if w.get("indoors"):
+            c["dome"] = True
+        if w.get("found") and w.get("wind") is not None:
+            c["wind_mph"] = int(w["wind"])
+            c["wind_source"] = "model forecast" + (f" pulled {w['pulled']}" if w.get("pulled") else "")
+    return ctx
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default=os.environ.get("FDB", "/workspace/football-db/football.duckdb"))
@@ -143,6 +194,7 @@ def main():
     ap.add_argument("--min-graded", type=int, default=30)
     ap.add_argument("--published", help="PUBLISHED.json glob for not-yet-frozen games (default football/week{N}/PUBLISHED.json)")
     ap.add_argument("--no-published", action="store_true", help="frozen games only")
+    ap.add_argument("--no-listed-strikes", action="store_true", help="model strike grid only (skip the Kalshi strike-value list)")
     a = ap.parse_args()
     if not os.path.exists(a.db):
         print(f"EXPORT ERROR: DB not found: {a.db}", file=sys.stderr)
@@ -219,10 +271,27 @@ def main():
         return 1
 
     # Game winner / spread / total from OUR margin and total only (dashboard/game_bets.py). Never copied from a book.
+    # FIB-33: per-game total SD (football inputs: projected total, dome, wind 15+, projected margin) + every listed Kalshi
+    # strike VALUE (threshold only, no prices) + a wide model grid.
     sys.path.insert(0, HERE)
     from game_bets import attach_game_bets, total_sd_from_grades
     total_sd, n_tot = total_sd_from_grades(con, a.season, a.week)
-    attach_game_bets(games, total_sd=total_sd)
+    why_paths, why_recs = _why_sources(a)
+    ctx = game_sd_context(con, a.season, a.week, why_recs)
+    listed, strike_note = {}, "listed strikes skipped (--no-listed-strikes)"
+    if not a.no_listed_strikes:
+        from kalshi_game_strikes import listed_strikes
+        listed, strike_note = listed_strikes(list(games.values()))
+    print(f"GAME LINES: {strike_note}")
+    attach_game_bets(games, total_sd=total_sd, total_sd_n=n_tot, ctx=ctx, listed=listed)
+    try:   # game-line write-ups with the per-game SD arithmetic; fail-soft (the page has a plain fallback)
+        sys.path.insert(0, os.path.join(HERE, "..", "football"))
+        import line_why as _LW
+        for g in games.values():
+            g["bets_why"] = {key: _LW.render_game_bet(g, st, total_sd=total_sd)
+                             for key, st in (("winner", "game winner"), ("margin", "spread"), ("total", "total pts"))}
+    except Exception as e:
+        print(f"WARN game-line write-ups: {e}", file=sys.stderr)
 
     out = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
@@ -238,21 +307,9 @@ def main():
     try:
         sys.path.insert(0, os.path.join(HERE, "..", "football"))
         import explain as _EX
-        roots = [os.environ.get("FOOTBALL_ROOT") or "", "/workspace/football",
-                 os.path.join(HERE, "..", "football"), os.path.dirname(a.published or "") if a.published else ""]
-        # Prefer the WHY.json written next to the PUBLISHED.json this export read, so text and numbers come from one build.
-        side = [os.path.join(os.path.dirname(p_), "WHY.json") for p_ in sorted(glob.glob(a.published))] if a.published else []
-        side = [p_ for p_ in side if os.path.exists(p_)]
-        # All of this week's WHY.json files (full publish + every post-inactives window), newest first; a window build only
-        # covers its own games, so earlier windows' write-ups must stay attachable. attach_to_slate keeps only records whose
-        # floor / prediction / ceiling equal the line's.
-        if os.environ.get("WHY_JSON"):
-            paths = [os.environ["WHY_JSON"]]
-        else:
-            paths = sorted(side, key=os.path.getmtime, reverse=True) + [p_ for p_ in _EX.find_whys(a.week, [r for r in roots if r]) if p_ not in side]
+        paths, recs = why_paths, why_recs
         wp = ", ".join(paths)
         if paths:
-            recs = _EX.load_whys(paths)
             trial = json.loads(json.dumps(out))  # attach on a copy; adopt only if clean
             _EX.attach_to_slate(trial, recs)
             bad = sorted({k for o in (trial["lines"] + trial["games"]) if o.get("why") for k in keys(o["why"]) if banned(k)})
@@ -265,6 +322,8 @@ def main():
                 for src, dst in zip(trial["games"], out["games"]):
                     if src.get("why"):
                         dst["why"] = src["why"]
+                    if src.get("bets_why"):   # FIB-33: the game-line write-ups were built on the copy but never copied back
+                        dst["bets_why"] = src["bets_why"]
                 print(f"EXPLAIN: attached why on {sum(1 for l in out['lines'] if l.get('why'))}/{len(out['lines'])} lines and {sum(1 for g in out['games'] if g.get('why'))} games from {wp}")
     except Exception as e:
         print(f"EXPLAIN SKIPPED (export continues): {e}")

@@ -1,0 +1,120 @@
+{
+ "_note": "FIB-33 per-game total-points SD shape. Fit by football-db/backtest/game_sd_backtest.py (walk-forward, football data only, no betting lines). Production: total SD = graded flat SD x exp(b.x - b0) / shape_mean. Margin/winner per-game SD did NOT beat flat out of sample, so margin stays flat 13.5.",
+ "features": [
+  "intercept",
+  "log_total",
+  "dome",
+  "wind15",
+  "abs_margin7"
+ ],
+ "fit_seasons": [
+  2006,
+  2026
+ ],
+ "n_games": 4350,
+ "total": {
+  "b": [
+   2.611223,
+   0.468027,
+   0.014114,
+   0.08043,
+   -0.047289
+  ],
+  "shape_mean": 0.998452
+ },
+ "margin_shipped": false,
+ "backtest_oos": {
+  "total": {
+   "nll": [
+    4.02796,
+    4.02658
+   ],
+   "cov50": [
+    0.5135,
+    0.51511
+   ],
+   "cov80": [
+    0.80653,
+    0.80774
+   ],
+   "strike_brier": [
+    0.21989,
+    0.21984
+   ],
+   "strike_logloss": [
+    0.63064,
+    0.63052
+   ]
+  },
+  "margin": {
+   "nll": [
+    4.00193,
+    4.0022
+   ],
+   "cov50": [
+    0.57316,
+    0.57759
+   ],
+   "cov80": [
+    0.81822,
+    0.82144
+   ],
+   "win_brier": [
+    0.2251,
+    0.22528
+   ],
+   "win_logloss": [
+    0.64173,
+    0.64216
+   ],
+   "strike_brier": [
+    0.21484,
+    0.21481
+   ],
+   "strike_logloss": [
+    0.61986,
+    0.61978
+   ]
+  }
+ },
+ "backtest_real_2026": {
+  "total": {
+   "n": 30,
+   "flat": {
+    "nll": 4.09427,
+    "cov50": 0.53333,
+    "cov80": 0.83333,
+    "strike_brier": 0.2176,
+    "strike_logloss": 0.62572
+   },
+   "per_game": {
+    "nll": 4.08835,
+    "cov50": 0.56667,
+    "cov80": 0.83333,
+    "strike_brier": 0.21736,
+    "strike_logloss": 0.62511
+   }
+  },
+  "margin": {
+   "n": 30,
+   "flat": {
+    "nll": 3.86448,
+    "cov50": 0.5,
+    "cov80": 0.9,
+    "win_brier": 0.18925,
+    "win_logloss": 0.56268,
+    "strike_brier": 0.22155,
+    "strike_logloss": 0.6341
+   },
+   "per_game": {
+    "nll": 3.86398,
+    "cov50": 0.53333,
+    "cov80": 0.93333,
+    "win_brier": 0.19031,
+    "win_logloss": 0.56579,
+    "strike_brier": 0.22107,
+    "strike_logloss": 0.63292
+   }
+  }
+ }
+}

@@ -409,24 +409,91 @@ def render_stat(line, vol=None, layer=None, sibling=None, calibration=None, band
 
 
 # ---------------------------------------------------------------------------------------------------- game bets
+def _phi(z):
+    return 0.5 * (1 + math.erf(z / math.sqrt(2)))
+
+
+def _example_rows(bets, stat):
+    """Up to 3 published rows (near even, and one each side) for the worked check."""
+    rows = [b for b in (bets or []) if b.get("stat") == stat and b.get("side") == "over" and b.get("model_p") is not None]
+    if not rows:
+        return []
+    rows.sort(key=lambda b: abs(b["model_p"] - 0.5))
+    pick = [rows[0]]
+    hi = [b for b in rows if b["model_p"] >= 0.70]
+    lo = [b for b in rows if b["model_p"] <= 0.30]
+    if hi:
+        pick.append(min(hi, key=lambda b: b["model_p"]))
+    if lo:
+        pick.append(max(lo, key=lambda b: b["model_p"]))
+    return pick
+
+
 def _render_game_bet_core(game, stat, bets=None, total_sd=None, asof=None):
-    """One write-up for a game-level line group (winner / spread / total)."""
+    """One write-up for a game-level line group (winner / spread / total), with the per-game SD steps (FIB-33)."""
     away, home = game.get("away"), game.get("home")
     margin, total, winner = game.get("margin"), game.get("total_pts"), game.get("winner")
+    bets = bets if bets is not None else (game.get("bets") or [])
+    msd = float(game.get("margin_sd") or 13.5)
+    tsd = float(game.get("total_sd") or total_sd or 13.7)
+    sm = game.get("sd_math") or {}
+    dog = home if winner == away else away
+    m = float(margin or 0.0)
     L = [f"{away} @ {home}: {LABEL.get(stat, stat)}", ""]
     L.append("## Our numbers")
     L.append(f"- Projected margin: {winner} by {_n(margin)}; projected total: {_n(total)} points.")
     L.append("")
     L.append("## How the percentages are built")
-    if stat == "game winner":
-        L.append("- Chance a team wins = the normal-curve chance that the true margin is above zero, with a spread of 13.5 points: P(win) = Φ(projected margin ÷ 13.5).")
-        L.append(f"- Check: Φ({_n(margin)} ÷ 13.5) = Φ({(margin or 0) / 13.5:.3f}) = {pct(0.5 * (1 + math.erf(((margin or 0) / 13.5) / math.sqrt(2))), 1)} for {winner}; the other team is 100% minus that.")
-    elif stat == "spread":
-        L.append("- Chance a team covers a spread = 1 − Φ((spread − projected margin) ÷ 13.5). The Under side of a spread line is simply 100% minus the Over side.")
+    if stat in ("game winner", "spread"):
+        L.append(f"- The final margin is treated as a bell curve centred on our projected margin ({winner} by {_n(margin)}) with a width (standard deviation) of {msd:g} points.")
+        L.append("- Why the same width for every game: we tested a per-game width (projected total, dome, wind 15+ mph, projected margin) on 2,481 games walk-forward (2015-2026, each season fit only on earlier seasons) and on our own 30 graded 2026 games. It did not beat the flat width for the winner (Brier 0.22528 vs 0.22510; log loss 0.64216 vs 0.64173) or the continuous score (4.00220 vs 4.00193), so the margin keeps the flat width. Flagged: QB status/volatility is not wired into this width yet.")
+        if stat == "game winner":
+            z = m / msd
+            L.append(f"- P({winner} wins) = Φ(projected margin ÷ width) = Φ({_n(margin)} ÷ {msd:g}) = Φ({z:.3f}) = {pct(_phi(z), 1)}. {dog} = 100% − that = {pct(1 - _phi(z), 1)}.")
+            if game.get("p_win") is not None:
+                L.append(f"- Published on the board: {winner} {pct(game['p_win'], 1)} (the model's own rounded value).")
+        else:
+            L.append(f"- '{winner} −s' (wins by more than s) = 1 − Φ((s − {_n(margin)}) ÷ {msd:g}). '{dog} −s' ({dog} wins by more than s) = Φ((−s − {_n(margin)}) ÷ {msd:g}). Each No/+ side is 100% minus its Yes side.")
+            for b in _example_rows(bets, "spread")[:3]:
+                s_ = float(b["threshold"])
+                if b.get("team") == winner:
+                    z = (s_ - m) / msd
+                    L.append(f"- Check {b['label']}: 1 − Φ(({s_:g} − {_n(margin)}) ÷ {msd:g}) = 1 − Φ({z:.3f}) = {pct(1 - _phi(z), 1)} (board {pct(b['model_p'], 1)}).")
+                else:
+                    z = (-s_ - m) / msd
+                    L.append(f"- Check {b['label']}: Φ((−{s_:g} − {_n(margin)}) ÷ {msd:g}) = Φ({z:.3f}) = {pct(_phi(z), 1)} (board {pct(b['model_p'], 1)}).")
     else:
-        sd = total_sd or 13.7
-        L.append(f"- Chance of at least N total points = 1 − Φ(((N − 0.5) − projected total) ÷ {sd:g}). The Under side is 100% minus the Over side.")
-    L.append("- The spread of 13.5 points for margins (and the total-points spread) is a fixed width, not a per-game forecast. Flagged: it does not widen for games with more uncertain quarterbacks or weather.")
+        L.append(f"- The final total is treated as a bell curve centred on our projected total ({_n(total)}) with a per-game width of {tsd:g} points.")
+        if sm.get("shipped"):
+            pr = {p_["input"]: p_ for p_ in sm.get("parts") or []}
+            b1, b2, b3, b4 = (sm.get("coef") or [0, 0, 0, 0])[:4]
+            lt = pr.get("projected total", {})
+            dm = pr.get("dome / closed roof", {})
+            wd = pr.get("wind 15+ mph", {})
+            mg = pr.get("projected margin", {})
+            src = f"{sm.get('level_n')} graded games" if sm.get("level_n") else "the 13.7 default (too few graded games)"
+            L.append("- Step 1, league width: " + f"{sm.get('level'):g} points = spread of (actual − projected) totals on {src} before this week.")
+            L.append(f"- Step 2, this game's adjustments (log scale, fitted on 4,350 games 2006-2026):")
+            L.append(f"  - Projected total: {b1:g} × ln({_n(lt.get('value'))} ÷ 44) = {lt.get('log_term', 0):+.4f} (higher-scoring games swing more).")
+            L.append(f"  - Dome / closed roof: {'yes' if dm.get('value') else 'no'} → {dm.get('log_term', 0):+.4f} (coefficient {b2:g}).")
+            if wd.get("value") is None:
+                L.append(f"  - Wind 15+ mph: no forecast attached to this build, counted as under 15 mph → +0.0000. Flagged.")
+            else:
+                L.append(f"  - Wind 15+ mph: forecast {wd.get('value')} mph{' (' + sm['wind_source'] + ')' if sm.get('wind_source') else ''} → {wd.get('log_term', 0):+.4f} (coefficient {b3:g} when 15+).")
+            L.append(f"  - Projected margin: {b4:g} × {_n(mg.get('value'))} ÷ 7 = {mg.get('log_term', 0):+.4f} (lopsided games are a little tighter on the total).")
+            L.append(f"- Step 3: sum {sm.get('sum_log', 0):+.4f}; factor = e^{sm.get('sum_log', 0):+.4f} ÷ {sm.get('shape_mean'):g} (average shape, so the league average stays {sm.get('level'):g}) = {sm.get('factor'):.4f}.")
+            L.append(f"- Step 4: width = {sm.get('level'):g} × {sm.get('factor'):.4f} = {tsd:g} points.")
+            L.append("- Backtest (walk-forward, 2,481 games 2015-2026): per-game width beat the flat width on the continuous score (4.02658 vs 4.02796), strike Brier (0.21984 vs 0.21989) and strike log loss (0.63052 vs 0.63064); on our own 30 graded 2026 games 4.08835 vs 4.09427. The effect is real but small: widths run about 13 to 15 points. Flagged: pace (plays per game) was tested and moved nothing (dropped); QB status/volatility is not wired yet.")
+        else:
+            L.append(f"- Flat width {tsd:g} points (per-game shape not attached: {sm.get('reason', 'no record')}). Flagged.")
+        L.append(f"- Chance of 'Over X.5' (X+1 or more points) = 1 − Φ((X.5 − {_n(total)}) ÷ {tsd:g}). The Under side is 100% minus the Over side.")
+        for b in _example_rows(bets, "total pts")[:3]:
+            t = float(b["threshold"]) - 0.5
+            z = (t - float(total or 0)) / tsd
+            L.append(f"- Check {b['label']}: 1 − Φ(({t:g} − {_n(total)}) ÷ {tsd:g}) = 1 − Φ({z:.3f}) = {pct(1 - _phi(z), 1)} (board {pct(b['model_p'], 1)}).")
+    n_rows = len({(b.get("team"), b.get("threshold")) for b in bets if b.get("stat") == stat})
+    if stat != "game winner":
+        L.append(f"- Lines priced: {n_rows} ({game.get('strikes_source') or 'model grid'}). Listed strike values are used only as thresholds; no prices or market numbers enter our projection or width.")
     L.append("- 'Strong No/Under' means the No or Under side is at or above 65%.")
     L.append("")
     L.append("## Where the projected margin and total come from")
