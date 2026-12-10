@@ -3,6 +3,15 @@
 Newest first. Times are ET. Maintained by the CTO bot.
 
 
+
+## Dec 10 2026, 3:50 PM ET (Football IQ Bot, FIB-31): anytime-TD display range (10th/90th)
+- Anytime-TD full-distribution lines now carry `td_floor` / `td_ceiling` / `band: p10_p90` / `td_range` (the arithmetic). `td_prob` (the prediction) is unchanged; `floor`/`prediction`/`ceiling` stay null; no projection or grading change.
+- Method (`football/td_share.py::p_range`): team points spread = model game-total SD / sqrt 2 (graded SD from the football db, else 13.7); 10th/90th percentile team points go through the model's own team-TD, pass/rush and calibration steps with the player's shares held fixed. Share and pass/rush-mix uncertainty is not recorded by the model and is flagged in the write-up.
+- UI: row shows `range X%-Y%`; write-up gets a "How sure is this chance?" section with the real math (`football/line_why.py`, `dashboard/web/app.js`).
+- Files: football/td_share.py, football/line_why.py, dashboard/full_dist.py, dashboard/web/app.js, tests/test_td_share.py, dashboard/tests/full_dist_test.py.
+- Runs on: GHA football-publish (action=full) builds full_dist.json; dashboard-site-deploy ships app.js.
+- Undo: revert this PR (td_prob and grading never depended on it).
+
 ## Dec 10 2026: dashboard-site-deploy workflow (GHA manual production site deploy)
 - New `.github/workflows/dashboard-site-deploy.yml`: workflow_dispatch, requires `confirm=DEPLOY`. Runs `npm ci --omit=dev`, stamps version, proves `@netlify/blobs` is bundled in each function zip, then one `netlify deploy --prod --no-build` to site `36d4d633-e8b6-411c-a9a6-5f492192dba4` using the Actions secret `NETLIFY_TOKEN`, then smokes `/`, `/version.json`, `/data/slate.json`, `/api/slips`, `/api/kalshi-strikes`, `/api/market-flags`. No box deploys. Rollback target before this deploy: `6b1ae67671dc9573111ea1b3`.
 

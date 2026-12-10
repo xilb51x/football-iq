@@ -593,7 +593,8 @@ function renderLine(l, locked) {
   const displayOnly = isDisplayOnly(l);
   const rowLocked = locked || displayOnly;
   const row = el("div", { class: "line" + (displayOnly ? " display-only" : ""), "data-line": l.line_id });
-  const nums = l.stat === "anytime TD" ? el("span", { class: "nums" }, "TD chance ", el("b", { text: pct(l.td_prob) }))
+  const nums = l.stat === "anytime TD" ? el("span", { class: "nums" }, "TD chance ", el("b", { text: pct(l.td_prob) }),
+      (l.td_floor != null && l.td_ceiling != null ? ` · range ${pct(l.td_floor)}–${pct(l.td_ceiling)}` : ""))
     : el("span", { class: "nums num" }, `F ${fmtNum(l.floor)} · `, el("b", { text: `P ${fmtNum(l.prediction)}` }), ` · C ${fmtNum(l.ceiling)}`);
   const gForWhy = S.games.get(l.game_id);
   row.append(el("div", { class: "line-head" }, el("span", { class: "stat", text: STAT_LABEL[l.stat] || l.stat }), nums,
@@ -653,6 +654,12 @@ function fallbackTdWhy(l, g) {
     `- ${strong ? `Strong No: the No side is ${whyPct(no)}, at or above the ${whyPct(STRONG_NO)} cutoff.` : `No tag: the No side is ${whyPct(no)}, under the ${whyPct(STRONG_NO)} cutoff for a 'Strong No'.`} Only the No (or Under) side is ever tagged. The dashboard has no 'Strong Yes' label, so a high Yes chance shows no tag.`, "",
     "## How the number was built",
     "This build did not record the step-by-step inputs for this line, so only the last two steps can be checked. Nothing below is estimated.");
+  if (l.td_floor != null && l.td_ceiling != null) {
+    const r = l.td_range || {};
+    L.push("", `## How sure is this chance? Range ${whyPct(l.td_floor)}–${whyPct(l.td_ceiling)}, prediction ${whyPct(yes)}`,
+      `- Range ${whyPct(l.td_floor, 1)} to ${whyPct(l.td_ceiling, 1)} (10th to 90th percentile). The prediction is unchanged and the range is display only; it does not change any pick or its grading.`,
+      r.pts_sd != null ? `- Built from ${l.team}'s projected points (${whyN(r.pts)}) with the model's game-total spread ${whyN(r.total_sd)} ÷ √2 = ${Number(r.pts_sd).toFixed(2)} points per team: 10th/90th percentile points ${whyN(r.lo_step && r.lo_step.pts)} and ${whyN(r.hi_step && r.hi_step.pts)}, run through the same team-TD and calibration steps. Flagged: his shares and the pass/rush mix carry no recorded spread, so the real uncertainty is wider.` : "- The step-by-step range arithmetic was not attached to this line.", "");
+  }
   const etd = -Math.log(1 - Math.min(yes, 0.99));
   L.push(`- Chance of at least one TD = 1 − e^(−expected TDs). Working back from ${whyPct(yes, 1)}: expected TDs = −ln(1 − ${yes.toFixed(4)}) = ${etd.toFixed(3)} (exact).`);
   L.push(`- Same expected TDs give the multi-TD picks: 2+ TDs ${whyPct(tdAtLeast(yes, 2), 1)}, 3+ TDs ${whyPct(tdAtLeast(yes, 3), 1)} (1 − chance of 0 or 1, or 0 to 2, TDs).`);
