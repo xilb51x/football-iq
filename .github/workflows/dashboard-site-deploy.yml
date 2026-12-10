@@ -1,0 +1,51 @@
+# Manual production deploy of the dashboard SITE (page + functions) to Netlify football-iq-dash (Tea Daddy 36d4d633-...).
+# Slate data is separate: football-publish.yml writes Netlify Blobs. One deploy per batch, no retries (Netlify credits).
+# Rollback: POST https://api.netlify.com/api/v1/sites/<site>/deploys/<good id>/restore (rollback target Dec 10 2026: 6b1ae67671dc9573111ea1b3).
+name: dashboard-site-deploy
+on:
+  workflow_dispatch:
+    inputs:
+      confirm: {description: "type DEPLOY to deploy main to production", required: true, default: ""}
+jobs:
+  deploy:
+    if: ${{ inputs.confirm == 'DEPLOY' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22", cache: npm, cache-dependency-path: dashboard/package-lock.json}
+      - name: Install dashboard deps
+        run: cd dashboard && npm ci --omit=dev --no-audit --no-fund
+      - name: Stamp version
+        env: {COMMIT_REF: "${{ github.sha }}"}
+        run: node dashboard/scripts/stamp-version.mjs && cat dashboard/web/version.json
+      - name: Bundle functions and prove @netlify/blobs is inside
+        run: |
+          set -e
+          npx --yes @netlify/zip-it-and-ship-it@latest 2>/dev/null || true
+          npm i -g @netlify/zip-it-and-ship-it >/dev/null 2>&1
+          node -e '
+            const z=require("@netlify/zip-it-and-ship-it");
+            z.zipFunctions("dashboard/netlify/functions","/tmp/fnz",{basePath:"dashboard"}).then(r=>{for(const f of r)console.log("fn",f.name,f.path)}).catch(e=>{console.error(e);process.exit(1)})'
+          fail=0
+          for f in dashboard/netlify/functions/*; do n=$(basename "$f"); n=${n%.*}
+            if grep -q "@netlify/blobs" "$f"; then
+              if unzip -l "/tmp/fnz/$n.zip" | grep -q "node_modules/@netlify/blobs/"; then echo "OK blobs bundled in $n"; else echo "FAIL blobs missing in $n"; fail=1; fi
+            fi
+          done
+          exit $fail
+      - name: Deploy to production (once)
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_TOKEN }}
+        run: |
+          set -e
+          [ -n "$NETLIFY_AUTH_TOKEN" ] || { echo "FAIL NETLIFY_TOKEN missing"; exit 1; }
+          npx --yes netlify-cli@17 deploy --prod --no-build --dir dashboard/web --functions dashboard/netlify/functions --site 36d4d633-e8b6-411c-a9a6-5f492192dba4 --message "main ${GITHUB_SHA:0:7} via dashboard-site-deploy" 2>&1 | tee /tmp/deploy.log
+      - name: Smoke
+        run: |
+          B=https://football-iq-dash.netlify.app
+          for p in / /version.json /data/slate.json /api/slips /api/kalshi-strikes /api/market-flags; do
+            printf '%s ' "$p"; curl -s -o /dev/null -w '%{http_code}\n' "$B$p"; done
+          curl -s "$B/version.json"; echo
+          grep -oE 'Deploy is live!?.*|https://[a-z0-9]+--football-iq-dash\.netlify\.app|Deploy ID: *[a-z0-9]+' /tmp/deploy.log || true

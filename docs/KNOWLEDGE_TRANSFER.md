@@ -481,3 +481,6 @@ See docs/FIX_DEF_20261205.md. rush+rec median is now the sum of the published ru
 
 - Kalshi strike picker (`dashboard/netlify/lib/kalshi_strikes.mjs`, `GET /api/kalshi-strikes`): the 10 `STAT_SERIES` fetches run in parallel via `Promise.all`; pages of one series stay serial. Test: `TZ=UTC node dashboard/tests/kalshi_strikes_test.mjs`.
 - Gameday-report sources already point at Tea Daddy site `36d4d633-e8b6-411c-a9a6-5f492192dba4` (PR #79 merged).
+
+
+Dec 10 2026: dashboard site deploys now go through GHA workflow `dashboard-site-deploy.yml` (dispatch with `confirm=DEPLOY`, secret name `NETLIFY_TOKEN`). Never deploy the site from the box.
