@@ -23,8 +23,8 @@ jobs:
       - name: Bundle functions and prove @netlify/blobs is inside
         run: |
           set -e
-          npx --yes @netlify/zip-it-and-ship-it@latest 2>/dev/null || true
-          npm i -g @netlify/zip-it-and-ship-it >/dev/null 2>&1
+          mkdir -p /tmp/zit && cd /tmp/zit && npm init -y >/dev/null && npm i @netlify/zip-it-and-ship-it --no-audit --no-fund >/dev/null
+          cd "$GITHUB_WORKSPACE"
           node -e '
             const z=require("@netlify/zip-it-and-ship-it");
             z.zipFunctions("dashboard/netlify/functions","/tmp/fnz",{basePath:"dashboard"}).then(r=>{for(const f of r)console.log("fn",f.name,f.path)}).catch(e=>{console.error(e);process.exit(1)})'
