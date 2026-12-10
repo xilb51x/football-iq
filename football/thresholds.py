@@ -125,7 +125,9 @@ def _vratio(team,name,cat):
     except Exception as _e: print('VPC lookup failed -> mult 1.0',team,name,cat,_e);return None
 def _ml_apply(team,name,cat,v,game,old_floor=None,rng=None):
     if _MLL is None or not _MLL.ok or cat not in _MLS or team is None: return None
-    try: return _MLL.apply(team,name,cat,float(v),ctx=dict(_MLCTX,vol_ratio=_vratio(team,name,cat),old_floor=old_floor,range=rng),game=game)
+    try:
+        _res=_MLL.apply(team,name,cat,float(v),ctx=dict(_MLCTX,vol_ratio=_vratio(team,name,cat),old_floor=old_floor,range=rng),game=game)
+        return None if (_res and _res.get('info_only')) else _res  # FIX G: info-only records stay in METRICS_APPLIED for the write-up; numbers use the old rules
     except Exception as _e: print('metric layer apply failed',team,name,cat,_e);return None
 _VPS={}  # MODEL RANGE: (team, volume name, stat) -> volume band (p20, p50, p80); missing -> p20/p50 from VP.pkl
 try:
@@ -276,11 +278,11 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
             if n<3: L.append(f"- {fn}: blank, only {n} game{'s' if n>1 else ''} in his current {t} role, no reliable sample"); continue
             core=0;rc0=v.get('receptions',(0,0))[1];ca0=v.get('rush att',(0,0))[1]
             if not isqb and rc0<1.5 and ca0<4:
-                if 'receptions' in v: _r=round(rc0);L+=[f"- {fn} {_r} reception{'s' if _r!=1 else ''}",f"- {fn} {r5(v['rec yds'][1]) if _r else 0} rec yds"];_RAW[L[-1]]=v['rec yds'][1]; continue  # BACKTEST W6 review: minor-role (<1.5 catches) rec lines published - lower error than published lines on tune, old holdout AND week 6
+                if 'receptions' in v and 'rec yds' in v: _r=round(rc0);L+=[f"- {fn} {_r} reception{'s' if _r!=1 else ''}",f"- {fn} {r5(v['rec yds'][1]) if _r else 0} rec yds"];_RAW[L[-1]]=v['rec yds'][1]; continue  # BACKTEST W6 review: minor-role (<1.5 catches) rec lines published - lower error than published lines on tune, old holdout AND week 6
                 L.append(f"- {fn}: blank, minor role (few touches projected), too thin to call"); continue
             rbl=False;cbl=False
             bl=0;g=lambda s_:v[s_][1] if s_ in v else None
-            rel=lambda s_:(v[s_][1]-v[s_][0])/max(v[s_][1],.01)
+            rel=lambda s_:(v[s_][1]-v[s_][0])/max(v[s_][1],.01) if s_ in v else 9.9  # Dec 10 2026: a missing stat reads as too volatile -> blank, not a KeyError that stops the slate
             if isqb:
                 L+=[f"- {fn} {round(g('pass att'))} pass att",f"- {fn} {round(g('completions'))} completions",f"- {fn} {r5(g('pass yds'))} pass yds"]
                 ptl=US['tdsplit'][t][0];pm0=int(__import__('scipy.stats',fromlist=['poisson']).poisson.median(ptl));pm=_pq(ptl,pm0)
@@ -313,7 +315,9 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
                 elif TAG.get(t)=='TRAIL' and rel('rush yds')>0.5: L.append(f"- {fn} rush att / rush yds: blank, {t} projected to trail and lean on the pass, carries too volatile"); bl+=2;rbl=True;core=1
                 elif rel('rush yds')>0.8: L.append(f"- {fn} {round(ca)} rush att"); L.append(f"- {fn} rush yds: blank, game-to-game rushing output too volatile (a dud is as likely as a good game)"); bl+=1;rbl=True
                 else: L+=[f"- {fn} {round(ca)} rush att",f"- {fn} {r5(g('rush yds'))} rush yds"]
-            if 'receptions' in v:
+            if 'receptions' in v and 'rec yds' not in v:
+                L.append(f"- {fn} receptions / rec yds: blank, no receiving-yards projection for him this week"); bl+=1;cbl=True
+            elif 'receptions' in v:
                 rc=g('receptions')
                 if rc<1.5: _r=round(rc);L+=[f"- {fn} {_r} reception{'s' if _r!=1 else ''}",f"- {fn} {r5(g('rec yds')) if _r else 0} rec yds"];_RAW[L[-1]]=g('rec yds');core|=not rb;cbl=True  # BACKTEST W6 review: minor target role now published (was blank)
                 elif rel('rec yds')>0.8: L.append(f"- {fn} {round(rc)} receptions"); L.append(f"- {fn} rec yds: blank, receiving yards swing too much week to week"); bl+=1;cbl=True
@@ -321,7 +325,7 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
                 elif g('rec yds')/rc>17: L.append(f"- {fn} {round(rc)} receptions"); L.append(f"- {fn} rec yds: blank, few catches with big-play dependence, yards per catch unstable"); bl+=1;cbl=True
                 else: L+=[f"- {fn} {round(rc)} receptions",f"- {fn} {r5(g('rec yds'))} rec yds"]
             if not isqb and 'rush att' in v and 'receptions' in v:
-                if rbl or (cbl and g('receptions')>=1.5) or rel('rush+rec yds')>0.8: L.append(f"- {fn} rush+rec yds: blank, components too volatile")
+                if rbl or (cbl and (g('receptions') or 0)>=1.5) or rel('rush+rec yds')>0.8: L.append(f"- {fn} rush+rec yds: blank, components too volatile")
                 else: L.append(f"- {fn} {r5(g('rush+rec yds'))} rush+rec yds")
             if not isqb and 'rush att' not in v and 'receptions' in v:  # AUDIT2: pass-catchers with no carries -> rush+rec = rec yds (2026 carries per game checked)
                 _car=P[(P.posteam==t)&(P.rush_attempt==1)&(P.rusher_player_id.map(dn)==fn)].shape[0]/max(1,N.get((t,nm,'receptions'),1))
@@ -363,6 +367,21 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
         _rg[(TN[t],'team total yards')]=dict(kind='normal',p20=T[t]['yds'][0],p50=T[t]['yds'][1])
         if sk: _rg[(TN[t],'team sacks')]=dict(kind='poisson',lam=sk[2])
         _cons_lines(L,_i0c,G_['header'][3:],t,rng=_rg)  # MODEL RANGE floors/ceilings (this team's block only)
+        # FIX G (Dec 5 2026, James: "why isn't all data being used"): the football-factor layer also runs on every full-distribution
+        # (display-only) line of this team, from the volume median and the same model range. Records are marked dist=True and only
+        # full_dist.py reads them; published lines and their numbers are untouched. OFF unless flags metric_layer.dist_lines is true.
+        if _MLL is not None and _MLL.ok and _MLF.get('dist_lines'):
+            try:
+                _gm=G_['header'][3:];_done={(x.get('team'),x.get('name'),x.get('stat')) for x in _MLL.why if x.get('game')==_gm}
+                for (tt_,nm_),v_ in sorted(pl.items()):
+                    if tt_!=t: continue
+                    fn_=full(t,nm_)
+                    for st_,(fl_,md_) in sorted(v_.items()):
+                        if st_ not in _MLS or st_=='team points' or (t,fn_,st_) in _done or (t,nm_,st_) in _done: continue
+                        _k3=_VPS.get((t,nm_,st_));_md=float(_k3[1]) if _k3 else float(md_)
+                        _x=_MLL.apply(t,fn_,st_,_md,ctx=dict(_MLCTX,vol_ratio=_vratio(t,nm_,st_),range=_rg.get((fn_,st_)),info_only=not _MLF.get('dist_apply')),game=_gm)
+                        if _x is not None: _x['dist']=True;_x['vol_name']=nm_;_x['dist_apply']=bool(_MLF.get('dist_apply'))
+            except Exception as _e: print('metric layer dist pass failed (published lines unaffected):',_e)
         MK.append((len(L),None,None,None))
         for p_td,fn in sorted(tds,reverse=True): L.append(f"- {fn} anytime TD ({_TL.pct_num(p_td)})")
         for (i0,tt,nm,fn),(i1,*_) in zip(MK[:-1],MK[1:]): PUB.append(dict(game=G_['header'][3:],a=a,h=h,team=tt,name=nm,full=fn,lines=L[i0:i1]))

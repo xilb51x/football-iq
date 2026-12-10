@@ -98,8 +98,17 @@ def parse_driver(stat, driver, vol_by_stat=None):
                    "outside WR": "Outside receiver in a tough coverage matchup",
                    "wind": "Wind", "IQ fade": "Defense-advantage fade", "IQ lead-cut": "Lead-script cut"}.get(lab, lab)
             out["mods"].append({"label": lab, "factor": 1 + float(pm.group("pct")) / 100.0, "kind": "pct", "pct": float(pm.group("pct"))})
+    # Fix D (Dec 5 2026): the volume model now prints these factors; read them instead of flagging them as unnumbered
+    for fm in re.finditer(r"(?P<label>script (?:LEAD|TRAIL)|IQ lead-cut|8\.2 circadian) x(?P<f>\d+(?:\.\d+)?)", d):
+        f = float(fm.group("f"))
+        if abs(f - 1.0) > 1e-9:
+            lab = {"IQ lead-cut": "Lead-script cut", "8.2 circadian": "Body-clock (circadian) efficiency"}.get(fm.group("label"), "Game script (" + fm.group("label").split()[-1].lower() + ")")
+            out["mods"].append({"label": lab, "factor": f, "kind": "pct", "pct": (f - 1.0) * 100.0})
+    pm_ = re.search(r"median pulled to floor band (?P<a>\d+(?:\.\d+)?) -> (?P<b>\d+(?:\.\d+)?)", d)
+    if pm_:
+        out["pull"] = (float(pm_.group("a")), float(pm_.group("b")))
     for tag in ("script TRAIL", "script LEAD", "median pulled to floor band"):
-        if tag in d:
+        if tag in d and not re.search(re.escape(tag) + r" (x\d|\d+ -> \d+)", d):
             out["no_number"].append(tag)
     if out["cap"] and in_play:
         # the modifiers inside a cap clause carry no individual numbers, only their net effect
@@ -230,6 +239,18 @@ def reconcile_volume_line(stat, vol, layer=None, pub=None, sibling=None):
         before = run
         run = run * drv["cal"]
         steps.append({"id": "cal", "label": f"Season calibration (×{drv['cal']:.2f}): our earlier weeks ran {'high' if drv['cal'] < 1 else 'low'} on this stat", "before": before, "factor": drv["cal"], "after": run, "source": "stated"})
+    # ---- 4b. Fix D: the 3.3 pull toward the floor band, now printed as 'A -> B'. Applied as a step only when the chain
+    # reaches A; otherwise (for example the IQ+3.3 stacked cap) it stays an inferred step so no false break is shown.
+    if drv.get("pull") and run is not None:
+        a_, b_ = drv["pull"]
+        if abs(run - a_) <= max(1.0, 0.03 * a_):
+            steps.append({"id": "mod", "label": f"Pulled halfway toward the floor band (rule 3.3): {num(a_, stat)} -> {num(b_, stat)} ({(b_ / a_ - 1) * 100:+.0f}%)",
+                          "before": run, "factor": (b_ / a_ if a_ else 1.0), "after": b_, "source": "stated"})
+            run = b_
+        else:
+            pending_tags.append("median pulled to floor band")
+    elif drv.get("pull"):
+        pending_tags.append("median pulled to floor band")
     # ---- 5. model median vs printed median
     if med is not None and run is not None:
         ok = abs(run - med) <= tol(med, stat) + (0.05 if stat in COUNT else 0.6)

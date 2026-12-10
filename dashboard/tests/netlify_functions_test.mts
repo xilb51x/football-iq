@@ -349,8 +349,16 @@ if (gb) {
   check(typeof dupJ.error === "string" && /already on the published list/i.test(dupJ.error),
     `duplicate-stat error names the rule (${dupJ.error})`);
 
-  // applySlateModel throw is caught and returned as 422 (anytime TD threshold > 1 has no model probability).
-  gr = await postPass({ ...base, slip_id: crypto.randomUUID(), legs: [{ ...felton, threshold: 2 }] });
+  // 2+ TDs is a real pick now: server model_p is the Poisson tail from the same td_prob.
+  const sid2 = crypto.randomUUID();
+  gr = await postPass({ ...base, slip_id: sid2, legs: [{ ...felton, side: "over", threshold: 2 }] });
+  check(gr.status === 200, `2+ TD leg -> 200 (${gr.status})`);
+  const stored2: any = await getStore({ name: "trade-slips" }).get(sid2, { type: "json" });
+  const want2 = +(pAtLeast({ ...modelStub, td_prob: feltonLine.td_prob, floor: null, prediction: null, ceiling: null, p_floor: 0.8, p_pred: 0.5, p_ceil: 0.15 }, "anytime TD", 2) as number).toFixed(4);
+  check(stored2 && stored2.slip_json.legs[0].model_p === want2, `2+ TD server model_p ${stored2?.slip_json?.legs?.[0]?.model_p} = ${want2}`);
+
+  // applySlateModel throw is caught and returned as 422 (anytime TD threshold > 3 has no model probability).
+  gr = await postPass({ ...base, slip_id: crypto.randomUUID(), legs: [{ ...felton, threshold: 4 }] });
   const boomJ = await gr.json();
   check(gr.status === 422, `applySlateModel throw -> 422 not 500 (${gr.status})`);
   check(typeof boomJ.error === "string" && /no model probability/i.test(boomJ.error),

@@ -346,3 +346,15 @@ def test_publish_paths_run_auto_notes_before_the_strict_gate():
     assert yml.index('qb_notes_auto.py') < yml.index('stale_qb_check.py --strict')
     runner = open(os.path.join(REPO, 'box/publish_runner.sh')).read()
     assert 'qb_notes_auto.py will fill starters' in runner
+
+
+def test_depth_mismatch_without_note_is_filled():
+    checked = {'fails': ['ARI'], 'teams': {
+        'ARI': {'note': False, 'projected': 'K.Murray', 'depth_qb1': 'Jacoby Brissett'},
+        'CLE': {'note': False, 'projected': 'D.Watson', 'depth_qb1': 'Shedeur Sanders'},   # Week 14 publish blocker
+        'NO': {'note': False, 'projected': 'T.Shough', 'depth_qb1': 'Tyler Shough'},
+        'LAC': {'note': True, 'projected': 'J.Herbert', 'depth_qb1': 'Trey Lance'},        # a note already covers it
+        'HOU': {'note': False, 'projected': 'C.Stroud', 'depth_qb1': 'C.J. Stroud'},
+        'XYZ': {'note': False, 'projected': 'A.Smith', 'depth_qb1': 'NOT FOUND'},
+    }}
+    assert A.depth_mismatch_teams(checked) == ['CLE']

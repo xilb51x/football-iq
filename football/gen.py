@@ -28,10 +28,11 @@ QB={'BAL':('T.Huntley','Tyler Huntley','Lamar Jackson OUT (ankle), re-verified O
  'PHI':('T.McKee','Tanner McKee','Hurts OUT (calf): NFL.com Out + ESPN Out; nflverse schedule lists McKee as QB. 2 sources',True),
  'TB':('J.Daniels','Jalon Daniels','Mayfield OUT (thumb): NFL.com Out + ESPN Out; nflverse schedule lists Jalon Daniels; Daniels started wk4-5 (pbp). 2 sources',True),
  'CHI':('C.Williams','Caleb Williams','Caleb Williams OFFICIALLY ACTIVE and starting (hamstring, was Questionable): Bears 90-min inactives 11:30 AM ET Oct 18 - PFT/NBC Sports (Josh Alper, 11:34 AM ET), CBS Sports live tracker (11:36 AM ET), Bears beat posts on X (@_phil_thompson 11:43 AM ET); Case Keenum emergency 3rd QB, Tyson Bagent backup. 3 sources. Returning starter, 2 games in 2026 (wk1-2)',True)}
+QB_AUTO={}  # team -> auto starter-swap record (notes/week<N>_auto.json); filled below for WEEK!=6
 # WEEK SETUP Oct 20: ROOF/QB above are the hand-verified WEEK 6 notes. Other weeks use notes/week<N>.json ({"ROOF":{team:text},"QB":{team:[short,full,note,is_new_starter]}}) if present, else none
 if WEEK!=6:
-    _nf=f'notes/week{WEEK}.json';_n=json.load(open(_nf)) if os.path.exists(_nf) else {}
-    ROOF=_n.get('ROOF',{});QB={k:tuple(v) for k,v in _n.get('QB',{}).items()}
+    _nf=f'notes/week{WEEK}.json';import notes_lib as _NL;_n=_NL.load_notes_path(_nf)  # hand notes + auto starter swap from qb_reconfirm.py (notes/week<N>_auto.json)
+    ROOF=_n.get('ROOF',{});QB={k:tuple(v) for k,v in _n.get('QB',{}).items()};QB_AUTO=_n.get('QB_AUTO',{})
 # INJURY-FIRST Oct 22: QB note entries may carry a 5th field 'returning' (a regular starter back from injury after missing games): the note names him
 # and satisfies the stale-QB gate, but he is NOT treated as a backup/new starter (no 4.4 backup adjustments; normal 4.2 QB-form path).
 def backup(t): return t in QB and not (len(QB[t])>4 and QB[t][4]=='returning')
@@ -283,6 +284,19 @@ def qb_inj(t,short):
     nt=(f"NFL.com {n_.practice.iat[0]}{(', '+str(n_.game_status.iat[0])) if pd.notna(n_.game_status.iat[0]) else ''}{(' ('+str(n_.inj.iat[0])+')') if pd.notna(n_.inj.iat[0]) else ''}" if len(n_) else 'NFL.com: not on report')
     et=(f"ESPN {e_.status.iat[0]} ({str(e_.date.iat[0])[:10]})" if len(e_) else 'ESPN: not listed')
     return f"{full}: {nt}; {et} [{INJT}]"
+def sched_qb_fallback(t,S,proj):
+    """Dec 10 2026 (Week 14 full publish stopped twice on one team): the projected QB has no manual note and failed the roster gate.
+    Use the nflverse schedule's QB for this game instead, only when that QB himself passes the same gate (A active + B ACT, not Out/Doubtful/IR).
+    Returns a QB-note tuple (short, full, source) or None (then the build still stops). A manual notes/week<N>.json QB entry is never overridden."""
+    if t in QB: return None
+    full=str(S.home_qb_name if S.home_team==t else S.away_qb_name)
+    if not full or full=='nan' or (t,full) not in PNAME: return None
+    from qb_reconfirm import same_qb,short_name
+    if same_qb(proj,full): return None
+    cand=P[(P.posteam==t)&P.passer_player_name.notna()].passer_player_name.unique()
+    short=next((n for n in cand if same_qb(n,full)),None) or short_name(full)
+    return (short,full,f'AUTO {_dt.datetime.now():%b %d %H:%M} ET: projected {proj} not confirmed by the roster gate (no QB note); '
+                        f'nflverse schedule QB {full} passes the gate (ESPN roster active + nflverse ACT, not Out/Doubtful/IR), so he is projected',True)
 def rep(a,h,date,ko,venue,eid,wxk):
     S=sched[(sched.week==WEEK)&(sched.away_team==a)&(sched.home_team==h)].iloc[0]
     V=venue_of(S);neutral=V['neutral']  # REFINE R1: neutral site from the nflverse schedule (was hard-coded HOU@JAX); VENUE OVERRIDE Oct 20: venue_overrides.json can set it
@@ -292,7 +306,10 @@ def rep(a,h,date,ko,venue,eid,wxk):
         q=qbname(t)
         qfull=QB[t][1] if t in QB else None
         qid_=P[(P.posteam==t)&(P.passer_player_name==q)].passer_player_id.mode()
-        if not ((len(qid_) and (t,qid_.iat[0]) in PASS) or (qfull and (t,qfull) in PNAME)): raise SystemExit(f'GATE FAIL: {t} QB {q} not confirmed by roster gate')
+        if not ((len(qid_) and (t,qid_.iat[0]) in PASS) or (qfull and (t,qfull) in PNAME)):
+            fb=sched_qb_fallback(t,S,q)
+            if not fb: raise SystemExit(f'GATE FAIL: {t} QB {q} not confirmed by roster gate')
+            QB[t]=fb;print(f'QB GATE FALLBACK {t}: {fb[2]}');q=qbname(t);qfull=fb[1]
         T[t]=dict(qb=q,qs=qbstats(t,q),pl=players(t,q),inj=inj(t),outs=out_names(t),opp=o,home=ih)
     lines=[]
     L=lines.append
@@ -301,7 +318,7 @@ def rep(a,h,date,ko,venue,eid,wxk):
     ew=espn_wx(eid)
     if wxk and wxk in wx and isinstance(wx[wxk],list):
         w0=wx[wxk][0];gust=max([g[1] for g in wx[wxk][-1][1]] or [0]);_src=wx.get('_src',{}).get(wxk)
-        if _src: wtxt=f"{V['roof']} (venue override) - Open-Meteo hourly @kickoff local {w0[0]}: {w0[1]}F, wind {w0[2]} {w0[3]}, PoP {w0[4]}%, {w0[5]}; max gust that calendar day (UTC) {gust} mph; kickoff-window gust/sustained {WK.get(wxk)} [{_src}] | ESPN/AccuWeather: {ew.get('temperature') if ew else 'NA'}F, gust {ew.get('gust') if ew else 'NA'} mph, precip {ew.get('precipitation') if ew else 'NA'}% [ESPN summary API]"
+        if _src: wtxt=f"{V['roof']} ({'venue override' if V['override'] else 'weather.gov down, fallback'}) - Open-Meteo hourly @kickoff local {w0[0]}: {w0[1]}F, wind {w0[2]} {w0[3]}, PoP {w0[4]}%, {w0[5]}; max gust that calendar day (UTC) {gust} mph; kickoff-window gust/sustained {WK.get(wxk)} [{_src}] | ESPN/AccuWeather: {ew.get('temperature') if ew else 'NA'}F, gust {ew.get('gust') if ew else 'NA'} mph, precip {ew.get('precipitation') if ew else 'NA'}% [ESPN summary API]"
         else: wtxt=f"weather.gov hourly @kickoff local {w0[0]}: {w0[1]}F, wind {w0[2]} {w0[3]}, PoP {w0[4]}%, {w0[5]}; max gust that calendar day (UTC grid) {gust} mph [weather.gov, pulled {WXT}; kickoff-window gust/sustained {WK.get(wxk)}] | ESPN/AccuWeather: {ew.get('temperature') if ew else 'NA'}F, gust {ew.get('gust') if ew else 'NA'} mph, precip {ew.get('precipitation') if ew else 'NA'}% [ESPN summary API, pulled {WXT}]"
         # QA Nov 26 2026 (wx_rule.py): 8.1 over the whole kickoff window (kickoff hour + 3 h) and the window gust from the weather.gov grid /
         # Open-Meteo (wx_kick.json, only entries stamped by this week's wx.py pull). The old kickoff-hour / ESPN-gust path is kept inside trigger().
@@ -441,6 +458,7 @@ def rep(a,h,date,ko,venue,eid,wxk):
     for t in (a,h):
         if t in QB:  # INJURY-FIRST Oct 22: say the status instead of a cut-off note (the cut could drop a Questionable tag; full note is in the QB identity line)
             _qq=sorted(set(esp[(esp.team==t)&(esp.pos=='QB')&esp.status.astype(str).str.contains('Questionable')].name)|set(nfl[(nfl.team==t)&(nfl.pos=='QB')&(nfl.game_status.astype(str)=='Questionable')].name))
+            if t in QB_AUTO: drivers.append(f"STARTER CHANGED ({t}): {QB_AUTO[t]['from_qb']} -> {QB_AUTO[t]['to_qb']}; {QB_AUTO[t]['why']}. This game was rebuilt with {QB_AUTO[t]['to_qb']} as the starter (4.4 backup/new-starter logic applies unless he is the season's regular starter).")
             drivers.append(f"QB: {QB[t][1]} starting for {t} per dated QB note"+(f" ({QB[t][2].split('.')[0]})" if QB[t][2].startswith('PENDING') else '')+(f"; Questionable: {', '.join(_qq)}" if _qq else ''))
     for t in (a,h):
         if T[t]['p33']: drivers.append(f"{'QB form: 4.2 decline' if T[t]['p33']=='decline' else 'Pass rush vs protection'}: 3.3 TRIGGERED vs {t} ({'; '.join(T[t]['cond'])})")

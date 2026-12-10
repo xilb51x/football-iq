@@ -43,8 +43,19 @@ function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } ca
 // trade bot can recompute it at a nearby whole number.
 function calFor(stat) { return (S.slate && S.slate.calibration && S.slate.calibration[stat]) || DEFAULT_CAL; }
 
+// Anytime TD at x TDs: the model's chance of 1+ TD is 1 - e^(-expected TDs) (Poisson; see the Why panel), so
+// expected TDs = -ln(1 - td_prob) and P(x or more) = 1 - sum_{k<x} e^-lam lam^k / k!. 2+ and 3+ come from the same number.
+function tdAtLeast(tdProb, x) {
+  if (tdProb == null || !isFinite(tdProb)) return null;
+  if (x <= 0) return 0.99;
+  if (x > 3) return null;
+  const lam = -Math.log(1 - Math.min(Math.max(+tdProb, 0), 0.99));
+  let cdf = 0, term = Math.exp(-lam);
+  for (let k = 0; k < x; k++) { cdf += term; term *= lam / (k + 1); }
+  return clamp(1 - cdf);
+}
 function pAtLeast(line, x) {
-  if (line.stat === "anytime TD") return x <= 1 ? clamp(line.td_prob ?? 0) : null;
+  if (line.stat === "anytime TD") return tdAtLeast(line.td_prob, x);
   const c = calFor(line.stat);
   const pts = [[0, 1]];
   // p_ceil = share with actual > ceiling = actual >= ceiling + 1 (whole numbers), so it anchors at ceiling + 1 (R20-01b).
@@ -130,11 +141,12 @@ const fmtNum = v => v == null ? "–" : (Math.round(v * 10) / 10).toString();
 //   Proj   = Over the projection
 //   Under  = Under the projection (fewer than round(prediction))
 //   Ceil   = Under the ceiling (at most the ceiling, i.e. fewer than round(ceiling)+1). Allowed in combos and singles (t173).
-// Anytime TD: Yes / No.
-const TIER_LABEL = { floor: "Floor", pred: "Proj", under: "Under", over: "Over", ceil: "Ceiling", td_yes: "Yes", td_no: "No", game: "" };
+// Anytime TD: Yes / No for 1+, plus Yes for 2+ and 3+ TDs (same model chance, Poisson).
+const TD_COUNTS = [1, 2, 3];
+const TIER_LABEL = { floor: "Floor", pred: "Proj", under: "Under", over: "Over", ceil: "Ceiling", td_yes: "Yes", td_no: "No", td_multi: "Yes", game: "" };
 function standardThresholds(l) {
   if (isGameLine(l)) return [];
-  if (l.stat === "anytime TD") return l.td_prob == null ? [] : [1];
+  if (l.stat === "anytime TD") return l.td_prob == null ? [] : TD_COUNTS;
   const f = l.floor == null ? null : Math.round(l.floor);
   const p = l.prediction == null ? null : Math.round(l.prediction);
   const c = l.ceiling == null ? null : Math.round(l.ceiling);
@@ -148,7 +160,8 @@ function picksFor(l) {
   if (isGameLine(l)) return [];
   if (l.stat === "anytime TD") {
     if (l.td_prob == null) return [];
-    return [{ tier: "td_yes", side: "over", t: 1 }, { tier: "td_no", side: "under", t: 1 }];
+    return [{ tier: "td_yes", side: "over", t: 1 }, { tier: "td_no", side: "under", t: 1 },
+      { tier: "td_multi", side: "over", t: 2 }, { tier: "td_multi", side: "over", t: 3 }];
   }
   const out = [];
   for (const t of standardThresholds(l)) {
@@ -170,7 +183,13 @@ function liveStrikesFor(l) {
   return Array.isArray(rec) ? rec : [];
 }
 
+function tdLegWords(leg, yes1, no1) {
+  const t = Number(leg.threshold) || 1;
+  if (leg.side === "over") return t > 1 ? `Scores ${t}+ TDs` : yes1;
+  return t > 1 ? `Fewer than ${t} TDs` : no1;
+}
 function pickText(l, pk) {
+  if (pk.tier === "td_multi") return `${pk.t}+ TDs`;
   if (pk.tier === "td_yes") return "Yes, scores a TD";
   if (pk.tier === "td_no") return "No TD";
   if (isGameLine(l) && l.label) return l.label;
@@ -178,7 +197,7 @@ function pickText(l, pk) {
 }
 function legWhat(l, leg) {
   if (isGameLine(l) && l.label) return l.label;
-  if (l.stat === "anytime TD") return leg.side === "over" ? "Scores a TD" : "No TD";
+  if (l.stat === "anytime TD") return tdLegWords(leg, "Scores a TD", "No TD");
   return `${leg.side === "over" ? "Over" : "Under"} ${leg.threshold} ${STAT_LABEL[l.stat] || l.stat}`;
 }
 const STAT_PHRASE = {
@@ -192,7 +211,7 @@ function legTitle(l, leg) {
   if (l.stat === "game winner") return `${l.label || `${l.player} to win`} (game winner)`;
   if (l.stat === "spread") return `${l.label || `${l.player} ${leg.side === "over" ? "-" : "+"}${leg.threshold}`} (spread)`;
   if (l.stat === "total pts") return `${l.label || `${leg.side === "over" ? "Over" : "Under"} ${leg.threshold}`} (total points)`;
-  if (l.stat === "anytime TD") return `${l.player}: ${leg.side === "over" ? "Yes, scores a TD" : "No TD"}`;
+  if (l.stat === "anytime TD") return `${l.player}: ${tdLegWords(leg, "Yes, scores a TD", "No TD")}`;
   const side = leg.side === "over" ? "Over" : "Under";
   const phrase = STAT_PHRASE[l.stat] || String(STAT_LABEL[l.stat] || l.stat).toLowerCase();
   return `${l.player}: ${side} ${leg.threshold} ${phrase}`;
@@ -636,6 +655,7 @@ function fallbackTdWhy(l, g) {
     "This build did not record the step-by-step inputs for this line, so only the last two steps can be checked. Nothing below is estimated.");
   const etd = -Math.log(1 - Math.min(yes, 0.99));
   L.push(`- Chance of at least one TD = 1 − e^(−expected TDs). Working back from ${whyPct(yes, 1)}: expected TDs = −ln(1 − ${yes.toFixed(4)}) = ${etd.toFixed(3)} (exact).`);
+  L.push(`- Same expected TDs give the multi-TD picks: 2+ TDs ${whyPct(tdAtLeast(yes, 2), 1)}, 3+ TDs ${whyPct(tdAtLeast(yes, 3), 1)} (1 − chance of 0 or 1, or 0 to 2, TDs).`);
   const pts = whyTeamPoints(g, l.team);
   if (pts != null) {
     const tds = pts / 6.95;
@@ -653,7 +673,7 @@ function fallbackStatWhy(l) {
   const noun = WHY_NOUN[l.stat] || l.stat, cal = (S.slate && S.slate.calibration && S.slate.calibration[l.stat]) || null;
   const L = [`${l.player} (${l.team}): ${noun}`];
   if (l.floor != null && l.prediction != null && l.ceiling != null) L.push(`Floor ${whyN(l.floor)} · Prediction ${whyN(l.prediction)} · Ceiling ${whyN(l.ceiling)}`);
-  const unpub = isDisplayOnly(l) || String(l.line_id || "").includes("|dist|");
+  const unpub = (isDisplayOnly(l) || String(l.line_id || "").includes("|dist|")) && l.band !== "p10_p90";  // Fix C: dist lines with band p10_p90 use the 10th/90th
   L.push("", "## What the three numbers mean",
     `- Prediction ${whyN(l.prediction)}: the model's most likely single number for his ${noun}.`,
     unpub ? `- Floor ${whyN(l.floor)} and ceiling ${whyN(l.ceiling)}: for this line they are the model's 20th and 80th percentile (about 1 game in 5 below the floor and 1 in 5 above the ceiling).`

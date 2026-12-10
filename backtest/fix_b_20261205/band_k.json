@@ -1,0 +1,72 @@
+{
+ "pass att": {
+  "k_floor": 1.124,
+  "k_ceiling": 0.891,
+  "n": 49,
+  "raw_k_floor": 1.25,
+  "raw_k_ceiling": 0.78
+ },
+ "completions": {
+  "k_floor": 1.074,
+  "k_ceiling": 1.074,
+  "n": 49,
+  "raw_k_floor": 1.15,
+  "raw_k_ceiling": 1.15
+ },
+ "pass yds": {
+  "k_floor": 0.926,
+  "k_ceiling": 0.96,
+  "n": 49,
+  "raw_k_floor": 0.85,
+  "raw_k_ceiling": 0.92
+ },
+ "pass TD": {
+  "k_floor": 1.0,
+  "k_ceiling": 1.247,
+  "n": 49,
+  "raw_k_floor": 1.0,
+  "raw_k_ceiling": 1.5
+ },
+ "INT": {
+  "k_floor": 0.753,
+  "k_ceiling": 1.0,
+  "n": 49,
+  "raw_k_floor": 0.5,
+  "raw_k_ceiling": 1.0
+ },
+ "rush att": {
+  "k_floor": 1.321,
+  "k_ceiling": 1.321,
+  "n": 90,
+  "raw_k_floor": 1.5,
+  "raw_k_ceiling": 1.5
+ },
+ "rush yds": {
+  "k_floor": 1.555,
+  "k_ceiling": 1.242,
+  "n": 88,
+  "raw_k_floor": 1.87,
+  "raw_k_ceiling": 1.38
+ },
+ "receptions": {
+  "k_floor": 1.576,
+  "k_ceiling": 1.43,
+  "n": 305,
+  "raw_k_floor": 1.67,
+  "raw_k_ceiling": 1.5
+ },
+ "rec yds": {
+  "k_floor": 1.653,
+  "k_ceiling": 0.916,
+  "n": 258,
+  "raw_k_floor": 1.78,
+  "raw_k_ceiling": 0.9
+ },
+ "rush+rec yds": {
+  "k_floor": 2.155,
+  "k_ceiling": 1.118,
+  "n": 183,
+  "raw_k_floor": 2.47,
+  "raw_k_ceiling": 1.15
+ }
+}
