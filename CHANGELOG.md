@@ -7,6 +7,15 @@ Newest first. Times are ET. Maintained by the CTO bot.
 
 
 
+## Dec 10 2026, 6:54 PM ET (Football IQ Bot, FIB-35): open sections stay open across background refreshes; accordion; "Keep sections open" toggle
+- James 6:49 PM ET: "pop open stuff automatically closes randomly… needs a stay open setting and when another tab is opened it should close all other tabs… check both mobile and desktop".
+- Root cause: `renderBoard()` rebuilds the whole board (`board.replaceChildren()`), and the 60 s background pulls call it: `loadStrikes()` on every pull (401 when not signed in for slips), `loadStatus()` / `loadMarketFlags()` when data changes, plus slip changes that redraw the board. Every `<details>` was recreated closed.
+- Fix (`dashboard/web/app.js`): each collapsible gets a stable key (game-bets `data-gb`, gb-sec `data-gbsec`, player `data-player`, line `data-line`, market panel `data-mkt`); open keys are captured before the rebuild and restored after, and the scroll position is restored.
+- Accordion (default): opening a section closes the other sections at its level (players across the board, game-bets blocks, market panels; stat lines within the same player; spread/total sections within the same game-bets). A parent is never closed by opening its child. Closing a section forgets its open children. Why write-ups are one modal (already one at a time).
+- "Keep sections open" checkbox in the controls row (`dashboard/web/index.html`), persisted in localStorage `fiq_keep_sections_open`; ON = several stay open and nothing auto-closes.
+- Tests: `dashboard/tests/open_state_test.mjs`; Playwright 390px touch + 1280px: on main a re-render closed open sections (reproduced); with the fix 3 forced re-renders keep them open, accordion works, Keep open keeps 3 players + 2 game-bets open and survives re-render and reload.
+- UI only; no model/slate numbers. Undo: revert this PR; redeploy 6b1b2a1ad7eceaa668cc4572.
+
 ## Dec 10 2026, 6:25 PM ET (Football IQ Bot, FIB-34): QB volatility tested for game-line widths — not shipped
 - James 6:20 PM ET: "add QB volatility, backtest it and deploy if it beats current". New harness `football-db/backtest/game_sd_qb_backtest.py`, report `docs/audit/GAME-SD-QB-BACKTEST.md`. QB features (pre-game only): starter's shrunk points SD in earlier starts (EB, K=8, last 16), backup/first-start (<3 starts), QB change vs last game, starter Questionable/Doubtful; both teams combined.
 - Total vs current FIB-33: NLL 4.02651 vs 4.02658 (diff -0.00007, SE 0.00097, t=-0.07, 7/12 seasons better), strike Brier/log loss identical, real 2026 graded NLL 4.09385 vs 4.08835 (worse) → treated as a tie, NOT shipped (judgment call, see report).

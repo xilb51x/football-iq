@@ -518,3 +518,8 @@ Display-only 10th/90th range for the anytime-TD chance on full-distribution line
 - Harness: `football-db/backtest/game_sd_qb_backtest.py` (imports `game_sd_backtest.py`); report `docs/audit/GAME-SD-QB-BACKTEST.md`; result block `qb_volatility_fib34` in `dashboard/game_sd_coef.json`.
 - Total: tie with current (NLL diff -0.00007, SE 0.00097) and worse on real 2026; margin: worse NLL. Nothing shipped; write-ups say "tested, not used" with numbers.
 - Gotcha: historical starter = games.*_qb_id (actual starter); production would need the projected starter from the QB notes mapped to gsis ids. Not built because nothing shipped.
+
+## 2026-12-10 — FIB-35: open-state preservation, accordion, Keep sections open
+- `dashboard/web/app.js`: `OS` state + `osCapture` / `osRestore` (called around the board rebuild in `renderBoard`), `osAccordion` (capture-phase `toggle` listener; toggle does not bubble), `osWire` (toggle `#fKeepOpen`, localStorage `fiq_keep_sections_open`).
+- Stable keys required on every board `<details>`: add `data-*` when adding a new collapsible and list it in `OS_KINDS`.
+- Gotchas: closing a parent `<details>` does not close child `<details>` in the DOM; we explicitly close children so reopening starts collapsed. Test: `dashboard/tests/open_state_test.mjs`.
