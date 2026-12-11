@@ -73,9 +73,18 @@ _WK=json.load(open('week.json'));OFFI=OFFI[(OFFI.season==_WK['season'])&(OFFI.we
 from practice_rule import load_released,pending as _pending
 REL=load_released();INACT_RELEASED=set(REL)  # PROCESS Oct 20: was a hard-coded set; now inactives/released.json (written by inactives_fetch.py per kickoff window)
 PEND=_pending()  # PROCESS Oct 20: DNP every logged practice day + no game designation -> pending until inactives clear him
+# Dec 11 2026 (P0): practice_log.csv uses NFL.com names ("Kyle Pitts") while the ESPN roster name carries the suffix ("Kyle Pitts Sr."),
+# so the exact (team,name) lookup missed him and his lines were published (full publish failed GATE VERIFY PRACTICE RULE). Match suffix-free.
+_NSX=lambda s_:re.sub(r'\s+(?:Jr|Sr|II|III|IV|V)\.?$','',str(s_)).strip()
+_NPEND=len(PEND)
+PEND={**PEND,**{(t_,_NSX(n_)):v_ for (t_,n_),v_ in PEND.items()}}
+class _PendView(dict):
+    def __contains__(self,k): return dict.__contains__(self,k) or dict.__contains__(self,(k[0],_NSX(k[1])))
+    def __getitem__(self,k): return dict.__getitem__(self,k) if dict.__contains__(self,k) else dict.__getitem__(self,(k[0],_NSX(k[1])))
+PEND=_PendView(PEND)
 INACT={(r.team,r.name):r.sources for r in OFFI.itertuples()}
 src['X']=f"Official 90-min inactives, week {_WK['week']}: {len(OFFI)} players for released teams "+(', '.join(f"{t} ({v['released_at']}, {v['source'][:40]})" for t,v in sorted(REL.items())) or 'none')+'; file inactives/official_inactives.csv. Teams not listed: inactives not yet released, latest injury news used'
-src['P']=f'Practice-status rule (DNP every logged practice day + no game designation -> pending): {len(PEND)} players qualify (inactives/practice_log.csv)'
+src['P']=f'Practice-status rule (DNP every logged practice day + no game designation -> pending): {_NPEND} players qualify (inactives/practice_log.csv)'
 NEG=re.compile(r'releas|waiv|trad|injured reserve|to the practice squad|to practice squad|suspend|terminat|reserve/|non-football|PUP',re.I)
 POS=re.compile(r'activat|promot|elevat|claimed|from the practice squad|re-?signed|signed(?! .{0,60}practice squad)|reinstat',re.I)
 def txcheck(t,name):

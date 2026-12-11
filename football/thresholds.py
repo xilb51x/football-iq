@@ -18,6 +18,12 @@ for l in open(f'{OUT}/VOLUME_ALL.md'):
 Q={t:{n for g,(n,f) in v['flags'].items() if any(str(x).startswith('QUESTIONABLE') for x in f)} for t,v in G['teams'].items()}
 PD={t:{n:str(x).split('pending official inactives')[0] for g,(n,f) in v['flags'].items() for x in f if str(x).startswith('PENDING')} for t,v in G['teams'].items()}  # PROCESS Oct 20: DNP-all-week rule
 SH={t:v.get('stale_hold',{}) for t,v in G['teams'].items()}  # R19-02 stale-Out position-group hold (gate.py)
+# Dec 11 2026 (P0): the gate keys players by ESPN roster name ("Kyle Pitts Sr.") while lines use the stats name ("Kyle Pitts"), so a
+# DNP-all-week player was still published and the Week 14 full publish failed GATE VERIFY (PRACTICE RULE). Match with suffixes stripped.
+_NS=lambda s_:re.sub(r'\s+(?:Jr|Sr|II|III|IV|V)\.?$','',str(s_)).strip()
+for _t in list(Q): Q[_t]|={_NS(n) for n in Q[_t]}
+for _t in list(PD): PD[_t].update({_NS(n):v for n,v in list(PD[_t].items())})
+for _t in list(SH): SH[_t]={**SH[_t],**{_NS(n):v for n,v in SH[_t].items()}}
 QX={t:Q[t]|set(PD[t])|set(SH.get(t,{})) for t in Q}  # pending (Questionable or DNP-all-week) players get no pick  # FIX Oct 19: was `'QUESTIONABLE' in f` (exact list membership) -> broke when the Oct 18 AM gate changed the flag text; 'was QUESTIONABLE -> ACTIVE' is not pending
 def full(t,nm):
     if '.' in nm and ' ' not in nm:
@@ -272,7 +278,7 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
             if fn in QA[t] or nm in QA[t]: _QAF.add((G_['header'][3:],fn))
             _p13=_TDP.get((t,_N2G[t].get(fn)));(_TDMP.__setitem__((G_['header'][3:],t,fn),_p13) if _p13 is not None else None);n=max([N.get((t,nm,s_),0) for s_ in v]+[0]);isqb='pass att' in v;rb='rush att' in v and not isqb
             if fn in Q[t] or nm in Q[t]: L.append(f"- {fn}: blank, Questionable — wait for inactives"); continue
-            if fn in PD[t] or nm in PD[t]: L.append(f"- {fn}: blank, did not practice all week with no game designation, pending official inactives"); continue  # PROCESS Oct 20
+            if fn in PD[t] or nm in PD[t] or _NS(fn) in PD[t]: L.append(f"- {fn}: blank, did not practice all week with no game designation, pending official inactives"); continue  # PROCESS Oct 20
             if fn in SH.get(t,{}) or nm in SH.get(t,{}): L.append(f"- {fn}: blank, unconfirmed role: {SH[t].get(fn) or SH[t].get(nm)}; held until official inactives"); continue  # R19-02
             if n==0: L.append(f"- {fn}: blank, no games with {t} yet, so no usage to project from"); continue
             if n<3: L.append(f"- {fn}: blank, only {n} game{'s' if n>1 else ''} in his current {t} role, no reliable sample"); continue

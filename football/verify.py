@@ -171,9 +171,10 @@ _ED={(r.team,r.name) for r in pd.read_csv('espn_inj_all.csv').itertuples() if r.
 for (_t,_nm),_why in _PEND.items():
     if _t not in _teams or (_t,_nm) in _ED: continue
     n+=1;_v=G['teams'][_t];_pas=set(_v['passed'].values())|set(_v['arrivals_passed'].values())
-    _fl=[x for g,(nn,f) in _v['flags'].items() if nn==_nm for x in f]
+    _nsv=lambda s_:re.sub(r'\s+(?:Jr|Sr|II|III|IV|V)\.?$','',str(s_)).strip()  # Dec 11 2026: ESPN 'Kyle Pitts Sr.' vs NFL.com 'Kyle Pitts'
+    _pas={_nsv(x) for x in _pas};_fl=[x for g,(nn,f) in _v['flags'].items() if _nsv(nn)==_nsv(_nm) for x in f]
     if _t not in _REL:
-        if _nm in _pas and not any(str(x).startswith('PENDING') for x in _fl): bad.append(('PRACTICE RULE',_t,f'{_nm} DNP all week, no designation, inactives not released, but not flagged PENDING by the gate'))
+        if _nsv(_nm) in _pas and not any(str(x).startswith('PENDING') for x in _fl): bad.append(('PRACTICE RULE',_t,f'{_nm} DNP all week, no designation, inactives not released, but not flagged PENDING by the gate'))
         for l in open(f'{OUT}/THRESHOLDS.md'):
             if re.match(rf'^- {re.escape(_nm)}:? (?:[\d.]+ |.* floor \d)',l) or (_nm in l and re.search(r'\(\d+%\)',l) and 'pending' not in l): bad.append(('PRACTICE RULE',_t,f'{_nm} pending but published: {l.strip()[:80]}'))
     else:
