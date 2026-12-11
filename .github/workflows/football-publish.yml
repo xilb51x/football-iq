@@ -95,8 +95,11 @@ jobs:
           for f in football/*.json; do cp -f "$f" "/workspace/$f"; n=$((n+1)); done
           # football-db code + kickoff overrides (predict/grade/pred_lib and the flex-move corrections) come from git too.
           mkdir -p /workspace/football-db; for f in football-db/*.py football-db/kickoff_overrides.json; do cp -f "$f" "/workspace/$f"; n=$((n+1)); done
+          # verify.py imports backtest/grading.py (floor_form) from <football>/backtest; the bundle ships that dir empty, so the
+          # injury refresh failed `ModuleNotFoundError: grading` (run 48864137356, Dec 11 2026). Git backtest/grading.py is the source.
+          mkdir -p /workspace/football/backtest && cp -f backtest/grading.py /workspace/football/backtest/grading.py && n=$((n+1))
           echo "football code overlaid from git: $n files ($(git rev-parse --short HEAD))"
-          for f in football/freeze_watch.json football-db/kickoff_overrides.json; do
+          for f in football/freeze_watch.json football-db/kickoff_overrides.json football/backtest/grading.py; do
             [ -s "/workspace/$f" ] || { echo "::error::FAIL required config /workspace/$f missing after overlay"; exit 1; }
           done
           # QB notes: a committed football/notes/week<N>.json is the manual override (fresh dated entries win).

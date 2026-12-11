@@ -75,3 +75,9 @@ def test_publish_workflow_overlays_code_config_and_applies_kickoffs():
     assert 'football-db/kickoff_overrides.json' in y and 'kickoff_sync.py' in y and 'apply_kickoff_overrides.py' in y
     r = open(os.path.join(ROOT, 'box', 'publish_runner.sh')).read()
     assert r.index('data_refresh.py') < r.index('apply_kickoff_overrides.py')
+
+
+def test_publish_overlay_ships_backtest_grading_for_verify():
+    y = open(os.path.join(ROOT, '.github', 'workflows', 'football-publish.yml')).read()
+    assert 'cp -f backtest/grading.py /workspace/football/backtest/grading.py' in y
+    assert os.path.exists(os.path.join(ROOT, 'backtest', 'grading.py'))

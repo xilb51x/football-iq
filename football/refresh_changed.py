@@ -86,8 +86,8 @@ def main():
     scratch = f'/workspace/football_refresh/{season}w{wk:02d}_{args.kind}'
     # tar excludes audit_bak (large history). slate.py always reads audit_bak/old/SLATE_SUMMARY.md
     # for its header/footer template, so copy that tree the same way postinactives.py does.
-    # backtest/*.py is optional here: none of the refresh steps import it, and the inputs bundle
-    # may ship an empty backtest dir.
+    # backtest/*.py: verify.py imports backtest/grading.py. The inputs bundle ships an empty backtest dir, so
+    # football-publish.yml overlays git backtest/grading.py into <root>/backtest (Dec 11 2026, run 48864137356).
     sh(
         f"rm -rf {scratch} && mkdir -p {scratch} && "
         f"tar -C {root} {' '.join('--exclude='+repr(x) for x in EXC)} -cf - . | tar -C {scratch} -xf - && "
