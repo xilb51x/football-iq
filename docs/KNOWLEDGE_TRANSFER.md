@@ -523,3 +523,10 @@ Display-only 10th/90th range for the anytime-TD chance on full-distribution line
 - `dashboard/web/app.js`: `OS` state + `osCapture` / `osRestore` (called around the board rebuild in `renderBoard`), `osAccordion` (capture-phase `toggle` listener; toggle does not bubble), `osWire` (toggle `#fKeepOpen`, localStorage `fiq_keep_sections_open`).
 - Stable keys required on every board `<details>`: add `data-*` when adding a new collapsible and list it in `OS_KINDS`.
 - Gotchas: closing a parent `<details>` does not close child `<details>` in the DOM; we explicitly close children so reopening starts collapsed. Test: `dashboard/tests/open_state_test.mjs`.
+
+## 2026-12-11 — FIB-36: Week 14 TNF grade & data audit backup (Chief Migration Officer, docs only)
+- Report: `docs/audit/WEEK14-TNF-GRADE-AND-DATA-AUDIT.md`. Summary: MIN 10, NE 9 (TNF, Dec 10). Model picked NE 56.8% and total 46 (actual 19). Player floors 57/61 HIT, predictions 34/61 HIT.
+- Open P0 items listed in the report (not fixed by this backup): KC@CIN kickoff time wrong in the slate (4:25 PM vs ESPN 1:00 PM ET); pre-kickoff change filter crashed 3x on missing `/workspace/football/freeze_watch.json`; Fri 3 AM ET `football-grade` cron did not run for Week 14 TNF; NCB `inactives` sync logged `Unknown column 'row_key'` while exiting green. Owner of fixes: Football IQ Bot / CTO.
+- Supporting files: `docs/audit/fib36/` — `grade.py` (reads `slate.json` + `box.json` from its own folder and writes `actuals.json`, `rows.json`), `rows.json`, `actuals.json`, `r16.json`, `r17.json` (ESPN roster/active flags), `tnf_frozen_artifact/` (frozen pre-kickoff artifact from GHA run 48675341551).
+- To rerun the grade: get `slate.json` and `box.json` from the external-drive archive `E:\Grok Bot\Box Live Data Backup\football-iq-2026-12-11\` (tarball `football-iq-fib36-20261211.tar.gz`), put them beside `grade.py`, run `python3 grade.py`. They are not in git because they contain betting/line fields barred by the repo rule.
+- No live trading, keys, schedules or deploys touched. Undo: revert this PR.

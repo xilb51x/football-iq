@@ -1,0 +1,576 @@
+{
+ "Kirk Cousins": {
+  "completions": 24.0,
+  "pass att": 38.0,
+  "pass yds": 266.0,
+  "pass TD": 0.0,
+  "INT": 2.0,
+  "rush att": 2.0,
+  "rush yds": -1.0,
+  "rtd": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": -1.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Jordan Mason": {
+  "rush att": 12.0,
+  "rush yds": 38.0,
+  "rtd": 1.0,
+  "receptions": 1.0,
+  "rec yds": 2.0,
+  "ctd": 0.0,
+  "tgts": 1.0,
+  "rush+rec yds": 40.0,
+  "anytime TD": 1.0
+ },
+ "Aaron Jones Sr.": {
+  "rush att": 10.0,
+  "rush yds": 34.0,
+  "rtd": 0.0,
+  "receptions": 3.0,
+  "rec yds": 33.0,
+  "ctd": 0.0,
+  "tgts": 4.0,
+  "rush+rec yds": 67.0,
+  "anytime TD": 0.0
+ },
+ "Jordan Addison": {
+  "rush att": 1.0,
+  "rush yds": 0.0,
+  "rtd": 0.0,
+  "receptions": 4.0,
+  "rec yds": 60.0,
+  "ctd": 0.0,
+  "tgts": 5.0,
+  "rush+rec yds": 60.0,
+  "anytime TD": 0.0
+ },
+ "Justin Jefferson": {
+  "receptions": 7.0,
+  "rec yds": 83.0,
+  "ctd": 0.0,
+  "tgts": 14.0,
+  "rush yds": 0.0,
+  "rush+rec yds": 83.0,
+  "rtd": 0.0,
+  "anytime TD": 0.0
+ },
+ "T.J. Hockenson": {
+  "receptions": 5.0,
+  "rec yds": 48.0,
+  "ctd": 0.0,
+  "tgts": 8.0,
+  "rush yds": 0.0,
+  "rush+rec yds": 48.0,
+  "rtd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Ben Yurosek": {
+  "receptions": 3.0,
+  "rec yds": 28.0,
+  "ctd": 0.0,
+  "tgts": 3.0,
+  "rush yds": 0.0,
+  "rush+rec yds": 28.0,
+  "rtd": 0.0,
+  "anytime TD": 0.0
+ },
+ "DeeJay Dallas": {
+  "receptions": 1.0,
+  "rec yds": 12.0,
+  "ctd": 0.0,
+  "tgts": 1.0,
+  "rush yds": 0.0,
+  "rush+rec yds": 12.0,
+  "rtd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Cody White": {
+  "receptions": 0.0,
+  "rec yds": 0.0,
+  "ctd": 0.0,
+  "tgts": 1.0,
+  "rush yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Tai Felton": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Blake Cashman": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Ivan Pace Jr.": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Jalen Redmond": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Jake Golday": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Tyrion Ingram-Dawkins": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "James Pierre": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Levi Drake Rodriguez": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Harrison Smith": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Eric Wilson": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Kyle Van Noy": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Joshua Metellus": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Dallas Turner": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Domonique Orange": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Byron Murphy Jr.": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Theo Jackson": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Jay Ward": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Zemaiah Vaughn": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Jacob Thomas": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Charles Demmings": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Elijah Williams": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Will Reichard": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Brett Thorson": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Tommy DeVito": {
+  "completions": 16.0,
+  "pass att": 33.0,
+  "pass yds": 163.0,
+  "pass TD": 0.0,
+  "INT": 2.0,
+  "rush att": 3.0,
+  "rush yds": 3.0,
+  "rtd": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 3.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Rhamondre Stevenson": {
+  "rush att": 13.0,
+  "rush yds": 34.0,
+  "rtd": 0.0,
+  "receptions": 4.0,
+  "rec yds": 1.0,
+  "ctd": 0.0,
+  "tgts": 5.0,
+  "rush+rec yds": 35.0,
+  "anytime TD": 0.0
+ },
+ "Corey Kiner": {
+  "rush att": 5.0,
+  "rush yds": 11.0,
+  "rtd": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 11.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Lan Larison": {
+  "rush att": 2.0,
+  "rush yds": 6.0,
+  "rtd": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 6.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Romeo Doubs": {
+  "receptions": 4.0,
+  "rec yds": 54.0,
+  "ctd": 0.0,
+  "tgts": 7.0,
+  "rush yds": 0.0,
+  "rush+rec yds": 54.0,
+  "rtd": 0.0,
+  "anytime TD": 0.0
+ },
+ "DeMario Douglas": {
+  "receptions": 3.0,
+  "rec yds": 51.0,
+  "ctd": 0.0,
+  "tgts": 4.0,
+  "rush yds": 0.0,
+  "rush+rec yds": 51.0,
+  "rtd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Hunter Henry": {
+  "receptions": 3.0,
+  "rec yds": 43.0,
+  "ctd": 0.0,
+  "tgts": 6.0,
+  "rush yds": 0.0,
+  "rush+rec yds": 43.0,
+  "rtd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Mack Hollins": {
+  "receptions": 2.0,
+  "rec yds": 14.0,
+  "ctd": 0.0,
+  "tgts": 9.0,
+  "rush yds": 0.0,
+  "rush+rec yds": 14.0,
+  "rtd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Efton Chism III": {
+  "receptions": 0.0,
+  "rec yds": 0.0,
+  "ctd": 0.0,
+  "tgts": 1.0,
+  "rush yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Kevin Byard": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Robert Spillane": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Christian Elliss": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Christian Gonzalez": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Elijah Ponder": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Milton Williams": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Dre'Mont Jones": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Carlton Davis III": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Craig Woodson": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Gabe Jacas": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Jaylen Reed": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Brenden Schooler": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Cory Durden": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Reggie Gilliam": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Marcus Jones": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Cameron Latu": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Joshua Farmer": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Erick Hunter": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "DaQuan Jones": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Mike Brown": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Charles Woods": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Namdi Obiazor": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Leonard Taylor III": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Andy Borregales": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ },
+ "Mitch Wishnowsky": {
+  "rush yds": 0.0,
+  "rec yds": 0.0,
+  "rush+rec yds": 0.0,
+  "rtd": 0.0,
+  "ctd": 0.0,
+  "anytime TD": 0.0
+ }
+}

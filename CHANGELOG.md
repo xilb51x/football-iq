@@ -7,6 +7,12 @@ Newest first. Times are ET. Maintained by the CTO bot.
 
 
 
+## Dec 11 2026 (Chief Migration Officer, FIB-36 backup): Week 14 TNF grade & data audit findings backed up (docs only)
+- Added `docs/audit/WEEK14-TNF-GRADE-AND-DATA-AUDIT.md` (Football IQ Bot FIB-36 report, unchanged) and supporting files under `docs/audit/fib36/`: `grade.py`, `rows.json`, `actuals.json`, `r16.json`, `r17.json`, `tnf_frozen_artifact/` (INDEX, MESSAGE, METRICS_APPLIED, MIN_at_NE, PUBLISHED, SLATE_SUMMARY, THRESHOLDS, USER_STATS, VOLUME_ALL, WHY).
+- Excluded from git: `box.json` (raw ESPN summary with pickcenter / DraftKings / odds / moneyline / againstTheSpread fields) and `slate.json` (dashboard game-bet Over/Under labels and Kalshi strike source), per the repo's no-betting-data rule. Both are in the external-drive archive `football-iq-2026-12-11` only.
+- Docs only: no code, model, dashboard, workflow, schedule or deploy change. gitleaks 0.
+- Undo: revert this PR (removes the added docs).
+
 ## Dec 10 2026, 6:54 PM ET (Football IQ Bot, FIB-35): open sections stay open across background refreshes; accordion; "Keep sections open" toggle
 - James 6:49 PM ET: "pop open stuff automatically closes randomly… needs a stay open setting and when another tab is opened it should close all other tabs… check both mobile and desktop".
 - Root cause: `renderBoard()` rebuilds the whole board (`board.replaceChildren()`), and the 60 s background pulls call it: `loadStrikes()` on every pull (401 when not signed in for slips), `loadStatus()` / `loadMarketFlags()` when data changes, plus slip changes that redraw the board. Every `<details>` was recreated closed.
