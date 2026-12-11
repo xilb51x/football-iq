@@ -167,11 +167,11 @@ if os.path.exists(_us):
 from practice_rule import pending as _pend,load_released as _lrel
 _REL=_lrel();_PEND=_pend();_teams={t for a_,h_ in _H2G.values() for t in (a_,h_)}
 # Oct 23 fix: same designation test as gate.py line ~113 - an ESPN game designation (Q/Out/Doubtful/IR) counts when NFL.com's status column lags
-_ED={(r.team,r.name) for r in pd.read_csv('espn_inj_all.csv').itertuples() if r.status in ('Questionable','Out','Doubtful','Injured Reserve')}
+_nsv=lambda s_:re.sub(r'\s+(?:Jr|Sr|II|III|IV|V)\.?$','',str(s_)).strip()  # Dec 11 2026: ESPN 'Kyle Pitts Sr.' vs NFL.com 'Kyle Pitts'
+_ED={(r.team,_nsv(r.name)) for r in pd.read_csv('espn_inj_all.csv').itertuples() if r.status in ('Questionable','Out','Doubtful','Injured Reserve')}
 for (_t,_nm),_why in _PEND.items():
-    if _t not in _teams or (_t,_nm) in _ED: continue
+    if _t not in _teams or (_t,_nsv(_nm)) in _ED: continue
     n+=1;_v=G['teams'][_t];_pas=set(_v['passed'].values())|set(_v['arrivals_passed'].values())
-    _nsv=lambda s_:re.sub(r'\s+(?:Jr|Sr|II|III|IV|V)\.?$','',str(s_)).strip()  # Dec 11 2026: ESPN 'Kyle Pitts Sr.' vs NFL.com 'Kyle Pitts'
     _pas={_nsv(x) for x in _pas};_fl=[x for g,(nn,f) in _v['flags'].items() if _nsv(nn)==_nsv(_nm) for x in f]
     if _t not in _REL:
         if _nsv(_nm) in _pas and not any(str(x).startswith('PENDING') for x in _fl): bad.append(('PRACTICE RULE',_t,f'{_nm} DNP all week, no designation, inactives not released, but not flagged PENDING by the gate'))
