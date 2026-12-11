@@ -23,6 +23,12 @@ TZ=America/New_York PYTHONHASHSEED=0 $PY "$ROOT/postinactives.py" --window "$W" 
   || { echo "FAIL postinactives.py --window $W (nothing frozen for the failed step). If inactives are not out yet, wait and rerun."; exit 1; }
 if [ -z "${DRY:-}" ] && [ -n "${NOCODEBACKEND_API_KEY:-}" ] && [ -n "${NCB_INSTANCE:-}" ]; then
   echo "+ sync_duckdb_to_ncb.py --apply --tables predictions_frozen,predictions_frozen_lines,inactives"
-  NCB_APPLY_CONFIRMED=1 $PY "$REPO/box/sync_duckdb_to_ncb.py" --apply --tables predictions_frozen,predictions_frozen_lines,inactives
+  # Dec 11 2026 (P0): the exit code was ignored, so 1,334 NCB write errors (run 48675341551) ended green. The freeze itself is
+  # done and the slate must still go out, so mark the failure; publish_runner.sh pushes the slate and then exits red (alert fires).
+  if ! NCB_APPLY_CONFIRMED=1 $PY "$REPO/box/sync_duckdb_to_ncb.py" --apply --tables predictions_frozen,predictions_frozen_lines,inactives; then
+    echo "FOOTBALL ALERT: NCB sync failed after the $W freeze (window $W week $CUR); frozen locally, NCB copy incomplete"
+    MARK=${NCB_FAIL_MARK:-/tmp/out/ncb_sync_failed}; mkdir -p "$(dirname "$MARK")"
+    echo "window $W week $CUR $(date '+%F %T %Z')" >> "$MARK"
+  fi
 fi
 echo "REFREEZE OK window $W week $CUR (postinactives.py)"

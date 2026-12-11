@@ -89,7 +89,16 @@ jobs:
           # Nov 26 2026: the bundle carries the BOX copy of football/*.py, which never received PR #27/#28 (fresh weather pull + wx_fresh gate,
           # officials/display inputs) or the verify.py alias fix. Git is the reviewed source of truth: overlay every git-tracked football code file.
           n=0; for f in football/*.py football/*.sh; do cp -f "$f" "/workspace/$f"; n=$((n+1)); done; cp -rf football/rules /workspace/football/ 2>/dev/null || true
+          # Dec 11 2026 (P0): code-side config read next to the .py files (freeze_watch.py opens freeze_watch.json beside itself).
+          # Overlaying only *.py left freeze_watch.json out, and the TNF changed-game filter crashed 3x (runs 48676989203,
+          # 48681461837, 48683675019). Top-level football/*.json are code config, so they travel with the code.
+          for f in football/*.json; do cp -f "$f" "/workspace/$f"; n=$((n+1)); done
+          # football-db code + kickoff overrides (predict/grade/pred_lib and the flex-move corrections) come from git too.
+          mkdir -p /workspace/football-db; for f in football-db/*.py football-db/kickoff_overrides.json; do cp -f "$f" "/workspace/$f"; n=$((n+1)); done
           echo "football code overlaid from git: $n files ($(git rev-parse --short HEAD))"
+          for f in football/freeze_watch.json football-db/kickoff_overrides.json; do
+            [ -s "/workspace/$f" ] || { echo "::error::FAIL required config /workspace/$f missing after overlay"; exit 1; }
+          done
           # QB notes: a committed football/notes/week<N>.json is the manual override (fresh dated entries win).
           # When it is missing, incomplete, or stale, qb_notes_auto.py fills those teams from the ESPN depth chart during verify and publish.
           [ -f "football/notes/week${IN_WEEK}.json" ] && cp -f "football/notes/week${IN_WEEK}.json" /workspace/football/notes/ && echo "notes/week${IN_WEEK}.json restored from git" || true
@@ -99,6 +108,15 @@ jobs:
           PYB=$(command -v python3); sudo ln -sf "$PYB" /usr/bin/python3
           python3 -m venv --system-site-packages /workspace/football/.venv   # run.sh sources .venv/bin/activate; same packages
           /usr/bin/python3 -c "import duckdb, pandas, sklearn, scipy, pyarrow, polars; print('deps ok', duckdb.__version__, pandas.__version__)"
+      - name: Kickoff times from ESPN (flex moves) -> sched.csv + duckdb games
+        if: ${{ inputs.action != 'full_dist' }}
+        run: |
+          # Dec 11 2026 (P0): nflverse lagged the Week 14 KC@CIN move (4:25 -> 1:00 PM ET) and the publish never applied
+          # kickoff_overrides.json, so the slate, freeze and post-inactives windows used the wrong kickoff.
+          rc=0; /usr/bin/python3 /workspace/football/kickoff_sync.py --season "$IN_SEASON" --week "$IN_WEEK" \
+            --sched /workspace/football/sched.csv --overrides /workspace/football-db/kickoff_overrides.json || rc=$?
+          [ "$rc" -eq 0 ] || echo "::error::KICKOFF SYNC FAIL (exit $rc): ESPN kickoff check did not run; committed overrides only"
+          /usr/bin/python3 /workspace/football-db/apply_kickoff_overrides.py || { echo "::error::FAIL kickoff overrides not applied"; exit 1; }
       - name: Prep out dir
         run: mkdir -p /tmp/out
       - name: Verify (gates + dry window + slate export, writes nothing shared)

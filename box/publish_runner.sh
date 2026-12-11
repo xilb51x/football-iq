@@ -12,12 +12,20 @@ ROOT=${FOOTBALL_ROOT:-/workspace/football}; PY=${PY:-/usr/bin/python3}; REPO=$(c
 PUSH=${SLATE_PUSH:-/workspace/dashboard/football-deploy/push_slate_netlify.py}
 ACT=${1:?usage: publish_runner.sh full|window [WINDOW] [WEEK]}; shift
 run() { echo "+ $*"; [ -n "${DRY:-}" ] || "$@"; }
+# NCB sync failure marker (refreeze_post_inactives.sh writes it; checked after the slate push). Start each request clean.
+NCB_FAIL_MARK=${NCB_FAIL_MARK:-/tmp/out/ncb_sync_failed}; export NCB_FAIL_MARK
+mkdir -p "$(dirname "$NCB_FAIL_MARK")" && : > "$NCB_FAIL_MARK"
 # Nov 26 2026 (Week 12 outage): the Actions runner restores week.json from the inputs bundle, which was still week 11 on Wed 9 PM and
 # Thu 11:30 AM, so every full/window request failed "week 12 requested, week.json is 11" and nothing reached the dashboard. Advance week.json
 # from the schedule (week_check.py --fix, same rule run.sh uses) and pull fresh nflverse data BEFORE the week check. NO_DATA_REFRESH=1 skips the pull.
 if [ -z "${DRY:-}" ] && [ "$ACT" != push ]; then
   (cd "$ROOT" && TZ=America/New_York $PY week_check.py --fix) || { echo "FAIL week_check.py"; exit 1; }
   [ -n "${NO_DATA_REFRESH:-}" ] || (cd "$ROOT" && TZ=America/New_York $PY data_refresh.py) || { echo "FAIL data_refresh.py (nflverse pull)"; exit 1; }
+  # Dec 11 2026 (P0, KC@CIN Week 14): data_refresh.py re-downloads sched.csv from nflverse, which lags flex moves.
+  # Re-apply kickoff_overrides.json (committed entries + this run's ESPN kickoff_sync.py entries) after every pull.
+  KO=${FOOTBALL_DB:-/workspace/football-db}/apply_kickoff_overrides.py
+  if [ -f "$KO" ]; then $PY "$KO" || { echo "FAIL apply_kickoff_overrides.py after data_refresh"; exit 1; }
+  else echo "WARN $KO missing: kickoff overrides not applied"; fi
 fi
 CUR=$($PY -c "import json;print(json.load(open('$ROOT/week.json'))['week'])")
 # Live runs read the last published input fingerprint (Netlify Blobs, football/input_fingerprint.json)
@@ -116,4 +124,7 @@ esac
 if [ -f /tmp/out/skip_push ]; then echo "UNCHANGED: previous published slate kept (no push)"; echo "PUBLISH OK $ACT week $CUR (unchanged)"; exit 0; fi
 run /usr/bin/python3 /workspace/football-db/no_market_guard.py /workspace/football-db/football.duckdb || exit 1
 [ -n "${NO_PUSH:-}" ] || run python3 "$PUSH" --force || { echo "FAIL slate push"; exit 1; }
+if [ -s "${NCB_FAIL_MARK:-/tmp/out/ncb_sync_failed}" ]; then
+  echo "FAIL NCB sync (slate pushed; NCB copy incomplete): $(cat "${NCB_FAIL_MARK:-/tmp/out/ncb_sync_failed}")"; exit 1
+fi
 echo "PUBLISH OK $ACT week $CUR"

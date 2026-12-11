@@ -31,6 +31,11 @@ Dashboard Queued slips (several shared draft slips, bot loader): `docs/QUEUED-SL
 | `docs/` | KNOWLEDGE_TRANSFER (operator takeover), ARCHITECTURE, NCB-SCHEMA, ROUTINES (saved Grok routine prompts), EXCLUSIONS, SCHEMA, FIELDS-FOR-CTO, QUALITY, INVENTORY |
 | `knowledge/` | RULES.md, rulebooks (football-iq-bot*.md), team docs (SOP, KPIs, routine review, library list, model notes, handoff README) |
 
+Kickoff times (Dec 11 2026): every `football-publish` run syncs kickoffs from the ESPN scoreboard into
+`football-db/kickoff_overrides.json` (`football/kickoff_sync.py`) and applies them to `sched.csv` and duckdb `games`
+(`football-db/apply_kickoff_overrides.py`), so NFL flex moves reach the slate, freeze and post-inactives windows.
+Grading backstop: `football-weekly.yml` job `grade_catchup` dispatches `football-grade` for final games left ungraded.
+
 ## Running the cycle (box; /usr/bin/python3 has duckdb)
 The scripts were copied as-is and keep their box paths: model files in `/workspace/football`, DB at
 `/workspace/football-db/football.duckdb`. Override the DB with `FDB=/path/football.duckdb` (football-db scripts). The DB

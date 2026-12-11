@@ -457,7 +457,22 @@
      "type": "VARCHAR(255)",
      "max_len_seen": 55
     }
-   ]
+   ],
+   "ncb_drop": [
+    "row_key"
+   ],
+   "ncb_rename": {
+    "window": "inactive_window"
+   },
+   "ncb_natural_key": [
+    "season",
+    "week",
+    "team",
+    "name",
+    "inactive_window",
+    "src"
+   ],
+   "ncb_note": "Dec 11 2026 (P0, port of Notte v1.1): the live NCB inactives table has no row_key column and names window inactive_window (reserved word). box/sync_duckdb_to_ncb.py drops row_key, renames window, and upserts on the natural key. GHA run 48675341551 logged 1,334 'Unknown column row_key' errors before this."
   },
   "injuries": {
    "upsert_key": "row_key",
