@@ -26,7 +26,7 @@ def test_thresholds_and_verify_use_suffix_match():
     t = (ROOT / 'football/thresholds.py').read_text()
     assert '_NS(fn) in PD[t]' in t and 'PD[_t].update({_NS(n)' in t
     v = (ROOT / 'football/verify.py').read_text()
-    assert '_nsv(_nm) in _pas' in v and '_nsv(nn)==_nsv(_nm)' in v
+    assert '_nsv(_nm) in _pas' in v and '_nsv(nn)==_nsv(_nm)' in v and '(_t,_nsv(_nm)) in _ED' in v and '(r.team,_nsv(r.name))' in v
 
 
 def _push_mod():
