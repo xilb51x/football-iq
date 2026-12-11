@@ -1,0 +1,510 @@
+{
+ "order": [
+  {
+   "header": "## Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "ko": "8:15 PM ET",
+   "away": "Minnesota Vikings",
+   "home": "New England Patriots",
+   "weather": "- Weather: 37F at kickoff falling to 35F, wind 2 mph NE, PoP 1-2%, Partly Cloudy; no adjustment, conditions neutral"
+  }
+ ],
+ "items": [
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "MIN",
+   "name": "K.Cousins",
+   "full": "Kirk Cousins",
+   "lines": [
+    "- Kirk Cousins 24 pass att",
+    "- Kirk Cousins 14 completions",
+    "- Kirk Cousins 145 pass yds",
+    "- Kirk Cousins 0 pass TDs",
+    "- Kirk Cousins 0 INTs"
+   ],
+   "display": [
+    "- Kirk Cousins: pass att floor 24 / prediction 32 / ceiling 39",
+    "- Kirk Cousins: completions floor 14 / prediction 19 / ceiling 24",
+    "- Kirk Cousins: pass yds floor 145 / prediction 200 / ceiling 365",
+    "- Kirk Cousins: pass TDs floor 0 / prediction 1 / ceiling 3",
+    "- Kirk Cousins: INTs floor 0 / prediction 1 / ceiling 2"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "MIN",
+   "name": "Jordan Mason",
+   "full": "Jordan Mason",
+   "lines": [
+    "- Jordan Mason 5 rush att",
+    "- Jordan Mason 20 rush yds",
+    "- Jordan Mason 0 receptions",
+    "- Jordan Mason 0 rec yds",
+    "- Jordan Mason 20 rush+rec yds"
+   ],
+   "display": [
+    "- Jordan Mason: rush att floor 5 / prediction 9 / ceiling 13",
+    "- Jordan Mason: rush yds floor 20 / prediction 40 / ceiling 55",
+    "- Jordan Mason: receptions floor 0 / prediction 1 / ceiling 2",
+    "- Jordan Mason: rec yds floor 0 / prediction 5 / ceiling 10",
+    "- Jordan Mason: rush+rec yds floor 20 / prediction 40 / ceiling 55"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "MIN",
+   "name": "Aaron Jones",
+   "full": "Aaron Jones",
+   "lines": [
+    "- Aaron Jones rush att / rush yds: blank, MIN projected to trail and lean on the pass, carries too volatile",
+    "- Aaron Jones 0 receptions",
+    "- Aaron Jones rec yds: blank, receiving yards swing too much week to week",
+    "- Aaron Jones rush+rec yds: blank, components too volatile"
+   ],
+   "display": [
+    "- Aaron Jones rush att / rush yds: blank, MIN projected to trail and lean on the pass, carries too volatile",
+    "- Aaron Jones: receptions floor 0 / prediction 2 / ceiling 4",
+    "- Aaron Jones rec yds: blank, receiving yards swing too much week to week",
+    "- Aaron Jones rush+rec yds: blank, components too volatile"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "MIN",
+   "name": "Justin Jefferson",
+   "full": "Justin Jefferson",
+   "lines": [
+    "- Justin Jefferson 3 receptions",
+    "- Justin Jefferson 15 rec yds",
+    "- Justin Jefferson 20 rush+rec yds"
+   ],
+   "display": [
+    "- Justin Jefferson: receptions floor 3 / prediction 7 / ceiling 11",
+    "- Justin Jefferson: rec yds floor 15 / prediction 80 / ceiling 145",
+    "- Justin Jefferson: rush+rec yds floor 20 / prediction 90 / ceiling 160"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "MIN",
+   "name": "T.J. Hockenson",
+   "full": "T.J. Hockenson",
+   "lines": [
+    "- T.J. Hockenson 0 receptions",
+    "- T.J. Hockenson 5 rec yds",
+    "- T.J. Hockenson 5 rush+rec yds"
+   ],
+   "display": [
+    "- T.J. Hockenson: receptions floor 0 / prediction 4 / ceiling 7",
+    "- T.J. Hockenson: rec yds floor 5 / prediction 35 / ceiling 65",
+    "- T.J. Hockenson: rush+rec yds floor 5 / prediction 40 / ceiling 75"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "MIN",
+   "name": "Tai Felton",
+   "full": "Tai Felton",
+   "lines": [
+    "- Tai Felton 0 receptions",
+    "- Tai Felton 5 rec yds",
+    "- Tai Felton 5 rush+rec yds"
+   ],
+   "display": [
+    "- Tai Felton: receptions floor 0 / prediction 2 / ceiling 4",
+    "- Tai Felton: rec yds floor 5 / prediction 25 / ceiling 45",
+    "- Tai Felton: rush+rec yds floor 5 / prediction 25 / ceiling 45"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "MIN",
+   "name": "Gavin Bartholomew",
+   "full": "Gavin Bartholomew",
+   "lines": [
+    "- Gavin Bartholomew 0 receptions",
+    "- Gavin Bartholomew 0 rec yds"
+   ],
+   "display": [
+    "- Gavin Bartholomew: receptions floor 0 / prediction 1 / ceiling 2",
+    "- Gavin Bartholomew: rec yds floor 0 / prediction 10 / ceiling 20"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "MIN",
+   "name": "DeeJay Dallas",
+   "full": "DeeJay Dallas",
+   "lines": [
+    "- DeeJay Dallas: blank, minor role (about 0.8 catches, 5 yds projected), too thin to call"
+   ],
+   "display": [
+    "- DeeJay Dallas: blank, minor role (about 0.8 catches, 5 yds projected), too thin to call"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "MIN",
+   "name": "Jeshaun Jones",
+   "full": "Jeshaun Jones",
+   "lines": [
+    "- Jeshaun Jones: blank, minor role (about 0.5 catches, 7 yds projected), too thin to call"
+   ],
+   "display": [
+    "- Jeshaun Jones: blank, minor role (about 0.5 catches, 7 yds projected), too thin to call"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "MIN",
+   "name": null,
+   "full": "Minnesota",
+   "lines": [
+    "- Minnesota 9 team points",
+    "- Minnesota 0 team FGs",
+    "- Minnesota 2 team sacks",
+    "- Minnesota 190 team total yards"
+   ],
+   "td": [],
+   "display": [
+    "- Minnesota: team points floor 9 / prediction 20 / ceiling 31",
+    "- Minnesota: team FGs floor 0 / prediction 2 / ceiling 4",
+    "- Minnesota: team sacks floor 2 / prediction 5 / ceiling 8",
+    "- Minnesota: team total yards floor 190 / prediction 285 / ceiling 380"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "NE",
+   "name": "T.DeVito",
+   "full": "Tommy DeVito",
+   "lines": [
+    "- Tommy DeVito 18 pass att",
+    "- Tommy DeVito 10 completions",
+    "- Tommy DeVito 95 pass yds",
+    "- Tommy DeVito 0 pass TDs",
+    "- Tommy DeVito 0 INTs",
+    "- Tommy DeVito 2 rush att",
+    "- Tommy DeVito 10 rush yds"
+   ],
+   "display": [
+    "- Tommy DeVito: pass att floor 18 / prediction 24 / ceiling 30",
+    "- Tommy DeVito: completions floor 10 / prediction 15 / ceiling 20",
+    "- Tommy DeVito: pass yds floor 95 / prediction 160 / ceiling 350",
+    "- Tommy DeVito: pass TDs floor 0 / prediction 2 / ceiling 4",
+    "- Tommy DeVito: INTs floor 0 / prediction 0 / ceiling 2",
+    "- Tommy DeVito: rush att floor 2 / prediction 4 / ceiling 6",
+    "- Tommy DeVito: rush yds floor 10 / prediction 20 / ceiling 30"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "NE",
+   "name": "Rhamondre Stevenson",
+   "full": "Rhamondre Stevenson",
+   "lines": [
+    "- Rhamondre Stevenson 7 rush att",
+    "- Rhamondre Stevenson 10 rush yds",
+    "- Rhamondre Stevenson 1 reception",
+    "- Rhamondre Stevenson rec yds: blank, receiving yards swing too much week to week",
+    "- Rhamondre Stevenson rush+rec yds: blank, components too volatile"
+   ],
+   "display": [
+    "- Rhamondre Stevenson: rush att floor 7 / prediction 13 / ceiling 19",
+    "- Rhamondre Stevenson: rush yds floor 10 / prediction 55 / ceiling 95",
+    "- Rhamondre Stevenson: receptions floor 1 / prediction 3 / ceiling 4",
+    "- Rhamondre Stevenson rec yds: blank, receiving yards swing too much week to week",
+    "- Rhamondre Stevenson rush+rec yds: blank, components too volatile"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "NE",
+   "name": "Corey Kiner",
+   "full": "Corey Kiner",
+   "lines": [
+    "- Corey Kiner 5 rush att",
+    "- Corey Kiner 10 rush yds",
+    "- Corey Kiner 0 receptions",
+    "- Corey Kiner 0 rec yds",
+    "- Corey Kiner 10 rush+rec yds"
+   ],
+   "display": [
+    "- Corey Kiner: rush att floor 5 / prediction 8 / ceiling 12",
+    "- Corey Kiner: rush yds floor 10 / prediction 30 / ceiling 55",
+    "- Corey Kiner: receptions floor 0 / prediction 0 / ceiling 1",
+    "- Corey Kiner: rec yds floor 0 / prediction 0 / ceiling 5",
+    "- Corey Kiner: rush+rec yds floor 10 / prediction 35 / ceiling 65"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "NE",
+   "name": "Mack Hollins",
+   "full": "Mack Hollins",
+   "lines": [
+    "- Mack Hollins 1 reception",
+    "- Mack Hollins 10 rec yds",
+    "- Mack Hollins 15 rush+rec yds"
+   ],
+   "display": [
+    "- Mack Hollins: receptions floor 1 / prediction 3 / ceiling 4",
+    "- Mack Hollins: rec yds floor 10 / prediction 30 / ceiling 45",
+    "- Mack Hollins: rush+rec yds floor 15 / prediction 30 / ceiling 45"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "NE",
+   "name": "DeMario Douglas",
+   "full": "DeMario Douglas",
+   "lines": [
+    "- DeMario Douglas 0 receptions",
+    "- DeMario Douglas 0 rec yds",
+    "- DeMario Douglas 0 rush+rec yds"
+   ],
+   "display": [
+    "- DeMario Douglas: receptions floor 0 / prediction 2 / ceiling 3",
+    "- DeMario Douglas: rec yds floor 0 / prediction 25 / ceiling 50",
+    "- DeMario Douglas: rush+rec yds floor 0 / prediction 25 / ceiling 55"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "NE",
+   "name": "Romeo Doubs",
+   "full": "Romeo Doubs",
+   "lines": [
+    "- Romeo Doubs 0 receptions",
+    "- Romeo Doubs 0 rec yds",
+    "- Romeo Doubs 0 rush+rec yds"
+   ],
+   "display": [
+    "- Romeo Doubs: receptions floor 0 / prediction 2 / ceiling 4",
+    "- Romeo Doubs: rec yds floor 0 / prediction 25 / ceiling 50",
+    "- Romeo Doubs: rush+rec yds floor 0 / prediction 25 / ceiling 55"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "NE",
+   "name": "Hunter Henry",
+   "full": "Hunter Henry",
+   "lines": [
+    "- Hunter Henry 0 receptions",
+    "- Hunter Henry 5 rec yds",
+    "- Hunter Henry 5 rush+rec yds"
+   ],
+   "display": [
+    "- Hunter Henry: receptions floor 0 / prediction 2 / ceiling 3",
+    "- Hunter Henry: rec yds floor 5 / prediction 20 / ceiling 30",
+    "- Hunter Henry: rush+rec yds floor 5 / prediction 20 / ceiling 35"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "NE",
+   "name": "Eli Raridon",
+   "full": "Eli Raridon",
+   "lines": [
+    "- Eli Raridon 0 receptions",
+    "- Eli Raridon 0 rec yds"
+   ],
+   "display": [
+    "- Eli Raridon: receptions floor 0 / prediction 1 / ceiling 2",
+    "- Eli Raridon: rec yds floor 0 / prediction 10 / ceiling 20"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "NE",
+   "name": "Efton Chism III",
+   "full": "Efton Chism III",
+   "lines": [
+    "- Efton Chism III 0 receptions",
+    "- Efton Chism III 0 rec yds"
+   ],
+   "display": [
+    "- Efton Chism III: receptions floor 0 / prediction 1 / ceiling 2",
+    "- Efton Chism III: rec yds floor 0 / prediction 10 / ceiling 25"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "NE",
+   "name": "Lan Larison",
+   "full": "Lan Larison",
+   "lines": [
+    "- Lan Larison: blank, only 2 games in his current NE role, no reliable sample"
+   ],
+   "display": [
+    "- Lan Larison: blank, only 2 games in his current NE role, no reliable sample"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": "NE",
+   "name": null,
+   "full": "New England",
+   "lines": [
+    "- New England 9 team points",
+    "- New England 0 team FGs",
+    "- New England 0 team sacks",
+    "- New England 185 team total yards"
+   ],
+   "td": [
+    "- Rhamondre Stevenson anytime TD (53%)"
+   ],
+   "display": [
+    "- New England: team points floor 9 / prediction 22 / ceiling 34",
+    "- New England: team FGs floor 0 / prediction 1 / ceiling 3",
+    "- New England: team sacks floor 0 / prediction 2 / ceiling 4",
+    "- New England: team total yards floor 185 / prediction 285 / ceiling 385"
+   ],
+   "td_display": [
+    "- Rhamondre Stevenson anytime TD (53%) \u25bd TD model 42%"
+   ]
+  },
+  {
+   "game": "Thu 8:15 PM ET | Minnesota Vikings at New England Patriots",
+   "a": "MIN",
+   "h": "NE",
+   "team": null,
+   "name": null,
+   "full": null,
+   "lines": [
+    "- Winning margin: New England by 2.3",
+    "- 1st-half leader: New England by 1.2",
+    "- 2nd-half leader: New England by 1.1",
+    "- 1st-quarter leader: New England by 0.6",
+    "- 2nd-quarter leader: New England by 0.6",
+    "- 3rd-quarter leader: New England by 0.6",
+    "- 4th-quarter leader: New England by 0.6",
+    "- Total points: 46",
+    "- Half-time/full-time leader: New England / New England",
+    "- Both teams score points: yes (99%)",
+    "- Both teams score in every quarter: no (3% yes)",
+    "- Overtime: no (4% yes)",
+    "- Defensive or special-teams TD: no (18% yes)",
+    "- First team to score a TD: New England (50%)",
+    "- First TD scorer: Rhamondre Stevenson (13%)",
+    "- Most rushing yards: Rhamondre Stevenson (58%)",
+    "- Most receiving yards: Justin Jefferson (71%)"
+   ],
+   "display": [
+    "- Winning margin: New England by 2.3 \u25bd winner right 67% of the time (60 of 89)",
+    "- 1st-half leader: New England by 1.2",
+    "- 2nd-half leader: New England by 1.1",
+    "- 1st-quarter leader: New England by 0.6",
+    "- 2nd-quarter leader: New England by 0.6",
+    "- 3rd-quarter leader: New England by 0.6",
+    "- 4th-quarter leader: New England by 0.6",
+    "- Total points: 46",
+    "- Half-time/full-time leader: New England / New England",
+    "- Both teams score points: yes (99%)",
+    "- Both teams score in every quarter: no (3% yes)",
+    "- Overtime: no (4% yes)",
+    "- Defensive or special-teams TD: no (18% yes)",
+    "- First team to score a TD: New England (50%)",
+    "- First TD scorer: Rhamondre Stevenson (13%)",
+    "- Most rushing yards: Rhamondre Stevenson (58%)",
+    "- Most receiving yards: Justin Jefferson (71%)"
+   ]
+  }
+ ],
+ "window": {
+  "window": "tnf",
+  "pulled": "2026-12-10 18:46",
+  "games": [
+   [
+    "MIN",
+    "NE"
+   ]
+  ],
+  "teams": [
+   "MIN",
+   "NE"
+  ],
+  "sources": {
+   "MIN": "ESPN game roster (9)",
+   "NE": "ESPN game roster (11)"
+  }
+ },
+ "triplet": {
+  "include_stats": [
+   "pass att",
+   "completions",
+   "pass yds",
+   "pass TDs",
+   "INTs",
+   "rush att",
+   "rush yds",
+   "receptions",
+   "rec yds",
+   "rush+rec yds",
+   "team points",
+   "team FGs",
+   "team sacks",
+   "team total yards"
+  ],
+  "method": "model_range_p10_p90",
+  "floor_q": 0.1,
+  "ceil_q": 0.9,
+  "note": "Floor = the model's own 10th percentile for this line and ceiling = its 90th percentile (fixed quantiles of the model's predictive range, never fit to a hit rate). Volume stats read the volume model's band as a normal (SD from the player's own game-to-game spread); team points use the game simulation; pass TDs, INTs, team FGs and team sacks use the model's Poisson rate. item lines = floor form (graded); item display = floor / prediction / ceiling as shown in THRESHOLDS.md"
+ },
+ "lower_probability": {
+  "rates": {},
+  "cut": null,
+  "winner": "\u25bd winner right 67% of the time (60 of 89)",
+  "note": "display-only tag; item lines (graded floor form) never carry it; strip with text.split(\" \u25bd\")[0]"
+ },
+ "display_r13": {
+  "td_model": [],
+  "questionable_active": [],
+  "star_games": [],
+  "note": "display-only labels (model_flags display_r13); graded item lines/td never carry them; strip with text.split(\" \u25bd\")[0]"
+ }
+}
