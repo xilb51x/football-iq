@@ -93,7 +93,10 @@ def main():
         f"tar -C {root} {' '.join('--exclude='+repr(x) for x in EXC)} -cf - . | tar -C {scratch} -xf - && "
         f"mkdir -p {scratch}/audit_bak && cp -rp {root}/audit_bak/old {scratch}/audit_bak/ && "
         f"mkdir -p {scratch}/backtest && "
-        f"if compgen -G {root}/backtest/*.py >/dev/null; then cp -p {root}/backtest/*.py {scratch}/backtest/; fi",
+        # POSIX only: sh() runs /bin/sh (dash on the Actions runner), where the old bash-only `compgen -G` test was
+        # "not found" -> false, so backtest/*.py was never copied and verify.py died on `import grading` (Dec 11 2026).
+        f"for f in {root}/backtest/*.py; do [ -e \"$f\" ] && cp -p \"$f\" {scratch}/backtest/; done; "
+        f"[ -f {scratch}/backtest/grading.py ] || {{ echo 'FAIL refresh scratch copy has no backtest/grading.py (verify.py needs it)'; exit 1; }}",
         cwd=root,
     )
     keep = [list(C._pair(k)) for k in changed]
