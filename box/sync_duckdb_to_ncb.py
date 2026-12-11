@@ -54,6 +54,38 @@ def rows_for(con, table, d):
         yield r
 
 
+def to_ncb(r, d):
+    """Row as NCB stores it: drop columns NCB does not have, rename reserved words (tables.json ncb_drop / ncb_rename)."""
+    out = {k: v for k, v in r.items() if k not in set(d.get("ncb_drop") or [])}
+    for a, b in (d.get("ncb_rename") or {}).items():
+        if a in out:
+            out[b] = out.pop(a)
+    return out
+
+
+def nat_key(rec, fields):
+    return tuple(str(rec.get(f)) for f in fields)
+
+
+def natural_index(ncb, table, fields):
+    """{natural key tuple: newest NCB id} in one paged read (tables with no single key column, e.g. inactives)."""
+    idx = {}
+    for r in ncb.read_all(table):
+        k = nat_key(r, fields)
+        if r.get("id") is not None and (k not in idx or int(r["id"]) > int(idx[k])):
+            idx[k] = r["id"]
+    return idx
+
+
+def natural_upsert(ncb, table, fields, rec, idx):
+    if ncb.dry:
+        return "dry"
+    rid = idx.get(nat_key(rec, fields))
+    if rid is not None:
+        ncb._req("PUT", f"/update/{table}/{rid}", body=rec); return "updated"
+    ncb._req("POST", f"/create/{table}", body=rec); return "created"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--apply", action="store_true"); ap.add_argument("--tables")
@@ -69,14 +101,23 @@ def main():
     total = {"changed": 0, "unchanged": 0, "errors": 0}
     for t in want:
         d = DEFS[t]; key = d["upsert_key"]; st = state.setdefault(t, {})
-        idx = ncb.index(t, key) if a.apply else None
+        nat = d.get("ncb_natural_key")
+        try:
+            idx = (natural_index(ncb, t, nat) if nat else ncb.index(t, key)) if a.apply else None
+        except Exception as e:
+            print(f"  ERROR {t}: could not read the NCB index ({str(e)[:200]})"); total["errors"] += 1
+            print(f"APPLY {t}: 0 to send, 0 unchanged, 1 errors"); continue
         ch = un = er = 0
         for r in rows_for(con, t, d):
             k = str(r[key]); h = hashlib.sha1(json.dumps(r, sort_keys=True, default=str).encode()).hexdigest()
             if st.get(k) == h:
                 un += 1; continue
             try:
-                ncb.upsert(t, key, r, idx)
+                if nat:
+                    rec = to_ncb(r, d)
+                    natural_upsert(ncb, t, nat, rec, idx)   # rows_for already collapses repeats of the same key
+                else:
+                    ncb.upsert(t, key, r, idx)
                 if a.apply: st[k] = h
                 ch += 1
             except Exception as e:
@@ -90,6 +131,11 @@ def main():
         ncb.upsert("load_log", "row_key", {"row_key": f"box:sync|{ts}", "ts_et": ts, "tbl": "box:sync", "mode": "apply",
                                            "n": total["changed"], "note": json.dumps(total)})
     print(json.dumps(total), f"ncb_calls={ncb.calls}")
+    if total["errors"]:
+        # Dec 11 2026 (P0): 1,334 errors used to scroll past inside a green run. Say it loudly; the caller fails the step.
+        print(f"NCB SYNC FAIL: {total['errors']} write error(s) of {ncb.calls} calls (see ERROR lines above)")
+        if os.environ.get("GITHUB_ACTIONS"):
+            print(f"::error::NCB SYNC FAIL: {total['errors']} write error(s)")
     sys.exit(1 if total["errors"] else 0)
 
 

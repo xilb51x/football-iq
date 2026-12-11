@@ -87,6 +87,46 @@ jobs:
           IN_ALERT: football-weekly could not decide a publish; live slate kept
         run: python3 ncb/alert_publish.py
 
+  # Dec 11 2026 (P0): GitHub delayed/dropped the Fri 3 AM football-grade cron and Week 14 TNF (MIN@NE) was never graded.
+  # Every weekly tick (15 min on game days; Notte football-weekly-backup covers dropped ticks) checks the football-results
+  # branch and dispatches football-grade for any final game that is still ungraded 4+ hours after kickoff.
+  grade_catchup:
+    needs: decide
+    if: always() && needs.decide.outputs.week != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: read, actions: write}
+    env:
+      TZ: America/New_York
+      GH_TOKEN: ${{ github.token }}
+      IN_SEASON: ${{ needs.decide.outputs.season }}
+      IN_WEEK: ${{ needs.decide.outputs.week }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: Find ungraded final games
+        id: catchup
+        run: |
+          d=$RUNNER_TEMP/graded; mkdir -p "$d"
+          for w in "$IN_WEEK" "$((IN_WEEK - 1))"; do
+            ww=$(printf %02d "$w")
+            gh api "repos/$GITHUB_REPOSITORY/contents/football/results/week$ww/summary.json?ref=football-results" \
+              -H "Accept: application/vnd.github.raw" > "$d/week$ww.json" 2>/dev/null || rm -f "$d/week$ww.json"
+          done
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/football-grade.yml/runs?per_page=5" \
+            --jq '[.workflow_runs[] | {id, status, created_at}]' > "$RUNNER_TEMP/grade_runs.json"
+          python3 football/grade_catchup.py --season "$IN_SEASON" --week "$IN_WEEK" --summary-dir "$d" --runs "$RUNNER_TEMP/grade_runs.json"
+      - name: Dispatch football-grade
+        if: steps.catchup.outputs.dispatch == 'true'
+        env:
+          G_WEEK: ${{ steps.catchup.outputs.week }}
+          G_GAMES: ${{ steps.catchup.outputs.games }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/football-grade.yml/dispatches" \
+            -f ref=main -f "inputs[week]=$G_WEEK" -f "inputs[games]=$G_GAMES" -f "inputs[ncb_sync]=apply"
+          echo "dispatched football-grade week=$G_WEEK games=$G_GAMES ncb_sync=apply"
+
   publish:
     needs: decide
     if: needs.decide.result == 'success' && needs.decide.outputs.skip != 'true'
