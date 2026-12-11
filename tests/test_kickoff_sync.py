@@ -81,3 +81,9 @@ def test_publish_overlay_ships_backtest_grading_for_verify():
     y = open(os.path.join(ROOT, '.github', 'workflows', 'football-publish.yml')).read()
     assert 'cp -f backtest/grading.py /workspace/football/backtest/grading.py' in y
     assert os.path.exists(os.path.join(ROOT, 'backtest', 'grading.py'))
+
+
+def test_refresh_scratch_copy_is_posix_and_requires_grading():
+    s = open(os.path.join(ROOT, 'football', 'refresh_changed.py')).read()
+    assert 'if compgen' not in s and 'for f in {root}/backtest/*.py' in s
+    assert 'backtest/grading.py ]' in s
