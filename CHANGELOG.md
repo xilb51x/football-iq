@@ -7,6 +7,9 @@ Newest first. Times are ET. Maintained by the CTO bot.
 
 
 
+## Dec 11 2026, 4:20 PM ET (Claude, P0 follow-up): refresh verify could not import backtest/grading.py on Actions
+- Injury refresh run 48864137356 rebuilt LA@SF and NYG@SEA, then `verify.py` failed `ModuleNotFoundError: grading`: verify imports `backtest/grading.py` from `<football>/backtest`, which the inputs bundle ships empty. `football-publish.yml` now overlays git `backtest/grading.py` there and fails loudly if it is missing. This also blocked the corrected KC@CIN kickoff from reaching the dashboard via a refresh.
+
 ## Dec 11 2026, 3:30 PM ET (Claude, P0 before Week 14 Sunday): kickoff sync, freeze_watch overlay, grade catch-up, NCB inactives
 - **KC@CIN kickoff (Week 14):** `slate.json` had Sun 4:25 PM ET; ESPN has 1:00 PM ET. Root cause: `football-publish.yml` overlaid git `football/*.py` only and never copied or applied `football-db/kickoff_overrides.json`, and `box/publish_runner.sh` re-downloads `sched.csv` from nflverse (which lags flex moves) on every full publish. Fix: committed override `2026_14_KC_CIN` 13:00; new `football/kickoff_sync.py` writes every ESPN-vs-schedule kickoff mismatch for the week into `kickoff_overrides.json` on each publish, then `apply_kickoff_overrides.py` rewrites `sched.csv` + duckdb `games`; `publish_runner.sh` re-applies the overrides after `data_refresh.py`. A failed ESPN read prints `::error::KICKOFF SYNC FAIL` (committed overrides still apply).
 - **Pre-kickoff changed-game filter crashed 3x** (runs 48676989203, 48681461837, 48683675019, Thu Dec 10 7:02-7:51 PM ET): `FileNotFoundError /workspace/football/freeze_watch.json`. The overlay copied `football/*.py` but not the `freeze_watch.json` that `freeze_watch.py` opens beside itself (the inputs bundle never had it). Fix: the overlay also copies top-level `football/*.json` and `football-db/*.py`, then fails the job with `::error::` if a required config file is missing.
