@@ -1,0 +1,63 @@
+game_id,team,player,stat,floor,prediction,ceiling,actual,status,floor_hit,pred_hit,within_range,above_ceiling,td_hit,wide_miss,tags,cause_summary,variant,model_version
+2026_14_MIN_NE,MIN,Kirk Cousins,pass att,24.0,32.0,39.0,38.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Kirk Cousins,completions,14.0,19.0,24.0,24.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Kirk Cousins,pass yds,145.0,200.0,365.0,266.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Kirk Cousins,pass TD,0.0,1.0,3.0,0.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Kirk Cousins,INT,0.0,1.0,2.0,2.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Jordan Mason,rush att,5.0,9.0,13.0,12.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Jordan Mason,rush yds,20.0,40.0,55.0,38.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Jordan Mason,receptions,0.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Jordan Mason,rec yds,0.0,5.0,10.0,2.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Jordan Mason,rush+rec yds,20.0,40.0,55.0,40.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Aaron Jones,receptions,0.0,2.0,4.0,3.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Justin Jefferson,receptions,3.0,7.0,11.0,7.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Justin Jefferson,rec yds,15.0,80.0,145.0,83.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Justin Jefferson,rush+rec yds,20.0,90.0,160.0,83.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,T.J. Hockenson,receptions,0.0,4.0,7.0,5.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,T.J. Hockenson,rec yds,5.0,35.0,65.0,48.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,T.J. Hockenson,rush+rec yds,5.0,40.0,75.0,48.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Tai Felton,receptions,0.0,2.0,4.0,0.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Tai Felton,rec yds,5.0,25.0,45.0,0.0,ok,False,False,False,False,,True,stale_role|volume|turnovers,role: snaps 19% vs 44% prior avg; injury: left early / limited snaps; turnovers: team gave it away 3x,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Tai Felton,rush+rec yds,5.0,25.0,45.0,0.0,ok,False,False,False,False,,True,stale_role|turnovers,role: snaps 19% vs 44% prior avg; injury: left early / limited snaps; turnovers: team gave it away 3x,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Gavin Bartholomew,receptions,0.0,1.0,2.0,,dnp_or_unmatched,,,,,,False,missed_inactive|volume|turnovers,did not play / no stat row; turnovers: team gave it away 3x,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,Gavin Bartholomew,rec yds,0.0,10.0,20.0,,dnp_or_unmatched,,,,,,False,missed_inactive|turnovers,did not play / no stat row; turnovers: team gave it away 3x,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,,team points,9.0,20.0,31.0,10.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,,team FGs,0.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,,team sacks,2.0,5.0,8.0,3.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,MIN,,team total yards,190.0,285.0,380.0,324.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Tommy DeVito,pass att,18.0,24.0,30.0,33.0,ok,True,True,False,True,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Tommy DeVito,completions,10.0,15.0,20.0,16.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Tommy DeVito,pass yds,95.0,160.0,350.0,163.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Tommy DeVito,pass TD,0.0,2.0,4.0,0.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Tommy DeVito,INT,0.0,0.0,2.0,2.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Tommy DeVito,rush att,2.0,4.0,6.0,3.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Tommy DeVito,rush yds,10.0,20.0,30.0,3.0,ok,False,False,False,False,,True,volume,no football cause flagged (variance / projection level),old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Rhamondre Stevenson,rush att,7.0,13.0,19.0,13.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Rhamondre Stevenson,rush yds,10.0,55.0,95.0,34.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Rhamondre Stevenson,receptions,1.0,3.0,4.0,4.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Corey Kiner,rush att,5.0,8.0,12.0,5.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Corey Kiner,rush yds,10.0,30.0,55.0,11.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Corey Kiner,receptions,0.0,0.0,1.0,0.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Corey Kiner,rec yds,0.0,0.0,5.0,0.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Corey Kiner,rush+rec yds,10.0,35.0,65.0,11.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Mack Hollins,receptions,1.0,3.0,4.0,2.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Mack Hollins,rec yds,10.0,30.0,45.0,14.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Mack Hollins,rush+rec yds,15.0,30.0,45.0,14.0,ok,False,False,False,False,,False,randomness,no football cause flagged (variance / projection level),old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,DeMario Douglas,receptions,0.0,2.0,3.0,3.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,DeMario Douglas,rec yds,0.0,25.0,50.0,51.0,ok,True,True,False,True,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,DeMario Douglas,rush+rec yds,0.0,25.0,55.0,51.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Romeo Doubs,receptions,0.0,2.0,4.0,4.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Romeo Doubs,rec yds,0.0,25.0,50.0,54.0,ok,True,True,False,True,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Romeo Doubs,rush+rec yds,0.0,25.0,55.0,54.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Hunter Henry,receptions,0.0,2.0,3.0,3.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Hunter Henry,rec yds,5.0,20.0,30.0,43.0,ok,True,True,False,True,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Hunter Henry,rush+rec yds,5.0,20.0,35.0,43.0,ok,True,True,False,True,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Eli Raridon,receptions,0.0,1.0,2.0,,dnp_or_unmatched,,,,,,False,missed_inactive|volume,did not play / no stat row,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Eli Raridon,rec yds,0.0,10.0,20.0,,dnp_or_unmatched,,,,,,False,missed_inactive,did not play / no stat row,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Efton Chism III,receptions,0.0,1.0,2.0,0.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Efton Chism III,rec yds,0.0,10.0,25.0,0.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,,team points,9.0,22.0,34.0,9.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,,team FGs,0.0,1.0,3.0,3.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,,team sacks,0.0,2.0,4.0,2.0,ok,True,True,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,,team total yards,185.0,285.0,385.0,194.0,ok,True,False,True,False,,False,,,old,published-48675341551_post_inactives
+2026_14_MIN_NE,NE,Rhamondre Stevenson,anytime TD,,1.0,,0.0,ok,,,,,False,False,,,old,published-48675341551_post_inactives

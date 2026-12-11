@@ -1,0 +1,2 @@
+game_id,model_version,variant,pred_winner,actual_winner,winner_right,pred_home_margin,actual_home_margin,margin_abs_err,pred_total,actual_total,total_abs_err,cause_summary
+2026_14_MIN_NE,published-48675341551_post_inactives,old,NE,MIN,False,2.3,-1.0,3.3,46.0,19.0,27.0,turnovers: MIN gave it away 3x

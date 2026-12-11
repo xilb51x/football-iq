@@ -1,0 +1,14 @@
+{
+ "2026_14_MIN_NE": {
+  "source": "football-publish artifact",
+  "run": 48675341551,
+  "artifact": "football-publish-window-tnf-48675341551",
+  "kind": "post_inactives",
+  "variant": "old",
+  "asof_et": "2026-12-10 18:46",
+  "kickoff_et": "2026-12-10 20:15",
+  "model_version": "published-48675341551_post_inactives",
+  "lines": 62,
+  "sha": "ca01f17"
+ }
+}

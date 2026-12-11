@@ -1,0 +1,62 @@
+{
+ "season": 2026,
+ "week": 14,
+ "generated_at_et": "2026-12-11 14:54",
+ "games_graded": 1,
+ "pending": [],
+ "gaps": [],
+ "rec_yds": {
+  "old": {
+   "n": 10,
+   "floor_hit": 0.9,
+   "ci90": [
+    0.652,
+    0.977
+   ],
+   "verdict": "OK so far (n=10 < 30, watch)",
+   "games": [
+    "2026_14_MIN_NE"
+   ]
+  },
+  "A2": {
+   "n": 0,
+   "floor_hit": null,
+   "ci90": [
+    null,
+    null
+   ],
+   "verdict": "NO DATA: no graded game this week was published with the A2 floor",
+   "games": []
+  }
+ },
+ "baseline_rec_yds": 0.8,
+ "graded_game_ids": [
+  "2026_14_MIN_NE"
+ ],
+ "totals": {
+  "winner_right": "0/1",
+  "margin_mae": 3.3,
+  "total_mae": 27.0,
+  "floor_hit": [
+   0.9298245614035088,
+   57
+  ],
+  "pred_hit": [
+   0.5789473684210527,
+   57
+  ],
+  "within_range": [
+   0.8421052631578947,
+   57
+  ],
+  "above_ceiling": [
+   0.08771929824561403,
+   57
+  ],
+  "td_hit": [
+   0.0,
+   1
+  ]
+ },
+ "rec_yds_flag": "NO DATA: no graded game this week was published with the A2 floor"
+}
