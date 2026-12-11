@@ -95,6 +95,13 @@ def protect(new, live):
     have = {g["game_id"] for g in games}
     for gid in keep:                            # frozen live game missing from this export: keep it too
         if gid not in have: games.append(lg[gid]); kept.append(gid)
+    # Dec 11 2026 (P0 regression): a refresh/push runner only rebuilds the games it re-ran, so its export held 2-3 games and
+    # the push replaced the 15-game live slate. Carry every other same-week live game (frozen or not) with its lines.
+    # Removing a game on purpose needs SLATE_DROP_GAMES=<game_id,...>.
+    drop = {x.strip() for x in os.environ.get("SLATE_DROP_GAMES", "").split(",") if x.strip()}
+    have = {g["game_id"] for g in games}
+    for gid, g in lg.items():
+        if gid not in have and gid not in drop: games.append(g); kept.append(gid)
     ks = set(kept)
     lines = [l for l in new["lines"] if l.get("game_id") not in ks] + [l for l in live.get("lines", []) if l.get("game_id") in ks]
     order = {g["game_id"]: i for i, g in enumerate(sorted(games, key=lambda g: (g.get("kickoff_et") or "", g["game_id"])))}

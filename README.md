@@ -36,6 +36,8 @@ Kickoff times (Dec 11 2026): every `football-publish` run syncs kickoffs from th
 (`football-db/apply_kickoff_overrides.py`), so NFL flex moves reach the slate, freeze and post-inactives windows.
 Grading backstop: `football-weekly.yml` job `grade_catchup` dispatches `football-grade` for final games left ungraded.
 
+**Slate pushes never shrink the slate (Dec 11 2026).** A refresh or push only rebuilds some games. `push_slate_netlify.py` keeps every other same-week live game as it is, frozen or not. Set `SLATE_DROP_GAMES` to remove a game deliberately. Pending/Questionable name matching ignores Jr/Sr/II/III/IV/V suffixes.
+
 ## Running the cycle (box; /usr/bin/python3 has duckdb)
 The scripts were copied as-is and keep their box paths: model files in `/workspace/football`, DB at
 `/workspace/football-db/football.duckdb`. Override the DB with `FDB=/path/football.duckdb` (football-db scripts). The DB
