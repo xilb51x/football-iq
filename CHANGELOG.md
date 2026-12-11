@@ -9,7 +9,7 @@ Newest first. Times are ET. Maintained by the CTO bot.
 
 ## Dec 11 2026 (Chief Migration Officer, FIB-36 backup): Week 14 TNF grade & data audit findings backed up (docs only)
 - Added `docs/audit/WEEK14-TNF-GRADE-AND-DATA-AUDIT.md` (Football IQ Bot FIB-36 report, unchanged) and supporting files under `docs/audit/fib36/`: `grade.py`, `rows.json`, `actuals.json`, `r16.json`, `r17.json`, `tnf_frozen_artifact/` (INDEX, MESSAGE, METRICS_APPLIED, MIN_at_NE, PUBLISHED, SLATE_SUMMARY, THRESHOLDS, USER_STATS, VOLUME_ALL, WHY).
-- Excluded from git: `box.json` (raw ESPN summary carrying sportsbook fields) and `slate.json` (dashboard game-bet labels and listed strike source), per the repo's no-betting-data rule. Both are in the external-drive archive `football-iq-2026-12-11` only.
+- Excluded from git: `box.json` (raw ESPN game summary with betting fields) and `slate.json` (dashboard game-bet labels and listed strike source), per the repo's no-betting-data rule. Both are in the external-drive archive `football-iq-2026-12-11` only.
 - Docs only: no code, model, dashboard, workflow, schedule or deploy change. gitleaks 0.
 - Undo: revert this PR (removes the added docs).
 
