@@ -7,6 +7,14 @@ Newest first. Times are ET. Maintained by the CTO bot.
 
 
 
+## Dec 12 2026, 2:05 PM ET (Claude): trade bot is doorbell-only, the 3-minute cron is gone
+- Notte `0446f45f` (renamed `football-trade-bot-v1`, was `-v1-shadow`) runs bot 2.6.2 (`v20261212_185546`, box-data-mirror PR #15).
+- New slips start the bot through the doorbell (`slips.mts` -> `lib/trade_bot_kick.mjs`). Verified: kicked runs read and claim the slip within seconds.
+- The every-3-minute schedule (~3,360 runs a week) is replaced by 5 after-game settle/status runs a week. UTC crons `45 4 ? * FRI *`, `30 0 ? * MON *`, `0 5 ? * MON *`, `0 5 ? * TUE *`, `0 14 ? * TUE *` = Thu 11:45 PM, Sun 7:30 PM, Sun midnight, Mon midnight, Tue 9 AM ET.
+- Settle fix: a leg Kalshi voids (result `scalar`) blocked settlement forever. Slip `d6782e03` (Dec 4) settled on the first tick after the deploy: P&L -$0.50.
+- Trade-off: if a doorbell kick fails, the slip waits for the next settle run.
+- `trade_bot_kick.mjs`: comments only.
+
 ## Dec 11 2026, 5:40 PM ET (Claude, P0): refresh shrank the live slate to 3 games; full publish blocked on Kyle Pitts
 - **Regression:** a `football-publish action=refresh` (run 48868002514) pushed an export holding only the 2-3 games it rebuilt, and `push_slate_netlify.py` kept only *frozen* live games missing from the export. The live slate went from 15 games to 3. Fix: `protect()` now carries every same-week live game that is missing from the export (frozen or not), with its live lines. To remove a game on purpose, set `SLATE_DROP_GAMES=<game_id,...>`.
 - **Full publish blocked (run 48869435991):** GATE VERIFY PRACTICE RULE found ATL Kyle Pitts (DNP all week, no designation) published. `practice_log.csv` names him "Kyle Pitts"; the ESPN roster name is "Kyle Pitts Sr.", so `gate.py`'s exact `(team, name)` lookup never flagged him PENDING. Fix: `gate.py` matches pending names with the Jr/Sr/II/III/IV/V suffix stripped; `thresholds.py` adds suffix-free variants to its Questionable/pending/stale-hold sets; `verify.py` compares suffix-free names too.
