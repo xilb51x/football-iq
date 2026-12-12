@@ -38,6 +38,8 @@ Grading backstop: `football-weekly.yml` job `grade_catchup` dispatches `football
 
 **Slate pushes never shrink the slate (Dec 11 2026).** A refresh or push only rebuilds some games. `push_slate_netlify.py` keeps every other same-week live game as it is, frozen or not. Set `SLATE_DROP_GAMES` to remove a game deliberately. Pending/Questionable name matching ignores Jr/Sr/II/III/IV/V suffixes.
 
+**Trade bot (Dec 12 2026).** Dashboard slips start the Notte trade bot through the doorbell (`lib/trade_bot_kick.mjs`). The 3-minute cron is gone; 5 after-game runs a week settle finished slips.
+
 ## Running the cycle (box; /usr/bin/python3 has duckdb)
 The scripts were copied as-is and keep their box paths: model files in `/workspace/football`, DB at
 `/workspace/football-db/football.duckdb`. Override the DB with `FDB=/path/football.duckdb` (football-db scripts). The DB

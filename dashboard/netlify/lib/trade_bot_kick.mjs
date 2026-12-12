@@ -1,5 +1,6 @@
 // Fire-and-forget start of the live Notte football-trade-bot after a slip is stored.
-// The 3-minute schedule stays as backup. The bot's own lease + per-slip claim prevent double-fills.
+// No more 3-minute cron (Dec 12 2026): the doorbell is the only intake trigger. Five after-game settle runs a week back it up
+// (UTC: 45 4 ? * FRI, 30 0 ? * MON, 0 5 ? * MON, 0 5 ? * TUE, 0 14 ? * TUE). The bot's lease + per-slip claim prevent double-fills.
 // Never log the API key or Authorization header.
 
 export const TRADE_BOT_FUNCTION_ID = "0446f45f-df72-42db-a89a-d77a74e6d8b6";
@@ -23,7 +24,7 @@ function redact(s) {
 
 /**
  * Start one run of the trade bot. Resolves after Notte accepts the run (202/200), not after the tick finishes.
- * Never throws: a failed kick leaves the slip queued for the next 3-minute tick.
+ * Never throws: a failed kick leaves the slip queued until the next settle run (see header), so a kick failure close to kickoff can miss the game.
  * @returns {{ok:boolean, skipped?:string, status?:number, function_run_id?:string, error?:string}}
  */
 export async function kickTradeBot({ fetch: fetchFn = (_test.fetchImpl || fetch), log = console } = {}) {
