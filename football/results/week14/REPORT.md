@@ -1,6 +1,6 @@
 # Week 14 results (football-grade)
 
-Generated 2026-12-11 20:12 ET by `tools/football_grade.py` on GitHub Actions. Football metrics only; no betting or line data.
+Generated 2026-12-12 18:56 ET by `tools/football_grade.py` on GitHub Actions. Football metrics only; no betting or line data.
 Predictions graded are the ones published/frozen BEFORE each kickoff (no look-ahead); only FINAL games are graded.
 
 Games graded: 1 of 15 listed; pending: 14; coverage gaps: 0.
