@@ -1,9 +1,9 @@
 # Week 14 results (football-grade)
 
-Generated 2026-12-11 14:54 ET by `tools/football_grade.py` on GitHub Actions. Football metrics only; no betting or line data.
+Generated 2026-12-11 20:12 ET by `tools/football_grade.py` on GitHub Actions. Football metrics only; no betting or line data.
 Predictions graded are the ones published/frozen BEFORE each kickoff (no look-ahead); only FINAL games are graded.
 
-Games graded: 1 of 1 listed; pending: 0; coverage gaps: 0.
+Games graded: 1 of 15 listed; pending: 14; coverage gaps: 0.
 
 ## Headline
 
@@ -60,3 +60,20 @@ Root-cause tags (a miss can carry several): stale_role 2, volume 2, turnovers 2
 | game | predicted | actual | margin err | total err | why |
 |---|---|---|---|---|---|
 | 2026_14_MIN_NE | NE by 2.3, total 46 | MIN (-1 home), total 19 | 3.3 | 27.0 | turnovers: MIN gave it away 3x |
+
+## Pending (not graded; checked again on the next run)
+
+- 2026_14_ATL_CLE: not played yet (kickoff Sun 12-13 13:00 ET)
+- 2026_14_CHI_MIA: not played yet (kickoff Sun 12-13 13:00 ET)
+- 2026_14_DEN_NYJ: not played yet (kickoff Sun 12-13 13:00 ET)
+- 2026_14_HOU_WAS: not played yet (kickoff Sun 12-13 13:00 ET)
+- 2026_14_IND_PHI: not played yet (kickoff Sun 12-13 13:00 ET)
+- 2026_14_KC_CIN: not played yet (kickoff Sun 12-13 13:00 ET)
+- 2026_14_NO_CAR: not played yet (kickoff Sun 12-13 13:00 ET)
+- 2026_14_TB_BAL: not played yet (kickoff Sun 12-13 13:00 ET)
+- 2026_14_TEN_DET: not played yet (kickoff Sun 12-13 13:00 ET)
+- 2026_14_LAC_LV: not played yet (kickoff Sun 12-13 16:05 ET)
+- 2026_14_LA_SF: not played yet (kickoff Sun 12-13 16:25 ET)
+- 2026_14_NYG_SEA: not played yet (kickoff Sun 12-13 16:25 ET)
+- 2026_14_BUF_GB: not played yet (kickoff Sun 12-13 20:20 ET)
+- 2026_14_PIT_JAX: not played yet (kickoff Mon 12-14 20:15 ET)

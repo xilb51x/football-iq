@@ -1,9 +1,80 @@
 {
  "season": 2026,
  "week": 14,
- "generated_at_et": "2026-12-11 14:54",
+ "generated_at_et": "2026-12-11 20:12",
  "games_graded": 1,
- "pending": [],
+ "pending": [
+  {
+   "game_id": "2026_14_ATL_CLE",
+   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_14_CHI_MIA",
+   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_14_DEN_NYJ",
+   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_14_HOU_WAS",
+   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_14_IND_PHI",
+   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_14_KC_CIN",
+   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_14_NO_CAR",
+   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_14_TB_BAL",
+   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_14_TEN_DET",
+   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_14_LAC_LV",
+   "reason": "not played yet (kickoff Sun 12-13 16:05 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_14_LA_SF",
+   "reason": "not played yet (kickoff Sun 12-13 16:25 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_14_NYG_SEA",
+   "reason": "not played yet (kickoff Sun 12-13 16:25 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_14_BUF_GB",
+   "reason": "not played yet (kickoff Sun 12-13 20:20 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_14_PIT_JAX",
+   "reason": "not played yet (kickoff Mon 12-14 20:15 ET)",
+   "stale": false
+  }
+ ],
  "gaps": [],
  "rec_yds": {
   "old": {
