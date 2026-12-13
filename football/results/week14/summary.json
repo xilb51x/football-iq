@@ -1,67 +1,22 @@
 {
  "season": 2026,
  "week": 14,
- "generated_at_et": "2026-12-12 18:56",
- "games_graded": 1,
+ "generated_at_et": "2026-12-13 18:28",
+ "games_graded": 10,
  "pending": [
   {
-   "game_id": "2026_14_ATL_CLE",
-   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
-   "stale": false
-  },
-  {
-   "game_id": "2026_14_CHI_MIA",
-   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
-   "stale": false
-  },
-  {
-   "game_id": "2026_14_DEN_NYJ",
-   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
-   "stale": false
-  },
-  {
-   "game_id": "2026_14_HOU_WAS",
-   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
-   "stale": false
-  },
-  {
-   "game_id": "2026_14_IND_PHI",
-   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
-   "stale": false
-  },
-  {
-   "game_id": "2026_14_KC_CIN",
-   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
-   "stale": false
-  },
-  {
-   "game_id": "2026_14_NO_CAR",
-   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
-   "stale": false
-  },
-  {
-   "game_id": "2026_14_TB_BAL",
-   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
-   "stale": false
-  },
-  {
-   "game_id": "2026_14_TEN_DET",
-   "reason": "not played yet (kickoff Sun 12-13 13:00 ET)",
-   "stale": false
-  },
-  {
    "game_id": "2026_14_LAC_LV",
-   "reason": "not played yet (kickoff Sun 12-13 16:05 ET)",
+   "reason": "score not final in nflverse yet",
    "stale": false
   },
   {
    "game_id": "2026_14_LA_SF",
-   "reason": "not played yet (kickoff Sun 12-13 16:25 ET)",
+   "reason": "score not final in nflverse yet",
    "stale": false
   },
   {
    "game_id": "2026_14_NYG_SEA",
-   "reason": "not played yet (kickoff Sun 12-13 16:25 ET)",
+   "reason": "score not final in nflverse yet",
    "stale": false
   },
   {
@@ -78,15 +33,24 @@
  "gaps": [],
  "rec_yds": {
   "old": {
-   "n": 10,
-   "floor_hit": 0.9,
+   "n": 86,
+   "floor_hit": 0.9651,
    "ci90": [
-    0.652,
-    0.977
+    0.916,
+    0.986
    ],
-   "verdict": "OK so far (n=10 < 30, watch)",
+   "verdict": "OK (at or above ~80%)",
    "games": [
-    "2026_14_MIN_NE"
+    "2026_14_ATL_CLE",
+    "2026_14_CHI_MIA",
+    "2026_14_DEN_NYJ",
+    "2026_14_HOU_WAS",
+    "2026_14_IND_PHI",
+    "2026_14_KC_CIN",
+    "2026_14_MIN_NE",
+    "2026_14_NO_CAR",
+    "2026_14_TB_BAL",
+    "2026_14_TEN_DET"
    ]
   },
   "A2": {
@@ -102,31 +66,40 @@
  },
  "baseline_rec_yds": 0.8,
  "graded_game_ids": [
-  "2026_14_MIN_NE"
+  "2026_14_ATL_CLE",
+  "2026_14_CHI_MIA",
+  "2026_14_DEN_NYJ",
+  "2026_14_HOU_WAS",
+  "2026_14_IND_PHI",
+  "2026_14_KC_CIN",
+  "2026_14_MIN_NE",
+  "2026_14_NO_CAR",
+  "2026_14_TB_BAL",
+  "2026_14_TEN_DET"
  ],
  "totals": {
-  "winner_right": "0/1",
-  "margin_mae": 3.3,
-  "total_mae": 27.0,
+  "winner_right": "6/10",
+  "margin_mae": 7.88,
+  "total_mae": 13.5,
   "floor_hit": [
-   0.9298245614035088,
-   57
+   0.9551282051282052,
+   468
   ],
   "pred_hit": [
-   0.5789473684210527,
-   57
+   0.6089743589743589,
+   468
   ],
   "within_range": [
-   0.8421052631578947,
-   57
+   0.7884615384615384,
+   468
   ],
   "above_ceiling": [
-   0.08771929824561403,
-   57
+   0.16666666666666666,
+   468
   ],
   "td_hit": [
-   0.0,
-   1
+   0.75,
+   4
   ]
  },
  "rec_yds_flag": "NO DATA: no graded game this week was published with the A2 floor"
