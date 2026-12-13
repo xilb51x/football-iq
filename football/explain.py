@@ -1748,22 +1748,59 @@ def write_why(path, records, asof=None):
     return path
 
 
+_BANNED = []  # resolved once per process (see _banned_fn)
+
+
+def _banned_fn():
+    """The no-market guard's banned() check, resolved ONCE per process.
+
+    Dec 13 2026 (P0, Week 14 1 PM window outage): this used to run sys.path.insert + import on every node of the
+    payload. In the post-inactives scratch copy (/workspace/football_postinact/<window>) there is no sibling
+    football-db/, so the import failed every time and scanned an ever-growing sys.path: O(nodes^2) file lookups.
+    1 game took 90 s, 3 games 12 min, the 9-game 1 PM window hung past the 60-minute job limit and nothing published.
+    Now: look in FOOTBALL_DB, the sibling football-db/, /workspace/football-db and the repo copy, without touching
+    sys.path; fall back to the built-in pattern only if none loads."""
+    if _BANNED:
+        return _BANNED[0]
+    fn = None
+    here = os.path.dirname(os.path.abspath(__file__))
+    cands = [os.environ.get("FOOTBALL_DB") or "", os.path.join(os.path.dirname(here), "football-db"), "/workspace/football-db"]
+    for d in cands:
+        f = os.path.join(d, "no_market_guard.py") if d else ""
+        if f and os.path.isfile(f):
+            try:
+                import importlib.util
+                spec = importlib.util.spec_from_file_location("_fiq_no_market_guard", f)
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                fn = mod.banned
+                break
+            except Exception:
+                fn = None
+    if fn is None:
+        pat = re.compile(r"(spread_line|moneyline|odds|vegas|implied_total|total_line)", re.I)
+        fn = lambda k: bool(pat.search(str(k)))
+    _BANNED.append(fn)
+    return fn
+
+
 def _assert_clean(obj, path=""):
-    """Refuse keys that the no-market guard would flag. Called before any write into the slate path."""
-    try:
-        here = os.path.dirname(os.path.abspath(__file__))
-        sys.path.insert(0, os.path.join(os.path.dirname(here), "football-db"))
-        from no_market_guard import banned
-    except Exception:
-        banned = lambda k: bool(re.search(r"(spread_line|moneyline|odds|vegas|implied_total|total_line)", str(k), re.I))
-    if isinstance(obj, dict):
-        for k, v in obj.items():
-            if banned(k):
-                raise ValueError(f"explain: banned key {k} at {path}")
-            _assert_clean(v, path + "." + str(k))
-    elif isinstance(obj, list):
-        for i, v in enumerate(obj):
-            _assert_clean(v, path + f"[{i}]")
+    """Refuse keys that the no-market guard would flag. Called before any write into the slate path. Iterative (no recursion
+    limit on deep payloads) and the guard is resolved once."""
+    banned = _banned_fn()
+    stack = [(obj, path)]
+    while stack:
+        o, p = stack.pop()
+        if isinstance(o, dict):
+            for k, v in o.items():
+                if banned(str(k)):
+                    raise ValueError(f"explain: banned key {k} at {p}")
+                if isinstance(v, (dict, list)):
+                    stack.append((v, p + "." + str(k)))
+        elif isinstance(o, list):
+            for i, v in enumerate(o):
+                if isinstance(v, (dict, list)):
+                    stack.append((v, p + f"[{i}]"))
 
 
 def dump_volume(VP, R, path):
