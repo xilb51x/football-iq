@@ -7,6 +7,12 @@ Newest first. Times are ET. Maintained by the CTO bot.
 
 
 
+## Dec 13 2026, 1:10 PM ET (Claude): window publishes no longer hang in the write-up checker (P0)
+- Symptom: the Week 14 1 PM window publish (run 49134418613) and every retry stopped after `thresholds.py` started and were killed at the 60-minute job limit. The dashboard kept the Dec 11 slate.
+- Cause: `football/explain.py` `_assert_clean` (the no-betting-words check on WHY.json) did `sys.path.insert` + `import no_market_guard` on every node of the payload. In the post-inactives scratch copy there is no sibling `football-db/`, so every import failed and scanned a growing `sys.path`: work grew with nodes squared (1 game 90 s, 3 games 12 min, 9 games over 60 min). Found with a branch-only scratch test build plus `faulthandler` stack dumps (run 49143083086, nothing published).
+- Fix: the guard is loaded once per process (FOOTBALL_DB, sibling `football-db/`, `/workspace/football-db`), `sys.path` is untouched, and the walk is iterative. The scratch copy now uses the real guard (stricter) instead of the fallback pattern.
+- Tests: `tests/test_explain_assert_clean_perf.py` (guard loaded once, sys.path unchanged, 300k-node payload under 10 s, banned keys refused at any depth). No model or number changes.
+
 ## Dec 12 2026, 2:05 PM ET (Claude): trade bot is doorbell-only, the 3-minute cron is gone
 - Notte `0446f45f` (renamed `football-trade-bot-v1`, was `-v1-shadow`) runs bot 2.6.2 (`v20261212_185546`, box-data-mirror PR #15).
 - New slips start the bot through the doorbell (`slips.mts` -> `lib/trade_bot_kick.mjs`). Verified: kicked runs read and claim the slip within seconds.

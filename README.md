@@ -65,6 +65,10 @@ Wrappers: `box/nightly_fallback.sh [WEEK]` (update -> guard -> grade -> game_scr
 `box/refreeze_post_inactives.sh WINDOW [WEEK]` (R19: runs `postinactives.py --window`; `MANUAL=<csv>`; never `--force-late`). Both take `FOOTBALL_ROOT`,
 `FOOTBALL_DB_DIR`, `FDB`, `PY`, and `DRY=1`.
 
+Write-up no-market check (Dec 13 2026): `football/explain.py` loads `football-db/no_market_guard.py` once per process
+(`FOOTBALL_DB`, sibling `football-db/`, or `/workspace/football-db`) before writing WHY.json. It used to re-import per value, which hung
+post-inactives window publishes (see CHANGELOG Dec 13).
+
 ## What lives where
 - **Git:** code, config, docs, knowledge, backtest methods and reports.
 - **DuckDB (box):** the warehouse (PBP, logs, snaps, NGS, PFR, FTN, injuries, referees, weather) and the prediction tables.
