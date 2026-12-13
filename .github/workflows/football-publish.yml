@@ -47,8 +47,8 @@ jobs:
   publish:
     if: ${{ vars.FOOTBALL_PUBLISH_ENABLED == 'true' && inputs.action != 'full_dist' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    concurrency: {group: football-publish, cancel-in-progress: false}
+    timeout-minutes: 30
+    concurrency: {group: football-publish-diag, cancel-in-progress: false}
     permissions: {contents: read, actions: read}   # actions: read for the window-run week snapshot restore (gh run list/download)
     env:
       TZ: America/New_York
@@ -122,15 +122,19 @@ jobs:
           /usr/bin/python3 /workspace/football-db/apply_kickoff_overrides.py || { echo "::error::FAIL kickoff overrides not applied"; exit 1; }
       - name: Prep out dir
         run: mkdir -p /tmp/out
-      - name: Verify (gates + dry window + slate export, writes nothing shared)
+      - name: Verify (DIAG branch only - scratch test build with stack dumps; writes nothing shared)
         if: ${{ inputs.action == 'verify' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          cd /workspace/football && .venv/bin/python qb_notes_auto.py
-          cd /workspace/football && .venv/bin/python stale_qb_check.py --strict | tail -2
-          [ -n "$IN_WINDOW" ] && DRY=1 bash "$GITHUB_WORKSPACE/box/refreeze_post_inactives.sh" "$IN_WINDOW" | tail -3
-          cd "$GITHUB_WORKSPACE" && /usr/bin/python3 dashboard/export_slate.py --week "$IN_WEEK" --season "$IN_SEASON" --out /tmp/out/slate_verify.json 2>&1 | tail -3
-          /usr/bin/python3 /workspace/football-db/no_market_guard.py /workspace/football-db/football.duckdb | tail -1
-          echo "VERIFY OK"
+          mkdir -p "$RUNNER_TEMP/fh" && printf 'import faulthandler,os,sys\ns=int(os.environ.get("FH_SECS","0") or 0)\nif s>0: faulthandler.dump_traceback_later(s,repeat=True,file=sys.stderr)\n' > "$RUNNER_TEMP/fh/sitecustomize.py"
+          export FIQ_REPO="$GITHUB_WORKSPACE" FIQ_NO_GIT=1 NO_PUSH=1
+          cd /workspace/football && TZ=America/New_York /usr/bin/python3 week_check.py --fix && TZ=America/New_York /usr/bin/python3 data_refresh.py | tail -3
+          /usr/bin/python3 /workspace/football-db/apply_kickoff_overrides.py | tail -2
+          d=$(mktemp -d); gh run download 48872259545 -R "$GITHUB_REPOSITORY" -n football-publish-full--48872259545 -D "$d" && tar -xzf "$d/week14_published.tar.gz" -C /workspace/football && echo restored week14
+          export PYTHONPATH="$RUNNER_TEMP/fh" FH_SECS=150
+          cd /workspace/football && TZ=America/New_York PYTHONHASHSEED=0 timeout -s INT 1200 /usr/bin/python3 postinactives.py --window "$IN_WINDOW" --test-build 2>&1 | tail -400
+          echo "DIAG DONE"
       - uses: actions/setup-node@v4
         if: ${{ inputs.action != 'verify' && vars.FOOTBALL_PUBLISH_LIVE == 'true' }}
         with: {node-version: "22"}
