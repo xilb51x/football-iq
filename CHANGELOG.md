@@ -1,5 +1,7 @@
 # Changelog (Football IQ)
 
+## 2026-12-14 ET — CTO-106: CLAUDE.md deploy-when-possible rule + GROK PROMPT handoff
+
 ## 2026-12-14 ET — CTO-106: CLAUDE.md now routes deploys to Grok CTO by default
 
 ## 2026-12-14 ET — CTO-106: added CLAUDE.md Claude offload/handoff rules
