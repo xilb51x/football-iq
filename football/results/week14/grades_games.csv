@@ -1,12 +1,4 @@
 game_id,model_version,variant,pred_winner,actual_winner,winner_right,pred_home_margin,actual_home_margin,margin_abs_err,pred_total,actual_total,total_abs_err,cause_summary
-2026_14_MIN_NE,published-48675341551_post_inactives,old,NE,MIN,False,2.3,-1.0,3.3,46.0,19.0,27.0,turnovers: MIN gave it away 3x
-2026_14_ATL_CLE,published-48872259545,old,CLE,CLE,True,5.1,14.0,8.9,43.0,40.0,3.0,
-2026_14_CHI_MIA,published-48872259545,old,CHI,CHI,True,-4.7,-6.0,1.2999999999999998,41.0,52.0,11.0,
-2026_14_DEN_NYJ,published-48872259545,old,NYJ,DEN,False,5.2,-2.0,7.2,45.0,46.0,1.0,winner wrong in a close projected game
-2026_14_HOU_WAS,published-48872259545,old,WAS,WAS,True,0.0,3.0,3.0,46.0,41.0,5.0,
-2026_14_IND_PHI,published-48872259545,old,PHI,IND,False,2.5,-27.0,29.5,43.0,27.0,16.0,script: margin off by 29.5
-2026_14_KC_CIN,published-48872259545,old,CIN,CIN,True,1.7,10.0,8.3,47.0,50.0,3.0,
-2026_14_NO_CAR,published-48872259545,old,CAR,CAR,True,5.9,17.0,11.1,44.0,87.0,43.0,
-2026_14_TB_BAL,published-48872259545,old,BAL,TB,False,4.3,-1.0,5.3,46.0,65.0,19.0,turnovers: BAL gave it away 4x
-2026_14_TEN_DET,published-48872259545,old,DET,DET,True,7.9,7.0,0.9000000000000004,48.0,55.0,7.0,
-2026_14_BUF_GB,published-49180607281_post_inactives,old,BUF,BUF,True,-1.3,-3.0,1.7,49.0,77.0,28.0,
+2026_14_LAC_LV,published-49153576096_post_inactives,old,LV,LAC,False,9.0,-23.0,32.0,44.0,59.0,15.0,script: margin off by 32.0
+2026_14_LA_SF,published-49153576096_post_inactives,old,SF,SF,True,11.0,15.0,4.0,48.0,39.0,9.0,
+2026_14_NYG_SEA,published-49153576096_post_inactives,old,SEA,SEA,True,3.7,28.0,24.3,46.0,48.0,2.0,script: margin off by 24.3
