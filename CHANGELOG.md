@@ -1,5 +1,7 @@
 # Changelog (Football IQ)
 
+## 2026-12-14 ET — CTO-106: added CLAUDE.md Claude offload/handoff rules
+
 Newest first. Times are ET. Maintained by the CTO bot.
 
 
