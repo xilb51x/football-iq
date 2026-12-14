@@ -28,7 +28,7 @@ Dashboard Queued slips (several shared draft slips, bot loader): `docs/QUEUED-SL
 | `ops/box-scheduler/` | reference copies of the CTO's current box jobs (`football_cycle.py`, `football_update_gate.sh`) |
 | `dashboard/` | Over/Under pick board on our frozen projections -> slip -> trade bot intake (`dashboard/README.md`, `slip.schema.json`); `export_slate.py` builds `data/slate.json` |
 | `tools/` | `repo_market_scan.py` (run before every push; exit 0 = clean) |
-| `docs/` | KNOWLEDGE_TRANSFER (operator takeover), ARCHITECTURE, NCB-SCHEMA, ROUTINES (saved Grok routine prompts), EXCLUSIONS, SCHEMA, FIELDS-FOR-CTO, QUALITY, INVENTORY |
+| `docs/` | KNOWLEDGE_TRANSFER (operator takeover), CLAUDE_HANDOFF (Claude → Grok CTO handoff log), ARCHITECTURE, NCB-SCHEMA, ROUTINES (saved Grok routine prompts), EXCLUSIONS, SCHEMA, FIELDS-FOR-CTO, QUALITY, INVENTORY |
 | `knowledge/` | RULES.md, rulebooks (football-iq-bot*.md), team docs (SOP, KPIs, routine review, library list, model notes, handoff README) |
 
 Kickoff times (Dec 11 2026): every `football-publish` run syncs kickoffs from the ESPN scoreboard into

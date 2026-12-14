@@ -1,0 +1,11 @@
+# Claude → Grok CTO handoff log (Football IQ)
+
+Newest first. Times are ET. Claude appends one block per finished task (see `CLAUDE.md`).
+Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
+(`opsshareddb.reports`), and run the SOP checks.
+
+## Dec 14 2026, 4:05 PM ET — handoff log added
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: this PR (docs only) | STATUS: merged | DEPLOY_ID: none | TESTS: n/a (docs only) | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - Adds this file. - Claude mirrored this file to NCB `opsshareddb.reports` (`report_id` `file:football-iq/docs/CLAUDE_HANDOFF.md`).
+
+## Dec 13 2026, 1:10 PM ET — window publishes no longer hang (PR #141)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: https://github.com/xilb51x/football-iq/pull/141 (8041ddeb) | STATUS: merged | DEPLOY_ID: none (dashboard updates through football-publish runs; 4 PM window run 49153576096 published 2:44 PM ET Dec 13, SNF 8:17 PM ET) | TESTS: 422 pass / 18 fail (same 18 fail on main: network) + 5 new pass | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - `football/explain.py` no-market guard now loads once; build step went from 12+ min to under 2 min. No model change. - Merged before the "merge only when James approves" rule existed. - Open: unmerged branch `claude/diag-thresholds-hang-1797184286` to delete; slip a3158f7b needs a manual Kalshi check.

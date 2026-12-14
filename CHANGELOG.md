@@ -1,5 +1,11 @@
 # Changelog (Football IQ)
 
+## Dec 14 2026, 4:05 PM ET (Claude): added docs/CLAUDE_HANDOFF.md
+- New `docs/CLAUDE_HANDOFF.md`: one CLAUDE-SYNC / CLAUDE-REQ block per finished Claude task, newest first (the log `CLAUDE.md` step 4 refers to). Seeded with PR #141 and this change.
+- Files: `docs/CLAUDE_HANDOFF.md` (new), `CHANGELOG.md`, `README.md`. Docs only: no tests needed, no deploy. gitleaks clean.
+- Mirrored to NCB `opsshareddb.reports` (`file:football-iq/docs/CLAUDE_HANDOFF.md`).
+- Open items: delete unmerged branch `claude/diag-thresholds-hang-1797184286`; manual Kalshi check for slip a3158f7b.
+
 ## 2026-12-14 ET — CTO-106: CLAUDE.md deploy-when-possible rule + GROK PROMPT handoff
 
 ## 2026-12-14 ET — CTO-106: CLAUDE.md now routes deploys to Grok CTO by default
@@ -73,7 +79,7 @@ Newest first. Times are ET. Maintained by the CTO bot.
 - Every player and every stat line starts collapsed on every load (`<details>`); the collapsed player row shows name, team and a short summary; tapping a line opens its Yes/No boxes and why button. Mobile fonts shrunk (box titles 14px, labels 10–11px, boxes min-height 44px).
 - Undo: revert this PR; redeploy the previous site deploy 6b1b0b18ebe62489ef38af1f.
 
-## Dec 10 2026, 4:15 PM ET (Football IQ Bot, FIB-31): NCB sync job timeout 5 -> 15 minutes
+## Dec 10 2026, 4:05 PM ET (Football IQ Bot, FIB-31): NCB sync job timeout 5 -> 15 minutes
 - `.github/workflows/football-publish.yml` and `.github/workflows/football-metrics-r21.yml`: the `ncb_sync` job's `timeout-minutes` goes from 5 to 15. The Dec 10 3:20 PM run 48638148745 lost its NCB sync to the 5-minute cap (a re-run took about 2.7 minutes).
 - Undo: revert this PR.
 
