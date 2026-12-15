@@ -1,5 +1,11 @@
 # Changelog (Football IQ)
 
+## Dec 14 2026, 8:15 PM ET (Claude, P0): slips built before a republish no longer get refused
+- Symptom: James's MNF slip (31 legs, PIT@JAX) was refused: `unknown line_id 2026_14_PIT_JAX|live-1a22c1bc3b02_r5_post_inactives|047 (not on the current slate)`. The 7:45 PM ET post-inactives republish moved the game to `..._r7_post_inactives`, and every published line_id carries the model version, so any slip saved before it was dead.
+- Fix: `dashboard/netlify/lib/slips.mjs` `rekeyStaleLegs()` (run first in `validateAgainstSlate`) re-points a leg whose `<game_id>|<model_version>|<nnn>` id is gone to the one current line of the same game with the same team, player and stat. Ambiguous, missing, other-game, game-bet and `|dist|` ids are not touched and are still refused. Model numbers still come from the server-side slate (`applySlateModel`).
+- Tests: `dashboard/tests/rekey_stale_legs_test.mjs` (7 checks) + all dashboard `.mjs`/`.mts` tests pass; checked against the live slate (8 r5 PIT@JAX legs -> all r7, valid). gitleaks clean.
+- Open item: the page still shows the old ids in a saved slip until it is re-sent (harmless now).
+
 ## Dec 14 2026, 4:05 PM ET (Claude): added docs/CLAUDE_HANDOFF.md
 - New `docs/CLAUDE_HANDOFF.md`: one CLAUDE-SYNC / CLAUDE-REQ block per finished Claude task, newest first (the log `CLAUDE.md` step 4 refers to). Seeded with PR #141 and this change.
 - Files: `docs/CLAUDE_HANDOFF.md` (new), `CHANGELOG.md`, `README.md`. Docs only: no tests needed, no deploy. gitleaks clean.
