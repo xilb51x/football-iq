@@ -1,5 +1,8 @@
 # Football IQ publisher status
 
+## Dec 15 2026 — CTO-111: xilb51x Netlify account retired
+- The xilb51x Netlify account (site football-iq-dash-james, fd0a87e5-6bc5-4a22-8b14-43ff11b347e7) is retired. It was superseded Dec 3: Tea Daddy football-iq-dash (36d4d633-e8b6-411c-a9a6-5f492192dba4, https://football-iq-dash.netlify.app) is the only board and already had every newer slate/slip. Old blobs backed up box-only (/workspace/.secrets/netlify-migration-20261215/football/). ui_sweep.py, push_slate_netlify.py docs and football_jobs.json text now name football-iq-dash. No deploy.
+
 ## Dec 3 2026, 9:43 PM ET — Gameday report pointed at Tea Daddy
 - Live Notte `football-gameday-report` (`4f910a90-18d0-442a-9fea-942a7b62b102`) is `v20261204_024245`. `SITE_ID` is Tea Daddy `36d4d633-e8b6-411c-a9a6-5f492192dba4` (`https://football-iq-dash.netlify.app`); function_env secret name is `FOOTBALL_NETLIFY_TOKEN_TEADADDY`. Schedules unchanged.
 - Repo copies `code/notte/football-gameday-report/main.py` and `code/notte/_src/football-gameday-report.py` now default to the same site ID. No Netlify deploy.

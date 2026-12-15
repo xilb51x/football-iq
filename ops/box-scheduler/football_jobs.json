@@ -178,7 +178,7 @@
    "cmd": "python3 /workspace/dashboard/football-deploy/push_slate_netlify.py",
    "dry_run_cmd": "python3 /workspace/dashboard/football-deploy/push_slate_netlify.py --dry-run",
    "fail_regex": "^FAIL|Traceback",
-   "_note": "Nov 13 bridge task 072 step 5: exports dashboard slate.json and uploads to Netlify Blobs (football/slate.json) on football-iq-dash-james only when the slate changed. Failure keeps the previous slate. LIVE jobs no longer write Worker KV. Paper only.",
+   "_note": "Nov 13 bridge task 072 step 5: exports dashboard slate.json and uploads to Netlify Blobs (football/slate.json) on football-iq-dash only when the slate changed. Failure keeps the previous slate. LIVE jobs no longer write Worker KV. Paper only.",
    "quota": {
     "service": "none",
     "per_day": 0,
@@ -200,7 +200,7 @@
    "cmd": "python3 /workspace/dashboard/football-deploy/push_slate_netlify.py --force",
    "dry_run_cmd": "python3 /workspace/dashboard/football-deploy/push_slate_netlify.py --dry-run",
    "fail_regex": "^FAIL|Traceback",
-   "_note": "Nov 13 bridge task 072 step 5: forced daily slate refresh 06:00 ET to Netlify Blobs on football-iq-dash-james.",
+   "_note": "Nov 13 bridge task 072 step 5: forced daily slate refresh 06:00 ET to Netlify Blobs on football-iq-dash.",
    "quota": {
     "service": "none",
     "per_day": 1,

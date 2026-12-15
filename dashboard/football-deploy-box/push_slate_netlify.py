@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """push_slate_netlify.py - export the Football IQ slate and upload it to Netlify Blobs (store football, key slate.json, site
-football-iq-dash-james) via blobs.mjs next to this file. One copy runs on the box (/workspace/dashboard/football-deploy/, jobs
+football-iq-dash) via blobs.mjs next to this file. One copy runs on the box (/workspace/dashboard/football-deploy/, jobs
 football_slate_push every 15 min, football_slate_daily 06:00 ET, football_postinact_refresh after each window) and the same file
 runs on the GitHub Actions publisher (dashboard/football-deploy-box/ in the football-iq repo).
 Steps: best-effort fast-forward of the football-iq checkout (box only), `/usr/bin/python3 dashboard/export_slate.py`, validate,
