@@ -6,7 +6,7 @@
 - `football-grade.yml`: runs `merge-status` before committing results, then pushes the status to Netlify Blobs `football/grades.json` (secret NETLIFY_TOKEN, name only; display only).
 - Dashboard: new function `GET /data/grades.json`; header line "Results check: N of M finished games checked vs actual · last <time> · winners · floors reached"; each FINAL game shows "✓ checked vs actual" + a one-line result, or "results check pending". Football metrics only; nothing reads it for projections or picks.
 - Tests: `tests/test_grade_merge_status.py` (4) + grade/catchup tests (20 pass); dashboard `.mjs` (11) and `.mts` tests pass; page checked in a browser (no console errors). gitleaks clean.
-- Open items: games graded before this change have no `games/*.json`; one `football-grade week=14` run with all 15 games backfills them.
+- Merged PR #152 (a70c1ae9). Deployed: run 49637408731, DEPLOY_ID 6b21a03d25e63d2785be61cb (rollback 6b20a5bcc8a15f7f9175cc20). Week 14 backfill: football-grade run 49637421175, 15 games graded, Blobs football/grades.json pushed. Live page: "Results check: 15 of 15 finished games checked vs actual · winners 10/15 · floors reached 95% of 740 lines", no console errors.
 
 ## Dec 14 2026, 8:15 PM ET (Claude, P0): slips built before a republish no longer get refused
 - Symptom: James's MNF slip (31 legs, PIT@JAX) was refused: `unknown line_id 2026_14_PIT_JAX|live-1a22c1bc3b02_r5_post_inactives|047 (not on the current slate)`. The 7:45 PM ET post-inactives republish moved the game to `..._r7_post_inactives`, and every published line_id carries the model version, so any slip saved before it was dead.
