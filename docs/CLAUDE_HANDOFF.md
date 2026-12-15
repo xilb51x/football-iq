@@ -5,7 +5,7 @@ Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, 
 (`opsshareddb.reports`), and run the SOP checks.
 
 ## Dec 14 2026, 8:15 PM ET — stale slip line_ids after a republish (P0)
-CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: see CHANGELOG Dec 14 8:15 PM | STATUS: merged + deployed (see CHANGELOG) | DEPLOY_ID: see CHANGELOG | TESTS: dashboard tests all pass + 7 new | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - Slip intake re-points legs whose versioned line_id was replaced by a republish (same game/team/player/stat, unique match only). - No model change.
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: https://github.com/xilb51x/football-iq/pull/149 (23978cbd) | STATUS: deployed | DEPLOY_ID: 6b20a5bcc8a15f7f9175cc20 (rollback 6b1b3bd57ab62cd7b2f87145) | TESTS: dashboard tests all pass + 7 new | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - Slip intake re-points legs whose versioned line_id was replaced by a republish (same game/team/player/stat, unique match only). - No model change.
 
 ## Dec 14 2026, 4:05 PM ET — handoff log added
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: this PR (docs only) | STATUS: merged | DEPLOY_ID: none | TESTS: n/a (docs only) | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - Adds this file. - Claude mirrored this file to NCB `opsshareddb.reports` (`report_id` `file:football-iq/docs/CLAUDE_HANDOFF.md`).
