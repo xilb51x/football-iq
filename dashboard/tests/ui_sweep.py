@@ -11,7 +11,7 @@ slip-intake URL) is intercepted and fulfilled with a stub response.
 Never prints secrets (passcodes, tokens, keys).
 
 Usage:
-  python dashboard/tests/ui_sweep.py --url https://football-iq-dash-james.netlify.app \\
+  python dashboard/tests/ui_sweep.py --url https://football-iq-dash.netlify.app \\
       --out /tmp/fiq-ui-sweep
   python dashboard/tests/ui_sweep.py --url http://127.0.0.1:4173 --out /tmp/fiq-ui-sweep-after
 """
