@@ -12,6 +12,7 @@
 - Symptom: James's MNF slip (31 legs, PIT@JAX) was refused: `unknown line_id 2026_14_PIT_JAX|live-1a22c1bc3b02_r5_post_inactives|047 (not on the current slate)`. The 7:45 PM ET post-inactives republish moved the game to `..._r7_post_inactives`, and every published line_id carries the model version, so any slip saved before it was dead.
 - Fix: `dashboard/netlify/lib/slips.mjs` `rekeyStaleLegs()` (run first in `validateAgainstSlate`) re-points a leg whose `<game_id>|<model_version>|<nnn>` id is gone to the one current line of the same game with the same team, player and stat. Ambiguous, missing, other-game, game-bet and `|dist|` ids are not touched and are still refused. Model numbers still come from the server-side slate (`applySlateModel`).
 - Tests: `dashboard/tests/rekey_stale_legs_test.mjs` (7 checks) + all dashboard `.mjs`/`.mts` tests pass; checked against the live slate (8 r5 PIT@JAX legs -> all r7, valid). gitleaks clean.
+- Merged PR #149 (23978cbd). Deployed: dashboard-site-deploy run 49446904762, DEPLOY_ID 6b20a5bcc8a15f7f9175cc20 (rollback target 6b1b3bd57ab62cd7b2f87145); smoke checks green.
 - Open item: the page still shows the old ids in a saved slip until it is re-sent (harmless now).
 
 ## Dec 14 2026, 4:05 PM ET (Claude): added docs/CLAUDE_HANDOFF.md
