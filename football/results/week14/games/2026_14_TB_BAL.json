@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_14_TB_BAL",
+ "graded_at_et": "2026-12-15 15:17",
+ "model_version": "published-48872259545",
+ "source": "full",
+ "pred_winner": "BAL",
+ "actual_winner": "TB",
+ "winner_right": false,
+ "margin_abs_err": 5.3,
+ "total_abs_err": 19.0,
+ "n_lines": 45,
+ "floor_hit": {
+  "rate": 0.9773,
+  "n": 44
+ },
+ "pred_hit": {
+  "rate": 0.6591,
+  "n": 44
+ },
+ "within_range": {
+  "rate": 0.7273,
+  "n": 44
+ },
+ "td_hit": {
+  "rate": 1.0,
+  "n": 1
+ }
+}

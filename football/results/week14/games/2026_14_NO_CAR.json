@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_14_NO_CAR",
+ "graded_at_et": "2026-12-15 15:17",
+ "model_version": "published-48872259545",
+ "source": "full",
+ "pred_winner": "CAR",
+ "actual_winner": "CAR",
+ "winner_right": true,
+ "margin_abs_err": 11.1,
+ "total_abs_err": 43.0,
+ "n_lines": 46,
+ "floor_hit": {
+  "rate": 0.9535,
+  "n": 43
+ },
+ "pred_hit": {
+  "rate": 0.6512,
+  "n": 43
+ },
+ "within_range": {
+  "rate": 0.5581,
+  "n": 43
+ },
+ "td_hit": {
+  "rate": 1.0,
+  "n": 1
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_14_DEN_NYJ",
+ "graded_at_et": "2026-12-15 15:17",
+ "model_version": "published-48872259545",
+ "source": "full",
+ "pred_winner": "NYJ",
+ "actual_winner": "DEN",
+ "winner_right": false,
+ "margin_abs_err": 7.2,
+ "total_abs_err": 1.0,
+ "n_lines": 60,
+ "floor_hit": {
+  "rate": 0.9833,
+  "n": 60
+ },
+ "pred_hit": {
+  "rate": 0.6333,
+  "n": 60
+ },
+ "within_range": {
+  "rate": 0.9,
+  "n": 60
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

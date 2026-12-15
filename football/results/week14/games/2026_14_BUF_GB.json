@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_14_BUF_GB",
+ "graded_at_et": "2026-12-15 15:17",
+ "model_version": "published-49180607281_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "BUF",
+ "actual_winner": "BUF",
+ "winner_right": true,
+ "margin_abs_err": 1.7,
+ "total_abs_err": 28.0,
+ "n_lines": 54,
+ "floor_hit": {
+  "rate": 0.9804,
+  "n": 51
+ },
+ "pred_hit": {
+  "rate": 0.7647,
+  "n": 51
+ },
+ "within_range": {
+  "rate": 0.7451,
+  "n": 51
+ },
+ "td_hit": {
+  "rate": 1.0,
+  "n": 1
+ }
+}

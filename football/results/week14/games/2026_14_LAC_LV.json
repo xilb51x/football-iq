@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_14_LAC_LV",
+ "graded_at_et": "2026-12-15 15:17",
+ "model_version": "published-49153576096_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "LV",
+ "actual_winner": "LAC",
+ "winner_right": false,
+ "margin_abs_err": 32.0,
+ "total_abs_err": 15.0,
+ "n_lines": 63,
+ "floor_hit": {
+  "rate": 0.9667,
+  "n": 60
+ },
+ "pred_hit": {
+  "rate": 0.6833,
+  "n": 60
+ },
+ "within_range": {
+  "rate": 0.75,
+  "n": 60
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

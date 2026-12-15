@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_14_ATL_CLE",
+ "graded_at_et": "2026-12-15 15:17",
+ "model_version": "published-48872259545",
+ "source": "full",
+ "pred_winner": "CLE",
+ "actual_winner": "CLE",
+ "winner_right": true,
+ "margin_abs_err": 8.9,
+ "total_abs_err": 3.0,
+ "n_lines": 25,
+ "floor_hit": {
+  "rate": 0.9583,
+  "n": 24
+ },
+ "pred_hit": {
+  "rate": 0.4583,
+  "n": 24
+ },
+ "within_range": {
+  "rate": 0.7917,
+  "n": 24
+ },
+ "td_hit": {
+  "rate": 1.0,
+  "n": 1
+ }
+}

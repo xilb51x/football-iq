@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_14_KC_CIN",
+ "graded_at_et": "2026-12-15 15:17",
+ "model_version": "published-48872259545",
+ "source": "full",
+ "pred_winner": "CIN",
+ "actual_winner": "CIN",
+ "winner_right": true,
+ "margin_abs_err": 8.3,
+ "total_abs_err": 3.0,
+ "n_lines": 62,
+ "floor_hit": {
+  "rate": 1.0,
+  "n": 60
+ },
+ "pred_hit": {
+  "rate": 0.55,
+  "n": 60
+ },
+ "within_range": {
+  "rate": 0.85,
+  "n": 60
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

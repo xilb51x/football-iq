@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_14_TEN_DET",
+ "graded_at_et": "2026-12-15 15:17",
+ "model_version": "published-48872259545",
+ "source": "full",
+ "pred_winner": "DET",
+ "actual_winner": "DET",
+ "winner_right": true,
+ "margin_abs_err": 0.9,
+ "total_abs_err": 7.0,
+ "n_lines": 46,
+ "floor_hit": {
+  "rate": 1.0,
+  "n": 46
+ },
+ "pred_hit": {
+  "rate": 0.7174,
+  "n": 46
+ },
+ "within_range": {
+  "rate": 0.8913,
+  "n": 46
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

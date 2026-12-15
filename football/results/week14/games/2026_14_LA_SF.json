@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_14_LA_SF",
+ "graded_at_et": "2026-12-15 15:17",
+ "model_version": "published-49153576096_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "SF",
+ "actual_winner": "SF",
+ "winner_right": true,
+ "margin_abs_err": 4.0,
+ "total_abs_err": 9.0,
+ "n_lines": 56,
+ "floor_hit": {
+  "rate": 0.9245,
+  "n": 53
+ },
+ "pred_hit": {
+  "rate": 0.566,
+  "n": 53
+ },
+ "within_range": {
+  "rate": 0.8113,
+  "n": 53
+ },
+ "td_hit": {
+  "rate": 0.0,
+  "n": 1
+ }
+}

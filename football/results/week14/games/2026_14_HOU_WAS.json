@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_14_HOU_WAS",
+ "graded_at_et": "2026-12-15 15:17",
+ "model_version": "published-48872259545",
+ "source": "full",
+ "pred_winner": "WAS",
+ "actual_winner": "WAS",
+ "winner_right": true,
+ "margin_abs_err": 3.0,
+ "total_abs_err": 5.0,
+ "n_lines": 51,
+ "floor_hit": {
+  "rate": 0.9348,
+  "n": 46
+ },
+ "pred_hit": {
+  "rate": 0.6522,
+  "n": 46
+ },
+ "within_range": {
+  "rate": 0.8043,
+  "n": 46
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

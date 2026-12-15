@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_14_MIN_NE",
+ "graded_at_et": "2026-12-15 15:17",
+ "model_version": "published-48675341551_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "NE",
+ "actual_winner": "MIN",
+ "winner_right": false,
+ "margin_abs_err": 3.3,
+ "total_abs_err": 27.0,
+ "n_lines": 62,
+ "floor_hit": {
+  "rate": 0.9298,
+  "n": 57
+ },
+ "pred_hit": {
+  "rate": 0.5789,
+  "n": 57
+ },
+ "within_range": {
+  "rate": 0.8421,
+  "n": 57
+ },
+ "td_hit": {
+  "rate": 0.0,
+  "n": 1
+ }
+}

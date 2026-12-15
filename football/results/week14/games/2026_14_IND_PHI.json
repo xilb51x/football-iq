@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_14_IND_PHI",
+ "graded_at_et": "2026-12-15 15:17",
+ "model_version": "published-48872259545",
+ "source": "full",
+ "pred_winner": "PHI",
+ "actual_winner": "IND",
+ "winner_right": false,
+ "margin_abs_err": 29.5,
+ "total_abs_err": 16.0,
+ "n_lines": 47,
+ "floor_hit": {
+  "rate": 0.8298,
+  "n": 47
+ },
+ "pred_hit": {
+  "rate": 0.4255,
+  "n": 47
+ },
+ "within_range": {
+  "rate": 0.6596,
+  "n": 47
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

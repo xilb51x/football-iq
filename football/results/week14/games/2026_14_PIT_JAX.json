@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_14_PIT_JAX",
+ "graded_at_et": "2026-12-15 15:17",
+ "model_version": "published-49422433836_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "JAX",
+ "actual_winner": "JAX",
+ "winner_right": true,
+ "margin_abs_err": 13.7,
+ "total_abs_err": 8.0,
+ "n_lines": 57,
+ "floor_hit": {
+  "rate": 0.9423,
+  "n": 52
+ },
+ "pred_hit": {
+  "rate": 0.5385,
+  "n": 52
+ },
+ "within_range": {
+  "rate": 0.8846,
+  "n": 52
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

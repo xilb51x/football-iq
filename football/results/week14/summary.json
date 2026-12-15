@@ -1,17 +1,17 @@
 {
  "season": 2026,
  "week": 14,
- "generated_at_et": "2026-12-15 12:54",
- "games_graded": 13,
+ "generated_at_et": "2026-12-15 15:17",
+ "games_graded": 15,
  "pending": [],
  "gaps": [],
  "rec_yds": {
   "old": {
-   "n": 116,
-   "floor_hit": 0.9569,
+   "n": 137,
+   "floor_hit": 0.9562,
    "ci90": [
-    0.914,
-    0.979
+    0.918,
+    0.977
    ],
    "verdict": "OK (at or above ~80%)",
    "games": [
@@ -24,8 +24,10 @@
     "2026_14_KC_CIN",
     "2026_14_LAC_LV",
     "2026_14_LA_SF",
+    "2026_14_MIN_NE",
     "2026_14_NO_CAR",
     "2026_14_NYG_SEA",
+    "2026_14_PIT_JAX",
     "2026_14_TB_BAL",
     "2026_14_TEN_DET"
    ]
@@ -52,35 +54,38 @@
   "2026_14_KC_CIN",
   "2026_14_LAC_LV",
   "2026_14_LA_SF",
+  "2026_14_MIN_NE",
   "2026_14_NO_CAR",
   "2026_14_NYG_SEA",
+  "2026_14_PIT_JAX",
   "2026_14_TB_BAL",
   "2026_14_TEN_DET"
  ],
  "totals": {
-  "winner_right": "9/13",
-  "margin_mae": 10.58,
-  "total_mae": 12.46,
+  "winner_right": "10/15",
+  "margin_mae": 10.3,
+  "total_mae": 13.13,
   "floor_hit": [
-   0.9508716323296355,
-   631
+   0.9486486486486486,
+   740
   ],
   "pred_hit": [
-   0.6228209191759112,
-   631
+   0.6135135135135135,
+   740
   ],
   "within_range": [
-   0.7765451664025357,
-   631
+   0.7891891891891892,
+   740
   ],
   "above_ceiling": [
-   0.17432646592709986,
-   631
+   0.15945945945945947,
+   740
   ],
   "td_hit": [
-   0.8,
-   5
+   0.6666666666666666,
+   6
   ]
  },
- "rec_yds_flag": "NO DATA: no graded game this week was published with the A2 floor"
+ "rec_yds_flag": "NO DATA: no graded game this week was published with the A2 floor",
+ "games_graded_total": 15
 }
