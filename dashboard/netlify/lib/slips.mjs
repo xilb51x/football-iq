@@ -93,8 +93,28 @@ export function gameOver(g, ko, nowMs, status) {
   return nowMs >= ko + GAME_OVER_FALLBACK_MS;
 }
 
+// A republish (e.g. post-inactives r5 -> r7) changes the model-version part of every published line_id, so a slip built
+// before it names line_ids that are no longer on the slate. Re-point each such leg to the one current line with the same
+// game, team, player and stat. Game bets and |dist| ids carry no version and are not touched. Ambiguous or missing -> left alone (the check below
+// refuses it). Mutates the slip; returns # re-pointed.
+const VERSIONED_ID_RE = /^([0-9]{4}_[0-9]{2}_[A-Z]{2,3}_[A-Z]{2,3})\|[a-z][a-z0-9]*-[^|]*\|[0-9]{1,4}$/;
+export function rekeyStaleLegs(slip, slate) {
+  const all = allSlateLines(slate), ids = new Set(all.map(l => l.line_id));
+  let n = 0;
+  for (const l of slip.legs || []) {
+    if (!l || typeof l.line_id !== "string" || ids.has(l.line_id) || GAME_STATS.includes(l.stat)) continue;
+    const m = VERSIONED_ID_RE.exec(l.line_id);           // only a published "<game_id>|<model_version>|<nnn>" id of this leg's game
+    if (!m || m[1] !== l.game_id) continue;
+    const hits = all.filter(sl => typeof sl.line_id === "string" && VERSIONED_ID_RE.test(sl.line_id) && sl.kind !== "game" &&
+      sl.game_id === l.game_id && sl.player === l.player && sl.stat === l.stat && (sl.team ?? null) === (l.team ?? null));
+    if (hits.length === 1) { l.line_id = hits[0].line_id; n++; }
+  }
+  return n;
+}
+
 // Checks against the live slate. Returns an error string or null. `status` (optional) = game_status.mjs statusFromScoreboard().
 export function validateAgainstSlate(slip, slate, nowMs, status = null, dist = null) {
+  rekeyStaleLegs(slip, slate);
   const lines = new Map(allSlateLines(slate).map(l => [l.line_id, l]));
   const games = new Map((slate.games || []).map(g => [g.game_id, g]));
   const seen = new Set();
