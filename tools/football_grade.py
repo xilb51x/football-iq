@@ -9,6 +9,7 @@ What it does (one call per workflow run, subcommands below):
           anytime TD, football cause flags), tag wide misses with a root cause, report the receiving-yards floor hit rate by floor
           variant (A2 per-player floor vs the old k-formula, baseline ~80%), write files for football/results/weekNN/, and (optionally)
           push the grade rows to NCB.  Games that are not final stay PENDING and are never graded.
+  merge-status  (football-results branch) keep every graded game in weekNN/summary.json and write results/grades_status.json
   alert   write a FOOTBALL ALERT row to the NCB load_log (used by the workflow's failure step; keys from env only, never printed)
 
 No look-ahead / no retro-freeze: projections come from (1) rows already in predictions_frozen (frozen before kickoff by the normal
@@ -474,6 +475,7 @@ def build_week(con, a, week, gradable, meta, pending, gaps, now, out_root):
     if "A2" not in summ["rec_yds"]:
         summ["rec_yds"]["A2"] = dict(n=0, floor_hit=None, ci90=[None, None], verdict="NO DATA: no graded game this week was published with the A2 floor", games=[])
     summ["rec_yds_flag"] = summ["rec_yds"]["A2"]["verdict"]
+    write_game_records(wd, G, LL, meta, now)
     # report
     o = [f"# Week {week} results (football-grade)\n", f"Generated {now:%Y-%m-%d %H:%M} ET by `tools/football_grade.py` on GitHub Actions. Football metrics only; no betting or line data.",
          "Predictions graded are the ones published/frozen BEFORE each kickoff (no look-ahead); only FINAL games are graded.\n",
@@ -533,6 +535,71 @@ def build_week(con, a, week, gradable, meta, pending, gaps, now, out_root):
     return summ
 
 
+def _num(v, nd=2):
+    return None if _isna(v) else round(float(v), nd)
+
+
+def write_game_records(wd, G, LL, meta, now):
+    """One small JSON per graded game: weekNN/games/<game_id>.json. Each run only writes the games it graded, so on the
+    football-results branch these files pile up across runs and `merge-status` can see every game graded so far."""
+    gd = wd / "games"
+    gd.mkdir(parents=True, exist_ok=True)
+    for g in G.itertuples():
+        X = LL[LL.game_id == g.game_id]
+        rec = dict(game_id=g.game_id, graded_at_et=f"{now:%Y-%m-%d %H:%M}", model_version=_s(g.model_version),
+                   source=meta.get(g.game_id, {}).get("kind") or meta.get(g.game_id, {}).get("source", ""),
+                   pred_winner=_s(g.pred_winner), actual_winner=_s(g.actual_winner), winner_right=bool(g.winner_right),
+                   margin_abs_err=_num(g.margin_abs_err, 1), total_abs_err=_num(g.total_abs_err, 1), n_lines=int(len(X)))
+        for col in ("floor_hit", "pred_hit", "within_range", "td_hit"):
+            r_, n_ = rate(X[col].tolist()) if len(X) and col in X else (None, 0)
+            rec[col] = dict(rate=None if r_ is None else round(r_, 4), n=int(n_))
+        (gd / f"{g.game_id}.json").write_text(json.dumps(rec, indent=1))
+
+
+def merge_status(results_dir, now=None):
+    """Run on the football-results branch after a run's files are copied in. For each week dir: summary.json
+    graded_game_ids = every game graded so far (games/*.json + the ids already listed), so grade_catchup never re-dispatches
+    a game just because a later run graded other games. Writes results/grades_status.json (newest week first) for the dashboard."""
+    now = now or now_et()
+    root = pathlib.Path(results_dir)
+    weeks = []
+    for wd in sorted(root.glob("week[0-9][0-9]"), reverse=True):
+        sp = wd / "summary.json"
+        summ = json.loads(sp.read_text()) if sp.exists() and sp.stat().st_size else {}
+        games = {}
+        for f in sorted((wd / "games").glob("*.json")) if (wd / "games").is_dir() else []:
+            try:
+                r = json.loads(f.read_text())
+                games[r["game_id"]] = r
+            except Exception:
+                continue
+        ids = sorted(set(summ.get("graded_game_ids") or []) | set(games))
+        if summ:
+            summ["graded_game_ids"] = ids
+            summ["games_graded_total"] = len(ids)
+            sp.write_text(json.dumps(summ, indent=1, default=str))
+        agg = {}
+        for col in ("floor_hit", "pred_hit", "within_range"):
+            k = sum((r.get(col) or {}).get("rate", 0) * (r.get(col) or {}).get("n", 0) for r in games.values() if (r.get(col) or {}).get("rate") is not None)
+            n = sum((r.get(col) or {}).get("n", 0) for r in games.values() if (r.get(col) or {}).get("rate") is not None)
+            agg[col] = dict(rate=round(k / n, 4) if n else None, n=int(n))
+        wr = [r["winner_right"] for r in games.values() if r.get("winner_right") is not None]
+        last = max([r.get("graded_at_et", "") for r in games.values()] + [summ.get("generated_at_et") or ""])
+        weeks.append(dict(season=summ.get("season"), week=int(wd.name[4:]), graded_game_ids=ids, last_graded_at_et=last or None,
+                          winner_right=f"{sum(wr)}/{len(wr)}" if wr else None, totals=agg,
+                          pending=[p.get("game_id") for p in summ.get("pending") or []], games=games))
+    out = dict(generated_at_et=f"{now:%Y-%m-%d %H:%M}", note="Post-game check: published pre-kickoff numbers vs what happened. Football metrics only.",
+               weeks=weeks[:3])
+    (root / "grades_status.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
+def cmd_merge_status(a):
+    out = merge_status(a.out)
+    w = out["weeks"][0] if out["weeks"] else {}
+    print(f"MERGE STATUS OK: week {w.get('week')} graded {len(w.get('graded_game_ids') or [])} game(s), last {w.get('last_graded_at_et')}")
+
+
 # ----------------------------------------------------------------------------- NCB
 def cmd_ncb(a):
     """Upsert this run's prediction_grades rows (this week's graded predictions) into NCB prediction_grades with the existing sync helpers. mode: apply | dry."""
@@ -587,7 +654,7 @@ def cmd_alert(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
-    for n in ("weeks", "grade", "ncb", "alert"):
+    for n in ("weeks", "grade", "ncb", "alert", "merge-status"):
         p = sp.add_parser(n)
         p.add_argument("--season", type=int, default=2026)
         p.add_argument("--week", default="")
@@ -599,7 +666,7 @@ def main():
         p.add_argument("--reason", default="failed")
         p.add_argument("--detail", default="")
     a = ap.parse_args()
-    {"weeks": cmd_weeks, "grade": cmd_grade, "ncb": cmd_ncb, "alert": cmd_alert}[a.cmd](a)
+    {"weeks": cmd_weeks, "grade": cmd_grade, "ncb": cmd_ncb, "alert": cmd_alert, "merge-status": cmd_merge_status}[a.cmd](a)
 
 
 if __name__ == "__main__":

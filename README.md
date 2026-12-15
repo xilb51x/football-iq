@@ -69,6 +69,8 @@ Write-up no-market check (Dec 13 2026): `football/explain.py` loads `football-db
 (`FOOTBALL_DB`, sibling `football-db/`, or `/workspace/football-db`) before writing WHY.json. It used to re-import per value, which hung
 post-inactives window publishes (see CHANGELOG Dec 13).
 
+After each game, `football-grade` (dispatched by `football-weekly` grade_catchup) checks the numbers published before kickoff against what happened. The dashboard shows it: a "Results check" line at the top and "checked vs actual" on each final game (`/data/grades.json`, display only).
+
 ## What lives where
 - **Git:** code, config, docs, knowledge, backtest methods and reports.
 - **DuckDB (box):** the warehouse (PBP, logs, snaps, NGS, PFR, FTN, injuries, referees, weather) and the prediction tables.
