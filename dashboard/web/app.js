@@ -30,6 +30,7 @@ const S = {
   mflagsAt: 0,           // Date.now() when mflags was fetched (the page ages the server's age_s with this)
   mfOpen: new Set(),     // game_ids whose market panel is open (kept across redraws)
   mfHow: false,          // "How these are measured" open
+  grades: null,          // GET /data/grades.json: post-game results check (football-grade). DISPLAY ONLY.
 };
 
 // ---------- storage (per-viewer convenience only; may be unavailable) ----------
@@ -459,12 +460,17 @@ function renderBoard() {
       title: "Published numbers. The game is frozen 60-90 min before kickoff and the numbers can change then (inactives).", text: "not frozen yet" }));
     if (live) h.firstChild.append(el("span", { class: "badge live", title: "In progress. Legs can still be added until the game is final.", text: "LIVE" }));
     if (over) h.firstChild.append(el("span", { class: "badge final", text: "FINAL" }));
+    const gr = over ? gradeFor(g.game_id) : null;
+    if (over) h.firstChild.append(gr
+      ? el("span", { class: "badge checked", title: "After the game, the numbers published before kickoff were checked against what actually happened.", text: "\u2713 checked vs actual" })
+      : el("span", { class: "badge unchecked", title: "The results check runs automatically after each game (usually within a few hours of the final).", text: "results check pending" }));
     if (inSlip) h.firstChild.append(el("span", { class: "badge inslip", text: "leg in slip" }));
     const winTxt = g.winner ? `Model: ${g.winner} by ${fmtNum(g.margin)} · total ${fmtNum(g.total_pts)}` : "";
     const sub = el("div", { class: "game-sub" }, el("span", { text: over ? "Final" : live ? `Live${statusDetail(g)} · legs open until final` : fmtKick(g) }), el("span", { text: winTxt }));
     if (g.why && g.why.text) sub.append(el("button", { type: "button", class: "why-btn", text: "Why these numbers",
       onclick: ev => { ev.stopPropagation(); openWhy(g, null, null, []); } }));
     h.append(sub);
+    if (gr) h.append(el("div", { class: "grade-sub small", text: gradeLine(gr) }));
     card.append(h);
     const mp = renderMarketPanel(g);   // market activity warning labels: display only, separate from the model sections below
     if (mp) card.append(mp);
@@ -1157,6 +1163,7 @@ async function boot() {
   loadStatus(); setInterval(loadStatus, 60000);
   loadStrikes(); setInterval(loadStrikes, 60000);
   loadMarketFlags(); setInterval(loadMarketFlags, 60000);
+  loadGrades(); setInterval(loadGrades, 300000);
   let lockSig = lockSignature();
   setInterval(() => { // re-check kickoff locks each minute; redraw only when a game has kicked off
     const s = lockSignature();
@@ -1174,6 +1181,44 @@ async function loadStatus() {
     S.status = new Map(Object.entries(d.games || {}));
     if (JSON.stringify([...S.status]) !== before) { renderFilters(); renderBoard(); }
   } catch { if (S.status.size) { S.status.clear(); renderFilters(); renderBoard(); } /* no status: kickoff + 4.5 h */ }
+}
+
+// ---------- post-game results check (football-grade -> /data/grades.json): DISPLAY ONLY ----------
+function gradeWeek() {
+  const ws = (S.grades && S.grades.weeks) || [];
+  return ws.find(w => w.week === S.slate.week && (w.season == null || w.season === S.slate.season)) || null;
+}
+function gradeFor(gid) { const w = gradeWeek(); return (w && w.games && w.games[gid]) || null; }
+function gradePct(x) { return x && x.rate != null && x.n ? `${Math.round(x.rate * 100)}% of ${x.n}` : "-"; }
+function gradeTime(s) {   // "2026-12-15 12:54" (ET) -> "Tue 12:54 PM ET"
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})/.exec(s || "");
+  if (!m) return s || "";
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12));
+  const h = +m[4], ap = h >= 12 ? "PM" : "AM", h12 = h % 12 || 12;
+  return `${d.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })} ${h12}:${m[5]} ${ap} ET`;
+}
+function gradeLine(r) {
+  const win = r.winner_right == null ? "" : r.winner_right ? `winner right (${r.actual_winner})` : `winner missed (picked ${r.pred_winner}, ${r.actual_winner} won)`;
+  return [`Checked ${gradeTime(r.graded_at_et)}`, win, `floor reached ${gradePct(r.floor_hit)} lines`, `prediction reached ${gradePct(r.pred_hit)}`,
+    r.margin_abs_err != null ? `margin off by ${r.margin_abs_err}` : ""].filter(Boolean).join(" \u00b7 ");
+}
+function renderGradeMeta() {
+  const m = $("gradeMeta"); if (!m) return;
+  const w = gradeWeek();
+  const finals = [...S.games.values()].filter(isOver);
+  if (!w) { m.textContent = finals.length ? `Results check: none yet for Week ${S.slate.week} (runs automatically after each game).` : ""; return; }
+  const done = finals.filter(g => w.games && w.games[g.game_id]).length;
+  m.textContent = `Results check: ${done} of ${finals.length} finished games checked vs actual \u00b7 last ${gradeTime(w.last_graded_at_et)}`
+    + (w.winner_right ? ` \u00b7 winners ${w.winner_right}` : "") + (w.totals && w.totals.floor_hit ? ` \u00b7 floors reached ${gradePct(w.totals.floor_hit)} lines` : "");
+}
+async function loadGrades() {
+  if (S.sample || !S.slate) return;
+  try {
+    const next = await getJSON("data/grades.json");
+    const changed = JSON.stringify(next) !== JSON.stringify(S.grades);
+    S.grades = next;
+    if (changed) { renderGradeMeta(); renderBoard(); }
+  } catch { renderGradeMeta(); /* keep the last good check; 404 = none yet */ }
 }
 
 async function loadStrikes() {

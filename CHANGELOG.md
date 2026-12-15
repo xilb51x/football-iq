@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Dec 15 2026, 3:08 PM ET (Claude): dashboard shows the post-game results check; weekly summary keeps every graded game
+- James asked why the system did not check predictions vs what happened. It did: every Week 14 game was graded automatically (NCB `prediction_grades`: all 15 games, MNF PIT@JAX at 11:30 PM ET Mon, right after the final). Two gaps: (1) the dashboard never showed it; (2) `football/results/week14/summary.json` only listed the games of the LAST grade run, so `grade_catchup` saw earlier games as ungraded and kept re-dispatching them (13 Sunday games <-> MNF), and the week report dropped MNF/TNF.
+- `tools/football_grade.py`: each run writes `weekNN/games/<game_id>.json` (winner right, margin/total error, floor/prediction/within-range hit with n, graded time). New `merge-status` (run on the football-results branch) sets `graded_game_ids` = every game graded so far and writes `football/results/grades_status.json`.
+- `football-grade.yml`: runs `merge-status` before committing results, then pushes the status to Netlify Blobs `football/grades.json` (secret NETLIFY_TOKEN, name only; display only).
+- Dashboard: new function `GET /data/grades.json`; header line "Results check: N of M finished games checked vs actual · last <time> · winners · floors reached"; each FINAL game shows "✓ checked vs actual" + a one-line result, or "results check pending". Football metrics only; nothing reads it for projections or picks.
+- Tests: `tests/test_grade_merge_status.py` (4) + grade/catchup tests (20 pass); dashboard `.mjs` (11) and `.mts` tests pass; page checked in a browser (no console errors). gitleaks clean.
+- Open items: games graded before this change have no `games/*.json`; one `football-grade week=14` run with all 15 games backfills them.
+
 ## Dec 14 2026, 8:15 PM ET (Claude, P0): slips built before a republish no longer get refused
 - Symptom: James's MNF slip (31 legs, PIT@JAX) was refused: `unknown line_id 2026_14_PIT_JAX|live-1a22c1bc3b02_r5_post_inactives|047 (not on the current slate)`. The 7:45 PM ET post-inactives republish moved the game to `..._r7_post_inactives`, and every published line_id carries the model version, so any slip saved before it was dead.
 - Fix: `dashboard/netlify/lib/slips.mjs` `rekeyStaleLegs()` (run first in `validateAgainstSlate`) re-points a leg whose `<game_id>|<model_version>|<nnn>` id is gone to the one current line of the same game with the same team, player and stat. Ambiguous, missing, other-game, game-bet and `|dist|` ids are not touched and are still refused. Model numbers still come from the server-side slate (`applySlateModel`).

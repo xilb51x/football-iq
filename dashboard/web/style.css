@@ -184,6 +184,9 @@ a[href*="netlify.com"], .netlify-badge, #netlify-badge, [data-nf-badge] { displa
 .badge.live { background: #e5484d; color: #fff; letter-spacing: .04em; }
 .badge.live::before { content: "● "; }
 .badge.final { background: #444; color: #ddd; }
+.badge.checked { background: #1f6f4a; color: #fff; }
+.badge.unchecked { background: #3a3a3a; color: #bbb; font-weight: 600; }
+.grade-sub { color: var(--muted, #9aa); margin-top: 4px; }
 
 /* My bets tab (James t179u, Nov 22 2026) */
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 12px; background: var(--surface);
