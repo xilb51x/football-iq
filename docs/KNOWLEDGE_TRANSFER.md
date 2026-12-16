@@ -534,3 +534,7 @@ Display-only 10th/90th range for the anytime-TD chance on full-distribution line
 - `dashboard/web/app.js`: `OS` state + `osCapture` / `osRestore` (called around the board rebuild in `renderBoard`), `osAccordion` (capture-phase `toggle` listener; toggle does not bubble), `osWire` (toggle `#fKeepOpen`, localStorage `fiq_keep_sections_open`).
 - Stable keys required on every board `<details>`: add `data-*` when adding a new collapsible and list it in `OS_KINDS`.
 - Gotchas: closing a parent `<details>` does not close child `<details>` in the DOM; we explicitly close children so reopening starts collapsed. Test: `dashboard/tests/open_state_test.mjs`.
+
+
+## Quick slips (Dec 16 2026)
+`dashboard/web/autoslip.js` (pure `autoBuild()` + UI, test `dashboard/tests/autoslip_test.mjs`). Tiers by model chance (`legP`): high >= 0.78 (highest listed strike), medium 0.55-0.78 (nearest 0.66), low 0.30-0.55 (highest chance). Stacks: shootout (total >= 47), script (|margin| >= 6), weather (forecast sentence: very windy, >= 60% rain/snow/storm, <= 25°F; domes skipped). Kalshi strike feed = availability only; feed not loaded -> nothing built. Scope = all not-kicked-off games (<= 2 legs/game) or `F.game`.
