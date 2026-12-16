@@ -455,3 +455,9 @@ details.gb-sec > summary.stat::-webkit-details-marker { display: none; }
 details.gb-sec > summary.stat::after { content: "▾"; margin-left: auto; opacity: .6; }
 details.gb-sec[open] > summary.stat::after { content: "▴"; }
 .gb-why { display: flex; justify-content: flex-end; margin: 0 0 6px; }
+
+/* quick slips (autoslip.js) */
+.quick-slips { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.quick-slips .qs-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.quick-slips .qs-btns { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px; }
+.quick-slips .qs-note { margin: 4px 0 0; opacity: .75; }
