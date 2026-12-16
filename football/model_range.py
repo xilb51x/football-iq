@@ -27,6 +27,11 @@ Z_BAND = 0.84                      # volume.py / user_stats bands are mean +- 0.
 Z_FLOOR = 1.2815515655446004       # standard-normal 90th percentile: 10th percentile = median - Z_FLOOR x SD
 Z_CEIL = 1.2815515655446004
 METHOD = "model_range_p10_p90"
+# SMALL-SAMPLE CORRECTION (R22, Dec 16 2026, James: "A. Rule-safe fix"). The SD behind a player's band comes from n games this season,
+# so the textbook predictive 10th/90th percentile for the next game is median -/+ t(0.90, n-1) x SD x sqrt(1 + 1/n) instead of 1.2816 x SD.
+# t and n are fixed by the game count (nothing fit to hit rates). n < 3 rows keep the normal z (volume.py already widens them).
+# Turned on per stat only where the walk-forward backtest (backtest/r22, GitHub Actions) lowered the loss on every season.
+SMALL_N_STATS: frozenset = frozenset()
 YD = {"pass yds", "rush yds", "rec yds", "rush+rec yds", "team total yards"}
 POIS = {"pass TDs", "INTs", "team FGs", "team sacks"}
 NOTE = ("Floor = the model's own 10th percentile for this line and ceiling = its 90th percentile (fixed quantiles of the model's "
@@ -49,8 +54,21 @@ def _fix(cat: str, med: float, lo: float, hi: float):
     return int(fl), int(ce)
 
 
-def normal_band(cat: str, med: float, p20=None, p80=None, sd=None, scale: float = 1.0, p50=None):
-    """10th/90th percentile of the model's normal band around `med` (already scaled), or None when the spread is unknown."""
+def small_n_z(n) -> float | None:
+    """Predictive multiplier t(CEIL_Q, n-1) x sqrt(1 + 1/n) for a band whose SD came from n games; None when n < 3 or unknown."""
+    try:
+        n = int(n)
+    except (TypeError, ValueError):
+        return None
+    if n < 3:
+        return None
+    from scipy.stats import t as _t
+    return float(_t.ppf(CEIL_Q, n - 1) * math.sqrt(1 + 1 / n))
+
+
+def normal_band(cat: str, med: float, p20=None, p80=None, sd=None, scale: float = 1.0, p50=None, n=None, small_n=None):
+    """10th/90th percentile of the model's normal band around `med` (already scaled), or None when the spread is unknown.
+    `n` = games behind the SD; the small-sample t multiplier applies when `small_n` (default: cat in SMALL_N_STATS) and n >= 3."""
     try:
         med = float(med)
     except (TypeError, ValueError):
@@ -72,7 +90,12 @@ def normal_band(cat: str, med: float, p20=None, p80=None, sd=None, scale: float 
             sd_hi = sd_lo
     if sd_lo is None or sd_hi is None:
         return None
-    return _fix(cat, med, med - Z_FLOOR * sd_lo, med + Z_CEIL * sd_hi)
+    zf, zc = Z_FLOOR, Z_CEIL
+    if (cat in SMALL_N_STATS if small_n is None else small_n):
+        zt = small_n_z(n)
+        if zt is not None:
+            zf = zc = zt
+    return _fix(cat, med, med - zf * sd_lo, med + zc * sd_hi)
 
 
 def poisson_band(lam):
@@ -115,5 +138,5 @@ def band(cat: str, med: float, rng: dict | None, scale: float = 1.0):
         import numpy as np
         return sample_band(cat, np.asarray(rng.get("x"), float) * scale, med)
     if k == "normal":
-        return normal_band(cat, med, rng.get("p20"), rng.get("p80"), rng.get("sd"), scale=scale, p50=rng.get("p50"))
+        return normal_band(cat, med, rng.get("p20"), rng.get("p80"), rng.get("sd"), scale=scale, p50=rng.get("p50"), n=rng.get("n"))
     return None
