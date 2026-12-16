@@ -1,11 +1,17 @@
 # Changelog (Football IQ)
 
+## Dec 16 2026, 3:20 AM ET (Claude): R23 backtest, a learned-combination model beats plain averages (not live yet)
+- James: "I don't think we are actually looking at all the data" -> "A. Full send". Step 1: `backtest/r23/r23_bt.py` + `.github/workflows/football-backtest-r23.yml` (run 49705926508). HistGradientBoosting on about 90 pre-game football features (usage/air-yards shares, aDOT, recent and season form, team pace/pass rate/EPA, opponent defense, home, roof, wind, temp), walk-forward, no betting columns.
+- Result (2022-2026): MAE 1.6-4.6% better than the best plain average on every stat; it passes the every-season rule for rush att, rush yds, receptions, rec yds and rush+rec yds. The over/under split moves to about 49% (averages: 42-45% on yardage). Full table: `backtest/r23/R23_RESULTS.md`.
+- Open: step 2, wire into publish behind a flag (weekly refit, upcoming-week features, shadow week vs live). Routes-run data still has no free source.
+
 ## Dec 16 2026, 3:00 AM ET (Claude): Quick slips: one-tap High / Medium / Low / game-script stack slips, Kalshi-listed strikes only
 - James: auto-fill slips from our best floor/ceiling calls, split into high / medium / low chance, plus mix-and-match stacks (passing + receiving ceilings, more rush attempts and INTs in bad weather); all games, or only the open game tab; check Kalshi so every slip is takeable.
 - New `dashboard/web/autoslip.js` + "Quick slips" box (`index.html`, `style.css`). Buttons: High chance (4 legs, each >= 78% by our model, highest listed strike that clears it), Medium (3 legs near 66%), Low / upside (2 legs, 30-55%, toward the ceiling), Game-script stacks (shootout: both QBs' pass yds + top WR rec yds; lopsided game >= 6 pts: favorite RB rush att, underdog QB pass att + top WR receptions; bad weather from the game write-up's forecast: both RBs' rush att + both QBs' INT 1+).
 - Scope: every upcoming (not kicked off) game, max 2 legs per game and 1 per player; with a game chip selected, only that game. Each tap makes a new slip in the queue (nothing is sent).
 - Kalshi: every leg is a strike in the listed-strike feed (`/api/kalshi-strikes`, thresholds only, no prices); lines with no market are skipped; if the feed has not loaded nothing is built. Chances are our model's (`legP`, football data only). A stack's shown chance multiplies legs as if independent (stacked legs move together, so the real chance is usually higher).
 - Tests: new `dashboard/tests/autoslip_test.mjs` (17 checks); all dashboard `.mjs`/`.mts` tests pass; browser check with the slate + mocked strike feed: all 4 buttons and the single-game scope build slips, no console errors. gitleaks clean.
+- Merged PR #155 (1ee67fdd). Deployed: dashboard-site-deploy run 49705752826, DEPLOY_ID 6b21fe05a60c032810b64ab4 (rollback 6b21a03d25e63d2785be61cb); live page serves the Quick slips box.
 - Open items: none.
 
 ## Dec 16 2026, 2:05 AM ET (Claude): receiving-yards ranges account for how many games we have on a player
