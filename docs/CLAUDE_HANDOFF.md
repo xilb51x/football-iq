@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 16 2026, 4:30 AM ET — backups + system map
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/backup-and-system-map PR | STATUS: merged | DEPLOY_ID: none | TESTS: backup scrub check; gitleaks clean | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror docs/SYSTEM_MAP.md to NCB reports, run SOP checks | NOTES: - New docs/SYSTEM_MAP.md (start here). - New weekly ncb-backup.yml -> ncb-backup branch (11 football tables, secret columns dropped). - Other NCB DBs (bettingdb, parlaydb, ...) are not backed up: no keys in this repo; CTO decides.
+
 ## Dec 16 2026, 4:05 AM ET — R23 learned model live + Quick slips no leg limit
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: https://github.com/xilb51x/football-iq/pull/157 (a35a9fab) | STATUS: deployed | DEPLOY_ID: 6b220bf624d10b9a8b4c5b71 | TESTS: py 433 pass / 18 fail (network, same as main) + 5 new; dashboard all pass | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - R23 replaces predictions for rush att, rush yds, receptions, rec yds, rush+rec yds (flag r23.enabled). - New workflow football-r23-refit.yml pushes r23_state.json to football-metrics. - Verify the publish log shows "R23 learned model: ON" on the week 15 TNF build.
 

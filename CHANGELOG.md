@@ -1,5 +1,14 @@
 # Changelog (Football IQ)
 
+## Dec 16 2026, 4:30 AM ET (Claude): full backup + system map for handover
+- James: "back all of your new changes and updates and databases ... up to GitHub and update readme, changelog ... so another AI can look up ... what's going on".
+- New `docs/SYSTEM_MAP.md`: one page with code areas, every data store and its backup, scheduled jobs, outside sources, the current model state (R23 live, R22 ranges, Quick slips) and open items. README points to it first.
+- New `ncb/backup.py` + `.github/workflows/ncb-backup.yml`: weekly (Wed 4:23 AM ET) + manual backup of all 11 NCB football tables to the `ncb-backup` data branch as gzipped JSON + MANIFEST.json; secret-looking columns (`secret_key`, token, password, api_key) are dropped first. First run is dispatched after merge.
+- Already in GitHub: `football.duckdb` + betting-db (release `football-state-latest`), the input bundle (`football-inputs-latest`), R21/R23 states (`football-metrics` branch) and grades (`football-results` branch).
+- Not backed up here: the other NCB databases on the account (bettingdb, parlaydb, tradingdb, ...) belong to other projects and have no key in this repo (open item for Grok CTO).
+- All Claude work from Dec 13-16 is merged on main (PRs #141, #147, #149, #150, #152-#158). No unmerged local changes.
+- Tests: `ncb/backup.py` scrub check; gitleaks clean.
+
 ## Dec 16 2026, 4:05 AM ET (Claude): R23 learned model is LIVE for rush att, rush yds, receptions, rec yds, rush+rec yds; Quick slips have no leg limit
 - James: "B WIRE IT NOW" and "No leg limits on quick slips".
 - `football/r23_model.py` (new): same features and model as `backtest/r23`. It refits on every completed REG game, predicts the upcoming week's median per player (players on the team's latest game roster, >=3 games this season, same volume gates as the backtest) and writes `r23_state.json`. `Live` looks up by team + name and fails closed on a wrong week, an ambiguous name or a missing row.

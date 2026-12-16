@@ -1,5 +1,7 @@
 # Football IQ — knowledge transfer
 
+> **Start with `docs/SYSTEM_MAP.md`** (Dec 16 2026): the one-page map of code, data stores, backups, jobs and open items.
+
 Operator document for a reader with no prior chat. Paths, workflow names, flags, and commands below were taken from this repo. Do not invent a second copy of a number that this file does not cite.
 
 Companion docs (deeper, sometimes older): `knowledge/RULES.md`, `docs/ARCHITECTURE.md`, `docs/NCB-SCHEMA.md`, `docs/STAGE3-FREE-SOURCES.md`, `dashboard/README.md`, `code/notte/README.md`, `STATUS.md`. Where those disagree with the code, the code wins. Known stale spots are called out below (`docs/NCB-SCHEMA.md` still says the metric layer is 43 features; the gameday Notte function still has the previous Netlify site id).
@@ -545,3 +547,8 @@ Display-only 10th/90th range for the anytime-TD chance on full-distribution line
 - `thresholds.py` `_r23()` replaces the prediction for `r23.stats` when the state week = week.json. The range scales by new/old; the ratio guard is 0.5-1.8. No row -> old path.
 - Off switch: `rules/flags_override.json` `r23.enabled=false` (merge to main).
 - If the state is stale (refit late), the build silently uses the old path; check the publish log line `R23 learned model: ON/off (...)`.
+
+
+## Backups (Dec 16 2026)
+- NCB football tables -> `ncb-backup` branch weekly (`ncb-backup.yml`, `ncb/backup.py`; secret columns dropped). Restore: read `<table>.json.gz` and re-insert with `ncb/client.py` (`create`).
+- DuckDB + betting-db -> release `football-state-latest`. Model states -> `football-metrics`. Grades -> `football-results`.
