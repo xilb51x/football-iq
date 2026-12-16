@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 16 2026, 2:05 AM ET — receiving-yards ranges: small-sample correction (R22)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: https://github.com/xilb51x/football-iq/pull/154 | STATUS: merged | DEPLOY_ID: none (no dashboard change; next football-publish run uses it) | TESTS: py 428 pass / 18 fail (same network-only failures as main), 2 new | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - rec yds ranges use t(0.90,n-1) x sqrt(1+1/n) instead of 1.2816 (n = player's games this season, n>=3); textbook, not fit to hit rates. - R22 walk-forward backtest (Actions run 49696039888): rec yds loss -1.7%, floor reached 91.1%->95.2%, over ceiling 14.5%->11.5%; every other stat failed the every-season rule and stays off. - Model change: Grok please note it in KT 'Model range' section (already added by Claude) and confirm on next publish.
+
 ## Dec 15 2026, 3:08 PM ET — post-game results check on the dashboard
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: https://github.com/xilb51x/football-iq/pull/152 (a70c1ae9) | STATUS: deployed | DEPLOY_ID: 6b21a03d25e63d2785be61cb (rollback 6b20a5bcc8a15f7f9175cc20) | TESTS: py 20 pass (4 new), dashboard JS all pass | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - Grading already ran after every game; the page now shows it. - Weekly summary keeps every graded game, so grade_catchup stops re-grading. - Grade workflow pushes Blobs football/grades.json with secret NETLIFY_TOKEN (name only).
 

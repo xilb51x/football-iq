@@ -104,6 +104,7 @@ Live path (`football/model_range.py`, consumed by `football/thresholds.py`):
 
 - `FLOOR_Q = 0.10`, `CEIL_Q = 0.90`, `METHOD = "model_range_p10_p90"`.
 - Volume stats: read `volume.py`'s 20th/50th/80th band as a normal (`Z_BAND = 0.84`) and extend to the 10th/90th (`Z_FLOOR` / `Z_CEIL`).
+- Small-sample correction (R22, Dec 16 2026): for stats in `SMALL_N_STATS` (only `rec yds` today) with n >= 3 games behind the SD, the multiplier is the textbook predictive `t(0.90, n-1) x sqrt(1 + 1/n)` instead of 1.2816 (n = `VPN.pkl`, passed as `n` in the range record by `thresholds.py`). Fixed by the game count, not fit to hit rates. Chosen by `backtest/r22/r22_bt.py` (workflow `football-backtest-r22.yml`, run 49696039888): only rec yds lowered the 10/90 pinball loss on every season 2022-2026. Add a stat only through a new walk-forward backtest that passes the same rule.
 - Team points: drive-level Monte Carlo 10th/90th.
 - Pass TDs, INTs, team FGs, team sacks: Poisson. Floor = largest `n` with `P(X >= n) >= 0.90`.
 - A missing distribution publishes a blank `"no model range"`. It does not guess.

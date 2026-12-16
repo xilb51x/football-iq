@@ -93,3 +93,24 @@ def test_gameday_strongest_floors_not_ranked_by_hit_rate():
 def test_metric_layer_has_no_floor_target():
     import metric_layer as ML
     assert not hasattr(ML, "FLOOR_TARGET") and not hasattr(ML, "ceil_target")
+
+
+def test_small_n_z_textbook_values():
+    from football import model_range as M
+    from scipy.stats import t
+    assert M.small_n_z(2) is None and M.small_n_z(None) is None
+    assert abs(M.small_n_z(5) - t.ppf(0.9, 4) * (1.2) ** 0.5) < 1e-12
+    assert M.small_n_z(10) > M.small_n_z(40) > M.Z_CEIL   # shrinks toward the normal z as games add up
+
+
+def test_small_n_only_when_enabled_and_n_ge_3():
+    from football import model_range as M
+    base = M.normal_band('rec yds', 50, 30, 70, p50=50)
+    assert M.normal_band('rec yds', 50, 30, 70, p50=50, n=5, small_n=False) == base
+    assert M.normal_band('rec yds', 50, 30, 70, p50=50, n=2, small_n=True) == base
+    wide = M.normal_band('rec yds', 50, 30, 70, p50=50, n=5, small_n=True)
+    assert wide[0] <= base[0] and wide[1] > base[1]
+    # band() passes n from the range record; default follows SMALL_N_STATS
+    rec = dict(kind='normal', p20=30, p50=50, p80=70, n=5)
+    expect = wide if 'rec yds' in M.SMALL_N_STATS else base
+    assert M.band('rec yds', 50, rec) == expect

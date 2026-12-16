@@ -1,5 +1,15 @@
 # Changelog (Football IQ)
 
+## Dec 16 2026, 2:05 AM ET (Claude): receiving-yards ranges account for how many games we have on a player
+- James: "Improve our prediction model for greater accuracy" -> "A. Fix player ranges" -> "A. Rule-safe fix". Graded 2026 weeks showed player ranges too narrow (rec yds floor reached 86.6%, over ceiling 15.9% vs 90% / 10% targets).
+- `football/model_range.py`: new `small_n_z(n)` = t(0.90, n-1) x sqrt(1+1/n) (textbook predictive interval for one new game from n games); `normal_band(..., n=, small_n=)` uses it for stats in `SMALL_N_STATS` when n >= 3. Nothing fit to hit rates. `football/thresholds.py`: range records carry `n` from `VPN.pkl`.
+- Walk-forward backtest `backtest/r22/r22_bt.py` + `.github/workflows/football-backtest-r22.yml` (Actions run 49696039888; nflverse 2022-2026 REG, each row uses only that player's earlier games this season, no betting columns). Keep rule: lower 10/90 pinball loss on every season.
+  - rec yds: loss 10.180 -> 10.004 (-1.7%), floor reached 91.1% -> 95.2%, over ceiling 14.5% -> 11.5%: KEEP (on).
+  - rush yds 12.364 -> 12.298 and rush+rec yds 14.293 -> 14.267 better overall but not every season: off. pass att, completions, pass yds, rush att, receptions got worse: off.
+- Tests: `tests/test_model_range.py` 11 pass (2 new); full suite 428 pass / 18 fail (same 18 network-only failures as main). gitleaks clean.
+- PR #154. Deploy: none needed (the next football-publish run uses it; dashboard code unchanged).
+- Open items: none new.
+
 ## Dec 15 2026, 3:08 PM ET (Claude): dashboard shows the post-game results check; weekly summary keeps every graded game
 - James asked why the system did not check predictions vs what happened. It did: every Week 14 game was graded automatically (NCB `prediction_grades`: all 15 games, MNF PIT@JAX at 11:30 PM ET Mon, right after the final). Two gaps: (1) the dashboard never showed it; (2) `football/results/week14/summary.json` only listed the games of the LAST grade run, so `grade_catchup` saw earlier games as ungraded and kept re-dispatching them (13 Sunday games <-> MNF), and the week report dropped MNF/TNF.
 - `tools/football_grade.py`: each run writes `weekNN/games/<game_id>.json` (winner right, margin/total error, floor/prediction/within-range hit with n, graded time). New `merge-status` (run on the football-results branch) sets `graded_game_ids` = every game graded so far and writes `football/results/grades_status.json`.

@@ -1,0 +1,25 @@
+# ROUND 22 backtest (James OK Dec 16 2026: "A. Rule-safe fix"): small-sample t correction for player ranges. GitHub Actions only, never the box.
+# Public nflverse data only (play-by-play, snap counts, players); no secrets, no betting/line data, writes nothing outside the artifact.
+name: football-backtest-r22
+on:
+  push:
+    branches: ['claude/small-sample-ranges']
+    paths: ['backtest/r22/*.py', 'football/model_range.py', '.github/workflows/football-backtest-r22.yml']
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas==2.2.3 numpy==2.1.3 scipy==1.14.1 pyarrow==18.1.0
+      - name: Backtest small-sample correction (walk-forward, no look-ahead)
+        run: python backtest/r22/r22_bt.py /tmp/r22 2>&1 | tee /tmp/r22_log.txt; test -f /tmp/r22/r22_results.json
+      - if: always()
+        run: cp /tmp/r22_log.txt /tmp/r22/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r22-backtest, path: /tmp/r22/}
