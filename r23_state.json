@@ -1,0 +1,1986 @@
+{
+"version": "r23-1",
+"built": "2026-12-16 03:57 UTC",
+"season": 2026,
+"week": 15,
+"stats": [
+"rush att",
+"rush yds",
+"receptions",
+"rec yds",
+"rush+rec yds"
+],
+"feats": 97,
+"rows": [
+{
+"team": "BAL",
+"gsis": "00-0032764",
+"player": "Derrick Henry",
+"stats": {
+"rush att": 13.72,
+"rush yds": 57.59,
+"rush+rec yds": 57.0
+},
+"name": "Derrick Henry"
+},
+{
+"team": "SF",
+"gsis": "00-0033280",
+"player": "Christian McCaffrey",
+"stats": {
+"rush att": 13.08,
+"rush yds": 56.21,
+"receptions": 3.97,
+"rec yds": 42.14,
+"rush+rec yds": 104.17
+},
+"name": "Christian McCaffrey"
+},
+{
+"team": "MIN",
+"gsis": "00-0033293",
+"player": "Aaron Jones",
+"stats": {
+"rush att": 9.8,
+"rush yds": 40.27,
+"rush+rec yds": 57.22
+},
+"name": "Aaron Jones"
+},
+{
+"team": "WAS",
+"gsis": "00-0033699",
+"player": "Austin Ekeler",
+"stats": {
+"rush att": 4.59,
+"rush yds": 20.82,
+"receptions": 1.57,
+"rec yds": 10.97,
+"rush+rec yds": 33.71
+},
+"name": "Austin Ekeler"
+},
+{
+"team": "PHI",
+"gsis": "00-0034844",
+"player": "Saquon Barkley",
+"stats": {
+"rush att": 11.81,
+"rush yds": 39.99,
+"rush+rec yds": 57.5
+},
+"name": "Saquon Barkley"
+},
+{
+"team": "TEN",
+"gsis": "00-0035261",
+"player": "Tony Pollard",
+"stats": {
+"rush att": 20.3,
+"rush yds": 85.41,
+"receptions": 2.31,
+"rec yds": 19.05,
+"rush+rec yds": 97.11
+},
+"name": "Tony Pollard"
+},
+{
+"team": "GB",
+"gsis": "00-0035700",
+"player": "Josh Jacobs",
+"stats": {
+"rush att": 12.63,
+"rush yds": 47.57,
+"receptions": 2.25,
+"rec yds": 11.84,
+"rush+rec yds": 62.98
+},
+"name": "Josh Jacobs"
+},
+{
+"team": "PIT",
+"gsis": "00-0036139",
+"player": "Rico Dowdle",
+"stats": {
+"rush att": 6.62,
+"rush yds": 28.36,
+"receptions": 2.09,
+"rec yds": 11.13,
+"rush+rec yds": 45.72
+},
+"name": "Rico Dowdle"
+},
+{
+"team": "JAX",
+"gsis": "00-0036158",
+"player": "J.K. Dobbins",
+"stats": {
+"rush att": 6.92,
+"rush yds": 29.11,
+"rush+rec yds": 27.52
+},
+"name": "J.K. Dobbins"
+},
+{
+"team": "IND",
+"gsis": "00-0036223",
+"player": "Jonathan Taylor",
+"stats": {
+"rush att": 19.44,
+"rush yds": 82.33,
+"receptions": 3.15,
+"rec yds": 22.09,
+"rush+rec yds": 94.58
+},
+"name": "Jonathan Taylor"
+},
+{
+"team": "CAR",
+"gsis": "00-0036555",
+"player": "Chuba Hubbard",
+"stats": {
+"rush att": 21.33,
+"rush yds": 79.46,
+"receptions": 2.91,
+"rec yds": 18.74,
+"rush+rec yds": 93.25
+},
+"name": "Chuba Hubbard"
+},
+{
+"team": "NE",
+"gsis": "00-0036875",
+"player": "Rhamondre Stevenson",
+"stats": {
+"rush att": 14.23,
+"rush yds": 55.52,
+"receptions": 2.65,
+"rec yds": 17.03,
+"rush+rec yds": 69.26
+},
+"name": "Rhamondre Stevenson"
+},
+{
+"team": "ATL",
+"gsis": "00-0036906",
+"player": "Khalil Herbert",
+"stats": {
+"rush att": 2.65,
+"rush yds": 20.8,
+"receptions": 1.5,
+"rec yds": 8.83,
+"rush+rec yds": 26.58
+},
+"name": "Khalil Herbert"
+},
+{
+"team": "NO",
+"gsis": "00-0036973",
+"player": "Travis Etienne",
+"stats": {
+"rush att": 12.71,
+"rush yds": 58.21,
+"receptions": 2.01,
+"rec yds": 11.02,
+"rush+rec yds": 67.98
+},
+"name": "Travis Etienne"
+},
+{
+"team": "DAL",
+"gsis": "00-0036997",
+"player": "Javonte Williams",
+"stats": {
+"rush att": 15.12,
+"rush yds": 49.33,
+"rush+rec yds": 56.01
+},
+"name": "Javonte Williams"
+},
+{
+"team": "PIT",
+"gsis": "00-0037228",
+"player": "Jaylen Warren",
+"stats": {
+"rush att": 15.7,
+"rush yds": 62.21,
+"receptions": 2.72,
+"rec yds": 21.35,
+"rush+rec yds": 82.16
+},
+"name": "Jaylen Warren"
+},
+{
+"team": "BUF",
+"gsis": "00-0037248",
+"player": "James Cook",
+"stats": {
+"rush att": 17.0,
+"rush yds": 78.31,
+"rush+rec yds": 107.0
+},
+"name": "James Cook"
+},
+{
+"team": "WAS",
+"gsis": "00-0037256",
+"player": "Rachaad White",
+"stats": {
+"rush att": 4.63,
+"rush yds": 12.31,
+"rush+rec yds": 31.94
+},
+"name": "Rachaad White"
+},
+{
+"team": "ARI",
+"gsis": "00-0037263",
+"player": "Tyler Allgeier",
+"stats": {
+"rush att": 16.33,
+"rush yds": 59.42,
+"rush+rec yds": 83.5
+},
+"name": "Tyler Allgeier"
+},
+{
+"team": "MIN",
+"gsis": "00-0037525",
+"player": "Jordan Mason",
+"stats": {
+"rush att": 10.52,
+"rush yds": 30.63,
+"rush+rec yds": 39.26
+},
+"name": "Jordan Mason"
+},
+{
+"team": "LA",
+"gsis": "00-0037840",
+"player": "Kyren Williams",
+"stats": {
+"rush att": 8.5,
+"rush yds": 52.05,
+"receptions": 2.1,
+"rec yds": 14.8,
+"rush+rec yds": 58.47
+},
+"name": "Kyren Williams"
+},
+{
+"team": "NYJ",
+"gsis": "00-0038120",
+"player": "Breece Hall",
+"stats": {
+"rush att": 12.65,
+"rush yds": 54.58,
+"receptions": 2.19,
+"rec yds": 16.34,
+"rush+rec yds": 67.7
+},
+"name": "Breece Hall"
+},
+{
+"team": "KC",
+"gsis": "00-0038134",
+"player": "Kenneth Walker III",
+"stats": {
+"rush att": 18.57,
+"rush yds": 70.25,
+"receptions": 2.95,
+"rec yds": 19.33,
+"rush+rec yds": 96.06
+},
+"name": "Kenneth Walker III"
+},
+{
+"team": "ATL",
+"gsis": "00-0038542",
+"player": "Bijan Robinson",
+"stats": {
+"rush att": 14.6,
+"rush yds": 61.56,
+"receptions": 3.49,
+"rec yds": 22.77,
+"rush+rec yds": 82.67
+},
+"name": "Bijan Robinson"
+},
+{
+"team": "DAL",
+"gsis": "00-0038551",
+"player": "Kendre Miller",
+"stats": {
+"rush att": 6.8,
+"rush yds": 18.03,
+"rush+rec yds": 36.21
+},
+"name": "Kendre Miller"
+},
+{
+"team": "PHI",
+"gsis": "00-0038555",
+"player": "Tank Bigsby",
+"stats": {
+"rush att": 7.97,
+"rush yds": 20.9,
+"rush+rec yds": 29.12
+},
+"name": "Tank Bigsby"
+},
+{
+"team": "SEA",
+"gsis": "00-0038797",
+"player": "Emanuel Wilson",
+"stats": {
+"rush att": 14.24,
+"rush yds": 72.63,
+"rush+rec yds": 81.45
+},
+"name": "Emanuel Wilson"
+},
+{
+"team": "SEA",
+"gsis": "00-0039165",
+"player": "Zach Charbonnet",
+"stats": {
+"rush att": 14.28,
+"rush yds": 69.63,
+"rush+rec yds": 89.05
+},
+"name": "Zach Charbonnet"
+},
+{
+"team": "CAR",
+"gsis": "00-0039344",
+"player": "Jonathon Brooks",
+"stats": {
+"rush att": 4.27,
+"rush yds": 15.1,
+"rush+rec yds": 30.96
+},
+"name": "Jonathon Brooks"
+},
+{
+"team": "TB",
+"gsis": "00-0039361",
+"player": "Bucky Irving",
+"stats": {
+"rush att": 19.21,
+"rush yds": 73.9,
+"receptions": 2.29,
+"rec yds": 14.76,
+"rush+rec yds": 104.08
+},
+"name": "Bucky Irving"
+},
+{
+"team": "DET",
+"gsis": "00-0039364",
+"player": "Sione Vaki",
+"stats": {
+"rush att": 6.31,
+"rush yds": 33.9,
+"rush+rec yds": 30.54
+},
+"name": "Sione Vaki"
+},
+{
+"team": "NO",
+"gsis": "00-0039373",
+"player": "Audric Estime",
+"stats": {
+"rush att": 8.6,
+"rush yds": 28.07,
+"rush+rec yds": 38.64
+},
+"name": "Audric Estime"
+},
+{
+"team": "NYG",
+"gsis": "00-0039384",
+"player": "Tyrone Tracy Jr.",
+"stats": {
+"rush att": 4.69,
+"rush yds": 15.73,
+"receptions": 1.38,
+"rec yds": 8.33,
+"rush+rec yds": 27.62
+},
+"name": "Tyrone Tracy Jr."
+},
+{
+"team": "LA",
+"gsis": "00-0039738",
+"player": "Blake Corum",
+"stats": {
+"rush att": 15.95,
+"rush yds": 73.93,
+"rush+rec yds": 98.41
+},
+"name": "Blake Corum"
+},
+{
+"team": "NYJ",
+"gsis": "00-0039794",
+"player": "Braelon Allen",
+"stats": {
+"rush att": 14.21,
+"rush yds": 57.01,
+"receptions": 1.84,
+"rec yds": 13.37,
+"rush+rec yds": 71.67
+},
+"name": "Braelon Allen"
+},
+{
+"team": "MIA",
+"gsis": "00-0039874",
+"player": "Jaylen Wright",
+"stats": {
+"rush att": 6.23,
+"rush yds": 17.38,
+"rush+rec yds": 27.22
+},
+"name": "Jaylen Wright"
+},
+{
+"team": "LV",
+"gsis": "00-0040122",
+"player": "Ashton Jeanty",
+"stats": {
+"rush att": 12.63,
+"rush yds": 40.52,
+"receptions": 4.14,
+"rec yds": 33.82,
+"rush+rec yds": 77.17
+},
+"name": "Ashton Jeanty"
+},
+{
+"team": "CLE",
+"gsis": "00-0040162",
+"player": "Dylan Sampson",
+"stats": {
+"rush att": 4.32,
+"rush yds": 21.41,
+"receptions": 2.87,
+"rec yds": 19.45,
+"rush+rec yds": 39.45
+},
+"name": "Dylan Sampson"
+},
+{
+"team": "CHI",
+"gsis": "00-0040236",
+"player": "Kyle Monangai",
+"stats": {
+"rush att": 11.19,
+"rush yds": 47.22,
+"rush+rec yds": 52.72
+},
+"name": "Kyle Monangai"
+},
+{
+"team": "WAS",
+"gsis": "00-0040242",
+"player": "Jacory Croskey-Merritt",
+"stats": {
+"rush att": 14.22,
+"rush yds": 57.51,
+"rush+rec yds": 71.11
+},
+"name": "Jacory Croskey-Merritt"
+},
+{
+"team": "CLE",
+"gsis": "00-0040466",
+"player": "Raheim Sanders",
+"stats": {
+"rush att": 8.71,
+"rush yds": 29.01,
+"rush+rec yds": 44.8
+},
+"name": "Raheim Sanders"
+},
+{
+"team": "HOU",
+"gsis": "00-0040583",
+"player": "Woody Marks",
+"stats": {
+"rush att": 11.5,
+"rush yds": 48.54,
+"receptions": 1.61,
+"rec yds": 10.02,
+"rush+rec yds": 56.06
+},
+"name": "Woody Marks"
+},
+{
+"team": "LAC",
+"gsis": "00-0040666",
+"player": "Omarion Hampton",
+"stats": {
+"rush att": 13.33,
+"rush yds": 42.5,
+"rush+rec yds": 63.37
+},
+"name": "Omarion Hampton"
+},
+{
+"team": "NYG",
+"gsis": "00-0040715",
+"player": "Cam Skattebo",
+"stats": {
+"rush att": 13.13,
+"rush yds": 54.02,
+"receptions": 1.85,
+"rec yds": 11.93,
+"rush+rec yds": 73.76
+},
+"name": "Cam Skattebo"
+},
+{
+"team": "JAX",
+"gsis": "00-0040719",
+"player": "Bhayshul Tuten",
+"stats": {
+"rush att": 14.08,
+"rush yds": 56.21,
+"rush+rec yds": 68.47
+},
+"name": "Bhayshul Tuten"
+},
+{
+"team": "LV",
+"gsis": "00-0040878",
+"player": "Mike Washington Jr.",
+"stats": {
+"rush att": 7.2,
+"rush yds": 25.19,
+"rush+rec yds": 31.32
+},
+"name": "Mike Washington Jr."
+},
+{
+"team": "KC",
+"gsis": "00-0041013",
+"player": "Emmett Johnson",
+"stats": {
+"rush att": 9.02,
+"rush yds": 34.58,
+"receptions": 2.64,
+"rec yds": 19.95,
+"rush+rec yds": 58.57
+},
+"name": "Emmett Johnson"
+},
+{
+"team": "SF",
+"gsis": "00-0041052",
+"player": "Kaelon Black",
+"stats": {
+"rush att": 6.45,
+"rush yds": 22.07,
+"rush+rec yds": 31.57
+},
+"name": "Kaelon Black"
+},
+{
+"team": "MIA",
+"gsis": "00-0041096",
+"player": "Kaytron Allen",
+"stats": {
+"rush att": 8.49,
+"rush yds": 33.93,
+"rush+rec yds": 38.22
+},
+"name": "Kaytron Allen"
+},
+{
+"team": "DEN",
+"gsis": "00-0041496",
+"player": "Jonah Coleman",
+"stats": {
+"rush att": 13.97,
+"rush yds": 68.36,
+"receptions": 2.37,
+"rec yds": 14.73,
+"rush+rec yds": 86.97
+},
+"name": "Jonah Coleman"
+},
+{
+"team": "PHI",
+"gsis": "00-0030061",
+"player": "Zach Ertz",
+"stats": {
+"receptions": 1.46,
+"rec yds": 8.49
+},
+"name": "Zach Ertz"
+},
+{
+"team": "SF",
+"gsis": "00-0030279",
+"player": "Keenan Allen",
+"stats": {
+"receptions": 3.55,
+"rec yds": 39.09
+},
+"name": "Keenan Allen"
+},
+{
+"team": "KC",
+"gsis": "00-0030506",
+"player": "Travis Kelce",
+"stats": {
+"receptions": 4.65,
+"rec yds": 58.06
+},
+"name": "Travis Kelce"
+},
+{
+"team": "SF",
+"gsis": "00-0031408",
+"player": "Mike Evans",
+"stats": {
+"receptions": 4.1,
+"rec yds": 57.32
+},
+"name": "Mike Evans"
+},
+{
+"team": "WAS",
+"gsis": "00-0031588",
+"player": "Stefon Diggs",
+"stats": {
+"receptions": 4.01,
+"rec yds": 44.94
+},
+"name": "Stefon Diggs"
+},
+{
+"team": "CHI",
+"gsis": "00-0032464",
+"player": "Kalif Raymond",
+"stats": {
+"receptions": 2.65,
+"rec yds": 21.73
+},
+"name": "Kalif Raymond"
+},
+{
+"team": "IND",
+"gsis": "00-0032951",
+"player": "Laquon Treadwell",
+"stats": {
+"receptions": 1.95,
+"rec yds": 25.71
+},
+"name": "Laquon Treadwell"
+},
+{
+"team": "NE",
+"gsis": "00-0033090",
+"player": "Hunter Henry",
+"stats": {
+"receptions": 3.14,
+"rec yds": 31.86
+},
+"name": "Hunter Henry"
+},
+{
+"team": "LA",
+"gsis": "00-0033110",
+"player": "Tyler Higbee",
+"stats": {
+"receptions": 2.74,
+"rec yds": 32.54
+},
+"name": "Tyler Higbee"
+},
+{
+"team": "SF",
+"gsis": "00-0033288",
+"player": "George Kittle",
+"stats": {
+"receptions": 4.65,
+"rec yds": 54.7
+},
+"name": "George Kittle"
+},
+{
+"team": "NE",
+"gsis": "00-0033555",
+"player": "Mack Hollins",
+"stats": {
+"receptions": 3.11,
+"rec yds": 38.25
+},
+"name": "Mack Hollins"
+},
+{
+"team": "DEN",
+"gsis": "00-0033881",
+"player": "Evan Engram",
+"stats": {
+"receptions": 1.34,
+"rec yds": 12.76
+},
+"name": "Evan Engram"
+},
+{
+"team": "LAC",
+"gsis": "00-0033885",
+"player": "David Njoku",
+"stats": {
+"receptions": 2.29,
+"rec yds": 16.9
+},
+"name": "David Njoku"
+},
+{
+"team": "SEA",
+"gsis": "00-0033908",
+"player": "Cooper Kupp",
+"stats": {
+"receptions": 1.85,
+"rec yds": 17.19
+},
+"name": "Cooper Kupp"
+},
+{
+"team": "DAL",
+"gsis": "00-0034272",
+"player": "Marquez Valdes-Scantling",
+"stats": {
+"receptions": 1.08,
+"rec yds": 4.75
+},
+"name": "Marquez Valdes-Scantling"
+},
+{
+"team": "DEN",
+"gsis": "00-0034348",
+"player": "Courtland Sutton",
+"stats": {
+"receptions": 1.84,
+"rec yds": 21.12
+},
+"name": "Courtland Sutton"
+},
+{
+"team": "HOU",
+"gsis": "00-0034383",
+"player": "Dalton Schultz",
+"stats": {
+"receptions": 2.49,
+"rec yds": 23.75
+},
+"name": "Dalton Schultz"
+},
+{
+"team": "BAL",
+"gsis": "00-0034753",
+"player": "Mark Andrews",
+"stats": {
+"receptions": 2.22,
+"rec yds": 17.93
+},
+"name": "Mark Andrews"
+},
+{
+"team": "BUF",
+"gsis": "00-0034827",
+"player": "D.J. Moore",
+"stats": {
+"receptions": 3.86,
+"rec yds": 43.05
+},
+"name": "DJ Moore"
+},
+{
+"team": "CIN",
+"gsis": "00-0034829",
+"player": "Mike Gesicki",
+"stats": {
+"receptions": 1.94,
+"rec yds": 18.18
+},
+"name": "Mike Gesicki"
+},
+{
+"team": "JAX",
+"gsis": "00-0034960",
+"player": "Jakobi Meyers",
+"stats": {
+"receptions": 4.5,
+"rec yds": 56.07
+},
+"name": "Jakobi Meyers"
+},
+{
+"team": "BAL",
+"gsis": "00-0034975",
+"player": "Justice Hill",
+"stats": {
+"receptions": 2.81,
+"rec yds": 15.37
+},
+"name": "Justice Hill"
+},
+{
+"team": "MIN",
+"gsis": "00-0035229",
+"player": "T.J. Hockenson",
+"stats": {
+"receptions": 4.45,
+"rec yds": 42.98
+},
+"name": "T.J. Hockenson"
+},
+{
+"team": "BUF",
+"gsis": "00-0035537",
+"player": "Ty Johnson",
+"stats": {
+"receptions": 1.77,
+"rec yds": 12.25
+},
+"name": "Ty Johnson"
+},
+{
+"team": "PIT",
+"gsis": "00-0035640",
+"player": "D.K. Metcalf",
+"stats": {
+"receptions": 3.78,
+"rec yds": 51.64
+},
+"name": "DK Metcalf"
+},
+{
+"team": "BUF",
+"gsis": "00-0035689",
+"player": "Dawson Knox",
+"stats": {
+"receptions": 1.7,
+"rec yds": 12.71
+},
+"name": "Dawson Knox"
+},
+{
+"team": "SF",
+"gsis": "00-0035719",
+"player": "Deebo Samuel",
+"stats": {
+"receptions": 3.65,
+"rec yds": 38.31
+},
+"name": "Deebo Samuel Sr."
+},
+{
+"team": "NO",
+"gsis": "00-0036040",
+"player": "Juwan Johnson",
+"stats": {
+"receptions": 2.75,
+"rec yds": 21.88
+},
+"name": "Juwan Johnson"
+},
+{
+"team": "LA",
+"gsis": "00-0036244",
+"player": "Colby Parkinson",
+"stats": {
+"receptions": 2.9,
+"rec yds": 24.22
+},
+"name": "Colby Parkinson"
+},
+{
+"team": "PIT",
+"gsis": "00-0036252",
+"player": "Michael Pittman Jr.",
+"stats": {
+"receptions": 1.94,
+"rec yds": 18.16
+},
+"name": "Michael Pittman"
+},
+{
+"team": "NYG",
+"gsis": "00-0036309",
+"player": "Darnell Mooney",
+"stats": {
+"receptions": 1.33,
+"rec yds": 8.43
+},
+"name": "Darnell Mooney"
+},
+{
+"team": "MIN",
+"gsis": "00-0036322",
+"player": "Justin Jefferson",
+"stats": {
+"receptions": 5.79,
+"rec yds": 76.05
+},
+"name": "Justin Jefferson"
+},
+{
+"team": "DAL",
+"gsis": "00-0036358",
+"player": "CeeDee Lamb",
+"stats": {
+"receptions": 6.19,
+"rec yds": 85.94
+},
+"name": "CeeDee Lamb"
+},
+{
+"team": "CLE",
+"gsis": "00-0036407",
+"player": "Jerry Jeudy",
+"stats": {
+"receptions": 2.01,
+"rec yds": 23.17
+},
+"name": "Jerry Jeudy"
+},
+{
+"team": "CIN",
+"gsis": "00-0036410",
+"player": "Tee Higgins",
+"stats": {
+"receptions": 4.58,
+"rec yds": 59.73
+},
+"name": "Tee Higgins"
+},
+{
+"team": "HOU",
+"gsis": "00-0036554",
+"player": "Nico Collins",
+"stats": {
+"receptions": 4.23,
+"rec yds": 63.97
+},
+"name": "Nico Collins"
+},
+{
+"team": "DEN",
+"gsis": "00-0036613",
+"player": "Jaylen Waddle",
+"stats": {
+"receptions": 3.29,
+"rec yds": 39.3
+},
+"name": "Jaylen Waddle"
+},
+{
+"team": "KC",
+"gsis": "00-0036637",
+"player": "Noah Gray",
+"stats": {
+"receptions": 1.89,
+"rec yds": 16.55
+},
+"name": "Noah Gray"
+},
+{
+"team": "LA",
+"gsis": "00-0036849",
+"player": "Tutu Atwell",
+"stats": {
+"receptions": 1.77,
+"rec yds": 19.28
+},
+"name": "Tutu Atwell"
+},
+{
+"team": "PIT",
+"gsis": "00-0036894",
+"player": "Pat Freiermuth",
+"stats": {
+"receptions": 2.99,
+"rec yds": 32.03
+},
+"name": "Pat Freiermuth"
+},
+{
+"team": "CIN",
+"gsis": "00-0036900",
+"player": "Ja'Marr Chase",
+"stats": {
+"receptions": 6.6,
+"rec yds": 76.37
+},
+"name": "Ja'Marr Chase"
+},
+{
+"team": "PHI",
+"gsis": "00-0036912",
+"player": "DeVonta Smith",
+"stats": {
+"receptions": 4.22,
+"rec yds": 52.39
+},
+"name": "DeVonta Smith"
+},
+{
+"team": "DET",
+"gsis": "00-0036963",
+"player": "Amon-Ra St. Brown",
+"stats": {
+"receptions": 6.81,
+"rec yds": 80.45
+},
+"name": "Amon-Ra St. Brown"
+},
+{
+"team": "ATL",
+"gsis": "00-0036970",
+"player": "Kyle Pitts",
+"stats": {
+"receptions": 3.39,
+"rec yds": 30.78
+},
+"name": "Kyle Pitts"
+},
+{
+"team": "CAR",
+"gsis": "00-0037005",
+"player": "Tommy Tremble",
+"stats": {
+"receptions": 2.79,
+"rec yds": 26.89
+},
+"name": "Tommy Tremble"
+},
+{
+"team": "ATL",
+"gsis": "00-0037238",
+"player": "Drake London",
+"stats": {
+"receptions": 5.3,
+"rec yds": 67.19
+},
+"name": "Drake London"
+},
+{
+"team": "NO",
+"gsis": "00-0037239",
+"player": "Chris Olave",
+"stats": {
+"receptions": 4.77,
+"rec yds": 57.37
+},
+"name": "Chris Olave"
+},
+{
+"team": "DET",
+"gsis": "00-0037240",
+"player": "Jameson Williams",
+"stats": {
+"receptions": 3.96,
+"rec yds": 60.79
+},
+"name": "Jameson Williams"
+},
+{
+"team": "DAL",
+"gsis": "00-0037247",
+"player": "George Pickens",
+"stats": {
+"receptions": 4.6,
+"rec yds": 59.88
+},
+"name": "George Pickens"
+},
+{
+"team": "MIA",
+"gsis": "00-0037252",
+"player": "Greg Dulcich",
+"stats": {
+"receptions": 3.03,
+"rec yds": 31.39
+},
+"name": "Greg Dulcich"
+},
+{
+"team": "BUF",
+"gsis": "00-0037261",
+"player": "Khalil Shakir",
+"stats": {
+"receptions": 4.35,
+"rec yds": 45.02
+},
+"name": "Khalil Shakir"
+},
+{
+"team": "LV",
+"gsis": "00-0037291",
+"player": "Jalen Nailor",
+"stats": {
+"receptions": 1.23,
+"rec yds": 13.22
+},
+"name": "Jalen Nailor"
+},
+{
+"team": "SEA",
+"gsis": "00-0037545",
+"player": "Rashid Shaheed",
+"stats": {
+"receptions": 1.79,
+"rec yds": 18.09
+},
+"name": "Rashid Shaheed"
+},
+{
+"team": "NYJ",
+"gsis": "00-0037740",
+"player": "Garrett Wilson",
+"stats": {
+"receptions": 4.29,
+"rec yds": 59.36
+},
+"name": "Garrett Wilson"
+},
+{
+"team": "ATL",
+"gsis": "00-0037741",
+"player": "Jahan Dotson",
+"stats": {
+"receptions": 2.04,
+"rec yds": 23.83
+},
+"name": "Jahan Dotson"
+},
+{
+"team": "WAS",
+"gsis": "00-0037742",
+"player": "Treylon Burks",
+"stats": {
+"receptions": 1.47,
+"rec yds": 17.94
+},
+"name": "Treylon Burks"
+},
+{
+"team": "ARI",
+"gsis": "00-0037744",
+"player": "Trey McBride",
+"stats": {
+"receptions": 5.62,
+"rec yds": 56.83
+},
+"name": "Trey McBride"
+},
+{
+"team": "WAS",
+"gsis": "00-0037809",
+"player": "Chig Okonkwo",
+"stats": {
+"receptions": 3.86,
+"rec yds": 35.77
+},
+"name": "Chig Okonkwo"
+},
+{
+"team": "NE",
+"gsis": "00-0037816",
+"player": "Romeo Doubs",
+"stats": {
+"receptions": 2.72,
+"rec yds": 29.21
+},
+"name": "Romeo Doubs"
+},
+{
+"team": "NYG",
+"gsis": "00-0037838",
+"player": "Isaiah Likely",
+"stats": {
+"receptions": 4.22,
+"rec yds": 47.81
+},
+"name": "Isaiah Likely"
+},
+{
+"team": "LAC",
+"gsis": "00-0038046",
+"player": "Charlie Kolar",
+"stats": {
+"receptions": 1.46,
+"rec yds": 12.92
+},
+"name": "Charlie Kolar"
+},
+{
+"team": "TEN",
+"gsis": "00-0038115",
+"player": "Daniel Bellinger",
+"stats": {
+"receptions": 1.67,
+"rec yds": 11.23
+},
+"name": "Daniel Bellinger"
+},
+{
+"team": "GB",
+"gsis": "00-0038124",
+"player": "Christian Watson",
+"stats": {
+"receptions": 4.3,
+"rec yds": 62.98
+},
+"name": "Christian Watson"
+},
+{
+"team": "TB",
+"gsis": "00-0038129",
+"player": "Cade Otton",
+"stats": {
+"receptions": 3.37,
+"rec yds": 33.28
+},
+"name": "Cade Otton"
+},
+{
+"team": "SEA",
+"gsis": "00-0038543",
+"player": "Jaxon Smith-Njigba",
+"stats": {
+"receptions": 5.94,
+"rec yds": 79.51
+},
+"name": "Jaxon Smith-Njigba"
+},
+{
+"team": "LAC",
+"gsis": "00-0038544",
+"player": "Quentin Johnston",
+"stats": {
+"receptions": 2.85,
+"rec yds": 31.79
+},
+"name": "Quentin Johnston"
+},
+{
+"team": "PIT",
+"gsis": "00-0038558",
+"player": "Darnell Washington",
+"stats": {
+"receptions": 1.98,
+"rec yds": 22.67
+},
+"name": "Darnell Washington"
+},
+{
+"team": "LV",
+"gsis": "00-0038563",
+"player": "Tre Tucker",
+"stats": {
+"receptions": 3.13,
+"rec yds": 39.11
+},
+"name": "Tre Tucker"
+},
+{
+"team": "HOU",
+"gsis": "00-0038618",
+"player": "Xavier Hutchinson",
+"stats": {
+"receptions": 3.14,
+"rec yds": 35.62
+},
+"name": "Xavier Hutchinson"
+},
+{
+"team": "CIN",
+"gsis": "00-0038619",
+"player": "Andrei Iosivas",
+"stats": {
+"receptions": 1.61,
+"rec yds": 19.78
+},
+"name": "Andrei Iosivas"
+},
+{
+"team": "NE",
+"gsis": "00-0038621",
+"player": "DeMario Douglas",
+"stats": {
+"receptions": 2.81,
+"rec yds": 29.2
+},
+"name": "DeMario Douglas"
+},
+{
+"team": "BUF",
+"gsis": "00-0038933",
+"player": "Dalton Kincaid",
+"stats": {
+"receptions": 2.87,
+"rec yds": 34.78
+},
+"name": "Dalton Kincaid"
+},
+{
+"team": "JAX",
+"gsis": "00-0038935",
+"player": "Brenton Strange",
+"stats": {
+"receptions": 2.88,
+"rec yds": 31.83
+},
+"name": "Brenton Strange"
+},
+{
+"team": "HOU",
+"gsis": "00-0038977",
+"player": "Tank Dell",
+"stats": {
+"receptions": 2.7,
+"rec yds": 25.55
+},
+"name": "Tank Dell"
+},
+{
+"team": "MIN",
+"gsis": "00-0038994",
+"player": "Jordan Addison",
+"stats": {
+"receptions": 3.21,
+"rec yds": 33.23
+},
+"name": "Jordan Addison"
+},
+{
+"team": "GB",
+"gsis": "00-0038996",
+"player": "Tucker Kraft",
+"stats": {
+"receptions": 3.19,
+"rec yds": 30.99
+},
+"name": "Tucker Kraft"
+},
+{
+"team": "KC",
+"gsis": "00-0038997",
+"player": "Josh Downs",
+"stats": {
+"receptions": 3.34,
+"rec yds": 39.59
+},
+"name": "Josh Downs"
+},
+{
+"team": "BAL",
+"gsis": "00-0039064",
+"player": "Zay Flowers",
+"stats": {
+"receptions": 4.96,
+"rec yds": 67.99
+},
+"name": "Zay Flowers"
+},
+{
+"team": "DET",
+"gsis": "00-0039065",
+"player": "Sam LaPorta",
+"stats": {
+"receptions": 3.57,
+"rec yds": 41.55
+},
+"name": "Sam LaPorta"
+},
+{
+"team": "LV",
+"gsis": "00-0039066",
+"player": "Michael Mayer",
+"stats": {
+"receptions": 3.27,
+"rec yds": 32.51
+},
+"name": "Michael Mayer"
+},
+{
+"team": "KC",
+"gsis": "00-0039067",
+"player": "Rashee Rice",
+"stats": {
+"receptions": 4.43,
+"rec yds": 45.22
+},
+"name": "Rashee Rice"
+},
+{
+"team": "NYG",
+"gsis": "00-0039337",
+"player": "Malik Nabers",
+"stats": {
+"receptions": 4.89,
+"rec yds": 58.62
+},
+"name": "Malik Nabers"
+},
+{
+"team": "LV",
+"gsis": "00-0039338",
+"player": "Brock Bowers",
+"stats": {
+"receptions": 4.36,
+"rec yds": 57.39
+},
+"name": "Brock Bowers"
+},
+{
+"team": "DAL",
+"gsis": "00-0039410",
+"player": "Ryan Flournoy",
+"stats": {
+"receptions": 2.57,
+"rec yds": 29.22
+},
+"name": "Ryan Flournoy"
+},
+{
+"team": "NO",
+"gsis": "00-0039424",
+"player": "Devaughn Vele",
+"stats": {
+"receptions": 3.31,
+"rec yds": 38.44
+},
+"name": "Devaughn Vele"
+},
+{
+"team": "CAR",
+"gsis": "00-0039491",
+"player": "Jalen Coker",
+"stats": {
+"receptions": 4.02,
+"rec yds": 52.88
+},
+"name": "Jalen Coker"
+},
+{
+"team": "DAL",
+"gsis": "00-0039530",
+"player": "Brevyn Spann-Ford",
+"stats": {
+"receptions": 2.02,
+"rec yds": 15.96
+},
+"name": "Brevyn Spann-Ford"
+},
+{
+"team": "SEA",
+"gsis": "00-0039793",
+"player": "AJ Barner",
+"stats": {
+"receptions": 2.9,
+"rec yds": 30.69
+},
+"name": "AJ Barner"
+},
+{
+"team": "IND",
+"gsis": "00-0039816",
+"player": "Anthony Gould",
+"stats": {
+"receptions": 2.63,
+"rec yds": 24.4
+},
+"name": "Anthony Gould"
+},
+{
+"team": "HOU",
+"gsis": "00-0039849",
+"player": "Marvin Harrison Jr.",
+"stats": {
+"receptions": 2.39,
+"rec yds": 29.23
+},
+"name": "Marvin Harrison Jr."
+},
+{
+"team": "NYJ",
+"gsis": "00-0039890",
+"player": "Adonai Mitchell",
+"stats": {
+"receptions": 2.83,
+"rec yds": 40.09
+},
+"name": "Adonai Mitchell"
+},
+{
+"team": "JAX",
+"gsis": "00-0039893",
+"player": "Brian Thomas",
+"stats": {
+"receptions": 1.15,
+"rec yds": 17.05
+},
+"name": "Brian Thomas Jr."
+},
+{
+"team": "KC",
+"gsis": "00-0039894",
+"player": "Xavier Worthy",
+"stats": {
+"receptions": 2.39,
+"rec yds": 28.64
+},
+"name": "Xavier Worthy"
+},
+{
+"team": "BUF",
+"gsis": "00-0039901",
+"player": "Keon Coleman",
+"stats": {
+"receptions": 2.04,
+"rec yds": 25.55
+},
+"name": "Keon Coleman"
+},
+{
+"team": "LAC",
+"gsis": "00-0039915",
+"player": "Ladd McConkey",
+"stats": {
+"receptions": 3.26,
+"rec yds": 42.21
+},
+"name": "Ladd McConkey"
+},
+{
+"team": "CHI",
+"gsis": "00-0039919",
+"player": "Rome Odunze",
+"stats": {
+"receptions": 3.85,
+"rec yds": 57.3
+},
+"name": "Rome Odunze"
+},
+{
+"team": "GB",
+"gsis": "00-0040009",
+"player": "Savion Williams",
+"stats": {
+"receptions": 2.16,
+"rec yds": 20.68
+},
+"name": "Savion Williams"
+},
+{
+"team": "PHI",
+"gsis": "00-0040024",
+"player": "Darius Cooper",
+"stats": {
+"receptions": 2.16,
+"rec yds": 21.95
+},
+"name": "Darius Cooper"
+},
+{
+"team": "CAR",
+"gsis": "00-0040124",
+"player": "Tetairoa McMillan",
+"stats": {
+"receptions": 4.55,
+"rec yds": 61.8
+},
+"name": "Tetairoa McMillan"
+},
+{
+"team": "IND",
+"gsis": "00-0040128",
+"player": "Tyler Warren",
+"stats": {
+"receptions": 4.28,
+"rec yds": 38.15
+},
+"name": "Tyler Warren"
+},
+{
+"team": "TB",
+"gsis": "00-0040129",
+"player": "Emeka Egbuka",
+"stats": {
+"receptions": 4.31,
+"rec yds": 42.82
+},
+"name": "Emeka Egbuka"
+},
+{
+"team": "DEN",
+"gsis": "00-0040134",
+"player": "Pat Bryant",
+"stats": {
+"receptions": 3.35,
+"rec yds": 34.57
+},
+"name": "Pat Bryant"
+},
+{
+"team": "MIN",
+"gsis": "00-0040154",
+"player": "Tai Felton",
+"stats": {
+"receptions": 1.6,
+"rec yds": 13.65
+},
+"name": "Tai Felton"
+},
+{
+"team": "TEN",
+"gsis": "00-0040170",
+"player": "Elic Ayomanor",
+"stats": {
+"receptions": 2.05,
+"rec yds": 23.76
+},
+"name": "Elic Ayomanor"
+},
+{
+"team": "LAC",
+"gsis": "00-0040184",
+"player": "KeAndre Lambert-Smith",
+"stats": {
+"receptions": 1.01,
+"rec yds": 15.77
+},
+"name": "KeAndre Lambert-Smith"
+},
+{
+"team": "TB",
+"gsis": "00-0040237",
+"player": "Tez Johnson",
+"stats": {
+"receptions": 1.47,
+"rec yds": 15.23
+},
+"name": "Tez Johnson"
+},
+{
+"team": "TEN",
+"gsis": "00-0040522",
+"player": "Xavier Restrepo",
+"stats": {
+"receptions": 2.33,
+"rec yds": 21.8
+},
+"name": "Xavier Restrepo"
+},
+{
+"team": "TEN",
+"gsis": "00-0040584",
+"player": "Gunnar Helm",
+"stats": {
+"receptions": 2.65,
+"rec yds": 29.9
+},
+"name": "Gunnar Helm"
+},
+{
+"team": "LA",
+"gsis": "00-0040590",
+"player": "Konata Mumpfield",
+"stats": {
+"receptions": 3.02,
+"rec yds": 39.06
+},
+"name": "Konata Mumpfield"
+},
+{
+"team": "PIT",
+"gsis": "00-0040618",
+"player": "Max Hurleman",
+"stats": {
+"receptions": 1.76,
+"rec yds": 21.54
+},
+"name": "Max Hurleman"
+},
+{
+"team": "CLE",
+"gsis": "00-0040663",
+"player": "Harold Fannin",
+"stats": {
+"receptions": 4.57,
+"rec yds": 49.84
+},
+"name": "Harold Fannin Jr."
+},
+{
+"team": "GB",
+"gsis": "00-0040667",
+"player": "Matthew Golden",
+"stats": {
+"receptions": 4.7,
+"rec yds": 60.1
+},
+"name": "Matthew Golden"
+},
+{
+"team": "JAX",
+"gsis": "00-0040718",
+"player": "Travis Hunter",
+"stats": {
+"receptions": 1.17,
+"rec yds": 19.17
+},
+"name": "Travis Hunter"
+},
+{
+"team": "LV",
+"gsis": "00-0040729",
+"player": "Jack Bech",
+"stats": {
+"receptions": 2.11,
+"rec yds": 19.93
+},
+"name": "Jack Bech"
+},
+{
+"team": "DEN",
+"gsis": "00-0040730",
+"player": "RJ Harvey",
+"stats": {
+"receptions": 2.68,
+"rec yds": 27.12
+},
+"name": "RJ Harvey"
+},
+{
+"team": "CHI",
+"gsis": "00-0040735",
+"player": "Luther Burden",
+"stats": {
+"receptions": 4.21,
+"rec yds": 48.08
+},
+"name": "Luther Burden III"
+},
+{
+"team": "NYJ",
+"gsis": "00-0040736",
+"player": "Mason Taylor",
+"stats": {
+"receptions": 2.92,
+"rec yds": 28.09
+},
+"name": "Mason Taylor"
+},
+{
+"team": "PHI",
+"gsis": "00-0040867",
+"player": "Makai Lemon",
+"stats": {
+"receptions": 3.92,
+"rec yds": 34.34
+},
+"name": "Makai Lemon"
+},
+{
+"team": "BAL",
+"gsis": "00-0040870",
+"player": "Ja'Kobi Lane",
+"stats": {
+"receptions": 1.64,
+"rec yds": 16.31
+},
+"name": "Ja'Kobi Lane"
+},
+{
+"team": "BAL",
+"gsis": "00-0040887",
+"player": "Josh Cuevas",
+"stats": {
+"receptions": 1.48,
+"rec yds": 10.9
+},
+"name": "Josh Cuevas"
+},
+{
+"team": "KC",
+"gsis": "00-0040890",
+"player": "Cyrus Allen",
+"stats": {
+"receptions": 1.61,
+"rec yds": 17.62
+},
+"name": "Cyrus Allen"
+},
+{
+"team": "NO",
+"gsis": "00-0041029",
+"player": "Jordyn Tyson",
+"stats": {
+"receptions": 3.34,
+"rec yds": 37.31
+},
+"name": "Jordyn Tyson"
+},
+{
+"team": "CLE",
+"gsis": "00-0041037",
+"player": "Denzel Boston",
+"stats": {
+"receptions": 2.66,
+"rec yds": 36.98
+},
+"name": "Denzel Boston"
+},
+{
+"team": "NYG",
+"gsis": "00-0041042",
+"player": "Malachi Fields",
+"stats": {
+"receptions": 2.89,
+"rec yds": 33.23
+},
+"name": "Malachi Fields"
+},
+{
+"team": "ATL",
+"gsis": "00-0041044",
+"player": "Zachariah Branch",
+"stats": {
+"receptions": 1.91,
+"rec yds": 17.74
+},
+"name": "Zachariah Branch"
+},
+{
+"team": "TB",
+"gsis": "00-0041048",
+"player": "Ted Hurst",
+"stats": {
+"receptions": 2.82,
+"rec yds": 33.18
+},
+"name": "Ted Hurst III"
+},
+{
+"team": "ARI",
+"gsis": "00-0041070",
+"player": "Reggie Virgil",
+"stats": {
+"receptions": 2.33,
+"rec yds": 17.77
+},
+"name": "Reggie Virgil"
+},
+{
+"team": "JAX",
+"gsis": "00-0041100",
+"player": "Josh Cameron",
+"stats": {
+"receptions": 2.53,
+"rec yds": 31.62
+},
+"name": "Josh Cameron"
+},
+{
+"team": "ARI",
+"gsis": "00-0041368",
+"player": "Harrison Wallace",
+"stats": {
+"receptions": 4.64,
+"rec yds": 41.74
+},
+"name": "Harrison Wallace III"
+},
+{
+"team": "NE",
+"gsis": "00-0041395",
+"player": "Eli Raridon",
+"stats": {
+"receptions": 2.12,
+"rec yds": 17.53
+},
+"name": "Eli Raridon"
+},
+{
+"team": "TEN",
+"gsis": "00-0041438",
+"player": "Carnell Tate",
+"stats": {
+"receptions": 4.17,
+"rec yds": 67.25
+},
+"name": "Carnell Tate"
+},
+{
+"team": "PIT",
+"gsis": "00-0041489",
+"player": "Germie Bernard",
+"stats": {
+"receptions": 3.24,
+"rec yds": 35.72
+},
+"name": "Germie Bernard"
+},
+{
+"team": "NYJ",
+"gsis": "00-0041511",
+"player": "Omar Cooper",
+"stats": {
+"receptions": 3.84,
+"rec yds": 48.39
+},
+"name": "Omar Cooper Jr."
+},
+{
+"team": "MIA",
+"gsis": "00-0041523",
+"player": "Caleb Douglas",
+"stats": {
+"receptions": 3.28,
+"rec yds": 43.73
+},
+"name": "Caleb Douglas"
+},
+{
+"team": "MIA",
+"gsis": "00-0041525",
+"player": "Chris Bell",
+"stats": {
+"receptions": 1.87,
+"rec yds": 21.79
+},
+"name": "Chris Bell"
+},
+{
+"team": "MIA",
+"gsis": "00-0041529",
+"player": "Kevin Coleman",
+"stats": {
+"receptions": 1.5,
+"rec yds": 16.87
+},
+"name": "Kevin Coleman Jr."
+},
+{
+"team": "CLE",
+"gsis": "00-0041547",
+"player": "KC Concepcion",
+"stats": {
+"receptions": 4.4,
+"rec yds": 57.54
+},
+"name": "KC Concepcion"
+}
+],
+"rule": "median from HistGradientBoosting refit on all completed games; features use earlier games only",
+"backtest": "backtest/r23/R23_RESULTS.md (run 49705926508)"
+}
