@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 16 2026, 3:20 AM ET — Quick slips (deployed) + R23 learned-model backtest
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: https://github.com/xilb51x/football-iq/pull/155 (1ee67fdd) + R23 docs PR | STATUS: deployed | DEPLOY_ID: 6b21fe05a60c032810b64ab4 (rollback 6b21a03d25e63d2785be61cb) | TESTS: dashboard all pass + 17 new | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - Quick slips: one-tap High/Medium/Low/stack slips, Kalshi-listed strikes only. - R23 (run 49705926508): learned model beats plain averages 1.6-4.6% MAE on all stats, every season on 5 rush/receiving stats; not live yet (step 2 wire-in pending).
+
 ## Dec 16 2026, 2:05 AM ET — receiving-yards ranges: small-sample correction (R22)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: https://github.com/xilb51x/football-iq/pull/154 | STATUS: merged | DEPLOY_ID: none (no dashboard change; next football-publish run uses it) | TESTS: py 428 pass / 18 fail (same network-only failures as main), 2 new | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - rec yds ranges use t(0.90,n-1) x sqrt(1+1/n) instead of 1.2816 (n = player's games this season, n>=3); textbook, not fit to hit rates. - R22 walk-forward backtest (Actions run 49696039888): rec yds loss -1.7%, floor reached 91.1%->95.2%, over ceiling 14.5%->11.5%; every other stat failed the every-season rule and stays off. - Model change: Grok please note it in KT 'Model range' section (already added by Claude) and confirm on next publish.
 

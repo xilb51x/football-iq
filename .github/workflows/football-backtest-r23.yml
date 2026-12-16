@@ -1,0 +1,25 @@
+# ROUND 23 backtest (James OK Dec 16 2026: "A. Full send"): learned-combination model vs plain averages. GitHub Actions only.
+# Public nflverse data only (play-by-play, snap counts, players); no secrets, no betting/line data, writes nothing outside the artifact.
+name: football-backtest-r23
+on:
+  push:
+    branches: ['claude/model-r23']
+    paths: ['backtest/r23/*.py', 'backtest/r23/r23_bt.py', '.github/workflows/football-backtest-r23.yml']
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas==2.2.3 numpy==2.1.3 scipy==1.14.1 pyarrow==18.1.0 scikit-learn==1.5.2
+      - name: Learned model vs averages (walk-forward, no look-ahead)
+        run: python backtest/r23/r23_bt.py /tmp/r23 2>&1 | tee /tmp/r23_log.txt; test -f /tmp/r23/r23_results.json
+      - if: always()
+        run: cp /tmp/r23_log.txt /tmp/r23/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: r23-backtest, path: /tmp/r23/}
