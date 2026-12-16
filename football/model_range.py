@@ -31,7 +31,7 @@ METHOD = "model_range_p10_p90"
 # so the textbook predictive 10th/90th percentile for the next game is median -/+ t(0.90, n-1) x SD x sqrt(1 + 1/n) instead of 1.2816 x SD.
 # t and n are fixed by the game count (nothing fit to hit rates). n < 3 rows keep the normal z (volume.py already widens them).
 # Turned on per stat only where the walk-forward backtest (backtest/r22, GitHub Actions) lowered the loss on every season.
-SMALL_N_STATS: frozenset = frozenset()
+SMALL_N_STATS: frozenset = frozenset({"rec yds"})   # R22 run 49696039888: only rec yds beat the current loss on every season 2022-2026
 YD = {"pass yds", "rush yds", "rec yds", "rush+rec yds", "team total yards"}
 POIS = {"pass TDs", "INTs", "team FGs", "team sacks"}
 NOTE = ("Floor = the model's own 10th percentile for this line and ceiling = its 90th percentile (fixed quantiles of the model's "
