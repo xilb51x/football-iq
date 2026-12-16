@@ -7,7 +7,7 @@
   - rec yds: loss 10.180 -> 10.004 (-1.7%), floor reached 91.1% -> 95.2%, over ceiling 14.5% -> 11.5%: KEEP (on).
   - rush yds 12.364 -> 12.298 and rush+rec yds 14.293 -> 14.267 better overall but not every season: off. pass att, completions, pass yds, rush att, receptions got worse: off.
 - Tests: `tests/test_model_range.py` 11 pass (2 new); full suite 428 pass / 18 fail (same 18 network-only failures as main). gitleaks clean.
-- Deploy: none needed (the next football-publish run uses it; dashboard code unchanged).
+- PR #154. Deploy: none needed (the next football-publish run uses it; dashboard code unchanged).
 - Open items: none new.
 
 ## Dec 15 2026, 3:08 PM ET (Claude): dashboard shows the post-game results check; weekly summary keeps every graded game
