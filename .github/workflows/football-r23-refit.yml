@@ -1,0 +1,65 @@
+# R23 learned model, live refit (James Dec 16 2026: "B WIRE IT NOW"). GitHub Actions only, never the box.
+# Public nflverse data only (play-by-play, snap counts, players, schedules); no secrets, no betting/line data.
+# Trains on every completed regular-season game, predicts the upcoming week, and pushes r23_state.json to the football-metrics
+# data branch (never main). thresholds.py reads it when flags_override.json r23.enabled is true and the week matches.
+name: football-r23-refit
+on:
+  schedule:
+    - cron: "17 13 * * 2"   # Tue 8:17 AM ET (after MNF is final)
+    - cron: "17 13 * * 3"   # Wed
+    - cron: "17 13 * * 4"   # Thu, before TNF
+    - cron: "17 13 * * 6"   # Sat
+    - cron: "17 12 * * 0"   # Sun 7:17 AM ET
+  push:
+    branches: ['claude/r23-live']
+    paths: ['football/r23_model.py', '.github/workflows/football-r23-refit.yml']
+  workflow_dispatch:
+    inputs:
+      season: {description: "season (blank = current)", required: false, default: ""}
+      week: {description: "week (blank = next unplayed)", required: false, default: ""}
+      commit: {description: "true | false: push r23_state.json to football-metrics (main only)", required: false, default: "true"}
+permissions: {contents: read}
+concurrency: {group: football-r23-refit, cancel-in-progress: false}
+jobs:
+  refit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q pandas==2.2.3 numpy==2.1.3 pyarrow==18.1.0 scikit-learn==1.5.2
+      - name: Refit + predict upcoming week
+        env: {IN_SEASON: "${{ github.event.inputs.season }}", IN_WEEK: "${{ github.event.inputs.week }}"}
+        run: |
+          A=""; [ -n "$IN_SEASON" ] && A="$A --season $IN_SEASON"; [ -n "$IN_WEEK" ] && A="$A --week $IN_WEEK"
+          case "$IN_SEASON$IN_WEEK" in *[!0-9]*) echo "season/week must be digits"; exit 1;; esac
+          python football/r23_model.py /tmp/r23 $A 2>&1 | tee /tmp/r23_log.txt; test -s /tmp/r23/r23_state.json
+          python -c "import json;s=json.load(open('/tmp/r23/r23_state.json'));n=sum(len(r['stats']) for r in s['rows']);print('week',s['week'],'predictions',n);assert n>=100,'too few predictions'"
+      - uses: actions/upload-artifact@v4
+        with: {name: r23-state, path: /tmp/r23/}
+  publish:
+    needs: refit
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event.inputs.commit == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: write}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: r23-state, path: /tmp/r23}
+      - name: Push r23_state.json to the football-metrics data branch (never main)
+        env: {GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}"}
+        run: |
+          set -e
+          test -s /tmp/r23/r23_state.json
+          for i in 1 2 3 4; do
+            rm -rf /tmp/mbr && mkdir /tmp/mbr && cd /tmp/mbr && git init -q && git config user.name "football-metrics-bot" && git config user.email "actions@users.noreply.github.com"
+            git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+            git fetch -q --depth=1 origin football-metrics && git checkout -q -B football-metrics FETCH_HEAD
+            cp /tmp/r23/r23_state.json .
+            git add -A && (git diff --cached --quiet && echo "no change" && exit 0 || git commit -q -m "football-metrics: r23 refit (run $GITHUB_RUN_ID)")
+            git push -q origin HEAD:refs/heads/football-metrics && echo pushed && exit 0
+            sleep $((i * 10))
+          done
+          exit 1

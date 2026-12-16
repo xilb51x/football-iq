@@ -22,8 +22,9 @@ for (const k of ["high", "medium", "low"]) ok(r.tiers[k] && r.tiers[k].legs.leng
 ok(r.tiers.high.legs.every(x => x.p >= 0.78), "high legs >= 78%");
 ok(r.tiers.low.legs.every(x => x.p >= 0.30 && x.p < 0.55), "low legs 30-55%");
 ok(r.tiers.high.legs.every(x => ladder(x.line).includes(x.t)), "only listed strikes");
-const per = {}; for (const x of r.tiers.high.legs) per[x.line.game_id] = (per[x.line.game_id] || 0) + 1;
-ok(Object.values(per).every(v => v <= 2), "max 2 legs per game across all games");
+ok(new Set(r.tiers.high.legs.map(x => x.line.line_id)).size === r.tiers.high.legs.length, "one strike per line");
+const qual = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78)).length;
+ok(r.tiers.high.legs.length === qual, `no leg limit: every qualifying line (${qual}) is in`);
 const kinds = r.stacks.map(s => s.kind).sort();
 ok(kinds.includes("weather") && kinds.includes("shootout") && kinds.includes("script"), "weather, shootout and script stacks");
 ok(r.stacks.find(s => s.kind === "weather").legs.some(x => x.line.stat === "INT"), "weather stack has an INT leg");

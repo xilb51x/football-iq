@@ -6,18 +6,17 @@
 //  * Chances are our model's own (legP = football data only). Kalshi is used ONLY to check that a strike is listed, so every
 //    leg is one the market will take. Prices are never read. If the Kalshi list has not loaded, nothing is built.
 //  * Scope: every upcoming game, or only the game picked in the game filter (single-game tab).
-//  * Tiers by our chance for that leg: High >= 78%, Medium 55-78%, Low (upside, toward the ceiling) 30-55%.
+//  * Tiers by our chance for that leg: High >= 78%, Medium 55-78%, Low (upside, toward the ceiling) 30-55%. No leg limit (James Dec 16): every line in scope that clears the tier, one strike per line.
 //  * Stacks: game-script combos that tend to happen together (shootout, lopsided game, bad weather). The combined chance shown
 //    multiplies the legs as if independent; stacked legs move together, so the real chance of a stack is usually higher.
 "use strict";
 
 const AUTO_TIERS = {
-  high: { lo: 0.78, hi: 1.01, legs: 4, label: "High chance", pick: "max_thr" },
-  medium: { lo: 0.55, hi: 0.78, legs: 3, label: "Medium", pick: "near", target: 0.66 },
-  low: { lo: 0.30, hi: 0.55, legs: 2, label: "Low (upside)", pick: "max_p" },
+  high: { lo: 0.78, hi: 1.01, label: "High chance", pick: "max_thr" },
+  medium: { lo: 0.55, hi: 0.78, label: "Medium", pick: "near", target: 0.66 },
+  low: { lo: 0.30, hi: 0.55, label: "Low (upside)", pick: "max_p" },
 };
 const AUTO_STATS = new Set(["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds"]);
-const AUTO_MAX_PER_GAME = 2;   // all-games mode: spread legs over games
 
 // weather from the game write-up text (the publish writes e.g. "49°F, very windy, 73-96% chance of light rain")
 function autoWeather(g) {
@@ -71,14 +70,7 @@ function autoBuild(o) {
     const picks = [];
     for (const [, c] of byLine) { const x = choose(c, tier); if (x) picks.push(x); }
     picks.sort((a, b) => b.p - a.p || b.t - a.t);
-    const legs = [], players = new Set(), perGame = new Map();
-    for (const x of picks) {
-      const pk = `${x.line.team}|${x.line.player}`;
-      if (players.has(pk)) continue;
-      if (!gameId && (perGame.get(x.line.game_id) || 0) >= AUTO_MAX_PER_GAME) continue;
-      legs.push(x); players.add(pk); perGame.set(x.line.game_id, (perGame.get(x.line.game_id) || 0) + 1);
-      if (legs.length >= tier.legs) break;
-    }
+    const legs = picks;   // James Dec 16: no leg limit, every line in scope that clears the tier (one strike per line)
     if (legs.length >= 2) res.tiers[name] = { label: tier.label, legs, p: legs.reduce((a, x) => a * x.p, 1) };
   }
   // ---- stacks (per game, football logic)

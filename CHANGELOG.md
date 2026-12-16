@@ -1,5 +1,14 @@
 # Changelog (Football IQ)
 
+## Dec 16 2026, 4:05 AM ET (Claude): R23 learned model is LIVE for rush att, rush yds, receptions, rec yds, rush+rec yds; Quick slips have no leg limit
+- James: "B WIRE IT NOW" and "No leg limits on quick slips".
+- `football/r23_model.py` (new): same features and model as `backtest/r23`. It refits on every completed REG game, predicts the upcoming week's median per player (players on the team's latest game roster, >=3 games this season, same volume gates as the backtest) and writes `r23_state.json`. `Live` looks up by team + name and fails closed on a wrong week, an ambiguous name or a missing row.
+- `.github/workflows/football-r23-refit.yml` (new): Tue/Wed/Thu/Sat/Sun mornings + manual dispatch; pushes `r23_state.json` to the football-metrics data branch (never main). Trial run 49713386051: week 15, 187 players, 472 predictions (e.g. CeeDee Lamb 85.9 rec yds, Amon-Ra St. Brown 6.8 receptions, Chuba Hubbard 21.3 rush att).
+- `football/thresholds.py`: for the 5 keep stats the R23 median replaces the volume x metric-layer prediction and the model range scales with it. Ratio guard 0.5-1.8x the old prediction; the old path is kept when there is no row. MEDS tag `R23`; the run log prints applied / no row / refused counts. Flag `football/rules/flags_override.json` `r23.enabled=true` (OFF SWITCH: false). Pass att / completions / pass yds stay on the old path (not better every season).
+- Quick slips (`dashboard/web/autoslip.js`): no leg limit. Each tier takes every line in scope that clears it, one strike per line (server max 200 legs; any Kalshi combo cap is reported at send).
+- Tests: `tests/test_r23_live.py` (5 new); Python suite 433 pass / 18 fail (same network-only failures as main); `autoslip_test.mjs` 18 checks and all dashboard tests pass. gitleaks clean.
+- Open: the first week is live without a shadow week (James chose B). Compare week 15 grades for R23 lines vs old (MEDS tag) once graded.
+
 ## Dec 16 2026, 3:20 AM ET (Claude): R23 backtest, a learned-combination model beats plain averages (not live yet)
 - James: "I don't think we are actually looking at all the data" -> "A. Full send". Step 1: `backtest/r23/r23_bt.py` + `.github/workflows/football-backtest-r23.yml` (run 49705926508). HistGradientBoosting on about 90 pre-game football features (usage/air-yards shares, aDOT, recent and season form, team pace/pass rate/EPA, opponent defense, home, roof, wind, temp), walk-forward, no betting columns.
 - Result (2022-2026): MAE 1.6-4.6% better than the best plain average on every stat; it passes the every-season rule for rush att, rush yds, receptions, rec yds and rush+rec yds. The over/under split moves to about 49% (averages: 42-45% on yardage). Full table: `backtest/r23/R23_RESULTS.md`.

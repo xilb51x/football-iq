@@ -123,6 +123,32 @@ if _MLF.get('enabled'):
         _MLL=_MLm.Live(_MLm.load_state(),_wkj.get('season'),_wkj.get('week'))
         print('metric layer:', 'ON' if _MLL.ok else f'off ({_MLL.reason})')
     except Exception as _e: print('metric layer unavailable:',_e);_MLL=None
+# ---- R23 learned model (Dec 16 2026, James "B WIRE IT NOW"): for its keep stats (rush att, rush yds, receptions, rec yds, rush+rec yds) the
+# prediction is the R23 median (r23_state.json on the football-metrics data branch, refit by football-r23-refit.yml); it replaces the
+# volume x metric-layer prediction for that line and the model range moves with it (same scale rule as the metric layer). Players or
+# weeks without an R23 row keep the old path. Ratio to the old prediction is kept within R23_CLAMP as a guard against a bad join.
+# Backtest: backtest/r23/R23_RESULTS.md. OFF SWITCH: football/rules/flags_override.json -> {"r23": {"enabled": false}}.
+_R23F={'enabled':False}
+try:
+    if os.path.exists('rules/flags_override.json'): _R23F.update(json.load(open('rules/flags_override.json')).get('r23') or {})
+except Exception as _e: print('r23 flags read failed -> R23 OFF',_e);_R23F['enabled']=False
+_R23=None;_R23N=[0,0,0]  # [applied, no row, clamped/refused]
+R23_CLAMP=(0.5,1.8)
+if _R23F.get('enabled'):
+    try:
+        import r23_model as _R23m
+        _wk3=json.load(open('week.json')) if os.path.exists('week.json') else {}
+        _R23=_R23m.Live(_R23m.load_state(),_wk3.get('season'),_wk3.get('week'),_R23F.get('stats'))
+        print('R23 learned model:','ON' if _R23.ok else f'off ({_R23.reason})')
+    except Exception as _e: print('R23 unavailable:',_e);_R23=None
+def _r23(team,name,cat,v0):
+    """R23 median for this line, or None (old path)."""
+    if _R23 is None or not _R23.ok or team is None or not v0: return None
+    try: p=_R23.pred(team,name,cat)
+    except Exception as _e: print('R23 lookup failed',team,name,cat,_e);return None
+    if p is None: _R23N[1]+=1;return None
+    if not (R23_CLAMP[0]<=p/float(v0)<=R23_CLAMP[1]): _R23N[2]+=1;print('R23 refused (ratio outside clamp)',team,name,cat,v0,round(p,1));return None
+    _R23N[0]+=1;return p
 # (team, volume name, stat) -> volume modifiers / core median after volume.py's 11.4 cap (shared +-25% cap).
 # CTO 6120213011: VPC.pkl missing/unreadable or a name miss -> None -> metric_layer.bounds fixes volume-stat mult at 1.0.
 _VPC=_MLm.load_vpc('VPC.pkl') if _MLL is not None else {}
@@ -177,6 +203,8 @@ def _cons_lines(L,i0,game,team=None,rng=None):
         _mlx=_ml_apply(team,(team if c=='team points' else nm_),c,_v0,game,rng=(rng or {}).get((nm_,c))) if (c in _MLS and (c!='team points' or _RTN.get(nm_)==team)) else None  # R21 metric layer (prediction only)
         _sc=float(_mlx['mult']) if _mlx else 1.0
         _pr=int(_mlx['pred']) if _mlx else _v0
+        _r3=_r23(team,nm_,c,_v0) if c!='team points' else None  # R23 learned model replaces the prediction for its keep stats
+        if _r3 is not None: _sc=_r3/float(_v0);_pr=int(round(_r3));_mlx=None
         _b=_MR.band(c,_v0*_sc,(rng or {}).get((nm_,c)),scale=_sc)
         if _b is None:
             TRIP.pop((game,L[i]),None);L[i]=f"- {nm_} {c}: blank, no model range for this line (the model has no spread to set a floor from)";continue
@@ -185,7 +213,7 @@ def _cons_lines(L,i0,game,team=None,rng=None):
         if c=='receptions': lab='reception' if nv==1 else 'receptions'
         if c=='team sacks': lab='team sack' if nv==1 else 'team sacks'
         TRIP.pop((game,L[i]),None);L[i]=f"- {nm_} {nv} {lab}"
-        MEDS.append((game,L[i],f"{_v0} {m.group(3)}"+(f" (metric layer prediction {_pr})" if _mlx else ""),c,'ML' if _mlx else 'MR'))
+        MEDS.append((game,L[i],f"{_v0} {m.group(3)}"+(f" (metric layer prediction {_pr})" if _mlx else (f" (R23 learned-model prediction {_pr})" if _r3 is not None else "")),c,'ML' if _mlx else ('R23' if _r3 is not None else 'MR')))
         if _TL.ON: TRIP[(game,L[i])]=(nm_,c,nv,_pr,ce)
 def _pq(lam,med):
     """MODEL RANGE: the model's own 10th-percentile Poisson count (largest n with P(X>=n) >= 0.90), never above the median."""
@@ -467,3 +495,4 @@ try:
     _EX.build_after_thresholds(OUT)
 except Exception as _e:
     print('explain: WHY.json skipped:', _e)
+print('R23 learned model applied:',_R23N[0],'lines; no row:',_R23N[1],'; refused by clamp:',_R23N[2]) if _R23 is not None and _R23.ok else None

@@ -538,3 +538,10 @@ Display-only 10th/90th range for the anytime-TD chance on full-distribution line
 
 ## Quick slips (Dec 16 2026)
 `dashboard/web/autoslip.js` (pure `autoBuild()` + UI, test `dashboard/tests/autoslip_test.mjs`). Tiers by model chance (`legP`): high >= 0.78 (highest listed strike), medium 0.55-0.78 (nearest 0.66), low 0.30-0.55 (highest chance). Stacks: shootout (total >= 47), script (|margin| >= 6), weather (forecast sentence: very windy, >= 60% rain/snow/storm, <= 25°F; domes skipped). Kalshi strike feed = availability only; feed not loaded -> nothing built. Scope = all not-kicked-off games (<= 2 legs/game) or `F.game`.
+
+
+## R23 learned model (live Dec 16 2026)
+- Code `football/r23_model.py`; refit `.github/workflows/football-r23-refit.yml` (Tue/Wed/Thu/Sat/Sun ~8 AM ET + dispatch) -> `r23_state.json` on football-metrics.
+- `thresholds.py` `_r23()` replaces the prediction for `r23.stats` when the state week = week.json. The range scales by new/old; the ratio guard is 0.5-1.8. No row -> old path.
+- Off switch: `rules/flags_override.json` `r23.enabled=false` (merge to main).
+- If the state is stale (refit late), the build silently uses the old path; check the publish log line `R23 learned model: ON/off (...)`.
