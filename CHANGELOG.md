@@ -7,6 +7,7 @@
 - `football/thresholds.py`: for the 5 keep stats the R23 median replaces the volume x metric-layer prediction and the model range scales with it. Ratio guard 0.5-1.8x the old prediction; the old path is kept when there is no row. MEDS tag `R23`; the run log prints applied / no row / refused counts. Flag `football/rules/flags_override.json` `r23.enabled=true` (OFF SWITCH: false). Pass att / completions / pass yds stay on the old path (not better every season).
 - Quick slips (`dashboard/web/autoslip.js`): no leg limit. Each tier takes every line in scope that clears it, one strike per line (server max 200 legs; any Kalshi combo cap is reported at send).
 - Tests: `tests/test_r23_live.py` (5 new); Python suite 433 pass / 18 fail (same network-only failures as main); `autoslip_test.mjs` 18 checks and all dashboard tests pass. gitleaks clean.
+- Merged PR #157 (a35a9fab). Deployed: run 49714063168, DEPLOY_ID 6b220bf624d10b9a8b4c5b71 (rollback 6b21fe05a60c032810b64ab4). Live refit run 49714060509 pushed week 15 r23_state.json (187 players).
 - Open: the first week is live without a shadow week (James chose B). Compare week 15 grades for R23 lines vs old (MEDS tag) once graded.
 
 ## Dec 16 2026, 3:20 AM ET (Claude): R23 backtest, a learned-combination model beats plain averages (not live yet)
