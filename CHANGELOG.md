@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Dec 16 2026, 3:00 AM ET (Claude): Quick slips: one-tap High / Medium / Low / game-script stack slips, Kalshi-listed strikes only
+- James: auto-fill slips from our best floor/ceiling calls, split into high / medium / low chance, plus mix-and-match stacks (passing + receiving ceilings, more rush attempts and INTs in bad weather); all games, or only the open game tab; check Kalshi so every slip is takeable.
+- New `dashboard/web/autoslip.js` + "Quick slips" box (`index.html`, `style.css`). Buttons: High chance (4 legs, each >= 78% by our model, highest listed strike that clears it), Medium (3 legs near 66%), Low / upside (2 legs, 30-55%, toward the ceiling), Game-script stacks (shootout: both QBs' pass yds + top WR rec yds; lopsided game >= 6 pts: favorite RB rush att, underdog QB pass att + top WR receptions; bad weather from the game write-up's forecast: both RBs' rush att + both QBs' INT 1+).
+- Scope: every upcoming (not kicked off) game, max 2 legs per game and 1 per player; with a game chip selected, only that game. Each tap makes a new slip in the queue (nothing is sent).
+- Kalshi: every leg is a strike in the listed-strike feed (`/api/kalshi-strikes`, thresholds only, no prices); lines with no market are skipped; if the feed has not loaded nothing is built. Chances are our model's (`legP`, football data only). A stack's shown chance multiplies legs as if independent (stacked legs move together, so the real chance is usually higher).
+- Tests: new `dashboard/tests/autoslip_test.mjs` (17 checks); all dashboard `.mjs`/`.mts` tests pass; browser check with the slate + mocked strike feed: all 4 buttons and the single-game scope build slips, no console errors. gitleaks clean.
+- Open items: none.
+
 ## Dec 16 2026, 2:05 AM ET (Claude): receiving-yards ranges account for how many games we have on a player
 - James: "Improve our prediction model for greater accuracy" -> "A. Fix player ranges" -> "A. Rule-safe fix". Graded 2026 weeks showed player ranges too narrow (rec yds floor reached 86.6%, over ceiling 15.9% vs 90% / 10% targets).
 - `football/model_range.py`: new `small_n_z(n)` = t(0.90, n-1) x sqrt(1+1/n) (textbook predictive interval for one new game from n games); `normal_band(..., n=, small_n=)` uses it for stats in `SMALL_N_STATS` when n >= 3. Nothing fit to hit rates. `football/thresholds.py`: range records carry `n` from `VPN.pkl`.

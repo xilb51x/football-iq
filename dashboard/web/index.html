@@ -49,6 +49,16 @@
     <select id="addToSel" aria-label="Slip that new picks are added to"></select>
     <button id="addToNew" class="qbtn txt" type="button">+ New slip</button>
   </div>
+  <div id="quickSlips" class="quick-slips" aria-label="Quick slips">
+    <div class="qs-head"><strong>Quick slips</strong> <span class="qs-scope small">Using every upcoming game</span></div>
+    <div class="qs-btns">
+      <button type="button" class="qbtn txt" data-auto="high" title="Legs our model gives 78%+ (near the floor), 4 legs">High chance</button>
+      <button type="button" class="qbtn txt" data-auto="medium" title="Legs around 55-78%, 3 legs">Medium</button>
+      <button type="button" class="qbtn txt" data-auto="low" title="Upside legs toward the ceiling, 30-55%, 2 legs">Low (upside)</button>
+      <button type="button" class="qbtn txt" data-auto="stack" title="Combos that happen together: shootout (QB + WR ceilings), lopsided game (favorite runs, underdog throws), bad weather (more rushes, more INTs)">Game-script stacks</button>
+    </div>
+    <p class="small qs-note">Picks a single game when a game chip is selected. Every leg is a strike Kalshi lists right now. Chances are our model's, football data only.</p>
+  </div>
   <details class="legend-box">
     <summary>How to read this</summary>
     <p class="legend small">Over / Yes means at least that many. Under / No means fewer than that. Game bets use our own winner, margin and total. The percent is our model's chance from football stats only.</p>
@@ -102,5 +112,6 @@
 
 <script src="slips.js"></script>
 <script src="app.js"></script>
+<script src="autoslip.js"></script>
 </body>
 </html>

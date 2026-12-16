@@ -71,6 +71,8 @@ post-inactives window publishes (see CHANGELOG Dec 13).
 
 After each game, `football-grade` (dispatched by `football-weekly` grade_catchup) checks the numbers published before kickoff against what happened. The dashboard shows it: a "Results check" line at the top and "checked vs actual" on each final game (`/data/grades.json`, display only).
 
+Quick slips (`dashboard/web/autoslip.js`): buttons above the board build a new slip from our model's chances, either High (78%+ legs), Medium, Low/upside, or game-script stacks (shootout, lopsided game, bad weather). They use all upcoming games, or only the selected game chip. Every leg is a strike Kalshi lists (`/api/kalshi-strikes`, thresholds only). Nothing is sent until you send the slip.
+
 Player floors/ceilings are the model's own 10th/90th percentile (`football/model_range.py`). Since Dec 16 2026, receiving-yards ranges use the textbook small-sample interval (t with n-1 df x sqrt(1+1/n), n = the player's games this season). That is the only stat that beat the current ranges on every season in the R22 walk-forward backtest (`backtest/r22/`, workflow `football-backtest-r22`). Other stats stay on the normal 1.2816 multiplier (`SMALL_N_STATS`).
 
 ## What lives where
