@@ -6,6 +6,10 @@
   base = "dashboard"
   publish = "web"
   command = "node scripts/stamp-version.mjs"
+  # Runs in dashboard/ (base). git paths are repo-root relative. Exit 1 builds, exit 0 skips.
+  # Empty CACHED_COMMIT_REF or COMMIT_REF builds. Build on non-markdown dashboard/ files or root netlify.toml.
+  # Skip when the diff is only docs/**, *.md, or other paths outside dashboard/ and netlify.toml.
+  ignore = "if [ -z \"$CACHED_COMMIT_REF\" ] || [ -z \"$COMMIT_REF\" ]; then exit 1; fi; changed=$(git diff --name-only --no-renames \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\") || exit 1; if printf '%s\\n' \"$changed\" | grep -v '\\.md$' | grep -Eq '^(netlify\\.toml$|dashboard/)'; then exit 1; else exit 0; fi"
 
 [functions]
   directory = "netlify/functions"
