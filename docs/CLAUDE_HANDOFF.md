@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 16 2026, 4:05 AM ET — R23 learned model live + Quick slips no leg limit
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/r23-live PR (see CHANGELOG) | STATUS: deployed | DEPLOY_ID: see CHANGELOG | TESTS: py 433 pass / 18 fail (network, same as main) + 5 new; dashboard all pass | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - R23 replaces predictions for rush att, rush yds, receptions, rec yds, rush+rec yds (flag r23.enabled). - New workflow football-r23-refit.yml pushes r23_state.json to football-metrics. - Verify the publish log shows "R23 learned model: ON" on the week 15 TNF build.
+
 ## Dec 16 2026, 3:20 AM ET — Quick slips (deployed) + R23 learned-model backtest
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: https://github.com/xilb51x/football-iq/pull/155 (1ee67fdd) + R23 docs PR | STATUS: deployed | DEPLOY_ID: 6b21fe05a60c032810b64ab4 (rollback 6b21a03d25e63d2785be61cb) | TESTS: dashboard all pass + 17 new | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - Quick slips: one-tap High/Medium/Low/stack slips, Kalshi-listed strikes only. - R23 (run 49705926508): learned model beats plain averages 1.6-4.6% MAE on all stats, every season on 5 rush/receiving stats; not live yet (step 2 wire-in pending).
 
