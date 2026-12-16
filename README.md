@@ -8,6 +8,8 @@ GitHub: https://github.com/xilb51x/football-iq  ·  Notte functions (schedules o
 NCB instance: `<dedicated football instance — CTO>`
 Dashboard Queued slips (several shared draft slips, bot loader): `docs/QUEUED-SLIP.md`. Per-line "Why these numbers" with the arithmetic and a math check: `docs/PLAIN-WRITEUPS.md` (audit report: `docs/audit/`).
 
+**New here (person or AI)? Start with `docs/SYSTEM_MAP.md`:** every code area, data store and backup, scheduled job, data source, the current model state and open items on one page.
+
 ## Hard rules (read first — full text: knowledge/RULES.md; takeover runbook: docs/KNOWLEDGE_TRANSFER.md)
 - **No betting or line data, ever** (James, Oct 27 2026): never look at, test, cite or use spreads, totals, odds,
   DraftKings, market lines, Kalshi prices or Linemate in projections, backtests, survivor picks or messages. Bet slips and
@@ -28,7 +30,7 @@ Dashboard Queued slips (several shared draft slips, bot loader): `docs/QUEUED-SL
 | `ops/box-scheduler/` | reference copies of the CTO's current box jobs (`football_cycle.py`, `football_update_gate.sh`) |
 | `dashboard/` | Over/Under pick board on our frozen projections -> slip -> trade bot intake (`dashboard/README.md`, `slip.schema.json`); `export_slate.py` builds `data/slate.json` |
 | `tools/` | `repo_market_scan.py` (run before every push; exit 0 = clean) |
-| `docs/` | KNOWLEDGE_TRANSFER (operator takeover), CLAUDE_HANDOFF (Claude → Grok CTO handoff log), ARCHITECTURE, NCB-SCHEMA, ROUTINES (saved Grok routine prompts), EXCLUSIONS, SCHEMA, FIELDS-FOR-CTO, QUALITY, INVENTORY |
+| `docs/` | SYSTEM_MAP (start here), KNOWLEDGE_TRANSFER (operator takeover), CLAUDE_HANDOFF (Claude → Grok CTO handoff log), ARCHITECTURE, NCB-SCHEMA, ROUTINES (saved Grok routine prompts), EXCLUSIONS, SCHEMA, FIELDS-FOR-CTO, QUALITY, INVENTORY |
 | `knowledge/` | RULES.md, rulebooks (football-iq-bot*.md), team docs (SOP, KPIs, routine review, library list, model notes, handoff README) |
 
 Kickoff times (Dec 11 2026): every `football-publish` run syncs kickoffs from the ESPN scoreboard into

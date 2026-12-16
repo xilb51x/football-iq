@@ -1,0 +1,37 @@
+# NoCodeBackend football DB backup to GitHub (James Dec 16 2026: "back up all databases to GitHub").
+# Reads every football table with the NCB secrets (names only here), drops secret-looking columns, and pushes gzipped JSON +
+# MANIFEST.json to the `ncb-backup` data branch (never main). Weekly Wed 4:23 AM ET + manual dispatch.
+name: ncb-backup
+on:
+  schedule:
+    - cron: "23 9 * * 3"
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: ncb-backup, cancel-in-progress: false}
+jobs:
+  backup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q requests==2.32.3
+      - name: Export tables
+        env:
+          NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
+          NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
+        run: python ncb/backup.py /tmp/ncb_backup
+      - name: Push to the ncb-backup data branch (never main)
+        env: {GH_TOKEN: "${{ github.token }}", REPO: "${{ github.repository }}"}
+        run: |
+          set -e
+          mkdir /tmp/bk && cd /tmp/bk && git init -q && git config user.name "ncb-backup-bot" && git config user.email "actions@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git ls-remote --exit-code --heads origin ncb-backup >/dev/null 2>&1; then git fetch -q --depth=1 origin ncb-backup && git checkout -q -B ncb-backup FETCH_HEAD; else git checkout -q --orphan ncb-backup; fi
+          printf '# ncb-backup\n\nWeekly backup of the NoCodeBackend football tables (gzipped JSON, secret columns dropped). Written by .github/workflows/ncb-backup.yml. Data branch: never merged to main. Git history keeps every past backup.\n' > README.md
+          cp /tmp/ncb_backup/* .
+          git add -A && (git diff --cached --quiet && echo "no change" || (git commit -q -m "ncb backup (run $GITHUB_RUN_ID)" && git push -q origin HEAD:refs/heads/ncb-backup && echo pushed))
