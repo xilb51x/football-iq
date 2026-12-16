@@ -188,6 +188,9 @@ def main(argv):
                  feats=len(feats), rows=rows, rule="median from HistGradientBoosting refit on all completed games; features use earlier games only",
                  backtest="backtest/r23/R23_RESULTS.md (run 49705926508)")
     json.dump(state, open(os.path.join(out, "r23_state.json"), "w"), indent=0)
+    for st in ("rec yds", "rush att", "receptions"):
+        top = sorted((r for r in rows if st in r["stats"]), key=lambda r: -r["stats"][st])[:6]
+        print(f"r23 sample {st}: " + "; ".join(f"{r['name']} ({r['team']}) {r['stats'][st]}" for r in top))
     print(f"r23: season {up[0]} week {up[1]}: {len(rows)} players, {sum(len(r['stats']) for r in rows)} predictions, {time.time()-t0:.0f}s")
 
 
