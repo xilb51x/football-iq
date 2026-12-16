@@ -1,5 +1,10 @@
 # Changelog (Football IQ)
 
+## Dec 16 2026, ~9:30 AM ET (Grok CTO): CTO-114 record for Claude PR #159
+- `docs/KNOWLEDGE_TRANSFER.md`: new section "CTO-114" recording PR #159 (`0db97b02`: SYSTEM_MAP + weekly football NCB backup) and James's decision (t1183s4809) to back up the other NCB databases weekly.
+- The all-database backup is built in the private repo `xilb51x/box-backup-20261121` (this repo is public). Docs only here; no code, deploy or data change.
+- Undo: revert this commit.
+
 ## Dec 16 2026, 4:30 AM ET (Claude): full backup + system map for handover
 - James: "back all of your new changes and updates and databases ... up to GitHub and update readme, changelog ... so another AI can look up ... what's going on".
 - New `docs/SYSTEM_MAP.md`: one page with code areas, every data store and its backup, scheduled jobs, outside sources, the current model state (R23 live, R22 ranges, Quick slips) and open items. README points to it first.

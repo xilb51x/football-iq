@@ -549,6 +549,13 @@ Display-only 10th/90th range for the anytime-TD chance on full-distribution line
 - If the state is stale (refit late), the build silently uses the old path; check the publish log line `R23 learned model: ON/off (...)`.
 
 
+## CTO-114 (Dec 16 2026): Claude PR #159 handover record
+
+- PR #159 merged as `0db97b02`: `docs/SYSTEM_MAP.md` (start here) and the weekly NCB football backup (`ncb-backup.yml` -> `ncb-backup` branch, run 49805746524 success, 11/11 tables). No site deploy (latest site deploy stays `6b220bf624d10b9a8b4c5b71`).
+- James (Dec 16, t1183s4809) answered "Yes, back them all up" for the other NCB databases. Built by Grok CTO in the **private** repo `xilb51x/box-backup-20261121`: workflow `ncb-backup-all.yml` + `checks/ncb-backup-all/ncb_backup_all.py`, weekly Wed 5:17 AM ET + manual dispatch, writes gzipped JSON + MANIFEST per database to that repo's `ncb-backup` data branch (secret-looking columns dropped). Details and run results: that repo's `checks/ncb-backup-all/README.md` and CHANGELOG.
+- Not stored in this repo because `xilb51x/football-iq` is public and the other databases hold private project data.
+- Mirror: `docs/SYSTEM_MAP.md` and `CHANGELOG.md` copied to NCB `778050_opsshareddb.reports`.
+
 ## Backups (Dec 16 2026)
 - NCB football tables -> `ncb-backup` branch weekly (`ncb-backup.yml`, `ncb/backup.py`; secret columns dropped). Restore: read `<table>.json.gz` and re-insert with `ncb/client.py` (`create`).
 - DuckDB + betting-db -> release `football-state-latest`. Model states -> `football-metrics`. Grades -> `football-results`.
