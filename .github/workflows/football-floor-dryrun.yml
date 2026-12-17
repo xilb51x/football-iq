@@ -41,4 +41,4 @@ jobs:
           diff -r dry_on dry_off | grep '^[<>]' | grep -i "rec yds" | head -150 > /tmp/dry/recyds_diff.txt || true
       - if: always()
         uses: actions/upload-artifact@v4
-        with: {name: floor-dryrun, path: /tmp/dry/}
+        with: {name: floor-dryrun, path: /tmp/dry/, retention-days: 2}

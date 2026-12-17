@@ -63,7 +63,7 @@ jobs:
         run: cp /tmp/r21_log.txt /tmp/r21/ 2>/dev/null || true; test -f /tmp/r21/R21_RESULTS.md && cat /tmp/r21/R21_RESULTS.md >> "$GITHUB_STEP_SUMMARY" || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r21-metrics, path: /tmp/r21/}
+        with: {name: r21-metrics, path: /tmp/r21/, retention-days: 2}
   publish:
     needs: refit
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event.inputs.commit == 'true')
