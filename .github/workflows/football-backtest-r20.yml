@@ -22,4 +22,4 @@ jobs:
         run: cp /tmp/r20_log.txt /tmp/r20/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: r20-backtest, path: /tmp/r20/}
+        with: {name: r20-backtest, path: /tmp/r20/, retention-days: 2}

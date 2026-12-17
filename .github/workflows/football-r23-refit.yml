@@ -38,7 +38,7 @@ jobs:
           python football/r23_model.py /tmp/r23 $A 2>&1 | tee /tmp/r23_log.txt; test -s /tmp/r23/r23_state.json
           python -c "import json;s=json.load(open('/tmp/r23/r23_state.json'));n=sum(len(r['stats']) for r in s['rows']);print('week',s['week'],'predictions',n);assert n>=100,'too few predictions'"
       - uses: actions/upload-artifact@v4
-        with: {name: r23-state, path: /tmp/r23/}
+        with: {name: r23-state, path: /tmp/r23/, retention-days: 2}
   publish:
     needs: refit
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event.inputs.commit == 'true')
