@@ -337,6 +337,12 @@ A swap is written to `football/notes/week<N>_auto.json` (entry, per-team `QB_CHE
 
 Sunday if Purdy is inactive: the ~11:30 AM window run (Notte backup dispatches ~11:40 AM if GitHub drops it) sees Purdy on the SF `didNotPlay` list, resolves Mac Jones (Rourke if Jones is also inactive), writes `week13_auto.json`, the filter rebuilds SF@NYG with reason `starting QB SF Brock Purdy -> Mac Jones`, and the freeze note records that reason. Each 15-minute re-run re-derives the same answer from ESPN and exits unchanged. If ESPN flips (Purdy cleared), it swaps back.
 
+**ESPN check of STALE / DRIFT flags (Dec 18 2026, `stale_qb_check.py` v2.0).** A STALE or DRIFT flag is no longer printed as OK. Each flagged team is checked against ESPN's game-roster starter flag (from `order.json` event ids), or the ESPN depth chart + injury report before rosters post. Same QB = confirmed; a different QB = FAIL with an `::error title=QB starter conflict` annotation; ESPN unreachable = UNVERIFIED with a warning. `QB_ESPN_RECONCILE=0` skips the check. `qb_notes_auto.py` v2.0 also fills a note for a team whose projected QB is Out / Doubtful / IR on the ESPN injury report (Week 15: JAX, Trevor Lawrence Out, Quinn Ewers from the depth chart).
+
+**Write-up math audit (Dec 18 2026).** `tools/writeup_math_count.py --why WHY.json --chain-end` counts lines whose "Why these numbers" chain does not add up, has a step with no number, or does not end at the published number. `football-writeup-audit.yml` runs it on every PR that touches the model or write-up code, on a fresh shadow Week build (the gate) and on the last published artifacts (report only).
+
+**NCB text limits (Dec 18 2026).** `box/sync_duckdb_to_ncb.py` v2.0 cuts any text longer than the column's `VARCHAR(N)` in `ncb/tables.json` and logs `TRUNC <table> <key> <col>`. Full text stays in DuckDB.
+
 Manual note shape, when you do commit one:
 
 ```json
