@@ -50,6 +50,7 @@ LABEL = {
     "rush yds": "Rushing yards", "receptions": "Receptions", "rec yds": "Receiving yards",
     "rush+rec yds": "Rush + receiving yards", "team points": "Team points",
     "team total yards": "Team total yards", "team sacks": "Team sacks",
+    "team FGs": "Team field goals",   # P2 Dec 18 2026: was shown as "team fgs"
     "game": "Game totals and margin",
 }
 

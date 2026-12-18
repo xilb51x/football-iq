@@ -51,13 +51,14 @@ NOUN = {
     "pass att": "pass attempts", "completions": "completions", "pass yds": "passing yards", "pass TD": "passing touchdowns",
     "INT": "interceptions", "rush att": "carries", "rush yds": "rushing yards", "receptions": "catches", "rec yds": "receiving yards",
     "rush+rec yds": "rushing plus receiving yards", "team points": "points", "team total yards": "total yards", "team sacks": "sacks",
+    "team FGs": "field goals",   # P2 Dec 18 2026
 }
 UNIT = {   # short unit used after a signed change, e.g. "-16.6 yards"
     "pass att": "attempts", "completions": "completions", "pass yds": "yards", "pass TD": "TDs", "INT": "INTs", "rush att": "carries",
     "rush yds": "yards", "receptions": "catches", "rec yds": "yards", "rush+rec yds": "yards", "team points": "points",
-    "team total yards": "yards", "team sacks": "sacks",
+    "team total yards": "yards", "team sacks": "sacks", "team FGs": "field goals",
 }
-COUNT_STATS = {"pass att", "completions", "pass TD", "INT", "rush att", "receptions", "team sacks"}
+COUNT_STATS = {"pass att", "completions", "pass TD", "INT", "rush att", "receptions", "team sacks", "team FGs"}
 
 
 def _n(v, stat=None, dec=None):

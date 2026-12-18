@@ -43,6 +43,29 @@ class TestTeamLines(unittest.TestCase):
         pts = next(x for x in games["g"]["team_lines"] if x["stat"] == "team points")
         self.assertIn("prediction 26", pts["why"]["text"])
 
+    def test_leaky_build_writeup_is_held_back(self):
+        games = {"g": {"away": "MIN", "home": "SF", "team_lines": E.team_lines_from(LINES)}}
+        rec = {"kind": "player", "team": "SF", "stat": "team points", "away": "MIN", "home": "SF",
+               "prediction": 26, "floor": {"value": 17}, "ceiling": {"value": 35}}
+        import explain as EX
+        orig = EX.slim_text
+        EX.slim_text = lambda r: "SF: team points. Set by opp_points_allowed in the R21 layer."
+        try:
+            n = E.attach_team_why(games, [rec])
+        finally:
+            EX.slim_text = orig
+        self.assertEqual(n, 0)
+        pts = next(x for x in games["g"]["team_lines"] if x["stat"] == "team points")
+        self.assertEqual(PW.find_leaks(pts["why"]["text"]), [])
+        self.assertTrue(any(b == "team points" for _, b, _, _ in E.LAST_LEAKS))
+
+    def test_field_goals_label_is_plain(self):
+        games = {"g": {"away": "MIN", "home": "SF", "team_lines": E.team_lines_from(LINES)}}
+        E.attach_team_why(games, [])
+        fg = next(x for x in games["g"]["team_lines"] if x["stat"] == "team FGs")
+        self.assertIn("MIN field goals:", fg["why"]["text"])
+        self.assertNotIn("fgs", fg["why"]["text"].lower())
+
     def test_no_market_words_in_team_line_keys(self):
         games = {"g": {"away": "MIN", "home": "SF", "team_lines": E.team_lines_from(LINES)}}
         E.attach_team_why(games, [])

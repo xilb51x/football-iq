@@ -114,8 +114,8 @@ jobs:
           PYB=$(command -v python3); sudo ln -sf "$PYB" /usr/bin/python3; python3 -m venv --system-site-packages /workspace/football/.venv
       - name: This season's free feeds (P2 item 7, read only)
         run: |
-          W=$(python3 -c "import json;print(json.load(open('/workspace/football/week.json'))['week'])")
-          python3 tools/feed_check.py --season 2026 --week "$W" --json /tmp/FEEDS.json || true
+          # no --week: the newest week in this season's play-by-play sets the reference (week.json can be behind)
+          python3 tools/feed_check.py --season 2026 --json /tmp/FEEDS.json || true
           [ -s /tmp/FEEDS.json ] && echo "FIQ_FEEDS_JSON=/tmp/FEEDS.json" >> "$GITHUB_ENV" || true
       - name: Shadow full build (no push, no NCB, no deploy)
         run: |
@@ -183,6 +183,10 @@ jobs:
                 f"{n_tl - n_w} with the plain fallback), {n_pr} game props; {leaks} write-ups with internal words")
           for x in list(sg.values())[:1]:
               for t in x["team_lines"][:2]: print("  sample", t["team"], t["stat"], "->", t["why"]["text"][:160].replace("\n", " | "))
+          from collections import Counter as _C
+          print(f"TEAM LINES held back (build write-up had internal words, plain write-up used): {len({(a, b) for a, b, _, _ in ES.LAST_LEAKS})} lines; "
+                f"by stat {dict(_C(b for a, b, _, _ in {(a, b, 0, 0) for a, b, _, _ in ES.LAST_LEAKS}))}; "
+                f"matches {_C((w, h) for _, _, w, h in ES.LAST_LEAKS).most_common(8)}")
           PY
           echo "== QB lines"; grep -E "QB NOTES AUTO|STALE-QB|QB starter conflict|QB not verified|GATE FAIL|LINE_MATH" /tmp/fresh_build.log | head -40 || true
           [ -f /tmp/fresh.json ] || { echo "::error::the shadow full build did not produce WHY.json (see GATE FAIL above)"; exit 1; }

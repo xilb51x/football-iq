@@ -70,3 +70,22 @@ def test_feed_status_from_json_file(tmp_path):
     assert ML.load_feed_status({}, paths=[str(p)]) == {"ftn_charting": {"status": "stale"}}
     assert ML.load_feed_status({"feeds": {"x": {"status": "available"}}}) == {"x": {"status": "available"}}
     assert ML.load_feed_status({}, paths=[str(tmp_path / "none.json")]) == {}
+
+
+def test_feed_check_without_week_uses_newest_pbp_week(monkeypatch):
+    import feed_check as FC
+    weeks = {"pbp": 15, "ftn": 14, "pfr_pass": 11}
+    def fake_fetch(url):
+        return (b"x", 200) if "participation" not in url else (None, 404)
+    monkeypatch.setattr(FC, "fetch", fake_fetch)
+    order = iter(FC.FEEDS)
+    def nw(blob, season, all_seasons):
+        k = next(order)
+        return 100, weeks.get(k, 14)
+    monkeypatch.setattr(FC, "newest_week", nw)
+    out = FC.check(2026)
+    assert out["last_completed_week"] == 15 and out["week"] == 16
+    st = {k: v["status"] for k, v in out["feeds"].items()}
+    assert st["pbp"] == "available"
+    if "pfr_pass" in st:
+        assert st["pfr_pass"] == "stale"

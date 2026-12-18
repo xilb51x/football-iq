@@ -139,7 +139,7 @@ def add_published(a, now, sched, games, lines):
     return n
 
 
-EXPORT_VERSION = "2026.12.18-p2"   # P2 item 6: games[].team_lines (with why) and games[].game_props
+EXPORT_VERSION = "2026.12.18-p2.1"   # P2 item 6: games[].team_lines (with why) and games[].game_props
 TEAM_STATS = ["team points", "team FGs", "team sacks", "team total yards"]
 
 
@@ -184,14 +184,20 @@ def add_team_lines_frozen(con, season, week, games):
         print(f"WARN team lines: {e}", file=sys.stderr)
 
 
+TEAM_LAB = {"team points": "points", "team FGs": "field goals", "team sacks": "sacks by its defense", "team total yards": "total yards"}
+LAST_LEAKS = []   # (team, stat, reason, matched text) for build write-ups held back by attach_team_why; read by the audit
+
+
 def attach_team_why(games, records):
     """Each team line gets the write-up of the build record with the same team, stat and numbers (WHY.json); a line with
     no matching record gets a plain write-up from its own numbers. Never a write-up from a build with other numbers."""
     try:
         sys.path.insert(0, os.path.join(HERE, "..", "football"))
         import explain as _EX
+        import plain_words as _PW
     except Exception:
-        _EX = None
+        _EX = _PW = None
+    del LAST_LEAKS[:]
     n = 0
     for g in games.values():
         for tl in g.get("team_lines") or []:
@@ -210,8 +216,13 @@ def attach_team_why(games, records):
                     text = _EX.slim_text(rec)
                 except Exception:
                     text = None
+                # A build write-up with internal words never reaches the dashboard: the plain write-up is used instead.
+                bad = _PW.find_leaks(text) if (text and _PW is not None) else []
+                if bad:
+                    LAST_LEAKS.extend((tl["team"], tl["stat"], why, hit) for why, hit in bad)
+                    text, rec = None, None
             if not text:
-                lab = tl["stat"].replace("team ", "")
+                lab = TEAM_LAB.get(tl["stat"], tl["stat"].replace("team ", ""))
                 text = (f"{tl['team']} {lab}: floor {tl['floor']:g} / prediction {tl['prediction']:g} / ceiling {tl['ceiling']:g}. "
                         "The floor and ceiling are the 10th and 90th percentile of the model's range for this team; "
                         "the prediction is the model's middle number. No step-by-step record was saved for this line in this build."

@@ -11,7 +11,7 @@ It also maps each registered metric (football/metric_layer.py METRICS) to the fe
 missing is labeled "unavailable" instead of looking applied.
 
 Football data only: the files are read for season / week columns and row counts; nothing else is kept. Never prints secrets.
-Usage: python3 tools/feed_check.py --season 2026 --week 15 [--json FEEDS.json] [--no-parse]
+Usage: python3 tools/feed_check.py --season 2026 [--week 15] [--json FEEDS.json] [--no-parse]
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ import sys
 import time
 import urllib.request
 
-VERSION = "1.0"
+VERSION = "1.1"   # 1.1 (Dec 18 2026): --week is optional; without it the newest play-by-play week sets the reference
 REL = "https://github.com/nflverse/nflverse-data/releases/download"
 
 # feed key -> (url pattern, how to read the season, needs the season filter)
@@ -119,9 +119,10 @@ def metric_status(feeds):
     return out
 
 
-def check(season, week, parse=True):
-    """Download and read every feed; returns {tool, season, week, last_completed_week, checked_at, feeds, metrics}."""
-    last_done = int(week) - 1
+def check(season, week=None, parse=True):
+    """Download and read every feed; returns {tool, season, week, last_completed_week, checked_at, feeds, metrics}.
+    week None: the newest week in this season's play-by-play is the last completed week (a stale week.json can not mislabel feeds)."""
+    last_done = int(week) - 1 if week else None
     feeds = {}
     for k, (pat, all_seasons) in FEEDS.items():
         url = f"{REL}/{pat.format(y=int(season))}"
@@ -138,14 +139,24 @@ def check(season, week, parse=True):
             except Exception as e:  # noqa: BLE001
                 rec.update(status="unreadable", error=str(e)[:80])
         feeds[k] = rec
-    return {"tool": f"feed_check v{VERSION}", "season": int(season), "week": int(week), "last_completed_week": last_done,
+    if last_done is None:
+        ref = feeds.get("pbp", {}).get("newest_week")
+        if not isinstance(ref, int):
+            ref = max([r["newest_week"] for r in feeds.values() if isinstance(r.get("newest_week"), int)] or [0]) or None
+        last_done = ref
+        week = (ref + 1) if ref else 0
+        for r in feeds.values():
+            if r.get("status") in ("available", "stale") and "rows" in r:
+                r["status"] = classify(r["rows"], r.get("newest_week"), last_done)
+    return {"tool": f"feed_check v{VERSION}", "season": int(season), "week": int(week or 0), "last_completed_week": last_done,
             "checked_at": time.strftime("%Y-%m-%d %H:%M %Z"), "feeds": feeds, "metrics": metric_status(feeds)}
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--season", type=int, required=True)
-    ap.add_argument("--week", type=int, required=True, help="the upcoming week; the last completed week is week - 1")
+    ap.add_argument("--week", type=int, default=None,
+                    help="the upcoming week (last completed = week - 1); default: the newest week in this season's play-by-play")
     ap.add_argument("--json")
     ap.add_argument("--no-parse", action="store_true", help="HTTP status only (no pandas)")
     a = ap.parse_args(argv)
