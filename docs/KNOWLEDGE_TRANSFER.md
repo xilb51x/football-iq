@@ -341,6 +341,12 @@ Sunday if Purdy is inactive: the ~11:30 AM window run (Notte backup dispatches ~
 
 **Write-up math audit (Dec 18 2026).** `tools/writeup_math_count.py --why WHY.json --chain-end` counts lines whose "Why these numbers" chain does not add up, has a step with no number, or does not end at the published number. `football-writeup-audit.yml` runs it on every PR that touches the model or write-up code, on a fresh shadow Week build (the gate) and on the last published artifacts (report only).
 
+**Roster gate log and IR moves (Dec 18 2026, P1).** Every player the gate removes now prints as `GATE REMOVED <team> <name> [<reason group>]: <reason>` in the run log and goes to `gate_removed.csv`; `GATE_LOG.md` ships in the build folder too. Week 14 dropped Jordan Addison because ESPN's transaction feed still showed "Placed on injured reserve" with no later "activated" line. Now an injured-reserve move (placed on, or designated to return from, IR) dated a day or more before the roster pull is resolved when ESPN's roster and nflverse both list the player active and the injury report does not list him Out, Doubtful or IR. Releases, waivers, trades and suspensions still remove. Off switch: `config/model_flags.json` `ir_return_resolve.enabled=false`. Week 15 shadow build: Addison, Isiah Pacheco and RJ Harvey now pass; removals 178 -> 173 of 664.
+
+**Dashboard holds (Dec 18 2026, P1).** The published list already blanks Questionable players (and no-practice or unconfirmed-role players) until inactives, but the dashboard's full-distribution export showed them with full numbers and an anytime-TD price. `dashboard/full_dist.py` now reads those holds from the same build's `PUBLISHED.json` and leaves the player out, listing him under `held` with the reason. Out and Doubtful players never reach the export because the gate removes them.
+
+**Freeze snapshot (Dec 18 2026, P1).** At freeze, `football-db/predict.py` also stores the game's complete published line set (blank lines and anytime-TD picks included), every anytime-TD price the dashboard can show for both teams (US.pkl), and the game's WHY and LINE_MATH records, in DuckDB table `predictions_frozen_snapshot`. Blank lines are no longer reported as unread; with them excluded the freeze reads every published line (Week 14 and 15 artifacts: 0 unread).
+
 **NCB text limits (Dec 18 2026).** `box/sync_duckdb_to_ncb.py` v2.0 cuts any text longer than the column's `VARCHAR(N)` in `ncb/tables.json` and logs `TRUNC <table> <key> <col>`. Full text stays in DuckDB.
 
 Manual note shape, when you do commit one:

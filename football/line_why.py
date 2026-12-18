@@ -26,15 +26,22 @@ YARD = {"pass yds", "rush yds", "rec yds", "rush+rec yds"}
 
 
 def _asof_txt(asof):
-    """'2026-12-05T14:00:35' -> 'Dec 05, 2026 2:00 PM ET' (the build clock is Eastern); anything else is returned as given."""
+    """'2026-12-05T14:00:35' -> 'Dec 05, 2026 2:00 PM ET' (a time with no offset is the Eastern build clock; a time with an
+    offset, e.g. slate.json's UTC generated_at, is converted to Eastern first); anything else is returned as given."""
     if not asof:
         return None
     import datetime as _dt
     try:
-        d = _dt.datetime.fromisoformat(str(asof).replace("Z", "+00:00")[:19])
-        return d.strftime("%b %d, %Y ") + d.strftime("%I:%M %p").lstrip("0") + " ET"
+        d = _dt.datetime.fromisoformat(str(asof).strip().replace("Z", "+00:00"))
     except ValueError:
         return str(asof)
+    if d.tzinfo is not None:  # P1 item 5 (Dec 18 2026): slate.json generated_at is UTC; it used to be cut to 19 chars and printed as ET
+        try:
+            from zoneinfo import ZoneInfo
+            d = d.astimezone(ZoneInfo("America/New_York"))
+        except Exception:
+            d = d.astimezone(_dt.timezone(_dt.timedelta(hours=-5)))
+    return d.strftime("%b %d, %Y ") + d.strftime("%I:%M %p").lstrip("0") + " ET"
 
 
 def pct(p, nd=0):

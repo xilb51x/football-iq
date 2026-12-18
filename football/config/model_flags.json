@@ -230,5 +230,10 @@
   "min_games": 3,
   "max_games": 16,
   "_note_model_range": "Off Nov 30 2026 (James t236u): q was fit walk-forward to a hit rate; rec yds floors now come from the model range."
+ },
+ "ir_return_resolve": {
+  "enabled": true,
+  "version": "1.0",
+  "note": "P1 Dec 18 2026: an injured-reserve transaction (placed on / designated to return from IR) dated a day or more before the roster pull is resolved when ESPN roster active + nflverse ACT and the injury report does not list Out/Doubtful/IR. Releases, waivers, trades, suspensions never resolve."
  }
 }

@@ -56,6 +56,8 @@ def freeze(con,gid,a,now):
     elif a.force_late: asof,p,d=max(cands,key=lambda c:c[0]);late=True
     else: raise ValueError(f'{gid}: every source is as-of after kickoff ({", ".join(f"{c[1]} {c[0]}" for c in cands)}); refusing (post-kickoff data)')
     g,lines=P.parse_game(d,away,home)
+    if g and g.get('skipped'):
+        P.log(f"WARN {gid}: {len(g['skipped'])} published lines the freeze could not read (not frozen): "+' || '.join(x[:90] for x in g['skipped'][:5]))
     if g is None or g['pred_winner'] is None or g['pred_total'] is None: raise ValueError(f'{gid}: winner/margin/total not found in {p}')
     nbt=bt_floors(con,away,home,lines,f'W{week}') if (a.test and g['line_form']=='median') else 0
     pw=None if g['pred_winner']=='TIE' else round(phi(g['pred_margin']/P.P_WIN_SD),3)
@@ -68,18 +70,23 @@ def freeze(con,gid,a,now):
              pred_margin=g['pred_margin'],pred_home_margin=g['pred_home_margin'],pred_total=g['pred_total'],p_win=pw,
              winner_lower_prob_flag=g['winner_lower_prob_flag'],line_form=g['line_form'],n_lines=len(lines),
              game_props_json=json.dumps(g['game_props']),late=late,is_test=a.test,note=note)
+    snap=P.freeze_snapshot(p,d,away,home)
+    _npub=sum(len(x['lines'])+len(x['td']) for x in snap['published'])
+    msg0=f"snapshot {_npub} published lines, {len(snap['anytime_td_all'])} anytime-TD prices, {len(snap['why'])} WHY + {len(snap['line_math'])} LINE_MATH records"
     msg=f'{"DRY " if a.dry_run else ""}FREEZE {pid}: {g["pred_winner"]} by {g["pred_margin"]}, total {g["pred_total"]}, p_win {pw}, {len(lines)} lines ({g["line_form"]} form), source {p} as-of {asof:%m-%d %H:%M} ET, kickoff {ko:%m-%d %H:%M} ET{" LATE" if late else ""}{" TEST" if a.test else ""}'
-    if a.dry_run: P.log(msg);return 'dry'
+    if a.dry_run: P.log(msg+'; '+msg0);return 'dry'
     con.execute('begin')
     try:
         con.execute(f"insert into predictions_frozen ({','.join(row)}) values ({','.join('?'*len(row))})",list(row.values()))
         L=[[f'{pid}|{i:03d}',pid,gid,season,week,a.model_version,l['team'],l['player'],l['stat'],l['floor'],l['prediction'],l['ceiling'],
             l['td_prob'],l['lower_prob_flag'],l['line_text'],late,a.test] for i,l in enumerate(lines)]
         if L: con.executemany("insert into predictions_frozen_lines values ("+','.join('?'*17)+")",L)
+        con.execute("insert into predictions_frozen_snapshot values (?,?,?,?,?,?,?,?)",[pid,gid,now,_npub,len(snap['anytime_td_all']),len(snap['why']),
+                    len(snap['line_math']),json.dumps(snap,default=str)])
         con.execute('commit')
     except Exception:
         con.execute('rollback');raise
-    P.log(msg);return 'ok'
+    P.log(msg+'; '+msg0);return 'ok'
 def main():
     ap=P.AP(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--game',action='append');ap.add_argument('--week',type=int);ap.add_argument('--season',type=int,default=2026)
@@ -95,6 +102,9 @@ def main():
         v=a.purge_test
         if 'test' not in v: P.log(f'ERROR purge refused: {v} is not a test model_version');return 1
         n=con.execute("select count(*) from predictions_frozen where model_version=? and is_test",[v]).fetchone()[0]
+        try: con.execute("delete from predictions_frozen_snapshot where pred_id in (select pred_id from predictions_frozen where model_version=? and is_test)",[v])
+        except Exception as e:
+            if 'does not exist' not in str(e): raise
         for t in ['prediction_grades','predictions_frozen_lines','predictions_frozen']:
             try: con.execute(f"delete from {t} where model_version=? and is_test",[v])
             except Exception as e:

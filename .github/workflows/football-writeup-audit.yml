@@ -14,7 +14,7 @@ on:
     branches: ['claude/**']
     paths: ['football/explain.py', 'football/reconcile.py', 'football/thresholds.py', 'football/metric_layer.py', 'football/r23_model.py',
             'football/volume.py', 'football/model_range.py', 'football/stale_qb_check.py', 'football/qb_notes_auto.py', 'football/gate.py',
-            'box/sync_duckdb_to_ncb.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
+            'box/sync_duckdb_to_ncb.py', 'football/plain_words.py', 'football/line_why.py', 'football/gate_reasons.py', 'tools/gate_audit.py', 'dashboard/full_dist.py', 'football/config/model_flags.json', 'football-db/pred_lib.py', 'football-db/predict.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
   workflow_dispatch:
     inputs:
       run_ids: {description: 'football-publish run ids (digits, space separated)', required: false, default: '49955507014 50186086635'}
@@ -128,10 +128,75 @@ jobs:
           ls -la /workspace/football/week7_build/R23_APPLIED.json /workspace/football/week7_build/WHY.json 2>&1 || true
           python3 tools/writeup_math_count.py --why /workspace/football/week7_build/WHY.json --label "FRESH-week$W" --samples 3 --chain-end --json /tmp/fresh.json || true
           [ -f /tmp/fresh.json ] && python3 -c "import json; r=json.load(open('/tmp/fresh.json')); print(f\"::notice title=FRESH shadow build with this commit::{r['fail']} of {r['lines']} player lines fail (math doesn't add up {r['brk']}, no number yet {r['gap']}); chain end misses {r.get('chain_end_miss')}\")"
+          echo "== gate audit (P1 item 4)"; python3 tools/gate_audit.py --dir /workspace/football --published /workspace/football/week7_build/PUBLISHED.json || true
+          grep -E "GATE REMOVED|GATE REMOVALS" /tmp/fresh_build.log | head -200 || true
+          echo "== IR moves resolved (P1 item 4)"; grep -c "IR move resolved" /workspace/football/week7_build/GATE_LOG.md 2>/dev/null || true
+          grep -E "Addison|Pacheco|RJ Harvey" /workspace/football/week7_build/GATE_LOG.md 2>/dev/null | head -10 || true
+          echo "== dashboard holds and freeze snapshot (P1 items 4-5)"
+          python3 - <<'PY' || true
+          import json, os, pickle, sys
+          sys.path[:0] = ["dashboard", "football", "football-db"]
+          import full_dist as FD, pred_lib as P
+          b = "/workspace/football/week7_build"
+          d = json.load(open(f"{b}/PUBLISHED.json"))
+          held = FD.held_from_published(d)
+          up = next((x for x in (f"{b}/US.pkl", "/workspace/football/US.pkl") if os.path.exists(x)), None)
+          us = pickle.load(open(up, "rb")) if up else {}
+          priced = [k for k in (us.get("etd") or {}) if (k[0], FD.norm_name(k[1])) in held]
+          print(f"DASHBOARD HOLDS: {len(held)} players held (Questionable/Doubtful/Out/no practice/unconfirmed role); "
+                f"{len(priced)} of them had an anytime-TD price that the dashboard now hides")
+          for k, v in list(held.items())[:12]: print("  held", k, "->", v[:80])
+          games = sorted({(i["a"], i["h"]) for i in d.get("items", []) if i.get("a")})
+          tot = [0, 0, 0, 0, 0]
+          for a_, h_ in games:
+              s = P.freeze_snapshot(f"{b}/PUBLISHED.json", d, a_, h_)
+              g, ls = P.parse_game(d, a_, h_)
+              tot[0] += sum(len(x["lines"]) + len(x["td"]) for x in s["published"]); tot[1] += len(s["anytime_td_all"])
+              tot[2] += len(s["why"]); tot[3] += len(s["line_math"]); tot[4] += len((g or {}).get("skipped") or [])
+          print(f"FREEZE SNAPSHOT over {len(games)} games: {tot[0]} published lines, {tot[1]} anytime-TD prices, {tot[2]} WHY, "
+                f"{tot[3]} LINE_MATH records; {tot[4]} non-blank published lines the freeze table cannot read")
+          PY
           echo "== QB lines"; grep -E "QB NOTES AUTO|STALE-QB|QB starter conflict|QB not verified|GATE FAIL|LINE_MATH" /tmp/fresh_build.log | head -40 || true
           [ -f /tmp/fresh.json ] || { echo "::error::the shadow full build did not produce WHY.json (see GATE FAIL above)"; exit 1; }
           python3 -c "import json,sys; r=json.load(open('/tmp/fresh.json')); bad=r['fail']+r.get('chain_end_miss',0); sys.exit(0 if (r['lines']>0 and bad==0) else 1)" \
             || { echo "::error::fresh build: write-up math check is not 0 (or no lines)"; exit 1; }
+
+  gate-week14:
+    # P1 item 4 diagnosis (read only): why the Week 14 gate removed Jordan Addison (MIN) and what the gate logs held.
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: {GH_TOKEN: '${{ github.token }}'}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Week 14 gate logs from the published artifacts
+        run: |
+          for rid in 49040065279 49143533643 49162707833 49189931307 49435883669 50186086635 49955507014; do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$rid/artifacts" --jq '.artifacts[] | select(.name | startswith("football-publish-")) | .name' | head -1)
+            [ -n "$n" ] || { echo "run $rid: no artifact"; continue; }
+            gh run download "$rid" -R "$GITHUB_REPOSITORY" -n "$n" -D "/tmp/g/$rid" >/dev/null 2>&1 || { echo "run $rid: download failed"; continue; }
+            for t in /tmp/g/$rid/week*_published.tar.gz; do [ -f "$t" ] && mkdir -p "/tmp/g/$rid/tree" && tar -xzf "$t" -C "/tmp/g/$rid/tree"; done
+            echo "== run $rid ($n)"; find "/tmp/g/$rid" \( -name 'GATE_LOG*' -o -name 'gate*.json' \) -printf '%8s %p\n'
+            for g in $(find "/tmp/g/$rid" -name 'GATE_LOG*.md'); do
+              grep -m1 -E '^Totals' "$g" | cut -c1-200
+              grep -iE 'Addison|^## MIN' "$g" | cut -c1-400
+              grep -E '^- REMOVED' "$g" | sed -E 's/^- REMOVED [^(]*\([^)]*\): //' | cut -c1-40 | sort | uniq -c | sort -rn | head -12
+            done
+            for pj in $(find "/tmp/g/$rid" -name 'PUBLISHED.json' | head -3); do
+              python3 - "$pj" <<'PY'
+          import json,sys,collections
+          sys.path.insert(0,'football-db');import pred_lib as P
+          d=json.load(open(sys.argv[1]));games=sorted({(i['a'],i['h']) for i in d.get('items',[]) if i.get('a')})
+          tot=sk=0;kinds=collections.Counter()
+          for a,h in games:
+              g,L=P.parse_game(d,a,h);tot+=len(L);s=(g or {}).get('skipped',[]);sk+=len(s)
+              for x in s: kinds[x[:60]]+=1
+              print(f"  freeze parse {a}@{h}: {len(L)} lines read ({sum(l['stat']=='anytime TD' for l in L)} anytime TD), {len(s)} not read")
+          print(f"FREEZE PARSE {sys.argv[1]}: {tot} read, {sk} not read");[print('   ',k,v) for k,v in kinds.most_common(15)]
+          PY
+            done
+            for j in $(find "/tmp/g/$rid" -name 'gate.json'); do python3 -c "import json,sys;g=json.load(open(sys.argv[1]))['teams'].get('MIN',{});print('MIN removed:',list(g.get('removed',{}).values()))" "$j"; done
+          done
 
   secrets-scan:
     runs-on: ubuntu-latest
