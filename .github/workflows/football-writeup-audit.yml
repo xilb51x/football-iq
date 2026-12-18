@@ -14,7 +14,7 @@ on:
     branches: ['claude/**']
     paths: ['football/explain.py', 'football/reconcile.py', 'football/thresholds.py', 'football/metric_layer.py', 'football/r23_model.py',
             'football/volume.py', 'football/model_range.py', 'football/stale_qb_check.py', 'football/qb_notes_auto.py', 'football/gate.py',
-            'box/sync_duckdb_to_ncb.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
+            'box/sync_duckdb_to_ncb.py', 'football/plain_words.py', 'football/line_why.py', 'football/gate_reasons.py', 'tools/gate_audit.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
   workflow_dispatch:
     inputs:
       run_ids: {description: 'football-publish run ids (digits, space separated)', required: false, default: '49955507014 50186086635'}
@@ -144,7 +144,7 @@ jobs:
     steps:
       - name: Week 14 gate logs from the published artifacts
         run: |
-          for rid in 49143083086 49153576096 49180607281 48872259545 49422433836; do
+          for rid in 49040065279 49143533643 49162707833 49189931307 49435883669; do
             n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$rid/artifacts" --jq '.artifacts[] | select(.name | startswith("football-publish-")) | .name' | head -1)
             [ -n "$n" ] || { echo "run $rid: no artifact"; continue; }
             gh run download "$rid" -R "$GITHUB_REPOSITORY" -n "$n" -D "/tmp/g/$rid" >/dev/null 2>&1 || { echo "run $rid: download failed"; continue; }

@@ -754,12 +754,16 @@ def parse_freshness_from_markdown(text, rec=None):
     qbs = {}
     for m in re.finditer(r"QB:\s+(.+?) starting for (\w+)(?: per dated QB note| \(([^)]*)\))?", text):
         qbs[m.group(2)] = {"name": m.group(1).strip(), "source": "note"}
-    for m in re.finditer(r"\*\*(\w+):\s+([^*]+)\*\*\s+.+?QB identity:\s+([^|\n]+)", text):
-        team, name, ident = m.group(1), m.group(2).strip(), m.group(3)
-        src = "confirmed" if re.search(r"game-roster starter flag|starter flag", ident, re.I) else (
-            "note" if re.search(r"dated QB note|QB note|depth chart", ident, re.I) else "unknown")
+    for m in re.finditer(r"\*\*(\w+):\s+([^*]+)\*\*\s+.+?QB identity:\s+([^|\n]+)(?:\|\s*QB note:\s*([^\n]*))?", text):
+        team, name, ident, qnote = m.group(1), m.group(2).strip(), m.group(3), m.group(4) or ""
+        # P1 item 5 (Dec 18 2026): the confirmation lives in the QB note after the '|' (qb_reconfirm.py writes
+        # "ESPN game-roster starter flag true") or in the stale-QB check ("ESPN confirms X (ESPN game-roster starter flag ...)").
+        # Reading only the text before '|' left 'Not yet confirmed' on confirmed starters.
+        conf = re.search(r"starter flag true|ESPN confirms [^;|]*\(ESPN game-roster starter flag", ident + " | " + qnote, re.I)
+        src = "confirmed" if conf else (
+            "note" if re.search(r"dated QB note|QB note|depth chart", ident, re.I) or qnote else "unknown")
         qbs.setdefault(team, {"name": name, "source": src})
-        if "starter flag" in ident.lower():
+        if conf:
             qbs[team]["source"] = "confirmed"
     if qbs:
         fr["starting_qb"] = {"teams": qbs}

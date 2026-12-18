@@ -1959,7 +1959,8 @@ def build_after_thresholds(out_dir, flags_path="model_flags.json"):
     asof = None
     try:
         import datetime as dt
-        asof = dt.datetime.now().astimezone().strftime("%b %d, %Y %-I:%M %p ET")
+        from zoneinfo import ZoneInfo  # P1 item 5: Eastern clock whatever the runner's TZ is
+        asof = dt.datetime.now(ZoneInfo("America/New_York")).strftime("%b %d, %Y %-I:%M %p ET")
     except Exception:
         pass
     recs = build_from_files(vol if os.path.exists(vol) else None, pub, game_mds, flags_path, asof=asof,
