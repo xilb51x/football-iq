@@ -56,6 +56,8 @@ def freeze(con,gid,a,now):
     elif a.force_late: asof,p,d=max(cands,key=lambda c:c[0]);late=True
     else: raise ValueError(f'{gid}: every source is as-of after kickoff ({", ".join(f"{c[1]} {c[0]}" for c in cands)}); refusing (post-kickoff data)')
     g,lines=P.parse_game(d,away,home)
+    if g and g.get('skipped'):
+        P.log(f"WARN {gid}: {len(g['skipped'])} published lines the freeze could not read (not frozen): "+' || '.join(x[:90] for x in g['skipped'][:5]))
     if g is None or g['pred_winner'] is None or g['pred_total'] is None: raise ValueError(f'{gid}: winner/margin/total not found in {p}')
     nbt=bt_floors(con,away,home,lines,f'W{week}') if (a.test and g['line_form']=='median') else 0
     pw=None if g['pred_winner']=='TIE' else round(phi(g['pred_margin']/P.P_WIN_SD),3)

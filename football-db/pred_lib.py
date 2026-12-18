@@ -97,7 +97,9 @@ def parse_game(d,away,home,team_full=None):
         team=i['team']
         for s in i.get('lines',[]):
             s0=strip_tag(s);m=RE_FLOOR.match(s0)
-            if not m: continue
+            if not m:
+                g.setdefault('skipped',[]).append(s0)   # P1 item 5 (Dec 18 2026): a line the freeze cannot read is reported, never dropped silently
+                continue
             who=m['who'];st=canon(m['stat']);v=float(m['v'])
             dd=disp.get((norm_name(who),st))
             if dd: fl,pr,ce,lp,txt=dd
@@ -108,6 +110,7 @@ def parse_game(d,away,home,team_full=None):
                               td_prob=None,lower_prob_flag=bool(lp),line_text=txt))
         for s in i.get('td') or []:
             m=RE_TD.match(strip_tag(s))
+            if not m and strip_tag(s).strip(): g.setdefault('skipped',[]).append(strip_tag(s))
             if m:
                 tdd=[x for x in (i.get('td_display') or []) if x.startswith(f"- {m['who']} anytime")]
                 lines.append(dict(team=team,player=m['who'],stat='anytime TD',floor=None,prediction=1.0,ceiling=None,

@@ -14,7 +14,7 @@ on:
     branches: ['claude/**']
     paths: ['football/explain.py', 'football/reconcile.py', 'football/thresholds.py', 'football/metric_layer.py', 'football/r23_model.py',
             'football/volume.py', 'football/model_range.py', 'football/stale_qb_check.py', 'football/qb_notes_auto.py', 'football/gate.py',
-            'box/sync_duckdb_to_ncb.py', 'football/plain_words.py', 'football/line_why.py', 'football/gate_reasons.py', 'tools/gate_audit.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
+            'box/sync_duckdb_to_ncb.py', 'football/plain_words.py', 'football/line_why.py', 'football/gate_reasons.py', 'tools/gate_audit.py', 'football-db/pred_lib.py', 'football-db/predict.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
   workflow_dispatch:
     inputs:
       run_ids: {description: 'football-publish run ids (digits, space separated)', required: false, default: '49955507014 50186086635'}
@@ -142,9 +142,10 @@ jobs:
     timeout-minutes: 15
     env: {GH_TOKEN: '${{ github.token }}'}
     steps:
+      - uses: actions/checkout@v4
       - name: Week 14 gate logs from the published artifacts
         run: |
-          for rid in 49040065279 49143533643 49162707833 49189931307 49435883669; do
+          for rid in 49040065279 49143533643 49162707833 49189931307 49435883669 50186086635 49955507014; do
             n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$rid/artifacts" --jq '.artifacts[] | select(.name | startswith("football-publish-")) | .name' | head -1)
             [ -n "$n" ] || { echo "run $rid: no artifact"; continue; }
             gh run download "$rid" -R "$GITHUB_REPOSITORY" -n "$n" -D "/tmp/g/$rid" >/dev/null 2>&1 || { echo "run $rid: download failed"; continue; }
@@ -154,6 +155,19 @@ jobs:
               grep -m1 -E '^Totals' "$g" | cut -c1-200
               grep -iE 'Addison|^## MIN' "$g" | cut -c1-400
               grep -E '^- REMOVED' "$g" | sed -E 's/^- REMOVED [^(]*\([^)]*\): //' | cut -c1-40 | sort | uniq -c | sort -rn | head -12
+            done
+            for pj in $(find "/tmp/g/$rid" -name 'PUBLISHED.json' | head -3); do
+              python3 - "$pj" <<'PY'
+          import json,sys,collections
+          sys.path.insert(0,'football-db');import pred_lib as P
+          d=json.load(open(sys.argv[1]));games=sorted({(i['a'],i['h']) for i in d.get('items',[]) if i.get('a')})
+          tot=sk=0;kinds=collections.Counter()
+          for a,h in games:
+              g,L=P.parse_game(d,a,h);tot+=len(L);s=(g or {}).get('skipped',[]);sk+=len(s)
+              for x in s: kinds[x[:60]]+=1
+              print(f"  freeze parse {a}@{h}: {len(L)} lines read ({sum(l['stat']=='anytime TD' for l in L)} anytime TD), {len(s)} not read")
+          print(f"FREEZE PARSE {sys.argv[1]}: {tot} read, {sk} not read");[print('   ',k,v) for k,v in kinds.most_common(15)]
+          PY
             done
             for j in $(find "/tmp/g/$rid" -name 'gate.json'); do python3 -c "import json,sys;g=json.load(open(sys.argv[1]))['teams'].get('MIN',{});print('MIN removed:',list(g.get('removed',{}).values()))" "$j"; done
           done
