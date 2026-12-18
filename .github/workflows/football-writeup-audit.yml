@@ -1,4 +1,4 @@
-# football-writeup-audit v1.1 (Dec 18 2026, P0 item 1): read-only count of write-up math-check failures.
+# football-writeup-audit v1.2 (Dec 18 2026, P0 item 1): read-only count of write-up math-check failures.
 # Job "published": downloads the artifacts of the given football-publish runs (the exact build files that were published,
 #   including week<N>_published.tar.gz from a full run), counts their WHY.json as published ("before"), then rebuilds WHY.json
 #   from the same build files with main's code and with this commit's code ("after").
@@ -112,7 +112,16 @@ jobs:
           PYB=$(command -v python3); sudo ln -sf "$PYB" /usr/bin/python3; python3 -m venv --system-site-packages /workspace/football/.venv
       - name: Shadow full build (no push, no NCB, no deploy)
         run: |
-          bash box/publish_runner.sh full 2>&1 | tail -60 || true
+          bash box/publish_runner.sh full > /tmp/fresh_build.log 2>&1 || true
+          tail -60 /tmp/fresh_build.log
+          echo "== gate diagnostics (QB lines and any GATE FAIL team)"
+          for t in $(grep -oE 'GATE FAIL: [A-Z]{2,3} QB' /tmp/fresh_build.log | awk '{print $3}' | sort -u); do
+            for g in /workspace/football/GATE_LOG.md /workspace/football/week7_build/GATE_LOG.md /workspace/football/week7/GATE_LOG.md; do
+              [ -f "$g" ] && { echo "-- $g ($t)"; awk -v t="## $t:" 'index($0,t)==1{p=1;print;next} /^## /{p=0} p' "$g" | grep -iE 'QB|REMOVED|FLAG' | head -40; }
+            done
+            python3 -c "import json,sys,glob;t=sys.argv[1];g=json.load(open('/workspace/football/gate.json'))['teams'].get(t,{});print('gate.json',t,'removed:',[v for v in g.get('removed',{}).values()][:30]);print('flags:',list(g.get('flags',{}).values())[:10])" "$t" 2>&1 | head -20
+            for n in /workspace/football/notes/week*.json; do python3 -c "import json,sys;d=json.load(open(sys.argv[1]));q=(d.get('qb') or d.get('QB') or {});print(sys.argv[1],sys.argv[2],q.get(sys.argv[2]) if isinstance(q,dict) else '')" "$n" "$t" 2>/dev/null | tail -1; done
+          done
           W=$(python3 -c "import json;print(json.load(open('/workspace/football/week.json'))['week'])")
           ls -la /workspace/football/week7_build/R23_APPLIED.json /workspace/football/week7_build/WHY.json 2>&1 || true
           python3 tools/writeup_math_count.py --why /workspace/football/week7_build/WHY.json --label "FRESH-week$W" --samples 3 --chain-end --json /tmp/fresh.json || true

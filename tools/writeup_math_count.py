@@ -20,7 +20,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "football"))
-VERSION = "writeup_math_count v1.1"
+VERSION = "writeup_math_count v1.2"
 
 
 def ends_at_published(r):
@@ -63,7 +63,22 @@ def rebuild(week_dir, out_dir, flags_path=None):
     pub = os.path.join(week_dir, "PUBLISHED.json")
     mds = sorted(glob.glob(os.path.join(week_dir, "*_at_*.md")))
     out = os.path.join(out_dir, "WHY.json")
-    E.build_from_files(vol if os.path.exists(vol) else None, pub, mds, flags_path, asof="rebuild", out_path=out)
+    recs = E.build_from_files(vol if os.path.exists(vol) else None, pub, mds, flags_path, asof="rebuild", out_path=out)
+    if hasattr(E, "load_r23"):  # diagnostics: how many learned-model lines were found and attached (football numbers only)
+        r23 = E.load_r23(week_dir) or []
+        att = sum(1 for r in recs or [] if r.get("r23"))
+        print(f"{VERSION} rebuild {week_dir}: learned-model records loaded {len(r23)} "
+              f"(exact {sum(1 for x in r23 if x.get('exact'))}), attached to {att} published lines")
+        for x in r23[:3]:
+            print("   r23 sample:", {k: x.get(k) for k in ("game", "name", "team", "stat", "v0", "pred")})
+        pm = os.path.join(week_dir, "PUBLISHED_MEDIANS.md")
+        if os.path.exists(pm):
+            ln = [l.rstrip() for l in open(pm) if "R23" in l][:2]
+            for l in ln:
+                print("   medians sample:", l[:220])
+        pr = [r for r in E.parse_published_triplets(json.load(open(pub))) if r.get("stat") in ("rush att", "receptions")][:2]
+        for r in pr:
+            print("   published sample:", {k: r.get(k) for k in ("away", "home", "team", "player", "player_short", "stat", "prediction")})
     return out
 
 
