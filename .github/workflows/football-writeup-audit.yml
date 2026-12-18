@@ -1,4 +1,4 @@
-# football-writeup-audit v1.3 (Dec 18 2026, P0 item 1): read-only count of write-up math-check failures.
+# football-writeup-audit v1.4 (Dec 18 2026; v1.4 = P2: team lines count, unit-tests job, 2026 feed check): read-only count of write-up math-check failures.
 # Job "published": downloads the artifacts of the given football-publish runs (the exact build files that were published,
 #   including week<N>_published.tar.gz from a full run), counts their WHY.json as published ("before"), then rebuilds WHY.json
 #   from the same build files with main's code and with this commit's code ("after").
@@ -14,7 +14,7 @@ on:
     branches: ['claude/**']
     paths: ['football/explain.py', 'football/reconcile.py', 'football/thresholds.py', 'football/metric_layer.py', 'football/r23_model.py',
             'football/volume.py', 'football/model_range.py', 'football/stale_qb_check.py', 'football/qb_notes_auto.py', 'football/gate.py',
-            'box/sync_duckdb_to_ncb.py', 'football/plain_words.py', 'football/line_why.py', 'football/gate_reasons.py', 'tools/gate_audit.py', 'dashboard/full_dist.py', 'football/config/model_flags.json', 'football-db/pred_lib.py', 'football-db/predict.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
+            'box/sync_duckdb_to_ncb.py', 'football/plain_words.py', 'football/line_why.py', 'football/gate_reasons.py', 'tools/gate_audit.py', 'dashboard/full_dist.py', 'football/config/model_flags.json', 'football-db/pred_lib.py', 'football-db/predict.py', 'dashboard/export_slate.py', 'dashboard/web/app.js', 'football/metric_layer.py', 'tools/feed_check.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
   workflow_dispatch:
     inputs:
       run_ids: {description: 'football-publish run ids (digits, space separated)', required: false, default: '49955507014 50186086635'}
@@ -112,6 +112,11 @@ jobs:
           cp -f backtest/grading.py /workspace/football/backtest/grading.py
           pip install -q -r requirements-actions.txt
           PYB=$(command -v python3); sudo ln -sf "$PYB" /usr/bin/python3; python3 -m venv --system-site-packages /workspace/football/.venv
+      - name: This season's free feeds (P2 item 7, read only)
+        run: |
+          # no --week: the newest week in this season's play-by-play sets the reference (week.json can be behind)
+          python3 tools/feed_check.py --season 2026 --json /tmp/FEEDS.json || true
+          [ -s /tmp/FEEDS.json ] && echo "FIQ_FEEDS_JSON=/tmp/FEEDS.json" >> "$GITHUB_ENV" || true
       - name: Shadow full build (no push, no NCB, no deploy)
         run: |
           bash box/publish_runner.sh full > /tmp/fresh_build.log 2>&1 || true
@@ -155,6 +160,33 @@ jobs:
               tot[2] += len(s["why"]); tot[3] += len(s["line_math"]); tot[4] += len((g or {}).get("skipped") or [])
           print(f"FREEZE SNAPSHOT over {len(games)} games: {tot[0]} published lines, {tot[1]} anytime-TD prices, {tot[2]} WHY, "
                 f"{tot[3]} LINE_MATH records; {tot[4]} non-blank published lines the freeze table cannot read")
+          import explain as EX, export_slate as ES, plain_words as PW
+          recs = EX.load_whys([f"{b}/WHY.json"])
+          sg, n_tl, n_pr = {}, 0, 0
+          for a_, h_ in games:
+              g, ls = P.parse_game(d, a_, h_)
+              sg[(a_, h_)] = {"away": a_, "home": h_, "team_lines": ES.team_lines_from(ls)}
+              n_tl += len(sg[(a_, h_)]["team_lines"]); n_pr += len((g or {}).get("game_props") or [])
+          n_w = ES.attach_team_why(sg, recs)
+          leaks = sum(bool(PW.find_leaks(t["why"]["text"])) for x in sg.values() for t in x["team_lines"])
+          try:
+              ma = json.load(open(f"{b}/METRICS_APPLIED.json"))
+              from collections import Counter
+              c = Counter(m.get("status") for ln in ma.get("lines") or [] for m in ln.get("metrics") or [])
+              reg = ma.get("registry") or []
+              print(f"METRIC FEEDS (P2 item 7): record statuses {dict(c)}; registry {len(reg)} metrics, "
+                    f"{sum(1 for r in reg if r.get('carried_by') or r.get('carried_by_team_points'))} carried by a volume or team-points rule, "
+                    f"feed labels {dict(Counter(r.get('feed') for r in reg))}")
+          except Exception as e:
+              print("METRIC FEEDS: no METRICS_APPLIED.json", e)
+          print(f"TEAM LINES (P2 item 6): {n_tl} team lines on {len(games)} games ({n_w} with the build write-up, "
+                f"{n_tl - n_w} with the plain fallback), {n_pr} game props; {leaks} write-ups with internal words")
+          for x in list(sg.values())[:1]:
+              for t in x["team_lines"][:2]: print("  sample", t["team"], t["stat"], "->", t["why"]["text"][:160].replace("\n", " | "))
+          from collections import Counter as _C
+          print(f"TEAM LINES held back (build write-up had internal words, plain write-up used): {len({(a, b) for a, b, _, _ in ES.LAST_LEAKS})} lines; "
+                f"by stat {dict(_C(b for a, b, _, _ in {(a, b, 0, 0) for a, b, _, _ in ES.LAST_LEAKS}))}; "
+                f"matches {_C((w, h) for _, _, w, h in ES.LAST_LEAKS).most_common(8)}")
           PY
           echo "== QB lines"; grep -E "QB NOTES AUTO|STALE-QB|QB starter conflict|QB not verified|GATE FAIL|LINE_MATH" /tmp/fresh_build.log | head -40 || true
           [ -f /tmp/fresh.json ] || { echo "::error::the shadow full build did not produce WHY.json (see GATE FAIL above)"; exit 1; }
@@ -197,6 +229,25 @@ jobs:
             done
             for j in $(find "/tmp/g/$rid" -name 'gate.json'); do python3 -c "import json,sys;g=json.load(open(sys.argv[1]))['teams'].get('MIN',{});print('MIN removed:',list(g.get('removed',{}).values()))" "$j"; done
           done
+
+  unit-tests:
+    # P2 (Dec 18 2026): dashboard unit tests (node + python) and the repo test suite, so every branch push shows them.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: requirements-actions.txt}
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - name: Dashboard and model tests
+        run: |
+          pip install -q -r requirements-actions.txt pytest
+          f=0; for t in dashboard/tests/*.mjs; do node "$t" >/tmp/t.log 2>&1 && echo "PASS $t" || { echo "FAIL $t"; tail -5 /tmp/t.log; f=$((f+1)); }; done
+          for t in dashboard/tests/team_lines_test.py dashboard/tests/full_dist_test.py dashboard/tests/game_bets_test.py; do python3 "$t" >/tmp/t.log 2>&1 && echo "PASS $t" || { echo "FAIL $t"; tail -8 /tmp/t.log; f=$((f+1)); }; done
+          python3 -m pytest -q -p no:cacheprovider 2>&1 | tail -25 || true
+          echo "::notice title=dashboard tests::$f failing dashboard test files"
+          [ "$f" = 0 ]
 
   secrets-scan:
     runs-on: ubuntu-latest

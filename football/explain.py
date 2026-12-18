@@ -50,6 +50,7 @@ LABEL = {
     "rush yds": "Rushing yards", "receptions": "Receptions", "rec yds": "Receiving yards",
     "rush+rec yds": "Rush + receiving yards", "team points": "Team points",
     "team total yards": "Team total yards", "team sacks": "Team sacks",
+    "team FGs": "Team field goals",   # P2 Dec 18 2026: was shown as "team fgs"
     "game": "Game totals and margin",
 }
 
@@ -733,8 +734,14 @@ def unused_metrics(ml):
     for r in reg:
         if not isinstance(r, dict) or r.get("id") in used or r.get("id") in getattr(PW, "FACTOR_SKIP", ()):
             continue
+        # P2 Dec 18 2026: context-only items (shown, never used in a number) are not "unused", and the internal id is never printed
+        # (Week 15 team-points write-ups said "... (sleeper_context)").
+        if r.get("role") == "context" or (PW.FACTORS.get(r.get("id")) or (None,))[0] == PW.T_CTX:
+            continue
         t = PW.factor_text(r.get("id"), None)
-        out.append(f"{(t or {}).get('name') or r.get('label') or r.get('id')} ({r.get('id')})")
+        nm = (t or {}).get("name") or r.get("label")
+        if nm:
+            out.append(nm)
     return out
 
 
@@ -780,7 +787,9 @@ def _render_metric_layer(rec):
                 if rec.get("crew_status") != "assigned":
                     bit += "; assignment missing or neutral 0 (fail-closed when the crew is unknown)"
             parts.append(bit)
-        tag = {"proxy": " [proxy source]", "partial-data": " [real source only where published]"}.get(m.get("status"), "")
+        tag = {"proxy": " [proxy source]", "partial-data": " [real source only where published]",
+               "unavailable": " [this season's feed not published]", "stale": " [this season's feed behind]",
+               "prior only": " [last season's rates plus live stand-ins]"}.get(m.get("status"), "")
         lines.append(f"- {m['metric']}{tag}: {'; '.join(parts)}. Moved this line {m['delta']:+.1f}.")
     if ln.get("range"):
         lines.append("The metric layer moves only the prediction. The floor and ceiling are the model's own 10th and 90th percentiles around "
@@ -1385,6 +1394,12 @@ def factor_section(ln, stat, unit, opp, pred_in, unused=None, name=None):
         if nodata:
             L.append("- Not enough weeks of data yet to move a number: " + "; ".join(PW.factor_text(m["metric_id"], opp)["name"] for m in nodata) + ".")
             sect = True
+        for _fs, _txt in (("unavailable", "This season's data feed is not published, so these stay at their earlier-season values"),
+                          ("stale", "This season's data feed is more than a week behind, so these use the newest week that is published")):
+            _ids = [m["metric_id"] for m in metric_rows(ln) if m.get("status") == _fs and m["metric_id"] not in PW.FACTOR_SKIP]
+            if _ids:   # P2 item 7 (Dec 18 2026): a missing or late feed is named, never shown as if it were current
+                L.append(f"- {_txt}: " + "; ".join((PW.factor_text(i, opp) or {}).get("name") or i for i in _ids) + ".")
+                sect = True
         if unused:
             L.append("- Flagged, used in no number on any line this week: " + "; ".join(unused) + ".")
             sect = True

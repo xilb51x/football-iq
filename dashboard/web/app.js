@@ -367,7 +367,7 @@ const OS = { open: new Set(), keep: false, restoring: false, wired: false };
 const OS_LS = "fiq_keep_sections_open";
 // [css selector, attribute that holds the stable id]
 const OS_KINDS = [["details.game-bets", "data-gb"], ["details.gb-sec", "data-gbsec"], ["details.player", "data-player"],
-  ["details.line", "data-line"], ["details.mkt", "data-mkt"]];
+  ["details.line", "data-line"], ["details.mkt", "data-mkt"], ["details.team-lines", "data-tl"]];
 function osKey(d) {
   for (const [sel, attr] of OS_KINDS) if (d.matches(sel) && d.hasAttribute(attr)) return sel + "#" + d.getAttribute(attr);
   return null;
@@ -476,6 +476,8 @@ function renderBoard() {
     if (mp) card.append(mp);
     const gb = showGb ? renderGameBets(g, !canAddLeg(g, isCombo()), wantGame ? F.stat : "") : null;
     if (gb) card.append(gb);
+    const tlb = !F.stat ? renderTeamLines(g) : null;
+    if (tlb) card.append(tlb);
     if (F.stat === "anytime TD") {
       card.append(el("p", { class: "atd-note muted small", text: "Anytime TD lists every player the model projected a TD chance for, including below 50%. No is often the stronger side. A badge marks No or Under at 65% or higher." }));
     }
@@ -690,6 +692,37 @@ function renderGameBets(g, locked, onlyStat) {
   group("game winner", "Game winner");
   group("spread", "Spread lines");
   group("total pts", "Total points");
+  return box;
+}
+
+// ---------- team lines and game props (P2 item 6, Dec 18 2026): DISPLAY ONLY, from slate games[].team_lines / game_props ----------
+const TEAM_STAT_LABEL = { "team points": "Points", "team FGs": "Field goals", "team sacks": "Sacks by defense", "team total yards": "Total yards" };
+const TEAM_STAT_ORDER = Object.keys(TEAM_STAT_LABEL);
+function teamLineRows(g) {
+  return [...((g && g.team_lines) || [])].filter(t => t && TEAM_STAT_LABEL[t.stat])
+    .sort((a, b) => (a.team === g.away ? 0 : 1) - (b.team === g.away ? 0 : 1) || TEAM_STAT_ORDER.indexOf(a.stat) - TEAM_STAT_ORDER.indexOf(b.stat))
+    .map(t => ({ ...t, line_id: `${g.game_id}|team|${t.team}|${t.stat}`, game_id: g.game_id, player: t.team, kind: "team",
+      label: TEAM_STAT_LABEL[t.stat], nums: t.floor == null ? `${fmtNum(t.prediction)}` : `${fmtNum(t.floor)} / ${fmtNum(t.prediction)} / ${fmtNum(t.ceiling)}` }));
+}
+function renderTeamLines(g) {
+  const rows = teamLineRows(g), props = (g && g.game_props) || [];
+  if (!rows.length && !props.length) return null;
+  const box = el("details", { class: "game-bets team-lines", "data-tl": g.game_id },
+    el("summary", { class: "gb-head" }, el("span", { class: "stat", text: `Team lines and game props · ${g.away} @ ${g.home}` }),
+      el("span", { class: "psum muted small", text: `${rows.length} team lines · ${props.length} props` }), el("span", { class: "chev", text: "\u25be" })));
+  if (rows.length) {
+    const sec = el("div", { class: "gb-sec" }, el("div", { class: "stat muted small", text: "Floor / prediction / ceiling. Display only: not sendable." }));
+    for (const t of rows) {
+      sec.append(el("div", { class: "tl-row" }, el("b", { text: t.team }), el("span", { text: ` ${t.label} ` }),
+        el("span", { class: "num", text: t.nums }), " ", whyButton(g, { ...t, why: t.why }, "Why")));
+    }
+    box.append(sec);
+  }
+  if (props.length) {
+    const ul = el("ul", { class: "gb-sec tl-props" });
+    for (const p of props) ul.append(el("li", { text: String(p) }));
+    box.append(el("div", { class: "stat muted small", text: "Game props (leaders and yes / no calls from the published list)" }), ul);
+  }
   return box;
 }
 
