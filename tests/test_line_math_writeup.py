@@ -73,3 +73,32 @@ def test_factor_layer_scale_shown():
     lm, pub = _rec("team total yards", 340, 355, dict(kind="normal", p20=290, p50=340), mode="ml", scale=355 / 340)
     lines = _ok(RC.reconcile_line_math("team total yards", lm, pub), 355)
     assert any("Football-factor layer" in ln for ln in lines)
+
+
+def test_pass_yds_pull_and_stacked_cap_add_up():
+    """NYG McCarthy Week 15: IQ fade -10%, pull 213 -> 189, stacked cut capped at -15% -> 201."""
+    drv = ("att x YPA 7.04 (75/25 season/L2 per backtest R13, shrunk) 1.00; IQ fade -10%; 3.3 median pulled to floor band 213 -> 189 (-11%); "
+           "IQ+3.3 stacked cut capped at -15% (TNF fix 1)")
+    vol = {"model_floor": 150, "model_prediction": 201.0, "model_ceiling": 250, "driver": drv}
+    sib = {"pass att": {"median": 213 / 0.9 / 7.04}}
+    res = RC.reconcile_volume_line("pass yds", vol, pub={"floor": 150, "prediction": 205, "ceiling": 250}, sibling=sib)
+    bad = [i for i in res["issues"] if i["severity"] in ("break", "gap")]
+    assert not bad, bad
+    assert any("Combined cut limited to -15%" in s["label"] for s in res["steps"])
+    assert res["steps"][-1]["label"] == "Published: floor 150, prediction 205, ceiling 250."
+
+
+def test_rec_yds_start_uses_printed_target_count():
+    drv = ("targets x yds/tgt 4.80 (targets 3.05); team-reconciled x1.12 (team rec yds = QB pass yds median 273; unlisted 36); "
+           "published calibration x0.94 (uncalibrated median 16.4; walk-forward 2026 fit)")
+    vol = {"model_floor": 5, "model_prediction": 15.4, "model_ceiling": 30, "driver": drv}
+    res = RC.reconcile_volume_line("rec yds", vol, pub={"floor": 5, "prediction": 15, "ceiling": 30})
+    assert res["steps"][0]["label"].startswith("Start: 3.05 targets")
+    assert not [i for i in res["issues"] if i["severity"] in ("break", "gap")], res["issues"]
+
+
+def test_qb_rush_yds_start_uses_printed_attempts():
+    drv = ("rush att 6.70 x YPC 5.00 (shrunk toward 5.0 over 20 att); published calibration x0.91 (uncalibrated median 33.5; walk-forward 2026 fit)")
+    vol = {"model_floor": 15, "model_prediction": 30.5, "model_ceiling": 50, "driver": drv}
+    res = RC.reconcile_volume_line("rush yds", vol, pub={"floor": 15, "prediction": 30, "ceiling": 50})
+    assert not [i for i in res["issues"] if i["severity"] in ("break", "gap")], res["issues"]

@@ -27,8 +27,9 @@ def test_check_down_and_cap_chain_multiplies_out():
     assert ids[:2] == ["start", "mod"] and "cap" in ids and "cal" in ids
     cap = next(s for s in res["steps"] if s["id"] == "cap")
     assert abs(cap["after"] - 4.0) < 0.01
-    # the cap clause names modifiers without their numbers: reported, never hidden
-    assert any(i["code"] == "no_number" for i in res["issues"])
+    # the cap clause names modifiers without their numbers: still reported (as a note, Dec 18 2026: the combined effect is
+    # printed and the cap replaces it, so the arithmetic from core to the capped number is complete)
+    assert any(i["code"] == "cap_names" and i["severity"] == "note" for i in res["issues"])
 
 
 def test_unstated_adjustment_is_a_break():

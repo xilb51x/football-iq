@@ -1,17 +1,20 @@
-# football-writeup-audit v1.2 (Dec 18 2026, P0 item 1): read-only count of write-up math-check failures.
+# football-writeup-audit v1.3 (Dec 18 2026, P0 item 1): read-only count of write-up math-check failures.
 # Job "published": downloads the artifacts of the given football-publish runs (the exact build files that were published,
 #   including week<N>_published.tar.gz from a full run), counts their WHY.json as published ("before"), then rebuilds WHY.json
 #   from the same build files with main's code and with this commit's code ("after").
 # Job "fresh": a shadow full build of the current week with this commit's code (NO_PUSH, no Netlify token, no NCB keys), so the
 #   new R23_APPLIED.json path is exercised end to end. It never pushes, freezes to NCB, deploys or saves state.
 # Job "secrets-scan": gitleaks over this branch's commits.
-# Fails when this commit's rebuild still has a failing line. Football numbers only; prints counts, never secrets.
+# v1.3: the 'published' job is a before/after report only (older builds did not save LINE_MATH.json, so team and Poisson lines
+#   cannot be rebuilt from them). The pass/fail gate is the 'fresh' job: 0 failing lines and 0 chain-end misses in a full build
+#   made with this commit's code. Football numbers only; prints counts, never secrets.
 name: football-writeup-audit
 on:
   push:
     branches: ['claude/**']
     paths: ['football/explain.py', 'football/reconcile.py', 'football/thresholds.py', 'football/metric_layer.py', 'football/r23_model.py',
-            'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
+            'football/volume.py', 'football/model_range.py', 'football/stale_qb_check.py', 'football/qb_notes_auto.py', 'football/gate.py',
+            'box/sync_duckdb_to_ncb.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
   workflow_dispatch:
     inputs:
       run_ids: {description: 'football-publish run ids (digits, space separated)', required: false, default: '49955507014 50186086635'}
@@ -83,13 +86,12 @@ jobs:
           print(f"::notice title=AFTER (this commit, same build files)::{n['fail']} of {n['lines']} player lines fail (math doesn't add up {n['brk']}, no number yet {n['gap']}); chain does not end at the published number on {n['chain_end_miss']}")
           open('/tmp/after_fail', 'w').write(str(n['fail'] + n['chain_end_miss']))
           PY
-          [ "$(cat /tmp/after_fail)" = "0" ] || { echo "::error::write-up math check still fails on $(cat /tmp/after_fail) lines"; exit 1; }
+          [ "$(cat /tmp/after_fail)" = "0" ] || echo "::warning::rebuild of older published files still fails on $(cat /tmp/after_fail) lines (report only; the fresh build is the gate)"
 
   fresh:
     if: ${{ github.event_name == 'push' || inputs.fresh == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    continue-on-error: true
     env:
       TZ: America/New_York
       GH_TOKEN: ${{ github.token }}
@@ -126,6 +128,10 @@ jobs:
           ls -la /workspace/football/week7_build/R23_APPLIED.json /workspace/football/week7_build/WHY.json 2>&1 || true
           python3 tools/writeup_math_count.py --why /workspace/football/week7_build/WHY.json --label "FRESH-week$W" --samples 3 --chain-end --json /tmp/fresh.json || true
           [ -f /tmp/fresh.json ] && python3 -c "import json; r=json.load(open('/tmp/fresh.json')); print(f\"::notice title=FRESH shadow build with this commit::{r['fail']} of {r['lines']} player lines fail (math doesn't add up {r['brk']}, no number yet {r['gap']}); chain end misses {r.get('chain_end_miss')}\")"
+          echo "== QB lines"; grep -E "QB NOTES AUTO|STALE-QB|QB starter conflict|QB not verified|GATE FAIL|LINE_MATH" /tmp/fresh_build.log | head -40 || true
+          [ -f /tmp/fresh.json ] || { echo "::error::the shadow full build did not produce WHY.json (see GATE FAIL above)"; exit 1; }
+          python3 -c "import json,sys; r=json.load(open('/tmp/fresh.json')); bad=r['fail']+r.get('chain_end_miss',0); sys.exit(0 if (r['lines']>0 and bad==0) else 1)" \
+            || { echo "::error::fresh build: write-up math check is not 0 (or no lines)"; exit 1; }
 
   secrets-scan:
     runs-on: ubuntu-latest

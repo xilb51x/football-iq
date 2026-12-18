@@ -89,7 +89,7 @@ def parse_driver(stat, driver, vol_by_stat=None):
         else:
             out["mods"].append({"label": "Fit to his quarterback's projected total", "factor": float(m.group("f")), "kind": "mult"})
     for chunk in re.split(r";\s*", d):
-        if "calibration" in chunk or "team-reconciled" in chunk or "uncalibrated" in chunk or "TWO-NOTCH" in chunk:
+        if "calibration" in chunk or "team-reconciled" in chunk or "uncalibrated" in chunk or "TWO-NOTCH" in chunk or "stacked cut capped" in chunk:
             continue
         pm = re.search(r"(?P<label>[A-Za-z0-9./§ \-]+?)\s*(?P<pct>[+-]\d+(?:\.\d+)?)%", chunk)
         if pm and not re.search(r"share|rate|pass rate|catch%|comp%|\bn=|season|last", pm.group("label")):
@@ -99,10 +99,11 @@ def parse_driver(stat, driver, vol_by_stat=None):
                    "wind": "Wind", "IQ fade": "Defense-advantage fade", "IQ lead-cut": "Lead-script cut"}.get(lab, lab)
             out["mods"].append({"label": lab, "factor": 1 + float(pm.group("pct")) / 100.0, "kind": "pct", "pct": float(pm.group("pct"))})
     # Fix D (Dec 5 2026): the volume model now prints these factors; read them instead of flagging them as unnumbered
-    for fm in re.finditer(r"(?P<label>script (?:LEAD|TRAIL)|IQ lead-cut|8\.2 circadian) x(?P<f>\d+(?:\.\d+)?)", d):
+    for fm in re.finditer(r"(?P<label>script (?:LEAD|TRAIL)|IQ lead-cut|8\.2 circadian|wind|7\.3 coverage) x(?P<f>\d+(?:\.\d+)?)", d):
         f = float(fm.group("f"))
         if abs(f - 1.0) > 1e-9:
-            lab = {"IQ lead-cut": "Lead-script cut", "8.2 circadian": "Body-clock (circadian) efficiency"}.get(fm.group("label"), "Game script (" + fm.group("label").split()[-1].lower() + ")")
+            lab = {"IQ lead-cut": "Lead-script cut", "8.2 circadian": "Body-clock (circadian) efficiency", "wind": "Wind",
+                   "7.3 coverage": "Coverage defender matchup"}.get(fm.group("label"), "Game script (" + fm.group("label").split()[-1].lower() + ")")
             out["mods"].append({"label": lab, "factor": f, "kind": "pct", "pct": (f - 1.0) * 100.0})
     pm_ = re.search(r"median pulled to floor band (?P<a>\d+(?:\.\d+)?) -> (?P<b>\d+(?:\.\d+)?)", d)
     if pm_:
@@ -126,7 +127,7 @@ def parse_driver(stat, driver, vol_by_stat=None):
         R, S = float(m.group("R")), float(m.group("S")) / 100
         out["start"] = R * S
         out["start_text"] = f"{_f(R)} team designed runs × {S*100:.1f}% of the carries"
-    m = re.search(r"(?:carries|rush att) x YPC (?P<Y>[\d.]+)", d)
+    m = re.search(r"(?:carries|rush att(?: [\d.]+)?) x YPC (?P<Y>[\d.]+)", d)
     if m:
         out["ypc"] = float(m.group("Y"))
     # P0 Dec 18 2026: a QB's rush attempts start from his designed runs plus scrambles (volume.py prints both)
@@ -137,6 +138,18 @@ def parse_driver(stat, driver, vol_by_stat=None):
     m = re.search(r"targets x yds/tgt (?P<Y>[\d.]+)", d)
     if m:
         out["ypt"] = float(m.group("Y"))
+    # P0 Dec 18 2026: volume.py now prints the target count and every yards factor, so the start is exact
+    m = re.search(r"targets x yds/tgt (?P<Y>[\d.]+) \(targets (?P<T>[\d.]+)\)", d)
+    if m and out["start"] is None:
+        out["start"] = float(m.group("T")) * float(m.group("Y"))
+        out["start_text"] = f"{m.group('T')} targets × {m.group('Y')} yards per target"
+    m = re.search(r"rush att (?P<A>[\d.]+) x YPC (?P<Y>[\d.]+)", d)
+    if m and out["start"] is None:
+        out["start"] = float(m.group("A")) * float(m.group("Y"))
+        out["start_text"] = f"{m.group('A')} rush attempts × {m.group('Y')} yards per carry"
+    m = re.search(r"stacked cut capped at (?P<c>[+-]?\d+(?:\.\d+)?)%", d)
+    if m:
+        out["stack_cap"] = float(m.group("c"))
     m = re.search(r"att x YPA (?P<Y>[\d.]+)", d)
     if m:
         out["ypa"] = float(m.group("Y"))
@@ -197,7 +210,7 @@ def reconcile_volume_line(stat, vol, layer=None, pub=None, sibling=None):
         names = cap.get("names") or []
         unnum = [n for n in names if not re.search(r"\d", n)]
         if unnum or names:
-            issues.append(_issue("no_number", "gap", "The cap clause lists the situation modifiers (" + "; ".join(names[:5]) + ") but prints only their combined effect, not each one's number."))
+            issues.append(_issue("cap_names", "note", "The cap clause lists the situation modifiers (" + "; ".join(names[:5]) + "); only their combined effect is printed, and the cap replaces it."))
     for m in fit_mods:
         if run is None:
             break
@@ -252,6 +265,16 @@ def reconcile_volume_line(stat, vol, layer=None, pub=None, sibling=None):
             steps.append({"id": "mod", "label": f"Pulled halfway toward the floor band (rule 3.3): {num(a_, stat)} -> {num(b_, stat)} ({(b_ / a_ - 1) * 100:+.0f}%)",
                           "before": run, "factor": (b_ / a_ if a_ else 1.0), "after": b_, "source": "stated"})
             run = b_
+            sc = drv.get("stack_cap")
+            if sc is not None:
+                iq = any(m_["label"] == "Defense-advantage fade" for m_ in drv["mods"])
+                ref = a_ / 0.9 if iq else a_
+                lim = ref * (1 + sc / 100.0)
+                if run < lim:
+                    steps.append({"id": "mod", "label": f"Combined cut limited to {sc:+.0f}% of {num(ref, stat)}, the number before "
+                                  + ("the defense fade and " if iq else "") + f"the floor-band pull: {num(run, stat)} -> {num(lim, stat)}",
+                                  "before": run, "factor": lim / run if run else 1.0, "after": lim, "source": "stated"})
+                    run = lim
         else:
             pending_tags.append("median pulled to floor band")
     elif drv.get("pull"):
@@ -326,6 +349,8 @@ def reconcile_volume_line(stat, vol, layer=None, pub=None, sibling=None):
                 if bad_f or bad_c:
                     issues.append(_issue("range_break", "break",
                         f"The 10th/90th percentile recomputed from the stated range is {rfl} / {rce}, but the published floor / ceiling are {layer['floor']} / {layer['ceiling']}."))
+    if pub and all(pub.get(k) is not None for k in ("floor", "prediction", "ceiling")) and steps:
+        steps.append({"id": "text", "label": f"Published: floor {pub['floor']}, prediction {pub['prediction']}, ceiling {pub['ceiling']}."})
     # ---- 9. published vs layer
     if pub and layer:
         for k, a, b in (("floor", pub.get("floor"), layer.get("floor")), ("prediction", pub.get("prediction"), layer.get("pred")), ("ceiling", pub.get("ceiling"), layer.get("ceiling"))):
@@ -500,6 +525,11 @@ def reconcile_r23_line(stat, vol, r23, layer=None, pub=None, sibling=None, sib_c
     r = float(r)
     ratio = float(r23.get("ratio") or (r / v0 if v0 else 1.0))
     inside = clamp[0] - 1e-9 <= ratio <= clamp[1] + 1e-9
+    if not r23.get("ratio") and v0:
+        # Only rounded numbers were recorded (older builds): 2 -> 4 reads as x2.0 though the real numbers (say 2.4 -> 3.6)
+        # were inside the guard. Accept any ratio the rounding allows.
+        lo, hi = max(r - 0.5, 0.0) / (v0 + 0.5), (r + 0.5) / max(v0 - 0.5, 0.5)
+        inside = hi >= clamp[0] - 1e-9 and lo <= clamp[1] + 1e-9
     steps.append({"id": "mod", "label": f"Learned model (trained on past games, checked only on games it had not seen) predicts {num(r, stat)}: "
                   f"×{ratio:.3f} of the starting number (the guard only allows ×{clamp[0]:g} to ×{clamp[1]:g})",
                   "before": v0, "factor": ratio, "after": r, "source": "stated" if exact else "published"})

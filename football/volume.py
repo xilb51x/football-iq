@@ -137,7 +137,7 @@ def player_rows(a,h):
             ypc=(qrg.yds.sum()+5.0*20)/(qrg.att.sum()+20)
             m=Ra[2][1]*ypc*CF*(1.1 if (bool(p33) and p33!='decline') else 1)  # 3.5 applies only to a strong-rush 3.3 trigger, not the 4.2-decline route
             Ry=two(qrg.yds.values,1.0,m,qrg.yds.std(ddof=1) if len(qrg)>1 else m*0.4,count=False)
-            L((qbn,'rush yds',Ry,len(qrg),f'rush att x YPC {ypc:.2f} (shrunk to 5.0)'+(f'; 8.2 circadian x{CF:.2f}' if CF<1 else '')+('; 3.5 mobile vs strong rush +10%' if (bool(p33) and p33!='decline') else '')))  # P0 Dec 18 2026: print every factor so the write-up can show it (numbers unchanged)
+            L((qbn,'rush yds',Ry,len(qrg),f'rush att {Ra[2][1]:.2f} x YPC {ypc:.2f} (shrunk toward 5.0 over 20 att)'+(f'; 8.2 circadian x{CF:.2f}' if CF<1 else '')+('; 3.5 mobile vs strong rush +10%' if (bool(p33) and p33!='decline') else '')))  # P0 Dec 18 2026: print every factor so the write-up can show it (numbers unchanged)
         # skill players
         tg=P[(P.posteam==t)&(P.pass_attempt==1)&P.receiver_player_id.notna()]
         ru=P[(P.posteam==t)&(P.rush_attempt==1)&P.rusher_player_id.notna()]
@@ -248,14 +248,14 @@ def player_rows(a,h):
             rys=c['pt'].yds*(tm/max(0.3,c['pt'].tgt.mean()))*yf_
             Ry=two(rys.values,1.0,rym,rys.std(ddof=1) if n>1 else rym*0.45,count=False)
             if pos in ('RB','FB') and not isrb:
-                L((nm,'rec yds',Ry,n,f'targets x yds/tgt {ypt:.1f} (<2 carries/g: rush+rec = rec)'))
+                L((nm,'rec yds',Ry,n,f'targets x yds/tgt {ypt:.2f} (targets {tm:.2f}) (<2 carries/g: rush+rec = rec)'+('; wind x0.95' if windy else '')+(f'; 7.3 coverage x{m73[0]:.2f}' if m73[0]!=1 else '')+(f'; 8.2 circadian x{CF:.2f}' if CF<1 else '')))
             elif isrb:
-                L((nm,'rec yds',Ry,n,f'targets x yds/tgt {ypt:.1f}'))
+                L((nm,'rec yds',Ry,n,f'targets x yds/tgt {ypt:.2f} (targets {tm:.2f})'+('; wind x0.95' if windy else '')+(f'; 7.3 coverage x{m73[0]:.2f}' if m73[0]!=1 else '')+(f'; 8.2 circadian x{CF:.2f}' if CF<1 else '')))
                 fl=Yr[2][0]+Ry[2][0]*0.7;md=max(Yr[2][1],Yr[2][1]+Ry[2][1]*0.85);ce=Yr[2][2]+Ry[2][2]
                 tot=(c['pr'].yds+c['pt'].yds)
                 L((nm,'rush+rec yds',(np.percentile(tot,[20,50,80]) if n else None,np.array([fl,md,ce]),np.array([max(fl,Yr[2][0]),max(md,Yr[2][1]),max(ce,Yr[2][2])]),'sum (floored at rush)'),n,'rush yds + rec yds medians (partial covariance), never below rush median'))
             elif pos in ('WR','TE'):
-                L((nm,'rec yds',Ry,n,f"targets x yds/tgt {ypt:.1f}{'; 3.7 outside WR -10%' if (chk and pos=='WR') else ''}"))
+                L((nm,'rec yds',Ry,n,f"targets x yds/tgt {ypt:.2f} (targets {tm:.2f}){'; 3.7 outside WR -10%' if (chk and pos=='WR') else ''}"+('; wind x0.95' if windy else '')+(f'; 7.3 coverage x{m73[0]:.2f}' if m73[0]!=1 else '')+(f'; 8.2 circadian x{CF:.2f}' if CF<1 else '')))
         for nm_,sh_ in V.get('arr_rb',[]):
             cm_=rb_pool*sh_;Cr=two([],1.0,cm_,cm_*0.4)
             L((g2n.get(nm_,nm_),'rush att',Cr,0,f"no qualifying 2026 {t} snaps/carries; on active roster (2 sources); share = {'full' if V.get('no_rb_rcp') else 'unredistributed 20% of'} vacated carry share split among such backs ({sh_:.1%} of {rb_pool:.1f}) [JUDGMENT]"))

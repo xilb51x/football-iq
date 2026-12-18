@@ -250,6 +250,23 @@ def _save(path, notes):
         f.write('\n')
 
 
+def injured_projected_teams(checked, league):
+    """Teams with no QB note whose projected QB is Out, Doubtful or on IR on the ESPN injury report (v2.0, Dec 18 2026).
+
+    Week 15: JAX projected T.Lawrence (ESPN Out, did not practice Wed/Thu). The roster gate held him, gen.py then had no
+    confirmed QB for JAX and stopped the whole full publish. These teams get the first available ESPN depth-chart QB,
+    like depth_mismatch_teams; game-day qb_reconfirm.py still swaps back if the game-roster starter flag says otherwise.
+    """
+    out = []
+    for t, v in sorted((checked.get('teams') or {}).items()):
+        if t in checked.get('fails', []) or v.get('note'):
+            continue
+        proj = str(v.get('projected') or '')
+        if proj and qb_block_status(dict(full=proj, short=proj, injuries=[]), (league or {}).get(t)):
+            out.append(t)
+    return out
+
+
 def depth_mismatch_teams(checked):
     """Teams with no QB note whose depth-chart QB1 is not the QB gen.py would project.
 
@@ -279,6 +296,7 @@ def run(now=None, opener=None, get=None, notes=None, notes_path=None, week=None,
     now = now or dt.datetime.now(ET)
     if now.tzinfo is None:
         now = now.replace(tzinfo=ET)
+    checked = None
     if max_age_h is None:
         max_age_h = float(os.environ.get('QB_NOTE_MAX_AGE_H', 48))
     else:
@@ -304,17 +322,30 @@ def run(now=None, opener=None, get=None, notes=None, notes_path=None, week=None,
     l2_passers = l2_passers or {}
     needed = [t for t in teams if not note_is_fresh(t, notes, now, max_age_h)]
     kept = [t for t in teams if t not in needed]
-    if not needed:
+    if not needed and checked is None:
         return dict(ok=True, notes=notes, wrote=[], kept=kept,
                     message=f'QB NOTES AUTO: no missing or stale notes to fill ({len(kept)} fresh manual entries left as-is)')
 
     fetch = get or (lambda url: http_json(url, opener))
     ids, names = parse_teams(fetch(TEAMS_URL))
     if not ids:
+        if not needed:   # gate mode, nothing else to fill: say so loudly but do not stop the publish here
+            return dict(ok=True, notes=notes, wrote=[], kept=kept,
+                        message='QB NOTES AUTO WARN: ESPN team list could not be fetched, so injured projected QBs were not checked')
         return _fail('ESPN team list could not be fetched', notes)
     league = parse_league_injuries(fetch(INJ_URL), names)
     if league is None:
+        if not needed:
+            return dict(ok=True, notes=notes, wrote=[], kept=kept,
+                        message='QB NOTES AUTO WARN: ESPN injury report could not be fetched, so injured projected QBs were not checked')
         return _fail('ESPN injury report could not be fetched', notes)
+    hurt = []
+    if checked is not None:
+        hurt = [t for t in injured_projected_teams(checked, league) if t not in needed]
+        needed += hurt
+    if not needed:
+        return dict(ok=True, notes=notes, wrote=[], kept=kept,
+                    message=f'QB NOTES AUTO: no missing or stale notes to fill ({len(kept)} fresh manual entries left as-is)')
 
     rows, errors = [], []
     for t in needed:
@@ -342,6 +373,8 @@ def run(now=None, opener=None, get=None, notes=None, notes_path=None, week=None,
     if write and notes_path:
         _save(notes_path, notes)
     msg = f"QB NOTES AUTO: wrote {len(wrote)} starter{'s' if len(wrote) != 1 else ''} ({', '.join(wrote)}) from ESPN depth charts"
+    if hurt:
+        msg += f" (projected QB listed Out/Doubtful/IR on the ESPN injury report: {', '.join(hurt)})"
     if kept:
         msg += f"; left {len(kept)} fresh manual entries ({', '.join(kept)})"
     return dict(ok=True, notes=notes, wrote=wrote, kept=kept, message=msg)
