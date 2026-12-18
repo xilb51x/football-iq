@@ -1,79 +1,131 @@
-# football-writeup-audit v1.0 (Dec 18 2026, P0 item 1): read-only count of write-up math-check failures on the newest saved week.
-# Restores football-state-latest (READ ONLY, never saved back), counts the WHY.json files as published ("before"), rebuilds
-# WHY.json from the same build files with main's code and with this commit's code ("after"), and prints the counts as notices.
-# Publishes nothing, writes nothing to NCB, Netlify or the state release. Fails when this commit's rebuild still has a failing line.
+# football-writeup-audit v1.1 (Dec 18 2026, P0 item 1): read-only count of write-up math-check failures.
+# Job "published": downloads the artifacts of the given football-publish runs (the exact build files that were published,
+#   including week<N>_published.tar.gz from a full run), counts their WHY.json as published ("before"), then rebuilds WHY.json
+#   from the same build files with main's code and with this commit's code ("after").
+# Job "fresh": a shadow full build of the current week with this commit's code (NO_PUSH, no Netlify token, no NCB keys), so the
+#   new R23_APPLIED.json path is exercised end to end. It never pushes, freezes to NCB, deploys or saves state.
+# Job "secrets-scan": gitleaks over this branch's commits.
+# Fails when this commit's rebuild still has a failing line. Football numbers only; prints counts, never secrets.
 name: football-writeup-audit
 on:
   push:
     branches: ['claude/**']
-    paths: ['football/explain.py', 'football/reconcile.py', 'football/thresholds.py', 'football/metric_layer.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
+    paths: ['football/explain.py', 'football/reconcile.py', 'football/thresholds.py', 'football/metric_layer.py', 'football/r23_model.py',
+            'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
   workflow_dispatch:
     inputs:
-      week: {description: 'NFL week folder to audit (blank = newest in the saved state)', required: false, default: ''}
-permissions: {contents: read}
+      run_ids: {description: 'football-publish run ids (digits, space separated)', required: false, default: '49955507014 50186086635'}
+      fresh: {description: 'also run a shadow full build with this code (true/false)', required: false, default: 'true'}
+permissions: {contents: read, actions: read}
 concurrency:
   group: football-writeup-audit-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  audit:
+  published:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       TZ: America/New_York
       GH_TOKEN: ${{ github.token }}
-      IN_WEEK: ${{ inputs.week }}
+      IN_RUNS: ${{ inputs.run_ids || '49955507014 50186086635' }}
     steps:
       - name: Validate inputs
-        run: '[[ "$IN_WEEK" =~ ^[0-9]{0,2}$ ]] || { echo "FAIL week"; exit 1; }'
+        run: '[[ "$IN_RUNS" =~ ^[0-9\ ]{1,200}$ ]] || { echo "FAIL run_ids"; exit 1; }'
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
       - uses: actions/setup-python@v5
         with: {python-version: "3.13", cache: pip, cache-dependency-path: requirements-actions.txt}
-      - name: Python packages
-        run: pip install -q -r requirements-actions.txt
-      - name: "Restore football-state-latest (READ ONLY)"
+      - name: Python packages + model_flags.json from the inputs bundle
+        run: |
+          pip install -q -r requirements-actions.txt
+          mkdir -p /tmp/fiq && gh release download football-inputs-latest -p 'football-inputs.tar.gz' -D /tmp/fiq -R "$GITHUB_REPOSITORY"
+          tar -xzf /tmp/fiq/football-inputs.tar.gz -C /tmp/fiq football/model_flags.json && rm /tmp/fiq/football-inputs.tar.gz && ls -la /tmp/fiq/football/model_flags.json
+      - name: Download the published build files (READ ONLY)
         run: |
           set -e
-          mkdir -p /tmp/fiq && sudo mkdir -p /workspace && sudo chown "$USER" /workspace
-          gh release download football-state-latest -p 'state.tar.zst' -D /tmp/fiq -R "$GITHUB_REPOSITORY"
-          zstd -dc /tmp/fiq/state.tar.zst | tar -xf - -C /workspace && rm /tmp/fiq/state.tar.zst
-          echo "STATE saved at $(cat /workspace/STATE_SAVED_AT 2>/dev/null)"
-          W="$IN_WEEK"; [ -n "$W" ] || W=$(ls -d /workspace/football/week[0-9]* 2>/dev/null | sed 's/.*week//' | grep -E '^[0-9]+$' | sort -n | tail -1)
-          echo "WEEK=$W" >> "$GITHUB_ENV"; echo "auditing week $W"
-          find "/workspace/football/week$W" -maxdepth 3 \( -name WHY.json -o -name PUBLISHED.json -o -name VOLUME_ALL.md -o -name METRICS_APPLIED.json -o -name R23_APPLIED.json -o -name PUBLISHED_MEDIANS.md \) -printf '%TY-%Tm-%Td %TH:%TM  %8s  %p\n' | sort -k3
-      - name: "Before: WHY.json files as published"
+          for rid in $IN_RUNS; do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$rid/artifacts" --jq '.artifacts[] | select(.name | startswith("football-publish-")) | .name' | head -1)
+            [ -n "$n" ] || { echo "no football-publish artifact for run $rid"; continue; }
+            gh run download "$rid" -R "$GITHUB_REPOSITORY" -n "$n" -D "/tmp/pub/$rid"
+            for t in /tmp/pub/$rid/week*_published.tar.gz; do [ -f "$t" ] && mkdir -p "/tmp/pub/$rid/tree" && tar -xzf "$t" -C "/tmp/pub/$rid/tree"; done
+            echo "run $rid: artifact $n"
+          done
+          find /tmp/pub \( -name WHY.json -o -name PUBLISHED.json -o -name VOLUME_ALL.md -o -name METRICS_APPLIED.json -o -name R23_APPLIED.json -o -name PUBLISHED_MEDIANS.md \) -printf '%8s  %p\n' | sort -k2
+      - name: "Before: WHY.json exactly as published"
         run: |
           set -e
-          D="/workspace/football/week$WEEK"
-          mapfile -t W < <(find "$D" -name WHY.json | sort)
-          args=(); for f in "${W[@]}"; do args+=(--why "$f"); done
+          args=(); for rid in $IN_RUNS; do while IFS= read -r f; do args+=(--why "$f"); done < <(find "/tmp/pub/$rid" -name WHY.json -not -path '*/tree/*' | sort); done
           python3 tools/writeup_math_count.py "${args[@]}" --label BEFORE --samples 2 --json /tmp/before.json
-          python3 - <<'PY'
-          import json; r=json.load(open('/tmp/before.json'))
-          print(f"::notice title=Write-up math BEFORE (as published, week files {len(r['files'])})::{r['fail']} of {r['lines']} player lines fail (math doesn't add up {r['brk']}, no number yet {r['gap']})")
-          PY
-      - name: "Rebuild with main's code and with this commit's code"
+          python3 -c "import json; r=json.load(open('/tmp/before.json')); print(f\"::notice title=BEFORE (as published)::{r['fail']} of {r['lines']} player lines fail the math check (math doesn't add up {r['brk']}, no number yet {r['gap']})\")"
+      - name: "Rebuild the same build files with main's code and with this commit's code"
         run: |
           set -e
           git worktree add -q /tmp/main_code origin/main
           cp tools/writeup_math_count.py /tmp/main_code/tools/
-          D="/workspace/football/week$WEEK"; F=/workspace/football/model_flags.json
-          fail=0
-          for B in $(find "$D" -name PUBLISHED.json -printf '%h\n' | sort); do
-            tag=$(echo "${B#$D}" | tr '/' '_'); tag=${tag:-_full}
-            (cd /workspace/football && python3 /tmp/main_code/tools/writeup_math_count.py --rebuild "$B" --out "/tmp/old$tag" --flags "$F" --label "MAIN$tag" --json "/tmp/old$tag.json") || true
-            (cd /workspace/football && python3 "$GITHUB_WORKSPACE/tools/writeup_math_count.py" --rebuild "$B" --out "/tmp/new$tag" --flags "$F" --label "AFTER$tag" --samples 3 --json "/tmp/new$tag.json")
-          done
+          F=/tmp/fiq/football/model_flags.json
+          i=0
+          while IFS= read -r B; do
+            [ -f "$B/VOLUME_ALL.md" ] || continue
+            i=$((i+1)); tag="b$i"; echo "== build $tag: $B"
+            ( cd "$B" && python3 /tmp/main_code/tools/writeup_math_count.py --rebuild "$B" --flags "$F" --out "/tmp/old/$tag" --label "MAIN-$tag" --json "/tmp/old_$tag.json" ) || true
+            ( cd "$B" && python3 "$GITHUB_WORKSPACE/tools/writeup_math_count.py" --rebuild "$B" --flags "$F" --out "/tmp/new/$tag" --label "AFTER-$tag" --samples 3 --json "/tmp/new_$tag.json" --chain-end )
+          done < <(find /tmp/pub -name PUBLISHED.json -printf '%h\n' | sort -u)
           python3 - <<'PY'
           import glob, json
           def tot(p):
-              s=dict(lines=0,fail=0,brk=0,gap=0)
+              s = dict(lines=0, fail=0, brk=0, gap=0, chain_end_miss=0)
               for f in glob.glob(p):
-                  r=json.load(open(f)); [s.__setitem__(k,s[k]+r[k]) for k in s]
+                  r = json.load(open(f))
+                  for k in s: s[k] += r.get(k, 0)
               return s
           o, n = tot('/tmp/old_*.json'), tot('/tmp/new_*.json')
-          print(f"::notice title=Write-up math, main's code rebuild::{o['fail']} of {o['lines']} player lines fail (math doesn't add up {o['brk']}, no number yet {o['gap']})")
-          print(f"::notice title=Write-up math AFTER (this commit)::{n['fail']} of {n['lines']} player lines fail (math doesn't add up {n['brk']}, no number yet {n['gap']})")
-          open('/tmp/after_fail','w').write(str(n['fail']))
+          print(f"::notice title=Main's code, same build files::{o['fail']} of {o['lines']} player lines fail (math doesn't add up {o['brk']}, no number yet {o['gap']})")
+          print(f"::notice title=AFTER (this commit, same build files)::{n['fail']} of {n['lines']} player lines fail (math doesn't add up {n['brk']}, no number yet {n['gap']}); chain does not end at the published number on {n['chain_end_miss']}")
+          open('/tmp/after_fail', 'w').write(str(n['fail'] + n['chain_end_miss']))
           PY
           [ "$(cat /tmp/after_fail)" = "0" ] || { echo "::error::write-up math check still fails on $(cat /tmp/after_fail) lines"; exit 1; }
+
+  fresh:
+    if: ${{ github.event_name == 'push' || inputs.fresh == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    continue-on-error: true
+    env:
+      TZ: America/New_York
+      GH_TOKEN: ${{ github.token }}
+      NO_PUSH: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: requirements-actions.txt}
+      - name: Inputs bundle + this commit's football code (same overlay as football-publish)
+        run: |
+          set -e
+          mkdir -p /tmp/fiq && gh release download football-inputs-latest -p 'football-inputs.tar.gz' -D /tmp/fiq -R "$GITHUB_REPOSITORY"
+          sudo mkdir -p /workspace && sudo chown "$USER" /workspace && tar -xzf /tmp/fiq/football-inputs.tar.gz -C /workspace
+          mkdir -p /workspace/football/src_hist /workspace/football/audit_bak /workspace/football/backtest
+          for f in football/*.py football/*.sh football/*.json; do cp -f "$f" "/workspace/$f"; done; cp -rf football/rules /workspace/football/ 2>/dev/null || true
+          mkdir -p /workspace/football-db; for f in football-db/*.py football-db/kickoff_overrides.json; do cp -f "$f" "/workspace/$f"; done
+          cp -f backtest/grading.py /workspace/football/backtest/grading.py
+          pip install -q -r requirements-actions.txt
+          PYB=$(command -v python3); sudo ln -sf "$PYB" /usr/bin/python3; python3 -m venv --system-site-packages /workspace/football/.venv
+      - name: Shadow full build (no push, no NCB, no deploy)
+        run: |
+          bash box/publish_runner.sh full 2>&1 | tail -60 || true
+          W=$(python3 -c "import json;print(json.load(open('/workspace/football/week.json'))['week'])")
+          ls -la /workspace/football/week7_build/R23_APPLIED.json /workspace/football/week7_build/WHY.json 2>&1 || true
+          python3 tools/writeup_math_count.py --why /workspace/football/week7_build/WHY.json --label "FRESH-week$W" --samples 3 --chain-end --json /tmp/fresh.json || true
+          [ -f /tmp/fresh.json ] && python3 -c "import json; r=json.load(open('/tmp/fresh.json')); print(f\"::notice title=FRESH shadow build with this commit::{r['fail']} of {r['lines']} player lines fail (math doesn't add up {r['brk']}, no number yet {r['gap']}); chain end misses {r.get('chain_end_miss')}\")"
+
+  secrets-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: gitleaks over this branch's commits
+        run: |
+          set -e
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 git /repo --log-opts="origin/main..HEAD" --redact --no-banner -v
+          echo "::notice title=gitleaks::0 findings on this branch's commits (origin/main..HEAD)"

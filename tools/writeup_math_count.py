@@ -15,20 +15,39 @@ import collections
 import glob
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "football"))
-VERSION = "writeup_math_count v1.0"
+VERSION = "writeup_math_count v1.1"
 
 
-def count_records(records):
+def ends_at_published(r):
+    """True when the step-by-step chain shows the published prediction (v1.1): the line must END at its exact published number."""
+    p = r.get("prediction")
+    lines = (r.get("chain") or {}).get("lines") or []
+    if p is None or not lines:
+        return True   # no chain to check (counted by the math flag instead)
+    try:
+        pv = int(round(float(p))) if float(p).is_integer() else float(p)
+    except (TypeError, ValueError):
+        return True
+    pat = re.compile(r"prediction:? " + re.escape(str(pv)) + r"(?![0-9.])")
+    return any(pat.search(ln) for ln in lines)
+
+
+def count_records(records, chain_end=False):
     tot, flags, by = 0, collections.Counter(), collections.Counter()
     samples = collections.defaultdict(list)
     for r in records:
         if r.get("kind") == "game":
             continue
         tot += 1
+        if chain_end and not ends_at_published(r):
+            flags["chain_end_miss"] += 1
+            by[("end", r.get("stat"))] += 1
+            samples[("end", r.get("stat"))].append(f"{r.get('team')} {r.get('player')} {r.get('stat')} pub {r.get('prediction')}: last steps {((r.get('chain') or {}).get('lines') or [])[-2:]}")
         f = (r.get("math") or {}).get("flag")
         if f:
             flags[f] += 1
@@ -58,6 +77,7 @@ def main(argv=None):
     ap.add_argument("--samples", type=int, default=0)
     ap.add_argument("--label", default="")
     ap.add_argument("--fail-on-any", action="store_true")
+    ap.add_argument("--chain-end", action="store_true", help="also count lines whose chain does not show the published prediction")
     a = ap.parse_args(argv)
     paths = list(a.why)
     if a.rebuild:
@@ -71,23 +91,26 @@ def main(argv=None):
         except Exception as e:  # noqa: BLE001
             print(f"{VERSION}: skip {p}: {e}")
             continue
-        tot, flags, by, samples = count_records(recs)
+        tot, flags, by, samples = count_records(recs, a.chain_end)
         gtot += tot
         grand.update(flags)
-        n_fail = sum(flags.values())
+        n_fail = flags.get("break", 0) + flags.get("gap", 0)
         print(f"{a.label} {p}: {tot} player lines, {n_fail} failing the math check "
-              f"(math doesn't add up {flags.get('break', 0)}, no number yet {flags.get('gap', 0)})")
+              f"(math doesn't add up {flags.get('break', 0)}, no number yet {flags.get('gap', 0)})"
+              + (f"; chain does not end at the published number: {flags.get('chain_end_miss', 0)}" if a.chain_end else ""))
         for (f, st), n in sorted(by.items(), key=lambda kv: -kv[1]):
             print(f"    {f:5s} {st}: {n}")
             for s in samples[(f, st)][:a.samples]:
                 print(f"        e.g. {s}")
-        report["files"].append({"path": p, "lines": tot, "fail": n_fail, "break": flags.get("break", 0), "gap": flags.get("gap", 0),
+        report["files"].append({"path": p, "lines": tot, "fail": n_fail, "break": flags.get("break", 0), "gap": flags.get("gap", 0), "chain_end_miss": flags.get("chain_end_miss", 0),
                                 "by_stat": {f"{f}|{st}": n for (f, st), n in by.items()}})
-    report.update(lines=gtot, fail=sum(grand.values()), brk=grand.get("break", 0), gap=grand.get("gap", 0))
-    print(f"{a.label} TOTAL: {gtot} player lines, {report['fail']} failing (break {report['brk']}, gap {report['gap']})")
+    report.update(lines=gtot, fail=grand.get("break", 0) + grand.get("gap", 0), brk=grand.get("break", 0), gap=grand.get("gap", 0),
+                  chain_end_miss=grand.get("chain_end_miss", 0))
+    print(f"{a.label} TOTAL: {gtot} player lines, {report['fail']} failing (break {report['brk']}, gap {report['gap']})"
+          + (f", chain end misses {report['chain_end_miss']}" if a.chain_end else ""))
     if a.json:
         json.dump(report, open(a.json, "w"), indent=1)
-    return 1 if (a.fail_on_any and report["fail"]) else 0
+    return 1 if (a.fail_on_any and (report["fail"] or report["chain_end_miss"])) else 0
 
 
 if __name__ == "__main__":
