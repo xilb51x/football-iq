@@ -1,0 +1,64 @@
+game_id,team,player,stat,floor,prediction,ceiling,actual,status,floor_hit,pred_hit,within_range,above_ceiling,td_hit,wide_miss,tags,cause_summary,variant,model_version
+2026_15_SF_LAC,SF,Brock Purdy,pass att,21.0,27.0,33.0,33.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Brock Purdy,completions,13.0,19.0,24.0,24.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Brock Purdy,pass yds,165.0,245.0,320.0,327.0,ok,True,True,False,True,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Brock Purdy,pass TD,0.0,2.0,4.0,3.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Brock Purdy,INT,0.0,1.0,1.0,1.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Brock Purdy,rush att,2.0,5.0,8.0,2.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Brock Purdy,rush yds,5.0,20.0,35.0,15.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Christian McCaffrey,rush att,9.0,13.0,18.0,15.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Christian McCaffrey,rush yds,35.0,56.0,80.0,39.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Christian McCaffrey,receptions,1.0,4.0,7.0,7.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Kaelon Black,rush att,2.0,6.0,11.0,9.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Kaelon Black,rush yds,5.0,22.0,40.0,31.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Kaelon Black,receptions,0.0,0.0,1.0,0.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Kaelon Black,rec yds,0.0,0.0,5.0,0.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Kaelon Black,rush+rec yds,0.0,32.0,65.0,31.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Mike Evans,receptions,1.0,4.0,7.0,5.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Mike Evans,rec yds,10.0,57.0,105.0,106.0,ok,True,True,False,True,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Mike Evans,rush+rec yds,15.0,45.0,105.0,106.0,ok,True,True,False,True,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,George Kittle,receptions,1.0,5.0,8.0,4.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,George Kittle,rec yds,15.0,55.0,90.0,38.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,George Kittle,rush+rec yds,15.0,40.0,90.0,38.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Deebo Samuel Sr.,receptions,1.0,4.0,7.0,4.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Deebo Samuel Sr.,rec yds,0.0,38.0,75.0,51.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Keenan Allen,receptions,0.0,4.0,7.0,2.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Keenan Allen,rec yds,0.0,39.0,90.0,13.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Keenan Allen,rush+rec yds,0.0,30.0,90.0,13.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Jordan Watkins,receptions,0.0,1.0,2.0,0.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Jordan Watkins,rec yds,0.0,10.0,30.0,0.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,,team points,15.0,27.0,41.0,31.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,,team FGs,0.0,1.0,3.0,1.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,,team sacks,1.0,3.0,5.0,4.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,,team total yards,275.0,365.0,455.0,436.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,SF,Christian McCaffrey,anytime TD,,1.0,,1.0,ok,,,,,True,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Justin Herbert,pass att,22.0,29.0,36.0,45.0,ok,True,True,False,True,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Justin Herbert,completions,14.0,20.0,25.0,29.0,ok,True,True,False,True,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Justin Herbert,pass yds,170.0,205.0,315.0,291.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Justin Herbert,pass TD,0.0,1.0,2.0,2.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Justin Herbert,INT,0.0,1.0,2.0,0.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Justin Herbert,rush att,2.0,5.0,8.0,3.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Justin Herbert,rush yds,10.0,30.0,50.0,8.0,ok,False,False,False,False,,False,volume,no football cause flagged (variance / projection level),old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Omarion Hampton,rush att,8.0,13.0,18.0,12.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Omarion Hampton,rush yds,15.0,42.0,70.0,44.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Omarion Hampton,receptions,0.0,2.0,4.0,4.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Keaton Mitchell,receptions,0.0,2.0,5.0,1.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Keaton Mitchell,rec yds,0.0,15.0,40.0,3.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Ladd McConkey,receptions,1.0,3.0,6.0,3.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Ladd McConkey,rec yds,0.0,42.0,85.0,33.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Ladd McConkey,rush+rec yds,5.0,40.0,85.0,33.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Quentin Johnston,receptions,0.0,3.0,6.0,6.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,KeAndre Lambert-Smith,receptions,0.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,KeAndre Lambert-Smith,rec yds,0.0,16.0,35.0,20.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,KeAndre Lambert-Smith,rush+rec yds,5.0,25.0,45.0,20.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,David Njoku,receptions,0.0,2.0,5.0,4.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Charlie Kolar,receptions,0.0,1.0,3.0,5.0,ok,True,True,False,True,,True,volume,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Charlie Kolar,rec yds,0.0,13.0,25.0,52.0,ok,True,True,False,True,,True,efficiency,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Charlie Kolar,rush+rec yds,5.0,20.0,35.0,52.0,ok,True,True,False,True,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Oronde Gadsden II,receptions,0.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Oronde Gadsden II,rec yds,0.0,15.0,35.0,7.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,Oronde Gadsden II,rush+rec yds,0.0,15.0,35.0,7.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,,team points,8.0,19.0,31.0,21.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,,team FGs,0.0,2.0,4.0,0.0,ok,True,False,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,,team sacks,1.0,2.0,5.0,2.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives
+2026_15_SF_LAC,LAC,,team total yards,255.0,320.0,385.0,321.0,ok,True,True,True,False,,False,,,old,published-50186086635_post_inactives

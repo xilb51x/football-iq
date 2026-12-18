@@ -1,38 +1,100 @@
 {
- "generated_at_et": "2026-12-16 17:30",
+ "generated_at_et": "2026-12-18 09:42",
  "weeks": [
   {
    "season": 2026,
-   "week": 14,
-   "generated_at_et": "2026-12-16 17:30",
-   "games_graded": 15,
-   "pending": [],
+   "week": 15,
+   "generated_at_et": "2026-12-18 09:42",
+   "games_graded": 1,
+   "pending": [
+    {
+     "game_id": "2026_15_SEA_PHI",
+     "reason": "not played yet (kickoff Sat 12-19 17:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_CHI_BUF",
+     "reason": "not played yet (kickoff Sat 12-19 20:20 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_ATL_WAS",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_BAL_PIT",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_CIN_CAR",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_CLE_NYG",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_IND_TEN",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_JAX_HOU",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_MIA_GB",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_NO_TB",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_NYJ_ARI",
+     "reason": "not played yet (kickoff Sun 12-20 16:05 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_DAL_LA",
+     "reason": "not played yet (kickoff Sun 12-20 16:25 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_DEN_LV",
+     "reason": "not played yet (kickoff Sun 12-20 16:25 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_DET_MIN",
+     "reason": "not played yet (kickoff Sun 12-20 20:20 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_NE_KC",
+     "reason": "not played yet (kickoff Mon 12-21 20:15 ET)",
+     "stale": false
+    }
+   ],
    "gaps": [],
    "rec_yds": {
     "old": {
-     "n": 137,
-     "floor_hit": 0.9562,
+     "n": 11,
+     "floor_hit": 1.0,
      "ci90": [
-      0.918,
-      0.977
+      0.803,
+      1.0
      ],
-     "verdict": "OK (at or above ~80%)",
+     "verdict": "OK so far (n=11 < 30, watch)",
      "games": [
-      "2026_14_ATL_CLE",
-      "2026_14_BUF_GB",
-      "2026_14_CHI_MIA",
-      "2026_14_DEN_NYJ",
-      "2026_14_HOU_WAS",
-      "2026_14_IND_PHI",
-      "2026_14_KC_CIN",
-      "2026_14_LAC_LV",
-      "2026_14_LA_SF",
-      "2026_14_MIN_NE",
-      "2026_14_NO_CAR",
-      "2026_14_NYG_SEA",
-      "2026_14_PIT_JAX",
-      "2026_14_TB_BAL",
-      "2026_14_TEN_DET"
+      "2026_15_SF_LAC"
      ]
     },
     "A2": {
@@ -48,45 +110,31 @@
    },
    "baseline_rec_yds": 0.8,
    "graded_game_ids": [
-    "2026_14_ATL_CLE",
-    "2026_14_BUF_GB",
-    "2026_14_CHI_MIA",
-    "2026_14_DEN_NYJ",
-    "2026_14_HOU_WAS",
-    "2026_14_IND_PHI",
-    "2026_14_KC_CIN",
-    "2026_14_LAC_LV",
-    "2026_14_LA_SF",
-    "2026_14_MIN_NE",
-    "2026_14_NO_CAR",
-    "2026_14_NYG_SEA",
-    "2026_14_PIT_JAX",
-    "2026_14_TB_BAL",
-    "2026_14_TEN_DET"
+    "2026_15_SF_LAC"
    ],
    "totals": {
-    "winner_right": "10/15",
-    "margin_mae": 10.3,
-    "total_mae": 13.13,
+    "winner_right": "1/1",
+    "margin_mae": 1.8,
+    "total_mae": 2.0,
     "floor_hit": [
-     0.9486486486486486,
-     740
+     0.9838709677419355,
+     62
     ],
     "pred_hit": [
-     0.6135135135135135,
-     740
+     0.5967741935483871,
+     62
     ],
     "within_range": [
-     0.7891891891891892,
-     740
+     0.8548387096774194,
+     62
     ],
     "above_ceiling": [
-     0.15945945945945947,
-     740
+     0.12903225806451613,
+     62
     ],
     "td_hit": [
-     0.6666666666666666,
-     6
+     1.0,
+     1
     ]
    },
    "rec_yds_flag": "NO DATA: no graded game this week was published with the A2 floor"

@@ -1,0 +1,2 @@
+game_id,model_version,variant,pred_winner,actual_winner,winner_right,pred_home_margin,actual_home_margin,margin_abs_err,pred_total,actual_total,total_abs_err,cause_summary
+2026_15_SF_LAC,published-50186086635_post_inactives,old,SF,SF,True,-8.2,-10.0,1.8000000000000007,50.0,52.0,2.0,

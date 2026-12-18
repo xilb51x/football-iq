@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_15_SF_LAC",
+ "graded_at_et": "2026-12-18 09:42",
+ "model_version": "published-50186086635_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "SF",
+ "actual_winner": "SF",
+ "winner_right": true,
+ "margin_abs_err": 1.8,
+ "total_abs_err": 2.0,
+ "n_lines": 63,
+ "floor_hit": {
+  "rate": 0.9839,
+  "n": 62
+ },
+ "pred_hit": {
+  "rate": 0.5968,
+  "n": 62
+ },
+ "within_range": {
+  "rate": 0.8548,
+  "n": 62
+ },
+ "td_hit": {
+  "rate": 1.0,
+  "n": 1
+ }
+}
