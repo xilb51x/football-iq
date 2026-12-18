@@ -2,8 +2,9 @@
 import fs from "node:fs"; import assert from "node:assert/strict";
 const src = fs.readFileSync(new URL("../web/autoslip.js", import.meta.url), "utf8");
 new Function(src)();
-const { autoBuild, autoWeather } = globalThis.__FIQ_AUTO;
-const pOver = (l, side, t) => { const z = (t - 0.5 - l.prediction) / (l.sd || l.prediction * 0.4 + 1); return 1 - 0.5 * (1 + Math.tanh(z * 0.8)); };
+const { autoBuild, autoWeather, splitLegs, autoLegBytes, AUTO_VERSION } = globalThis.__FIQ_AUTO;
+const pYes = (l, t) => { const z = (t - 0.5 - l.prediction) / (l.sd || l.prediction * 0.4 + 1); return 1 - 0.5 * (1 + Math.tanh(z * 0.8)); };
+const pOver = (l, side, t) => (side === "over" ? pYes(l, t) : 1 - pYes(l, t));   // like app.js legP: under = 1 - over
 const G = (id, home, away, extra = {}) => ({ game_id: id, home, away, winner: home, margin: 3, total_pts: 44, why: { text: "55°F, light wind, almost no chance of precipitation." }, ...extra });
 const L = (gid, team, player, stat, prediction) => ({ line_id: `${gid}|v|${player}|${stat}`, game_id: gid, team, player, stat, prediction });
 const games = [G("g1", "KC", "BUF", { total_pts: 51 }), G("g2", "CHI", "GB", { margin: 9, why: { text: "28°F, very windy, 70-90% chance of snow." } })];
@@ -22,8 +23,10 @@ for (const k of ["high", "medium", "low"]) ok(r.tiers[k] && r.tiers[k].legs.leng
 ok(r.tiers.high.legs.every(x => x.p >= 0.78), "high legs >= 78%");
 ok(r.tiers.low.legs.every(x => x.p >= 0.30 && x.p < 0.55), "low legs 30-55%");
 ok(r.tiers.high.legs.every(x => ladder(x.line).includes(x.t)), "only listed strikes");
-ok(new Set(r.tiers.high.legs.map(x => x.line.line_id)).size === r.tiers.high.legs.length, "one strike per line");
-const qual = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78)).length;
+ok(new Set(r.tiers.high.legs.map(x => x.line.line_id)).size === r.tiers.high.legs.length, "one leg per stat line");
+for (const k of ["high", "medium", "low"]) ok(new Set(r.tiers[k].legs.map(x => x.line.line_id)).size === r.tiers[k].legs.length, `${k}: one leg per stat line`);
+ok(r.tiers.high.legs.every(x => x.side === "over" || x.side === "under"), "every leg carries its side");
+const qual = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78 || pOver(l, "under", t) >= 0.78)).length;
 ok(r.tiers.high.legs.length === qual, `no leg limit: every qualifying line (${qual}) is in`);
 const kinds = r.stacks.map(s => s.kind).sort();
 ok(kinds.includes("weather") && kinds.includes("shootout") && kinds.includes("script"), "weather, shootout and script stacks");
@@ -40,4 +43,56 @@ ok(autoWeather({ why: { text: "47°F, light wind, 68-83% chance of light rain." 
 // locked/over games excluded in all-games mode
 const r4 = autoBuild({ lines, games, strikesFor: ladder, pFor: pOver, isLocked: g => g.game_id === "g2" });
 ok(Object.values(r4.tiers).every(t => t.legs.every(x => x.line.game_id === "g1")), "kicked-off games left out of all-games mode");
-console.log(`autoslip_test: ${n} checks passed`);
+// ---- v1.1: Yes (over) and No (under)
+ok(AUTO_VERSION === "1.1", "autoslip v1.1");
+const yn = (o) => autoBuild({ lines: o.lines, games: [G("g9", "DAL", "NYG")], strikesFor: o.strikes, pFor: pOver });
+// floor 0-1, Kalshi's lowest strike is 2: High takes No (under) on the lowest strike that clears, not a weak Over
+const lowLine = { ...L("g9", "DAL", "DAL WR3", "receptions", 0.8), floor: 0, ceiling: 2 };
+const other = L("g9", "NYG", "NYG RB1", "rush att", 16);
+const rr = yn({ lines: [lowLine, other], strikes: l => (l === lowLine ? [2, 3, 4, 5] : [5, 8, 10, 12, 15, 20, 25, 30]) });
+const lowLeg = rr.tiers.high.legs.find(x => x.line === lowLine);
+ok(lowLeg && lowLeg.side === "under", "No (under) leg taken when every Over is weak");
+ok(lowLeg.t === Math.min(...[2, 3, 4, 5].filter(t => pOver(lowLine, "under", t) >= 0.78)), "No leg is on the lowest strike that clears High (most value)");
+ok(lowLeg.p >= 0.78, "No leg clears High");
+// a big line where Over clears High: the harder of Yes on the highest clearing strike / No on the lowest
+const bigLine = L("g9", "DAL", "DAL RB1", "rush att", 22);
+const rb = yn({ lines: [bigLine, other], strikes: () => [5, 8, 10, 12, 15, 20, 25, 30] });
+const bigLeg = rb.tiers.high.legs.find(x => x.line === bigLine);
+const overT = Math.max(...[5, 8, 10, 12, 15, 20, 25, 30].filter(t => pOver(bigLine, "over", t) >= 0.78));
+const underT = Math.min(...[5, 8, 10, 12, 15, 20, 25, 30].filter(t => pOver(bigLine, "under", t) >= 0.78));
+const expect = pOver(bigLine, "over", overT) <= pOver(bigLine, "under", underT) ? ["over", overT] : ["under", underT];
+ok(bigLeg && bigLeg.side === expect[0] && bigLeg.t === expect[1], `High takes the harder of Yes ${overT} / No ${underT}`);
+ok(rb.tiers.high.legs.filter(x => x.line === bigLine).length === 1, "never both Yes and No on one stat line");
+// a Yes-only market (only Over clears): Yes on the highest strike that clears
+const yesOnly = autoBuild({ lines: [bigLine, other], games: [G("g9", "DAL", "NYG")], strikesFor: () => [5, 8, 10, 12, 15, 20, 25, 30],
+  pFor: (l, side, t) => (side === "over" ? pYes(l, t) : Math.min(0.5, 1 - pYes(l, t))) });
+ok(yesOnly.tiers.high.legs.find(x => x.line === bigLine).side === "over" && yesOnly.tiers.high.legs.find(x => x.line === bigLine).t === overT, "Yes (over) leg when only Over clears");
+// game-script stacks stay Overs
+ok(r.stacks.every(s => s.legs.every(x => x.side === "over")), "stacks use Overs only");
+// ---- v1.1: 401 on the Kalshi list -> passcode message
+const auth = autoBuild({ lines, games, strikesFor: () => undefined, pFor: pOver, marketsState: "auth" });
+ok(auth.ready === false && /slip passcode \(Sync across devices\)/.test(auth.note) && !/still loading/.test(auth.note), "401 says enter the passcode");
+ok(/still loading/.test(autoBuild({ lines, games, strikesFor: () => undefined, pFor: pOver, marketsState: "loading" }).note), "loading still says loading");
+// ---- v1.1: split under the 64 KB intake cap (347-leg Medium slip)
+const many = [];
+for (let i = 0; i < 347; i++) many.push({ line: { ...L(`2026_15_T${i % 16}_U${i % 16}`, "KC", `Player Number ${i} Jr.`, "rush+rec yds", 60), floor: 20, ceiling: 110 },
+  t: 50 + (i % 7) * 25, p: 0.78 - i * 0.0005, side: i % 3 ? "over" : "under" });
+const parts = splitLegs(many);
+ok(parts.length === 4, `347 legs -> 4 slips (got ${parts.length})`);
+ok(parts.reduce((a, x) => a + x.length, 0) === 347 && parts.flat().every((x, i) => x === many[i]), "every leg kept, highest chance first");
+ok(parts.every(x => x.length <= 100), "at most 100 legs per slip");
+const body = legs => JSON.stringify({ schema_version: 1, slip_id: "8c2f5e44-1d3a-4c1e-9a77-2b6f0f0e1a11", created_at: new Date().toISOString(), season: 2026,
+  week: 15, slate_generated_at: "2026-12-18T12:00:00Z", mode: "combo", paper: true, stake_usd: 5, model_p_combined: 0.0001, same_game_legs: 3,
+  note: "Quick slip", legs: legs.map(x => ({ line_id: x.line.line_id, game_id: x.line.game_id, kickoff_et: "2026-12-20 13:00:00-05:00",
+    team: x.line.team, player: x.line.player, stat: x.line.stat, side: x.side, threshold: x.t, model_p: +x.p.toFixed(4),
+    model: { model_version: "r23-2026-12-18T00:00:00Z-abcdef12", floor: 20, prediction: 60, ceiling: 110, td_prob: null, p_floor: 0.9123, p_pred: 0.5123, p_ceil: 0.1123, calibration_n: 1234 } })) });
+const largest = Math.max(...parts.map(x => body(x).length));
+ok(largest < 64 * 1024, `each split slip body under 64 KB (largest ${largest} bytes)`);
+ok(body(many).length > 64 * 1024, "the unsplit 347-leg slip is over 64 KB (the old failure)");
+ok(splitLegs(many, { maxLegs: 1000, maxBytes: 20 * 1024 }).every(x => body(x).length < 24 * 1024), "byte limit splits even without the leg limit");
+ok(splitLegs(many.slice(0, 40)).length === 1, "a small slip is not split");
+ok(autoLegBytes(many[0]) > 250, "leg size estimate follows the sent leg shape");
+const big = autoBuild({ lines: many.map(x => x.line), games: [...new Set(many.map(x => x.line.game_id))].map(id => G(id, "KC", "BUF")),
+  strikesFor: () => [10, 25, 50, 75, 100, 125, 150, 200], pFor: pOver });
+ok(Object.values(big.tiers).every(t => t.parts.flat().length === t.legs.length && t.parts.every(x => x.length <= 100)), "autoBuild tiers carry their split parts");
+console.log(`autoslip_test: ${n} checks passed (split: 347 legs -> ${parts.length} slips, largest body ${largest} bytes, unsplit ${body(many).length})`);

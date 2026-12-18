@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 18 2026, 4:00 PM ET — Week 15 PRs merged; Quick slips v1.1 (Yes/No, split under 64 KB, passcode message)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: #164 94828de, #165 525bdc0, #166 84796e5 (merged, James's OK); Quick slips: claude/quick-slip-yes-no-split PR | STATUS: Quick-slip PR open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: dashboard node tests all pass (autoslip 41, kalshi_auth_state 6) | SECRETS_SCAN: clean | CTO_TODO: update docs/KNOWLEDGE_TRANSFER.md, mirror to NCB, run SOP checks | NOTES: after the Quick-slip merge, deploy the dashboard (dashboard-site-deploy.yml confirm=DEPLOY); Week 15 publish uses the merged P0-P2 code.
+
 ## Dec 18 2026, 1:25 PM ET — P2: team lines and game props on the dashboard, 2026 feed check, metric registry labels
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/p2-week15-team-lines-feeds PR (stacked on the P1 PR) | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: py 552 pass / 18 fail (same network-only as main), node+py dashboard tests all pass; fresh Week 15 build 0 of 691 write-up math failures; team lines 120 of 120 with the build write-up, 0 with internal words | SECRETS_SCAN: clean (gitleaks 0) | CTO_TODO: update docs/KNOWLEDGE_TRANSFER.md, mirror to NCB, run SOP checks | NOTES: 2026 NGS/PFR/FTN feeds are published (only 2026 participation is missing, expected); the 10 control-only metrics stay controls (backtest gain is inside the stand-in's bias); factor layer is worse than its stand-in on 5 volume stats, open item.
 

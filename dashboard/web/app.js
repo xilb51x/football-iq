@@ -24,7 +24,7 @@ const S = {
   games: new Map(), lines: new Map(),
   status: new Map(),     // game_id -> { state: pre|in|post, final, detail } from data/game-status.json (display only)
   markets: null,         // GET /api/kalshi-strikes: games[game_id][stat][normName] -> [thresholds]. Execution only.
-  marketsState: "idle",  // idle | loading | ready | error
+  marketsState: "idle",  // idle | loading | ready | error | auth (401: slip passcode missing or wrong)
   mflags: null,          // GET /api/market-flags (Linemate market-activity labels). DISPLAY ONLY: never read by any projection or pick code.
   mflagsState: "idle",   // idle | ready | none | error
   mflagsAt: 0,           // Date.now() when mflags was fetched (the page ages the server's age_s with this)
@@ -1262,6 +1262,7 @@ async function loadStrikes() {
     const headers = {};
     try { const c = localStorage.getItem(LS_PASS); if (c) headers["X-Slip-Passcode"] = c; } catch { /* private mode */ }
     const r = await fetch("/api/kalshi-strikes", { cache: "no-store", credentials: "same-origin", headers });
+    if (r.status === 401) { if (S.marketsState !== "ready") S.marketsState = "auth"; return; }   // Quick slips then ask for the passcode
     if (!r.ok) throw new Error("HTTP " + r.status);
     S.markets = await r.json();
     S.marketsState = "ready";
