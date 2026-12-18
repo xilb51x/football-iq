@@ -295,7 +295,7 @@ def run(now=None, opener=None, get=None, notes=None, notes_path=None, week=None,
         if week is None:
             return _fail('week.json is missing; cannot tell which week to fill', notes)
         try:
-            checked = SQ.run(write=False)
+            checked = SQ.run(write=False, espn=False)
         except Exception as e:
             return _fail(f'stale_qb_check could not read the slate ({e})', notes)
         teams = list(checked['fails']) + depth_mismatch_teams(checked)
