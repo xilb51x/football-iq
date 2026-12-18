@@ -1,0 +1,79 @@
+# football-writeup-audit v1.0 (Dec 18 2026, P0 item 1): read-only count of write-up math-check failures on the newest saved week.
+# Restores football-state-latest (READ ONLY, never saved back), counts the WHY.json files as published ("before"), rebuilds
+# WHY.json from the same build files with main's code and with this commit's code ("after"), and prints the counts as notices.
+# Publishes nothing, writes nothing to NCB, Netlify or the state release. Fails when this commit's rebuild still has a failing line.
+name: football-writeup-audit
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['football/explain.py', 'football/reconcile.py', 'football/thresholds.py', 'football/metric_layer.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
+  workflow_dispatch:
+    inputs:
+      week: {description: 'NFL week folder to audit (blank = newest in the saved state)', required: false, default: ''}
+permissions: {contents: read}
+concurrency:
+  group: football-writeup-audit-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: America/New_York
+      GH_TOKEN: ${{ github.token }}
+      IN_WEEK: ${{ inputs.week }}
+    steps:
+      - name: Validate inputs
+        run: '[[ "$IN_WEEK" =~ ^[0-9]{0,2}$ ]] || { echo "FAIL week"; exit 1; }'
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13", cache: pip, cache-dependency-path: requirements-actions.txt}
+      - name: Python packages
+        run: pip install -q -r requirements-actions.txt
+      - name: "Restore football-state-latest (READ ONLY)"
+        run: |
+          set -e
+          mkdir -p /tmp/fiq && sudo mkdir -p /workspace && sudo chown "$USER" /workspace
+          gh release download football-state-latest -p 'state.tar.zst' -D /tmp/fiq -R "$GITHUB_REPOSITORY"
+          zstd -dc /tmp/fiq/state.tar.zst | tar -xf - -C /workspace && rm /tmp/fiq/state.tar.zst
+          echo "STATE saved at $(cat /workspace/STATE_SAVED_AT 2>/dev/null)"
+          W="$IN_WEEK"; [ -n "$W" ] || W=$(ls -d /workspace/football/week[0-9]* 2>/dev/null | sed 's/.*week//' | grep -E '^[0-9]+$' | sort -n | tail -1)
+          echo "WEEK=$W" >> "$GITHUB_ENV"; echo "auditing week $W"
+          find "/workspace/football/week$W" -maxdepth 3 \( -name WHY.json -o -name PUBLISHED.json -o -name VOLUME_ALL.md -o -name METRICS_APPLIED.json -o -name R23_APPLIED.json -o -name PUBLISHED_MEDIANS.md \) -printf '%TY-%Tm-%Td %TH:%TM  %8s  %p\n' | sort -k3
+      - name: "Before: WHY.json files as published"
+        run: |
+          set -e
+          D="/workspace/football/week$WEEK"
+          mapfile -t W < <(find "$D" -name WHY.json | sort)
+          args=(); for f in "${W[@]}"; do args+=(--why "$f"); done
+          python3 tools/writeup_math_count.py "${args[@]}" --label BEFORE --samples 2 --json /tmp/before.json
+          python3 - <<'PY'
+          import json; r=json.load(open('/tmp/before.json'))
+          print(f"::notice title=Write-up math BEFORE (as published, week files {len(r['files'])})::{r['fail']} of {r['lines']} player lines fail (math doesn't add up {r['brk']}, no number yet {r['gap']})")
+          PY
+      - name: "Rebuild with main's code and with this commit's code"
+        run: |
+          set -e
+          git worktree add -q /tmp/main_code origin/main
+          cp tools/writeup_math_count.py /tmp/main_code/tools/
+          D="/workspace/football/week$WEEK"; F=/workspace/football/model_flags.json
+          fail=0
+          for B in $(find "$D" -name PUBLISHED.json -printf '%h\n' | sort); do
+            tag=$(echo "${B#$D}" | tr '/' '_'); tag=${tag:-_full}
+            (cd /workspace/football && python3 /tmp/main_code/tools/writeup_math_count.py --rebuild "$B" --out "/tmp/old$tag" --flags "$F" --label "MAIN$tag" --json "/tmp/old$tag.json") || true
+            (cd /workspace/football && python3 "$GITHUB_WORKSPACE/tools/writeup_math_count.py" --rebuild "$B" --out "/tmp/new$tag" --flags "$F" --label "AFTER$tag" --samples 3 --json "/tmp/new$tag.json")
+          done
+          python3 - <<'PY'
+          import glob, json
+          def tot(p):
+              s=dict(lines=0,fail=0,brk=0,gap=0)
+              for f in glob.glob(p):
+                  r=json.load(open(f)); [s.__setitem__(k,s[k]+r[k]) for k in s]
+              return s
+          o, n = tot('/tmp/old_*.json'), tot('/tmp/new_*.json')
+          print(f"::notice title=Write-up math, main's code rebuild::{o['fail']} of {o['lines']} player lines fail (math doesn't add up {o['brk']}, no number yet {o['gap']})")
+          print(f"::notice title=Write-up math AFTER (this commit)::{n['fail']} of {n['lines']} player lines fail (math doesn't add up {n['brk']}, no number yet {n['gap']})")
+          open('/tmp/after_fail','w').write(str(n['fail']))
+          PY
+          [ "$(cat /tmp/after_fail)" = "0" ] || { echo "::error::write-up math check still fails on $(cat /tmp/after_fail) lines"; exit 1; }
