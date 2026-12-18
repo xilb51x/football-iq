@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 18 2026, 7:15 PM ET — placed slips stuck at "received" on the dashboard
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/slip-placed-status PR | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: dashboard node tests pass (slip_status 20 new); netlify_functions_test.mts not run (needs npm install) | SECRETS_SCAN: clean | CTO_TODO: update docs/KNOWLEDGE_TRANSFER.md, mirror to NCB, run SOP checks; check the trade bot writes status back to trade-slips rows for every placed slip | NOTES: dashboard read only the newest 100 slips and combos had no per-leg results; both fixed here. Bot-side write-back not checked (code is in trading-system).
+
 ## Dec 18 2026, 4:00 PM ET — Week 15 PRs merged; Quick slips v1.1 (Yes/No, split under 64 KB, passcode message)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: #164 94828de, #165 525bdc0, #166 84796e5 (merged, James's OK); Quick slips: claude/quick-slip-yes-no-split PR | STATUS: Quick-slip PR open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: dashboard node tests all pass (autoslip 41, kalshi_auth_state 6) | SECRETS_SCAN: clean | CTO_TODO: update docs/KNOWLEDGE_TRANSFER.md, mirror to NCB, run SOP checks | NOTES: after the Quick-slip merge, deploy the dashboard (dashboard-site-deploy.yml confirm=DEPLOY); Week 15 publish uses the merged P0-P2 code.
 

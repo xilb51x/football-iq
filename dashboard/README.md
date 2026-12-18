@@ -115,6 +115,9 @@ recompute the chance at a nearby whole number with the same curve (`pAtLeast()` 
   passcode (`code` passcode / passcode_unset), 413 too big, 422 not on the slate / game over (scoreboard final, else kickoff + 4.5 h; games in progress are OK since t173) / no readable kickoff / wrong week, 503 no slate).
 - `GET /api/slips/<slip_id>` -> `{"slip_id", "status", "mode", "stake_usd", "created_at", "legs": [{"line_id", "player", "stat", "side", "threshold", "status", "reason"}], "message", ...}`. Cost/P&L fields only if the bot already wrote them.
 - `GET /api/slips?limit=50` (passcode required) -> `{"slips":[<same public view>...]}` newest first (default 50, max 100).
+- `GET /api/slips?ids=<id>,<id>,...` (passcode required, up to 100 ids) -> the same view for those slips only, whatever their age.
+  The Sent section uses it (Dec 18 2026). A combo leg with no per-leg result shows the slip's final status; `filled` and
+  `executed` are shown as placed.
   Statuses: `received`, `matching`, `paper_filled`, `paper_partial`, `placed`, `partially_placed`, `rejected`,
   `needs_review`, `settled`.
 - Fill details and prices stay in the trade bot's own database, never in the Blobs row or the football tables.

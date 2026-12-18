@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Dec 18 2026, ~7:15 PM ET (Claude): placed slips no longer stuck at "received" on the dashboard
+- James: some live slips are placed in the Kalshi app but the dashboard still shows them as received. Branch `claude/slip-placed-status`, draft PR (link in docs/CLAUDE_HANDOFF.md). Not merged; needs James's OK.
+- **Cause 1 (dashboard, fixed):** the Sent section read only the newest 100 slips in the whole store (`GET /api/slips?limit=100`). A sent slip outside that window kept the answer it got at send time ("received") forever. Quick slips and the new 1/N split slips make many slips a day, so older ones fell out. New `GET /api/slips?ids=` (passcode, up to 100 ids) and `web/slips.js` v1.1 ask for the book's own sent slips by id. Until the bot's status is known the card says "sent, checking status", not "received".
+- **Cause 2 (dashboard, fixed):** a combo is one Kalshi order. When the bot writes only a slip status and no per-leg results, every leg showed "received" / Pending. `publicSlip()` now gives such legs the slip's final status (combo: placed, filled, settled, rejected, dropped, needs review; singles: only a fully placed slip). `filled` and `executed` read as Placed in My bets and the Sent card.
+- **Not checked (trade bot side):** if the bot places the order but never writes the status back to the `trade-slips` row (run cut off, write error), the row itself still says `received` and only the bot can fix that. The bot's code (`xilb51x/trading-system`) is not in this repo.
+- The 1/N split from #167 does not change a slip's status; it only adds more slips, which pushed older ones past the newest-100 window sooner.
+- Tests: new `dashboard/tests/slip_status_test.mjs` (20 checks); all dashboard node tests pass. `netlify_functions_test.mts` (needs `npm install`) was not run here.
+
 ## Dec 18 2026, ~4:00 PM ET (Claude): Quick slips v1.1: Yes and No picks, split big slips under the 64 KB cap, passcode message on the Kalshi list
 - James's three Quick-slip fixes. Branch `claude/quick-slip-yes-no-split`, draft PR (link in docs/CLAUDE_HANDOFF.md). Not merged; needs James's OK.
 - **Week 15 P0 / P1 / P2 merged** (James's OK, Dec 18 3:17 PM ET): #164 -> `94828de`, #165 -> `525bdc0`, #166 -> `84796e5` (squash, in order; each later branch was brought up to date with main with no file changes). The "Not merged" notes in the three entries below are now out of date.
