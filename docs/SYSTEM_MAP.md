@@ -92,5 +92,5 @@ what runs when, and where the data is backed up. Secret **names** only, never va
 4. Other NCB databases (bettingdb, parlaydb, ...) need their own keys to be backed up; that is a Grok CTO decision.
 5. Slip a3158f7b needs a manual Kalshi check.
 6. No free routes-run data source exists yet. Any paid source needs James's OK.
-7. P2 bug list from Dec 18 2026 (team lines on the dashboard, 2026 feeds, unwired metrics) is in its own PR. P1 (gate log, Doubtful holds, write-up text, ET times, freeze snapshot) is in its PR.
+7. P2 (Dec 18 2026, its own PR): team lines and game props in slate.json and on the dashboard; `tools/feed_check.py` for 2026 feeds; registry feed labels. Open: 2026 participation is prior-only until nflverse publishes it after the season; half/quarter leader props are not modeled. P1 (gate log, Doubtful holds, write-up text, ET times, freeze snapshot) is in its PR.
 8. `predictions_frozen_snapshot` lives in DuckDB only; add it to `ncb/tables.json` + the NCB sync if James wants it mirrored.

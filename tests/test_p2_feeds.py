@@ -89,3 +89,13 @@ def test_feed_check_without_week_uses_newest_pbp_week(monkeypatch):
     assert st["pbp"] == "available"
     if "pfr_pass" in st:
         assert st["pfr_pass"] == "stale"
+
+
+def test_unused_metrics_never_print_internal_ids():
+    import explain as EX
+    import plain_words as PW
+    ml = {"registry": [{"id": "sleeper_context", "label": "x"}, {"id": "proe", "label": "Pass rate"}, {"id": "zz_new", "label": "New thing"}],
+          "lines": []}
+    u = EX.unused_metrics(ml)
+    assert "New thing" in u and not any("sleeper" in x.lower() for x in u)
+    assert all(PW.find_leaks(x) == [] for x in u)

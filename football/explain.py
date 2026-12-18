@@ -734,8 +734,14 @@ def unused_metrics(ml):
     for r in reg:
         if not isinstance(r, dict) or r.get("id") in used or r.get("id") in getattr(PW, "FACTOR_SKIP", ()):
             continue
+        # P2 Dec 18 2026: context-only items (shown, never used in a number) are not "unused", and the internal id is never printed
+        # (Week 15 team-points write-ups said "... (sleeper_context)").
+        if r.get("role") == "context" or (PW.FACTORS.get(r.get("id")) or (None,))[0] == PW.T_CTX:
+            continue
         t = PW.factor_text(r.get("id"), None)
-        out.append(f"{(t or {}).get('name') or r.get('label') or r.get('id')} ({r.get('id')})")
+        nm = (t or {}).get("name") or r.get("label")
+        if nm:
+            out.append(nm)
     return out
 
 

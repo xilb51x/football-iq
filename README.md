@@ -28,8 +28,8 @@ Dashboard Queued slips (several shared draft slips, bot loader): `docs/QUEUED-SL
 | `ncb/` | NCB table definitions (`tables.json`), box client (env-only keys) |
 | `box/` | box runners: `nightly_fallback.sh`, `refreeze_post_inactives.sh`, `sync_duckdb_to_ncb.py`, `pull_reports.py` |
 | `ops/box-scheduler/` | reference copies of the CTO's current box jobs (`football_cycle.py`, `football_update_gate.sh`) |
-| `dashboard/` | Over/Under pick board on our frozen projections -> slip -> trade bot intake (`dashboard/README.md`, `slip.schema.json`); `export_slate.py` builds `data/slate.json` |
-| `tools/` | `repo_market_scan.py` (run before every push; exit 0 = clean); `writeup_math_count.py` v1.3 (counts write-up lines whose math does not add up or does not end at the published number; run by `football-writeup-audit.yml`); `gate_audit.py` v1.0 (P1: gate removals by reason, removed starters, published lines for Out/Doubtful/IR players; `--strict` fails on any) |
+| `dashboard/` | Over/Under pick board on our frozen projections -> slip -> trade bot intake (`dashboard/README.md`, `slip.schema.json`); `export_slate.py` (2026.12.18-p2.1) builds `data/slate.json`, now with each game's team lines and game props |
+| `tools/` | `repo_market_scan.py` (run before every push; exit 0 = clean); `writeup_math_count.py` v1.3 (counts write-up lines whose math does not add up or does not end at the published number; run by `football-writeup-audit.yml`); `gate_audit.py` v1.0 (P1: gate removals by reason, removed starters, published lines for Out/Doubtful/IR players; `--strict` fails on any); `feed_check.py` v1.1 (P2: HTTP status and newest week of every 2026 nflverse feed the model reads, and which metrics lose their feed) |
 | `docs/` | SYSTEM_MAP (start here), KNOWLEDGE_TRANSFER (operator takeover), CLAUDE_HANDOFF (Claude → Grok CTO handoff log), ARCHITECTURE, NCB-SCHEMA, ROUTINES (saved Grok routine prompts), EXCLUSIONS, SCHEMA, FIELDS-FOR-CTO, QUALITY, INVENTORY |
 | `knowledge/` | RULES.md, rulebooks (football-iq-bot*.md), team docs (SOP, KPIs, routine review, library list, model notes, handoff README) |
 
