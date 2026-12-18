@@ -1,5 +1,9 @@
 """Football IQ metric layer (Round 21, Nov 30 2026; James t233u "wire all metrics thats the whole point").
 
+v1.1 (Dec 18 2026, P2 item 7): feed status per metric (load_feed_status, registry): a metric whose current-season feed
+is missing or stale is labeled so on every line and in the registry; control-only features name the rule that carries them.
+Display only: no weight, input or number changes.
+
 Every metric in docs/METRIC-AUDIT.md that was "not wired" or "partial" gets a real input path here, a weight fitted
 walk-forward out of sample (backtest/r21/r21_bt.py, GitHub Actions only), and a visible line in each why-record.
 
@@ -141,6 +145,8 @@ def overlap_reason(stat, feat):
 
 def applied_mask(stat, feats=None):
     feats = feats or FEATS
+    if os.environ.get("FIQ_R21_APPLY_OVERLAP") == "1":   # P2 item 7 backtest experiment ONLY (football-metrics-r21 input
+        return np.ones(len(feats), bool)                   # apply_overlap=1 on a branch); live never sets it
     return np.array([overlap_reason(stat, f) is None for f in feats], bool)
 
 STATS = ["pass att", "completions", "pass yds", "pass TDs", "INTs", "rush att", "rush yds", "receptions", "rec yds",
@@ -357,11 +363,54 @@ def _fill_live_referee(x, state, row, ctx, game=None):
         x["ref_pen"], x["ref_plays"] = feat["ref_pen"], feat["ref_plays"]
 
 
+FEED_LABEL = {"unavailable": "this season's feed is not published, so it stays at its earlier-season value",
+              "stale": "this season's feed is more than a week behind, so it uses the newest week that is published",
+              "prior only": "this season's play-by-play participation is published after the season, so it uses last season's rates and the live stand-ins"}
+
+
+def load_feed_status(state=None, paths=None):
+    """P2 item 7 (Dec 18 2026): {metric_id: {"status": available | stale | unavailable | prior only, ...}} from the weekly refit's
+    feed check (metric_state.json "feeds"), else a FEEDS json written by tools/feed_check.py. Empty when neither exists
+    (then nothing is relabeled). Display only: it never changes a weight, an input or a number."""
+    fs = (state or {}).get("feeds")
+    if isinstance(fs, dict) and fs:
+        return fs
+    for p in paths or [os.environ.get("FIQ_FEEDS_JSON", ""), "FEEDS.json", "config/FEEDS.json"]:
+        if p and os.path.exists(p):
+            try:
+                return (json.load(open(p)) or {}).get("metrics") or {}
+            except Exception as e:  # noqa: BLE001
+                print("metric_layer: feed status read failed", p, e)
+    return {}
+
+
+def registry(feeds=None):
+    """The registry as written to METRICS_APPLIED.json, with this season's feed status and, for control-only features, the
+    volume / game-model rule that already carries the effect (so a control is never mistaken for an unwired metric)."""
+    out = []
+    for m in METRICS:
+        r = {k: m[k] for k in ("id", "audit", "label", "feats", "status", "source")}
+        f = (feeds or {}).get(m["id"])
+        if f:
+            r["feed"] = f.get("status")
+            if f.get("status") in FEED_LABEL:
+                r["feed_note"] = FEED_LABEL[f["status"]]
+        ctl = {x: OVERLAP[x] for x in m["feats"] if x in OVERLAP}
+        tctl = {x: TEAM_OVERLAP[x] for x in m["feats"] if x in TEAM_OVERLAP}
+        if ctl:
+            r["carried_by"] = ctl
+        if tctl:
+            r["carried_by_team_points"] = tctl
+        out.append(r)
+    return out
+
+
 class Live:
     """Applies the fitted weights and per-player bands from metric_state.json to a live published number."""
 
     def __init__(self, state, season=None, week=None):
         self.state = state or {}
+        self.feeds = load_feed_status(self.state)
         self.ok = bool(state) and state.get("version") == 1
         self.why = []
         self.reason = None if self.ok else "metric_state.json not found (weekly refit has not run)"
@@ -427,10 +476,12 @@ class Live:
         for j, f in enumerate(feats):
             m = METRIC_BY_ID[FEAT_METRIC[f]]
             ov = overlap_reason(stat, f)
+            fd = (self.feeds.get(m["id"]) or {}).get("status")
             mets.append(dict(metric=m["label"], metric_id=m["id"], feature=f, input=None if x.get(f) is None else round(float(x[f]), 4),
                              weight=round(float(W["beta"][j]), 5), shrink=float(W["shrink"][j]), applied=ov is None, covered_by=ov,
                              delta=round(float(value) * contrib[f], 2), fitted_delta=round(float(value) * raw[f], 2),
-                             oos=(W.get("oos") or {}).get(f), status=m["status"]))
+                             oos=(W.get("oos") or {}).get(f), status=fd if fd in FEED_LABEL else m["status"],
+                             **({"feed": fd, "feed_note": FEED_LABEL[fd]} if fd in FEED_LABEL else {})))
         lo_b, hi_b = bounds(vr, stat)
         out = dict(game=game, team=team, name=name, stat=stat, pred_in=float(value), mult=round(mult, 4), pred=pr, floor=fl, ceiling=ce,
                    cap=dict(layer=CAP, shared=SHARED_CAP, vol_ratio=vr, no_vol_ratio=(stat in VOL_STATS and _valid_ratio(vr) is None), lo=round(lo_b, 4), hi=round(hi_b, 4)),
@@ -445,5 +496,5 @@ class Live:
     def dump(self, path):
         json.dump(dict(rule="Football metrics only. No betting, line, odds or Kalshi data.", ok=self.ok, reason=self.reason,
                        built=self.state.get("built"), fit_through=self.state.get("fit_through"), lines=self.why,
-                       registry=[{k: m[k] for k in ("id", "audit", "label", "feats", "status", "source")} for m in METRICS]),
+                       registry=registry(self.feeds), feeds=self.feeds or None),
                   open(path, "w"), indent=1)

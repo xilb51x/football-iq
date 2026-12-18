@@ -871,6 +871,15 @@ def _keys(o, path=''):
         for v in o[:50]: _keys(v, path)
 _keys(RES); _keys(STATE)
 json.dump(RES, open(f'{OUT}/r21_results.json', 'w'), indent=1, default=float)
+try:  # P2 item 7 (Dec 18 2026): this season's feed status per metric, so live write-ups name a missing or late feed (display only)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tools'))
+    import feed_check as FCK
+    if NEXT:
+        _fc = FCK.check(NEXT[0], NEXT[1])
+        STATE['feeds'] = _fc['metrics']; STATE['feed_check'] = {k: _fc[k] for k in ('tool', 'checked_at', 'last_completed_week')}
+        print('FEED CHECK:', {k: v.get('status') for k, v in _fc['feeds'].items()})
+except Exception as e:  # noqa: BLE001
+    print('feed check skipped:', str(e)[:120])
 json.dump(STATE, open(f'{OUT}/metric_state.json', 'w'), default=float)
 try:  # last-good backup of the free feeds (published to football-metrics, mirrored into NCB source_snapshots by ncb_sync)
     json.dump(FS.build_snapshot(FSD, built=RES['meta']['built'], coverage=FS_COV), open(f'{OUT}/free_sources_snapshot.json', 'w'), default=float)

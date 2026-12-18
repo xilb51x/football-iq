@@ -14,7 +14,10 @@ The dashboard turns these three anchors into P(actual >= any number) - see proba
 Usage (box):
   /usr/bin/python3 dashboard/export_slate.py                       # latest week with frozen lines, default DB ($FDB)
   /usr/bin/python3 dashboard/export_slate.py --week 11 --season 2026 --out dashboard/data/slate.json
-Exit: 0 ok, 1 error (no lines, banned key, DB missing)."""
+Exit: 0 ok, 1 error (no lines, banned key, DB missing).
+
+export_version 2026.12.18-p2 (P2 item 6): each game also carries team_lines (team points, field goals, sacks, total yards,
+floor / prediction / ceiling, each with its write-up) and game_props (half / quarter leaders and yes / no calls), display only."""
 import argparse, datetime as dt, glob, json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -119,6 +122,8 @@ def add_published(a, now, sched, games, lines):
         games[gid] = {"game_id": gid, "away": at, "home": ht, "kickoff_et": iso(ko), "model_version": mv, "frozen": False,
                       "frozen_at_et": None, "published_at_et": iso(asof), "winner": g["pred_winner"], "margin": g["pred_margin"],
                       "total_pts": g["pred_total"], "p_win": pw}
+        games[gid]["team_lines"] = team_lines_from(pl)
+        games[gid]["game_props"] = list(g.get("game_props") or [])
         added = 0
         for i, l in enumerate(pl):  # index over ALL lines, same numbering as predict.py's line_id
             if l["player"] is None or l["stat"] not in PLAYER_STATS:
@@ -131,6 +136,90 @@ def add_published(a, now, sched, games, lines):
             n += 1
         else:
             del games[gid]
+    return n
+
+
+EXPORT_VERSION = "2026.12.18-p2"   # P2 item 6: games[].team_lines (with why) and games[].game_props
+TEAM_STATS = ["team points", "team FGs", "team sacks", "team total yards"]
+
+
+def team_lines_from(lines):
+    """P2 item 6 (Dec 18 2026): team lines (points, field goals, sacks, total yards) as published, display only."""
+    out = []
+    for l in lines or []:
+        if l.get("player") is None and l.get("stat") in TEAM_STATS:
+            out.append({"team": l["team"], "stat": l["stat"], "floor": l.get("floor"), "prediction": l.get("prediction"),
+                        "ceiling": l.get("ceiling")})
+    out.sort(key=lambda x: (x["team"] or "", TEAM_STATS.index(x["stat"])))
+    return out
+
+
+def add_team_lines_frozen(con, season, week, games):
+    """Team lines and game props (half / quarter leaders, yes / no props from THRESHOLDS.md) for frozen games, from the same
+    freeze the player lines came from. Fail-soft: a missing table leaves the game without them."""
+    try:
+        for gid, mv, team, stat, fl, pr, ce in con.execute(
+                """select l.game_id, l.model_version, l.team, l.stat, l.floor, l.prediction, l.ceiling
+                   from predictions_frozen_lines l join predictions_frozen f using (pred_id)
+                   where f.season = ? and f.week = ? and not coalesce(f.is_test, false) and l.player is null""",
+                [season, week]).fetchall():
+            g = games.get(gid)
+            if g is None or g.get("model_version") != mv or stat not in TEAM_STATS:
+                continue
+            g.setdefault("team_lines", []).append({"team": team, "stat": stat, "floor": fl, "prediction": pr, "ceiling": ce})
+        for gid, mv, props in con.execute(
+                "select game_id, model_version, game_props_json from predictions_frozen where season = ? and week = ? and not coalesce(is_test, false)",
+                [season, week]).fetchall():
+            g = games.get(gid)
+            if g is None or g.get("model_version") != mv:
+                continue
+            try:
+                g["game_props"] = [str(x) for x in json.loads(props or "[]")]
+            except Exception:
+                g["game_props"] = []
+        for g in games.values():
+            g.setdefault("team_lines", []).sort(key=lambda x: (x["team"] or "", TEAM_STATS.index(x["stat"])))
+            g.setdefault("game_props", [])
+    except Exception as e:
+        print(f"WARN team lines: {e}", file=sys.stderr)
+
+
+def attach_team_why(games, records):
+    """Each team line gets the write-up of the build record with the same team, stat and numbers (WHY.json); a line with
+    no matching record gets a plain write-up from its own numbers. Never a write-up from a build with other numbers."""
+    try:
+        sys.path.insert(0, os.path.join(HERE, "..", "football"))
+        import explain as _EX
+    except Exception:
+        _EX = None
+    n = 0
+    for g in games.values():
+        for tl in g.get("team_lines") or []:
+            rec = None
+            for r in records or []:
+                if r.get("kind") == "game" or r.get("stat") != tl["stat"] or r.get("team") != tl["team"]:
+                    continue
+                if r.get("away") not in (None, g.get("away")) or r.get("home") not in (None, g.get("home")):
+                    continue
+                if _EX is not None and _EX._numbers_match(r, tl):
+                    rec = r
+                    break
+            text = None
+            if rec is not None:
+                try:
+                    text = _EX.slim_text(rec)
+                except Exception:
+                    text = None
+            if not text:
+                lab = tl["stat"].replace("team ", "")
+                text = (f"{tl['team']} {lab}: floor {tl['floor']:g} / prediction {tl['prediction']:g} / ceiling {tl['ceiling']:g}. "
+                        "The floor and ceiling are the 10th and 90th percentile of the model's range for this team; "
+                        "the prediction is the model's middle number. No step-by-step record was saved for this line in this build."
+                        if None not in (tl.get("floor"), tl.get("prediction"), tl.get("ceiling")) else
+                        f"{tl['team']} {lab}: prediction {tl.get('prediction')}. No step-by-step record was saved for this line in this build.")
+            else:
+                n += 1
+            tl["why"] = {"text": text, "asof": (rec or {}).get("asof")}
     return n
 
 
@@ -260,6 +349,8 @@ def main():
     except Exception as e:
         print(f"WARN revision notes: {e}", file=sys.stderr)
 
+    add_team_lines_frozen(con, a.season, a.week, games)
+
     # 2) not frozen yet: newest published projection (same parser and source rules as predict.py), so picks open
     #    as soon as the model publishes. Tagged model_version "published-<sha12>"; numbers can change at the freeze.
     n_pub = 0
@@ -278,6 +369,9 @@ def main():
     total_sd, n_tot = total_sd_from_grades(con, a.season, a.week)
     why_paths, why_recs = _why_sources(a)
     ctx = game_sd_context(con, a.season, a.week, why_recs)
+    n_tw = attach_team_why(games, why_recs)
+    print(f"TEAM LINES: {sum(len(g.get('team_lines') or []) for g in games.values())} team lines ({n_tw} with a build write-up), "
+          f"{sum(len(g.get('game_props') or []) for g in games.values())} game props on {len(games)} games")
     listed, strike_note = {}, "listed strikes skipped (--no-listed-strikes)"
     if not a.no_listed_strikes:
         from kalshi_game_strikes import listed_strikes
@@ -295,6 +389,7 @@ def main():
 
     out = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "export_version": EXPORT_VERSION,
         "season": a.season, "week": a.week,
         "source": "frozen: football.duckdb predictions view (latest freeze per game); not frozen yet: newest PUBLISHED.json",
         "rule": "Football metrics only. Probabilities come from our graded history, never from prices.",

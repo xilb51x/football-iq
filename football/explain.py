@@ -780,7 +780,9 @@ def _render_metric_layer(rec):
                 if rec.get("crew_status") != "assigned":
                     bit += "; assignment missing or neutral 0 (fail-closed when the crew is unknown)"
             parts.append(bit)
-        tag = {"proxy": " [proxy source]", "partial-data": " [real source only where published]"}.get(m.get("status"), "")
+        tag = {"proxy": " [proxy source]", "partial-data": " [real source only where published]",
+               "unavailable": " [this season's feed not published]", "stale": " [this season's feed behind]",
+               "prior only": " [last season's rates plus live stand-ins]"}.get(m.get("status"), "")
         lines.append(f"- {m['metric']}{tag}: {'; '.join(parts)}. Moved this line {m['delta']:+.1f}.")
     if ln.get("range"):
         lines.append("The metric layer moves only the prediction. The floor and ceiling are the model's own 10th and 90th percentiles around "
@@ -1385,6 +1387,12 @@ def factor_section(ln, stat, unit, opp, pred_in, unused=None, name=None):
         if nodata:
             L.append("- Not enough weeks of data yet to move a number: " + "; ".join(PW.factor_text(m["metric_id"], opp)["name"] for m in nodata) + ".")
             sect = True
+        for _fs, _txt in (("unavailable", "This season's data feed is not published, so these stay at their earlier-season values"),
+                          ("stale", "This season's data feed is more than a week behind, so these use the newest week that is published")):
+            _ids = [m["metric_id"] for m in metric_rows(ln) if m.get("status") == _fs and m["metric_id"] not in PW.FACTOR_SKIP]
+            if _ids:   # P2 item 7 (Dec 18 2026): a missing or late feed is named, never shown as if it were current
+                L.append(f"- {_txt}: " + "; ".join((PW.factor_text(i, opp) or {}).get("name") or i for i in _ids) + ".")
+                sect = True
         if unused:
             L.append("- Flagged, used in no number on any line this week: " + "; ".join(unused) + ".")
             sect = True
