@@ -20,7 +20,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "football"))
-VERSION = "writeup_math_count v1.2"
+VERSION = "writeup_math_count v1.3"
 
 
 def ends_at_published(r):
@@ -76,6 +76,22 @@ def rebuild(week_dir, out_dir, flags_path=None):
             ln = [l.rstrip() for l in open(pm) if "R23" in l][:2]
             for l in ln:
                 print("   medians sample:", l[:220])
+        lmn = E.load_line_math(week_dir) if hasattr(E, "load_line_math") else None
+        print(f"   line-math records: {len(lmn or [])}")
+        # the volume model's own driver text for lines that still fail, so the missing number can be found (football numbers only)
+        vrows = E.parse_volume_all(open(vol).read()) if os.path.exists(vol) else []
+        bad = [r for r in recs or [] if (r.get("math") or {}).get("flag")][:400]
+        shown = collections.Counter()
+        for r in bad:
+            k = (r.get("stat"), ((r.get("math") or {}).get("summary") or "")[:60])
+            if shown[k] >= 2:
+                continue
+            v = next((x for x in vrows if x.get("stat") == r.get("stat") and x.get("team") == r.get("team")
+                      and E.same_player(x.get("player"), r.get("player"))), None)
+            if v is None:
+                continue
+            shown[k] += 1
+            print(f"   still failing {r.get('team')} {r.get('player')} {r.get('stat')}: driver = {str(v.get('driver'))[:600]} | median {v.get('model_prediction')}")
         pr = [r for r in E.parse_published_triplets(json.load(open(pub))) if r.get("stat") in ("rush att", "receptions")][:2]
         for r in pr:
             print("   published sample:", {k: r.get(k) for k in ("away", "home", "team", "player", "player_short", "stat", "prediction")})

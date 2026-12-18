@@ -137,7 +137,7 @@ def player_rows(a,h):
             ypc=(qrg.yds.sum()+5.0*20)/(qrg.att.sum()+20)
             m=Ra[2][1]*ypc*CF*(1.1 if (bool(p33) and p33!='decline') else 1)  # 3.5 applies only to a strong-rush 3.3 trigger, not the 4.2-decline route
             Ry=two(qrg.yds.values,1.0,m,qrg.yds.std(ddof=1) if len(qrg)>1 else m*0.4,count=False)
-            L((qbn,'rush yds',Ry,len(qrg),f'rush att x YPC {ypc:.1f} (shrunk to 5.0)'))
+            L((qbn,'rush yds',Ry,len(qrg),f'rush att x YPC {ypc:.2f} (shrunk to 5.0)'+(f'; 8.2 circadian x{CF:.2f}' if CF<1 else '')+('; 3.5 mobile vs strong rush +10%' if (bool(p33) and p33!='decline') else '')))  # P0 Dec 18 2026: print every factor so the write-up can show it (numbers unchanged)
         # skill players
         tg=P[(P.posteam==t)&(P.pass_attempt==1)&P.receiver_player_id.notna()]
         ru=P[(P.posteam==t)&(P.rush_attempt==1)&P.rusher_player_id.notna()]
