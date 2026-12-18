@@ -184,6 +184,12 @@ for t in TEAMS:
 json.dump(G,open('gate.json','w'),indent=1)
 tot=sum(v['n_checked'] for v in G['teams'].values());rem=sum(len(v['removed']) for v in G['teams'].values())
 print(f'GATE built: {tot} players checked, {rem} removed, {sum(len(v["passed"])+len(v["arrivals_passed"]) for v in G["teams"].values())} passed')
+# P1 item 4 (Dec 18 2026): every removal is printed with its exact reason, grouped, and saved to OUT/gate_removed.csv
+from gate_reasons import category as _gcat
+_RM=[(t,gid,n,_gcat(w),w) for t,v in G['teams'].items() for gid,(n,w) in v['removed'].items()]
+_RC={};[_RC.__setitem__(c,_RC.get(c,0)+1) for *_,c,_ in _RM]
+print('GATE REMOVALS by reason: '+'; '.join(f'{c} {k}' for c,k in sorted(_RC.items(),key=lambda x:-x[1])))
+for t,gid,n,c,w in sorted(_RM): print(f'GATE REMOVED {t} {n} [{c}]: {w}')
 
 # ---- GATE_LOG.md
 import os
@@ -200,6 +206,9 @@ _QR=_qbrun();L.append(f"\n## Stale-QB check ({_QR['checked']}): {_qbsum(_QR)}")
 L+=[f"- {t}: {_qbtxt(t,_QR)}" for t,v in _QR['teams'].items() if v['status']!='ok']+[f"- {len([v for v in _QR['teams'].values() if v['status']=='ok'])} other teams ok (projected QB = depth QB1 = last-2-games passer)"]
 L.insert(1,f"Injury freshness: {' | '.join(_fi)}")
 open('GATE_LOG.md','w').write('\n'.join(L))
+import csv as _csv
+with open(os.path.join(OUT,'gate_removed.csv'),'w',newline='') as _f:
+    _w=_csv.writer(_f);_w.writerow(['team','gsis_id','name','reason_group','reason']);_w.writerows(sorted(_RM))
 for _a in _qbann(_QR): print(_a)
 print('STALE-QB CHECK',_qbsum(_QR))
 if _QR['fails']: raise SystemExit('GATE FAIL: stale/drifting QB with no valid dated QB note: '+'; '.join(f"{t} ({', '.join(_QR['teams'][t]['why'])})" for t in _QR['fails']))
