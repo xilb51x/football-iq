@@ -11,6 +11,9 @@ Usage:
 The weekly publish job uploads the export to Netlify Blobs (store football, key
 full_dist.json) via dashboard/football-deploy-box/publish_full_dist_blob.py.
 Do not write it under dashboard/web/; the dashboard reads the blob at runtime.
+
+Dec 18 2026 (P1 holds v1.0): players the same build's PUBLISHED.json holds blank (Questionable, Doubtful/Out,
+no practice, unconfirmed role) get no line and no anytime-TD price here; they are listed under "held".
 """
 from __future__ import annotations
 import argparse, datetime as dt, json, math, os, pickle, re, sys
