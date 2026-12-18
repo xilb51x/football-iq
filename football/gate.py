@@ -195,10 +195,11 @@ for t,v in G['teams'].items():
     for gid,(n,w) in sorted(v['removed'].items(),key=lambda x:x[1][0]): L.append(f"- REMOVED {n} ({gid}): {w}")
     for gid,(n,f) in v['flags'].items(): L.append(f"- FLAG {n}: {'; '.join(f)}")
 # INJURY-FIRST Oct 22: stale/drifting QB check (depth QB1 hasn't thrown in the last 2 games, or projected QB != last-2-games passer) - FAIL without a dated QB note
-from stale_qb_check import run as _qbrun,identity_text as _qbtxt
-_QR=_qbrun();L.append(f"\n## Stale-QB check ({_QR['checked']}): {'FAIL '+', '.join(_QR['fails']) if _QR['fails'] else 'OK'}")
+from stale_qb_check import run as _qbrun,identity_text as _qbtxt,summary as _qbsum,annotations as _qbann
+_QR=_qbrun();L.append(f"\n## Stale-QB check ({_QR['checked']}): {_qbsum(_QR)}")
 L+=[f"- {t}: {_qbtxt(t,_QR)}" for t,v in _QR['teams'].items() if v['status']!='ok']+[f"- {len([v for v in _QR['teams'].values() if v['status']=='ok'])} other teams ok (projected QB = depth QB1 = last-2-games passer)"]
 L.insert(1,f"Injury freshness: {' | '.join(_fi)}")
 open('GATE_LOG.md','w').write('\n'.join(L))
-print('STALE-QB CHECK',('FAIL: '+', '.join(_QR['fails'])) if _QR['fails'] else 'OK')
+for _a in _qbann(_QR): print(_a)
+print('STALE-QB CHECK',_qbsum(_QR))
 if _QR['fails']: raise SystemExit('GATE FAIL: stale/drifting QB with no valid dated QB note: '+'; '.join(f"{t} ({', '.join(_QR['teams'][t]['why'])})" for t in _QR['fails']))

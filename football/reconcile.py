@@ -89,7 +89,7 @@ def parse_driver(stat, driver, vol_by_stat=None):
         else:
             out["mods"].append({"label": "Fit to his quarterback's projected total", "factor": float(m.group("f")), "kind": "mult"})
     for chunk in re.split(r";\s*", d):
-        if "calibration" in chunk or "team-reconciled" in chunk or "uncalibrated" in chunk or "TWO-NOTCH" in chunk:
+        if "calibration" in chunk or "team-reconciled" in chunk or "uncalibrated" in chunk or "TWO-NOTCH" in chunk or "stacked cut capped" in chunk:
             continue
         pm = re.search(r"(?P<label>[A-Za-z0-9./§ \-]+?)\s*(?P<pct>[+-]\d+(?:\.\d+)?)%", chunk)
         if pm and not re.search(r"share|rate|pass rate|catch%|comp%|\bn=|season|last", pm.group("label")):
@@ -99,10 +99,11 @@ def parse_driver(stat, driver, vol_by_stat=None):
                    "wind": "Wind", "IQ fade": "Defense-advantage fade", "IQ lead-cut": "Lead-script cut"}.get(lab, lab)
             out["mods"].append({"label": lab, "factor": 1 + float(pm.group("pct")) / 100.0, "kind": "pct", "pct": float(pm.group("pct"))})
     # Fix D (Dec 5 2026): the volume model now prints these factors; read them instead of flagging them as unnumbered
-    for fm in re.finditer(r"(?P<label>script (?:LEAD|TRAIL)|IQ lead-cut|8\.2 circadian) x(?P<f>\d+(?:\.\d+)?)", d):
+    for fm in re.finditer(r"(?P<label>script (?:LEAD|TRAIL)|IQ lead-cut|8\.2 circadian|wind|7\.3 coverage) x(?P<f>\d+(?:\.\d+)?)", d):
         f = float(fm.group("f"))
         if abs(f - 1.0) > 1e-9:
-            lab = {"IQ lead-cut": "Lead-script cut", "8.2 circadian": "Body-clock (circadian) efficiency"}.get(fm.group("label"), "Game script (" + fm.group("label").split()[-1].lower() + ")")
+            lab = {"IQ lead-cut": "Lead-script cut", "8.2 circadian": "Body-clock (circadian) efficiency", "wind": "Wind",
+                   "7.3 coverage": "Coverage defender matchup"}.get(fm.group("label"), "Game script (" + fm.group("label").split()[-1].lower() + ")")
             out["mods"].append({"label": lab, "factor": f, "kind": "pct", "pct": (f - 1.0) * 100.0})
     pm_ = re.search(r"median pulled to floor band (?P<a>\d+(?:\.\d+)?) -> (?P<b>\d+(?:\.\d+)?)", d)
     if pm_:
@@ -126,12 +127,29 @@ def parse_driver(stat, driver, vol_by_stat=None):
         R, S = float(m.group("R")), float(m.group("S")) / 100
         out["start"] = R * S
         out["start_text"] = f"{_f(R)} team designed runs × {S*100:.1f}% of the carries"
-    m = re.search(r"carries x YPC (?P<Y>[\d.]+)", d)
+    m = re.search(r"(?:carries|rush att(?: [\d.]+)?) x YPC (?P<Y>[\d.]+)", d)
     if m:
         out["ypc"] = float(m.group("Y"))
+    # P0 Dec 18 2026: a QB's rush attempts start from his designed runs plus scrambles (volume.py prints both)
+    m = re.search(r"designed runs (?P<D>[\d.]+)/g \+ scrambles (?P<S>[\d.]+)", d)
+    if m and out["start"] is None:
+        out["start"] = float(m.group("D")) + float(m.group("S"))
+        out["start_text"] = f"{m.group('D')} designed runs per game + {m.group('S')} scrambles"
     m = re.search(r"targets x yds/tgt (?P<Y>[\d.]+)", d)
     if m:
         out["ypt"] = float(m.group("Y"))
+    # P0 Dec 18 2026: volume.py now prints the target count and every yards factor, so the start is exact
+    m = re.search(r"targets x yds/tgt (?P<Y>[\d.]+) \(targets (?P<T>[\d.]+)\)", d)
+    if m and out["start"] is None:
+        out["start"] = float(m.group("T")) * float(m.group("Y"))
+        out["start_text"] = f"{m.group('T')} targets × {m.group('Y')} yards per target"
+    m = re.search(r"rush att (?P<A>[\d.]+) x YPC (?P<Y>[\d.]+)", d)
+    if m and out["start"] is None:
+        out["start"] = float(m.group("A")) * float(m.group("Y"))
+        out["start_text"] = f"{m.group('A')} rush attempts × {m.group('Y')} yards per carry"
+    m = re.search(r"stacked cut capped at (?P<c>[+-]?\d+(?:\.\d+)?)%", d)
+    if m:
+        out["stack_cap"] = float(m.group("c"))
     m = re.search(r"att x YPA (?P<Y>[\d.]+)", d)
     if m:
         out["ypa"] = float(m.group("Y"))
@@ -192,7 +210,7 @@ def reconcile_volume_line(stat, vol, layer=None, pub=None, sibling=None):
         names = cap.get("names") or []
         unnum = [n for n in names if not re.search(r"\d", n)]
         if unnum or names:
-            issues.append(_issue("no_number", "gap", "The cap clause lists the situation modifiers (" + "; ".join(names[:5]) + ") but prints only their combined effect, not each one's number."))
+            issues.append(_issue("cap_names", "note", "The cap clause lists the situation modifiers (" + "; ".join(names[:5]) + "); only their combined effect is printed, and the cap replaces it."))
     for m in fit_mods:
         if run is None:
             break
@@ -247,6 +265,16 @@ def reconcile_volume_line(stat, vol, layer=None, pub=None, sibling=None):
             steps.append({"id": "mod", "label": f"Pulled halfway toward the floor band (rule 3.3): {num(a_, stat)} -> {num(b_, stat)} ({(b_ / a_ - 1) * 100:+.0f}%)",
                           "before": run, "factor": (b_ / a_ if a_ else 1.0), "after": b_, "source": "stated"})
             run = b_
+            sc = drv.get("stack_cap")
+            if sc is not None:
+                iq = any(m_["label"] == "Defense-advantage fade" for m_ in drv["mods"])
+                ref = a_ / 0.9 if iq else a_
+                lim = ref * (1 + sc / 100.0)
+                if run < lim:
+                    steps.append({"id": "mod", "label": f"Combined cut limited to {sc:+.0f}% of {num(ref, stat)}, the number before "
+                                  + ("the defense fade and " if iq else "") + f"the floor-band pull: {num(run, stat)} -> {num(lim, stat)}",
+                                  "before": run, "factor": lim / run if run else 1.0, "after": lim, "source": "stated"})
+                    run = lim
         else:
             pending_tags.append("median pulled to floor band")
     elif drv.get("pull"):
@@ -321,6 +349,8 @@ def reconcile_volume_line(stat, vol, layer=None, pub=None, sibling=None):
                 if bad_f or bad_c:
                     issues.append(_issue("range_break", "break",
                         f"The 10th/90th percentile recomputed from the stated range is {rfl} / {rce}, but the published floor / ceiling are {layer['floor']} / {layer['ceiling']}."))
+    if pub and all(pub.get(k) is not None for k in ("floor", "prediction", "ceiling")) and steps:
+        steps.append({"id": "text", "label": f"Published: floor {pub['floor']}, prediction {pub['prediction']}, ceiling {pub['ceiling']}."})
     # ---- 9. published vs layer
     if pub and layer:
         for k, a, b in (("floor", pub.get("floor"), layer.get("floor")), ("prediction", pub.get("prediction"), layer.get("pred")), ("ceiling", pub.get("ceiling"), layer.get("ceiling"))):
@@ -427,3 +457,240 @@ def reconcile_missing(stat):
     """No volume record for this line at all: still a result, flagged, so every line carries a chain section."""
     i = _issue("no_number", "gap", "The model's step-by-step record (start value, adjustments, running total) was not attached to this line, so the arithmetic cannot be shown.")
     return {"ok": True, "steps": [], "issues": [i], "summary": "Some steps have no number yet: " + i["text"]}
+
+
+# ---------------------------------------------------------------------------------------------------- R23 learned-model lines
+# P0 Dec 18 2026 (James, Week 15: "326 of 1,248 lines failing"): since R23 (Dec 16) the published number for rush att, rush yds,
+# receptions, rec yds and rush+rec yds is the R23 learned-model median, not the factor-layer number. The write-up kept printing the
+# factor-layer arithmetic (for example McCaffrey rush att: factor layer 11, published 13), so the chain never reached the published
+# number. This chain shows the real steps: the factor baseline (the old model's median and its rounded starting number), the R23
+# learned-model median as a ratio of that starting number with its guard (clamp), the rounding, and the model range scaled by the
+# same ratio, ending at the exact published floor / prediction / ceiling.
+R23_CLAMP_DEFAULT = (0.5, 1.8)
+
+
+def _r23_range_from_vol(vol):
+    """Model range inputs for older builds that did not save them: the volume band printed in VOLUME_ALL.md (20th / 50th / 80th)."""
+    if not vol or vol.get("model_floor") is None or vol.get("model_ceiling") is None:
+        return None
+    return {"kind": "normal", "p20": float(vol["model_floor"]), "p50": vol.get("model_prediction"), "p80": float(vol["model_ceiling"]), "n": vol.get("n")}
+
+
+def reconcile_r23_line(stat, vol, r23, layer=None, pub=None, sibling=None, sib_ceil=None):
+    """vol = volume row or None (rush+rec has none), r23 = R23_APPLIED.json line (or the older-build stand-in with exact=False),
+    layer = the factor-layer record this line used to carry (now superseded), pub = published {floor, prediction, ceiling}."""
+    import model_range as MR
+    pub = pub or {}
+    issues = []
+    if vol:
+        base = reconcile_volume_line(stat, vol, layer=None, pub=None, sibling=sibling)
+        steps = list(base["steps"])
+        issues = [i for i in base["issues"] if i["code"] != "no_layer"]
+    else:
+        steps = []
+    v0 = r23.get("v0")
+    clamp = tuple(r23.get("clamp") or R23_CLAMP_DEFAULT)
+    pv = pub.get("prediction")
+    exact = r23.get("exact", True)
+    if v0 is None:
+        issues.append(_issue("no_number", "gap", "The learned model's starting number for this line was not recorded, so its step cannot be shown."))
+        return _r23_result(steps, issues)
+    v0 = float(v0)
+    med = (vol or {}).get("model_prediction")
+    # ---- starting number (the factor baseline every older write-up began from)
+    if vol and med is not None:
+        exp = rnd(med, stat)
+        steps.append({"id": "round_in", "label": ("Rounded to the nearest 5 yards" if stat in YARD else "Rounded to a whole number")
+                      + f" for the starting number: {num(v0, stat)}", "after": v0, "source": "rule"})
+        if abs(exp - v0) > (5 if stat in YARD else 1):
+            issues.append(_issue("round_break", "break", f"Median {num(med, stat)} rounds to {exp}, but the learned model started from {num(v0, stat)}."))
+    else:
+        what = "his rushing + receiving yards" if stat == "rush+rec yds" else "this line"
+        steps.append({"id": "start", "label": f"Start: the volume model's starting number for {what}", "after": v0, "source": "stated"})
+    # ---- the old football-factor layer, shown but not used
+    fl0 = r23.get("factor_layer") or ({"pred_in": layer.get("pred_in"), "mult": layer.get("mult_info") if layer.get("info_only") else layer.get("mult"),
+                                       "pred": layer.get("pred"), "info_only": bool(layer.get("info_only"))} if layer else None)
+    if fl0 and fl0.get("mult") is not None and fl0.get("pred_in") is not None:
+        would = float(fl0["pred_in"]) * float(fl0["mult"])
+        steps.append({"id": "text", "label": f"Football-factor layer (×{float(fl0['mult']):.3f}) would give {num(would, stat)}"
+                      + (f", rounded {fl0['pred']}" if fl0.get("pred") is not None and not fl0.get("info_only") else "")
+                      + ". Not used: the learned model below replaces it for this stat, so it does not change the published number."})
+    # ---- R23 learned model
+    r = r23.get("r23")
+    if r is None:
+        r = float(pv) if pv is not None else None
+    if r is None:
+        issues.append(_issue("no_number", "gap", "The learned model's median for this line was not recorded."))
+        return _r23_result(steps, issues)
+    r = float(r)
+    ratio = float(r23.get("ratio") or (r / v0 if v0 else 1.0))
+    inside = clamp[0] - 1e-9 <= ratio <= clamp[1] + 1e-9
+    if not r23.get("ratio") and v0:
+        # Only rounded numbers were recorded (older builds): 2 -> 4 reads as x2.0 though the real numbers (say 2.4 -> 3.6)
+        # were inside the guard. Accept any ratio the rounding allows.
+        lo, hi = max(r - 0.5, 0.0) / (v0 + 0.5), (r + 0.5) / max(v0 - 0.5, 0.5)
+        inside = hi >= clamp[0] - 1e-9 and lo <= clamp[1] + 1e-9
+    steps.append({"id": "mod", "label": f"Learned model (trained on past games, checked only on games it had not seen) predicts {num(r, stat)}: "
+                  f"×{ratio:.3f} of the starting number (the guard only allows ×{clamp[0]:g} to ×{clamp[1]:g})",
+                  "before": v0, "factor": ratio, "after": r, "source": "stated" if exact else "published"})
+    if not inside:
+        issues.append(_issue("clamp_break", "break", f"The learned-model ratio ×{ratio:.3f} is outside its guard (×{clamp[0]:g} to ×{clamp[1]:g}), so it should not have been used."))
+    if abs(v0 * ratio - r) > max(0.01, 0.001 * abs(r)):
+        issues.append(_issue("chain_break", "break", f"The starting number {num(v0, stat)} × {ratio:.3f} is {num(v0 * ratio, stat)}, not the learned-model median {num(r, stat)}."))
+    pr = int(round(r))
+    steps.append({"id": "round_out", "label": f"Rounded to a whole number = prediction {pr}", "after": float(pr), "source": "rule"})
+    if not exact:
+        issues.append(_issue("r23_raw_not_saved", "note", "This build did not save the learned model's unrounded median, so the step shows the published (rounded) value."))
+    if pv is not None and pr != pv:
+        issues.append(_issue("published_differs", "break", f"The learned model rounds to {pr} but the published prediction is {pv}."))
+    # ---- model range, scaled by the same ratio
+    rg = r23.get("range") or _r23_range_from_vol(vol)
+    fl, ce = pub.get("floor"), pub.get("ceiling")
+    b = None
+    if rg:
+        try:
+            b = MR.band(stat, v0 * ratio, rg, scale=ratio)
+        except Exception:  # noqa: BLE001
+            b = None
+    if b is not None:
+        rfl, rce = min(int(b[0]), pr), max(int(b[1]), pr)
+        src = "the model range" if exact and r23.get("range") else "the volume band printed for this line"
+        steps.append({"id": "range", "label": f"Range: {src} (20th–80th percentile {num(rg.get('p20'), stat)}–{num(rg.get('p80'), stat)}"
+                      + (f", {rg.get('n')} games" if rg.get("n") else "") + f") scaled by the same ×{ratio:.3f} gives 10th percentile {rfl} and 90th percentile {rce}",
+                      "floor_raw": rfl, "ceiling_raw": rce, "after": None, "source": "stated"})
+        rce = _ceiling_rule(stat, rce, pub.get("ceiling"), sib_ceil, steps)
+        step = 5 if stat in YARD else 1
+        if fl is not None and ce is not None:
+            off = max(abs(rfl - fl), abs(rce - ce))
+            if exact and r23.get("range") and off > 0:
+                issues.append(_issue("range_break", "break", f"The 10th/90th percentile recomputed from the saved range is {rfl} / {rce}, but the published floor / ceiling are {fl} / {ce}."))
+            elif off > step:
+                issues.append(_issue("range_break", "break", f"The 10th/90th percentile recomputed from the volume band is {rfl} / {rce}, but the published floor / ceiling are {fl} / {ce}."))
+            elif off > 0:
+                issues.append(_issue("range_rounding", "note", f"Recomputed from the printed band the floor / ceiling are {rfl} / {rce}; published {fl} / {ce} (one rounding step, from the unrounded band this build did not save)."))
+    elif fl is not None and ce is not None:
+        issues.append(_issue("range_not_saved", "note", "This build did not save the range inputs for this line, so the floor and ceiling are shown as published."))
+    if fl is not None and pv is not None and ce is not None:
+        steps.append({"id": "text", "label": f"Published: floor {fl}, prediction {pv}, ceiling {ce}."})
+        if not (fl <= pv <= ce):
+            issues.append(_issue("order_break", "break", f"Floor {fl}, prediction {pv}, ceiling {ce} are not in order."))
+    if stat == "rush+rec yds":
+        issues.append(_issue("r23_combined", "note", "The learned model predicts rushing + receiving yards as one number, so it is not the sum of the separate rushing and receiving lines."))
+    return _r23_result(steps, issues)
+
+
+def _r23_result(steps, issues):
+    breaks = [i for i in issues if i["severity"] in ("break", "gap")]
+    return {"ok": not breaks, "steps": steps, "issues": issues,
+            "summary": ("Adds up." if not breaks else (("Math doesn't add up yet: " if any(i["severity"] == "break" for i in breaks) else "Some steps have no number yet: ")
+                                                     + "; ".join(i["text"] for i in breaks[:2])))}
+
+
+def _ceiling_rule(stat, rce, ce, sib_ceil, steps):
+    """rush + receiving yards: the published ceiling is never below his rushing or receiving ceiling (thresholds.py display rule).
+    When that rule raised it, show the step and return the raised ceiling; otherwise return rce unchanged."""
+    if stat != "rush+rec yds" or ce is None or sib_ceil is None or rce is None:
+        return rce
+    if rce < ce and int(sib_ceil) == int(ce):
+        steps.append({"id": "text", "label": f"Ceiling raised from {rce} to {ce}: a rush + receiving ceiling is never below his own rushing or receiving ceiling ({ce})."})
+        return int(ce)
+    return rce
+
+
+# ---------------------------------------------------------------------------------------------------- lines with no volume chain
+# P0 Dec 18 2026 (Week 15: team lines, pass TD / INT, team FGs / sacks and rush + receiving lines said "Some steps have no number
+# yet"). thresholds.py now saves LINE_MATH.json with every number behind each published line; this chain prints them all and ends at
+# the exact published floor / prediction / ceiling.
+_LM_START = {
+    "team points": "Projected team points from the game simulation",
+    "team total yards": "Projected team total yards (team model median)",
+    "team sacks": "Expected sacks from the team sack-rate model (the Poisson mean)",
+    "team FGs": "Expected field goals from the team scoring model (the Poisson mean)",
+    "pass TD": "Expected passing touchdowns from the team touchdown model (the Poisson mean)",
+    "INT": "Expected interceptions from the team turnover model (the Poisson mean)",
+    "rush+rec yds": "Rush + receiving yards median from the volume model (his rushing and receiving parts combined, never below the rushing part)",
+}
+
+
+def reconcile_line_math(stat, lm, pub=None, sib_ceil=None, parts=None):
+    """lm = LINE_MATH.json record for this line; pub = published {floor, prediction, ceiling}; sib_ceil = his highest rushing /
+    receiving ceiling in the same game (rush + receiving lines); parts = {'rush yds': pred, 'rec yds': pred} for a context note."""
+    import model_range as MR
+    pub = pub or {}
+    steps, issues = [], []
+    det = lm.get("detail") or {}
+    fl, pv, ce = pub.get("floor"), pub.get("prediction"), pub.get("ceiling")
+    mode = lm.get("mode")
+    kind = det.get("kind")
+    step = 5 if stat in YARD or stat == "team total yards" else 1
+    if kind == "poisson":
+        lam0 = lm.get("lam", lm.get("v0"))
+        steps.append({"id": "text", "label": f"Start: {_LM_START.get(stat, 'Expected count (the Poisson mean)')} = {float(lam0):.2f}"})
+        lam = float(det.get("lam", lam0))
+        if mode == "ml":
+            mult = float(lm.get("mult") or 1.0)
+            steps.append({"id": "text", "label": f"Football-factor layer (×{mult:.3f}): {float(lam0):.2f} → {lam:.2f}"})
+            pr = int(round(lam))
+            steps.append({"id": "text", "label": f"Rounded to a whole number = prediction {pr}"})
+        else:
+            from scipy.stats import poisson
+            pr = int(poisson.median(max(lam, 1e-9)))
+            steps.append({"id": "text", "label": f"Median of a Poisson count with that mean = prediction {pr}"})
+        b = MR.poisson_band(lam)
+        rfl, rce = (min(b[0], pr), max(b[1], pr)) if b else (None, None)
+        if mode == "ml" and lm.get("old_floor") is not None and rfl is not None:
+            rfl = min(rfl, int(lm["old_floor"]))
+        steps.append({"id": "text", "label": f"Floor = the largest count reached at least 90% of the time with mean {lam:.2f}: {rfl}"
+                      + ("; never above the prediction" if b and b[0] > pr else "")
+                      + ("; never above the floor before the factor layer" if mode == "ml" and lm.get("old_floor") is not None else "")
+                      + f". Ceiling = the 90th percentile: {rce}" + ("; never below the prediction" if b and b[1] < pr else "") + "."})
+    elif kind == "samples":
+        v0 = float(lm.get("v0"))
+        steps.append({"id": "start", "label": _LM_START.get(stat, "Start"), "after": v0, "source": "stated"})
+        sc = float(det.get("scale") or 1.0)
+        if mode == "ml" and abs(sc - 1.0) > 1e-9:
+            steps.append({"id": "mod", "label": f"Football-factor layer (×{sc:.3f})", "before": v0, "factor": sc, "after": v0 * sc, "source": "stated"})
+        pr = int(lm.get("pred"))
+        steps.append({"id": "text", "label": f"Rounded = prediction {pr}"})
+        lo, hi = det.get("lo"), det.get("hi")
+        rfl = max(0, min(MR.rnd(max(lo, 0.0), stat), pr)) if lo is not None else None
+        rce = max(MR.rnd(hi, stat), pr) if hi is not None else None
+        steps.append({"id": "text", "label": f"Range: across {det.get('n_sims')} simulated games the 10th percentile is {lo:.1f} and the 90th percentile is {hi:.1f}"
+                      + (f" (scaled ×{sc:.3f})" if abs(sc - 1.0) > 1e-9 else "") + f", rounded = floor {rfl}, ceiling {rce}."})
+    elif kind == "normal":
+        v0 = float(lm.get("v0"))
+        steps.append({"id": "start", "label": _LM_START.get(stat, "Model median"), "after": v0, "source": "stated"})
+        sc = float(det.get("scale") or 1.0)
+        if mode == "ml" and abs(sc - 1.0) > 1e-9:
+            steps.append({"id": "mod", "label": f"Football-factor layer (×{sc:.3f})", "before": v0, "factor": sc, "after": v0 * sc, "source": "stated"})
+        pr = int(lm.get("pred"))
+        steps.append({"id": "text", "label": ("Rounded to the nearest 5 yards" if step == 5 else "Rounded to a whole number") + f" = prediction {pr}"})
+        med = float(det.get("med"))
+        z, sdl, sdh, lo, hi = det.get("z"), det.get("sd_lo"), det.get("sd_hi"), det.get("lo"), det.get("hi")
+        if det.get("sd") is not None:
+            sp = f"its spread (standard deviation {num(det['sd'], stat)}" + (f" × {sc:.3f}" if abs(sc - 1.0) > 1e-9 else "") + ")"
+        else:
+            sp = (f"its 20th–80th percentile band {num(det.get('p20'), stat)}–{num(det.get('p80'), stat) if det.get('p80') is not None else num(det.get('p50'), stat)}"
+                  f" around {num(det.get('p50'), stat)}, read as a spread of {sdl:.1f} below and {sdh:.1f} above")
+        zt = (f"{z:.2f} (the 90th-percentile multiplier for a {det.get('n')}-game sample)" if det.get("small_n") else f"{z:.2f}")
+        rfl = max(0, min(MR.rnd(max(lo, 0.0), stat), pr))
+        rce = max(MR.rnd(hi, stat), pr)
+        steps.append({"id": "text", "label": f"Range: from {sp}: floor = {med:.1f} − {zt} × {sdl:.1f} = {lo:.1f}, rounded {rfl}; "
+                      f"ceiling = {med:.1f} + {z:.2f} × {sdh:.1f} = {hi:.1f}, rounded {rce}."})
+    else:
+        issues.append(_issue("no_number", "gap", "The numbers behind this line's range were not saved, so the floor and ceiling cannot be recomputed."))
+        return _r23_result(steps, issues)
+    rce = _ceiling_rule(stat, rce, ce, sib_ceil if sib_ceil is not None else ((lm.get("ceiling_rule") or {}).get("to")), steps)
+    if stat == "rush+rec yds" and parts:
+        tot = sum(v for v in parts.values() if v is not None)
+        if parts and tot:
+            issues.append(_issue("parts_note", "note", f"His separate rushing and receiving predictions add to {num(tot, stat)}; this line uses the volume model's own combined median."))
+    if fl is not None and pv is not None and ce is not None:
+        steps.append({"id": "text", "label": f"Published: floor {fl}, prediction {pv}, ceiling {ce}."})
+        if pr != pv:
+            issues.append(_issue("published_differs", "break", f"The steps above give prediction {pr}, but the published prediction is {pv}."))
+        if rfl is None or rce is None or rfl != fl or rce != ce:
+            issues.append(_issue("range_break", "break", f"The steps above give floor {rfl} / ceiling {rce}, but the published floor / ceiling are {fl} / {ce}."))
+        if not (fl <= pv <= ce):
+            issues.append(_issue("order_break", "break", f"Floor {fl}, prediction {pv}, ceiling {ce} are not in order."))
+    return _r23_result(steps, issues)

@@ -358,3 +358,28 @@ def test_depth_mismatch_without_note_is_filled():
         'XYZ': {'note': False, 'projected': 'A.Smith', 'depth_qb1': 'NOT FOUND'},
     }}
     assert A.depth_mismatch_teams(checked) == ['CLE']
+
+
+def _checked(**teams):
+    out = {}
+    for t, (proj, note) in teams.items():
+        out[t] = dict(status='ok', projected=proj, note=note, depth_qb1=proj, l2_qb=proj, stale=False, drift=False)
+    return dict(fails=[], teams=out)
+
+
+def test_injured_projected_qb_with_no_note_is_filled_from_espn(tmp_path, monkeypatch):
+    """Week 15: JAX projected T.Lawrence, ESPN Out; the gate held him and gen.py stopped the full publish."""
+    monkeypatch.setattr(SQ, 'run', lambda write=False, espn=False: _checked(JAX=('T.Lawrence', False), KC=('P.Mahomes', False)))
+    league = {'injuries': [{'displayName': 'Team JAX', 'team': {'abbreviation': 'JAX'},
+                            'injuries': [{'status': 'Out', 'athlete': {'displayName': 'Trevor Lawrence', 'position': {'abbreviation': 'QB'}}}]}]}
+    get = scripted({team_id('JAX'): depth_chart([{'full': 'Trevor Lawrence'}, {'full': 'Nick Mullens'}])}, league=league)
+    r = A.run(now=NOW, get=get, notes={}, week=15, write=False)
+    assert r['ok'] and r['wrote'] == ['JAX']
+    assert r['notes']['QB']['JAX'][1] == 'Nick Mullens'
+    assert 'Out/Doubtful/IR' in r['message'] and 'JAX' in r['message']
+
+
+def test_gate_mode_espn_down_with_nothing_needed_warns_not_fails(monkeypatch):
+    monkeypatch.setattr(SQ, 'run', lambda write=False, espn=False: _checked(KC=('P.Mahomes', False)))
+    r = A.run(now=NOW, get=scripted({}, teams={'_error': 'down'}), notes={}, week=15, write=False)
+    assert r['ok'] and r['wrote'] == [] and 'WARN' in r['message']

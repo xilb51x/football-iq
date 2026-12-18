@@ -608,6 +608,107 @@ def load_metric_layer(path):
         return None
 
 
+R23_STATS = ("rush att", "rush yds", "receptions", "rec yds", "rush+rec yds")
+_MED_R23 = re.compile(r"^- (?P<game>.+) \| (?P<line>[^|]+?) \| model (?P<v0>\d+) (?P<stat>[^|(]+?) \(R23 learned-model prediction (?P<pr>\d+)\)")  # game header itself holds " | "
+
+
+def load_r23(build_dir):
+    """R23 learned-model lines for this build (P0 Dec 18 2026). New builds: R23_APPLIED.json (exact unrounded median, ratio, clamp,
+    model range inputs, the factor-layer record it replaced). Builds from before it: PUBLISHED_MEDIANS.md marks each R23 line with
+    its starting number and rounded prediction (exact=False). Returns a list of dicts or None."""
+    if not build_dir:
+        return None
+    p = os.path.join(build_dir, "R23_APPLIED.json")
+    if os.path.exists(p):
+        try:
+            return [dict(ln, exact=True) for ln in (json.load(open(p)).get("lines") or [])]
+        except Exception:  # noqa: BLE001
+            pass
+    p = os.path.join(build_dir, "PUBLISHED_MEDIANS.md")
+    if not os.path.exists(p):
+        return None
+    out = []
+    for raw in open(p).read().splitlines():
+        m = _MED_R23.match(raw.strip())
+        if not m:
+            continue
+        st = {"reception": "receptions"}.get(m.group("stat"), m.group("stat"))
+        line = m.group("line")
+        nm = re.match(r"^(.+?) \d+ (?:" + "|".join(re.escape(x) for x in ("rush att", "rush yds", "receptions", "reception", "rec yds", "rush+rec yds")) + r")$", line)
+        out.append({"game": m.group("game"), "name": nm.group(1) if nm else line, "team": None, "stat": st,
+                    "v0": int(m.group("v0")), "pred": int(m.group("pr")), "r23": None, "ratio": None, "exact": False})
+    return out or None
+
+
+LM_STAT = {"pass TD": "pass TDs", "INT": "INTs"}
+
+
+def load_line_math(build_dir):
+    """LINE_MATH.json (P0 Dec 18 2026): every published line with the numbers behind its prediction, floor and ceiling. None when
+    the build predates it."""
+    p = os.path.join(build_dir or ".", "LINE_MATH.json")
+    if not build_dir or not os.path.exists(p):
+        return None
+    try:
+        return json.load(open(p)).get("lines") or None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def match_line_math(lm, pub):
+    """The LINE_MATH record for this published line (same team, same stat, same player or team name, same published numbers)."""
+    if not lm:
+        return None
+    st = LM_STAT.get(pub.get("stat"), pub.get("stat"))
+    team_stat = str(st).startswith("team ")
+    hits = []
+    for ln in lm:
+        if ln.get("stat") != st or (pub.get("team") and ln.get("team") and ln["team"] != pub["team"]):
+            continue
+        if team_stat:
+            if pub.get("team") and ln.get("team") != pub.get("team"):
+                continue
+        elif not (same_player(ln.get("name"), pub.get("player")) or same_player(ln.get("name"), pub.get("player_short"))):
+            continue
+        hits.append(ln)
+    if len(hits) > 1:
+        def _fin(h):
+            f = h.get("final") or {"floor": h.get("floor"), "prediction": h.get("pred"), "ceiling": h.get("ceiling")}
+            return (f.get("floor"), f.get("prediction"), f.get("ceiling"))
+        hits = [h for h in hits if _fin(h) == (pub.get("floor"), pub.get("prediction"), pub.get("ceiling"))] or hits[:0]
+    return hits[0] if len(hits) == 1 else None
+
+
+def _sib_ceil(published_rows, pub):
+    """His highest rushing / receiving ceiling in the same game (the rush + receiving ceiling rule)."""
+    if pub.get("stat") != "rush+rec yds":
+        return None
+    cs = [q.get("ceiling") for q in published_rows if q.get("stat") in ("rush yds", "rec yds") and q.get("team") == pub.get("team")
+          and (q.get("away"), q.get("home")) == (pub.get("away"), pub.get("home")) and q.get("ceiling") is not None
+          and same_player(q.get("player"), pub.get("player"))]
+    return max(cs) if cs else None
+
+
+def match_r23_line(r23, pub):
+    """The R23 record for this published line, or None (the line kept the old path)."""
+    if not r23 or pub.get("stat") not in R23_STATS:
+        return None
+    hits = []
+    for ln in r23:
+        if ln.get("stat") != pub.get("stat"):
+            continue
+        if ln.get("team") and pub.get("team") and ln["team"] != pub["team"]:
+            continue
+        if not (same_player(ln.get("name"), pub.get("player")) or same_player(ln.get("name"), pub.get("player_short"))):
+            continue
+        hits.append(ln)
+    if len(hits) == 1:
+        return hits[0]
+    # older builds (PUBLISHED_MEDIANS.md) carry no team code and name the game by full team names: narrow by the published number
+    hits = [h for h in hits if h.get("pred") is None or h.get("pred") == pub.get("prediction")]
+    return hits[0] if len(hits) == 1 else None
+
+
 def match_metric_line(ml, pub):
     if not ml or not ml.get("lines"):
         return None
@@ -1242,9 +1343,14 @@ def factor_section(ln, stat, unit, opp, pred_in, unused=None, name=None):
                      f"to {RC.num(pred_in * _mi, stat)} (×{_mi:.3f}). They are not applied to this line because the walk-forward backtest on lines "
                      "like this one (players outside the set the weights are fit on, and display-only lines) showed no gain (Fix G, Dec 5 2026). "
                      "The numbers above are the model's numbers without them.")
+        if ln.get("superseded_by") == "r23" and not ln.get("info_only"):
+            _ms = float(ln.get("mult") or 1.0)
+            L.append(f"Shown for information, NOT used for this line: these factors would take the starting number from {RC.num(pred_in, stat)} "
+                     f"to {RC.num(pred_in * _ms, stat)} (×{_ms:.3f}), but this stat's prediction comes from the learned model "
+                     "(the step-by-step arithmetic above), which replaced the factor layer for it on Dec 16 2026.")
         if movers:
             _raw = pred_in * float(ln.get("mult") or 1.0)
-            if ln.get("info_only"):
+            if ln.get("info_only") or ln.get("superseded_by") == "r23":
                 L.append("Biggest would-be effects first:")
             else:
                 L.append(f"These factors take the starting number from {RC.num(pred_in, stat)} to {RC.num(_raw, stat)} before rounding "
@@ -1260,7 +1366,7 @@ def factor_section(ln, stat, unit, opp, pred_in, unused=None, name=None):
             if any_reduced:
                 L.append("Factors marked 'reduced strength' have not been reliable in earlier weeks, so they only count for a fraction of their size.")
             cap = ln.get("cap") or {}
-            if not ln.get("info_only") and net is not None and abs(abs(total) - abs(net)) > 1.0 and abs(total) > abs(net):
+            if not ln.get("info_only") and ln.get("superseded_by") != "r23" and net is not None and abs(abs(total) - abs(net)) > 1.0 and abs(total) > abs(net):
                 lim = round((1 - float(cap.get("lo", 0.9))) * 100)
                 L.append(f"Added up, these would change the number by {PW.signed(total)}, but the factors together are limited to a {lim}% change, "
                          f"so the net change is {PW.signed(net)}.")
@@ -1373,7 +1479,7 @@ def _fmt(v, stat=None):
     return str(v)
 
 
-def build_records(volume_rows, published_rows, flags=None, games=None, calibration=None, asof=None, metric_layer=None):
+def build_records(volume_rows, published_rows, flags=None, games=None, calibration=None, asof=None, metric_layer=None, r23=None, line_math=None):
     """Join volume drivers to published triplets and render text."""
     flags = load_flags(flags=flags)
     ml_ok = bool(metric_layer and metric_layer.get("ok"))
@@ -1426,6 +1532,11 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
             if _g.get("crew_note"):
                 rec["crew_note"] = _g.get("crew_note")
         mln = match_metric_line(metric_layer, pub) if ml_ok else None
+        r23ln = match_r23_line(r23, pub)
+        if r23ln is not None:
+            rec["r23"] = {k: r23ln.get(k) for k in ("v0", "r23", "ratio", "pred", "clamp", "model", "exact")}
+            if mln:
+                mln = dict(mln, superseded_by="r23")   # P0 Dec 18 2026: the factor layer no longer sets this number
         if mln:
             rec["metric_layer"] = mln
             rec["unused_metrics"] = _unused
@@ -1435,8 +1546,17 @@ def build_records(volume_rows, published_rows, flags=None, games=None, calibrati
             rec["checked_not_applied"] = checked_not_applied(applied, extra, metric_layer_on=False, metric_layer_reason=why)
         try:
             _pubd = {"floor": pub.get("floor"), "prediction": pub.get("prediction"), "ceiling": pub.get("ceiling")}
-            if vol:
+            _lmr = match_line_math(line_math, pub)
+            if r23ln is not None:
+                _res = RC.reconcile_r23_line(pub["stat"], vol, r23ln, layer=mln, pub=_pubd, sibling=LW.siblings_for(_vidx, pub.get("team"), pub.get("player")),
+                                             sib_ceil=_sib_ceil(published_rows, pub))
+            elif vol:
                 _res = RC.reconcile_volume_line(pub["stat"], vol, layer=mln, pub=_pubd, sibling=LW.siblings_for(_vidx, pub.get("team"), pub.get("player")))
+            elif _lmr is not None:   # P0 Dec 18 2026: team, Poisson and rush + receiving lines with every number saved by thresholds.py
+                _parts = {st: next((q.get("prediction") for q in published_rows if q.get("stat") == st and q.get("team") == pub.get("team")
+                                    and (q.get("away"), q.get("home")) == (pub.get("away"), pub.get("home")) and same_player(q.get("player"), pub.get("player"))), None)
+                          for st in ("rush yds", "rec yds")} if pub["stat"] == "rush+rec yds" else None
+                _res = RC.reconcile_line_math(pub["stat"], _lmr, pub=_pubd, sib_ceil=_sib_ceil(published_rows, pub), parts=_parts)
             elif pub["stat"] in ("pass TD", "INT"):
                 _res = RC.reconcile_poisson_line(pub["stat"], _pubd)
             elif pub["stat"] == "rush+rec yds":
@@ -1730,7 +1850,9 @@ def build_from_files(volume_path, published_path, game_md=None, flags_path=None,
             pg = parse_published_game(pub, g.get("away"), g.get("home"))
             g.update({k: v for k, v in pg.items() if v is not None})
     ml = load_metric_layer(os.path.join(os.path.dirname(published_path or "."), "METRICS_APPLIED.json")) if published_path else None
-    recs = build_records(vol, published_rows, flags=flags, games=games, asof=asof, metric_layer=ml)
+    r23 = load_r23(os.path.dirname(published_path or ".")) if published_path else None
+    lmath = load_line_math(os.path.dirname(published_path or ".")) if published_path else None
+    recs = build_records(vol, published_rows, flags=flags, games=games, asof=asof, metric_layer=ml, r23=r23, line_math=lmath)
     if out_path:
         write_why(out_path, recs, asof=asof)
     return recs

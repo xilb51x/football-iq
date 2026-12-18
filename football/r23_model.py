@@ -198,6 +198,7 @@ def main(argv):
 class Live:
     def __init__(self, state, season, week, stats=None):
         self.ok, self.reason, self._idx = False, None, {}
+        self.built = (state or {}).get("built")  # P0 Dec 18 2026: shown on R23 write-ups
         if not state:
             self.reason = "r23_state.json not found"; return
         if season is None or week is None or int(state.get("season", -1)) != int(season) or int(state.get("week", -1)) != int(week):

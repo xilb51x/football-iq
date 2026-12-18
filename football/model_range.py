@@ -140,3 +140,53 @@ def band(cat: str, med: float, rng: dict | None, scale: float = 1.0):
     if k == "normal":
         return normal_band(cat, med, rng.get("p20"), rng.get("p80"), rng.get("sd"), scale=scale, p50=rng.get("p50"), n=rng.get("n"))
     return None
+
+
+def band_detail(cat: str, med: float, rng: dict | None, scale: float = 1.0) -> dict | None:
+    """P0 Dec 18 2026 (write-up math): the same numbers band() computes, kept step by step so a write-up can print every one of them
+    (spread below / above, multiplier, unrounded 10th / 90th percentile, Poisson rate, simulation size). Never changes a number:
+    `band` holds exactly what band() returns for the same inputs. Football numbers only; None when band() is None."""
+    b = band(cat, med, rng, scale=scale)
+    if b is None:
+        return None
+    k = (rng or {}).get("kind")
+    out = {"kind": k, "cat": cat, "med": round(float(med), 4), "scale": round(float(scale), 6), "band": [int(b[0]), int(b[1])],
+           "floor_q": FLOOR_Q, "ceil_q": CEIL_Q}
+    if k == "poisson" or cat in POIS:
+        lam = float(rng.get("lam")) * scale
+        out.update(kind="poisson", lam=round(lam, 4))
+        return out
+    if k == "samples":
+        import numpy as np
+        x = np.asarray(rng.get("x"), float) * scale
+        x = x[np.isfinite(x)]
+        lo, hi = np.quantile(x, [FLOOR_Q, CEIL_Q])
+        out.update(n_sims=int(len(x)), lo=round(float(lo), 3), hi=round(float(hi), 3), sim_median=round(float(np.median(x)), 3),
+                   sim_mean=round(float(np.mean(x)), 3))
+        return out
+    # normal: repeat normal_band's arithmetic and keep each number
+    sd = rng.get("sd")
+    p20, p50, p80, n = rng.get("p20"), rng.get("p50"), rng.get("p80"), rng.get("n")
+    sd_lo = sd_hi = None
+    b_med = None
+    if sd is not None and math.isfinite(float(sd)) and float(sd) > 0:
+        sd_lo = sd_hi = float(sd) * scale
+    else:
+        b_med = float(p50) if p50 is not None and math.isfinite(float(p50)) and float(p50) >= 0 else (med / scale if scale > 0 else med)
+        if p80 is not None and math.isfinite(float(p80)) and float(p80) > b_med:
+            sd_hi = (float(p80) - b_med) / Z_BAND * scale
+        if p20 is not None and math.isfinite(float(p20)) and 0 < float(p20) < b_med:
+            sd_lo = (b_med - float(p20)) / Z_BAND * scale
+        if sd_lo is None and p20 is not None and math.isfinite(float(p20)) and float(p20) <= 0 < b_med:
+            sd_lo = sd_hi if sd_hi is not None else b_med / Z_BAND * scale
+        if sd_hi is None:
+            sd_hi = sd_lo
+    z = Z_FLOOR
+    zt = small_n_z(n) if cat in SMALL_N_STATS else None
+    if zt is not None:
+        z = zt
+    out.update(kind="normal", p20=None if p20 is None else round(float(p20), 3), p50=None if b_med is None else round(b_med, 3),
+               p80=None if p80 is None else round(float(p80), 3), sd=None if sd is None else round(float(sd), 3), n=n,
+               sd_lo=round(sd_lo, 3), sd_hi=round(sd_hi, 3), z=round(z, 4), small_n=zt is not None,
+               lo=round(float(med) - z * sd_lo, 3), hi=round(float(med) + z * sd_hi, 3))
+    return out

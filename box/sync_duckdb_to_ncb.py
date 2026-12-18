@@ -12,9 +12,12 @@ Env: FOOTBALL_DB (default /workspace/football-db/football.duckdb), SYNC_STATE (d
 Idempotent: each row has a stable key (natural key or row_key, see ncb/tables.json). A sha1 of the row is kept in
 the local state file, so unchanged rows are skipped and a re-run after a failure only sends what is left.
 Rows are converted for NCB: booleans -> 0/1, timestamps -> ISO text, NaN -> null, long text cut at 60000 chars.
+v2.0 (2026-12-18): text in a VARCHAR(N) column (types from ncb/tables.json) is cut to N characters, ending in
+"...", before hashing and sending, and a TRUNC line says which row and column. This fixes the Dec 14 MNF freeze sync
+error "Data too long for column 'note'" on predictions_frozen (note is VARCHAR(255)). DuckDB keeps the full text.
 The no-market guard (football-db/no_market_guard.py banned()) runs on every column name first; any hit aborts.
 After a successful --apply it writes one load_log row (tbl = box:sync) that the Notte nightly uses as freshness."""
-import os, sys, json, math, hashlib, argparse, datetime, pathlib
+import os, re, sys, json, math, hashlib, argparse, datetime, pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent
 sys.path.insert(0, str(REPO / "ncb")); sys.path.insert(0, str(REPO / "football-db"))
@@ -24,6 +27,36 @@ DB = os.environ.get("FOOTBALL_DB", "/workspace/football-db/football.duckdb")
 STATE = pathlib.Path(os.environ.get("SYNC_STATE", str(HERE / "state" / "ncb_sync_state.json")))
 DEFS = json.load(open(REPO / "ncb" / "tables.json"))["tables"]
 TEXT_MAX = 60000
+SYNC_VERSION = "2.0"
+_VARCHAR = re.compile(r"^\s*VARCHAR\s*\(\s*(\d+)\s*\)", re.I)
+
+
+def col_limits(d):
+    """{column: max characters} for every VARCHAR(N) column in a tables.json table definition."""
+    out = {}
+    for c in d.get("columns") or []:
+        m = _VARCHAR.match(str(c.get("type") or ""))
+        if m:
+            out[c["name"]] = int(m.group(1))
+    return out
+
+
+def fit(v, n):
+    """Cut text to n characters, ending in '...' so a reader can see it was cut."""
+    if not isinstance(v, str) or len(v) <= n:
+        return v
+    return v[:max(n - 3, 0)] + "..." if n > 3 else v[:n]
+
+
+def fit_row(r, limits, table="", log=None):
+    """Cut every VARCHAR(N) column of one row to its N; report each cut once through log(text)."""
+    for k, n in limits.items():
+        v = r.get(k)
+        if isinstance(v, str) and len(v) > n:
+            r[k] = fit(v, n)
+            if log:
+                log(f"  TRUNC {table} {k}: {len(v)} chars cut to {n} (full text stays in DuckDB)")
+    return r
 
 
 def clean(v):
@@ -46,8 +79,10 @@ def rows_for(con, table, d):
         raise SystemExit(f"FAIL no-market guard: {table} has banned columns {bad}")
     seen = set()
     key = d["upsert_key"]
+    limits = col_limits(d)
     for tup in cur.fetchall():
         r = {n: clean(v) for n, v in zip(names, tup)}
+        fit_row(r, limits, f"{table} {r.get(key)}", print)
         if r[key] in seen:          # exact-duplicate source rows (e.g. repeated load_log lines) collapse to one
             continue
         seen.add(r[key])
@@ -90,6 +125,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--apply", action="store_true"); ap.add_argument("--tables")
     a = ap.parse_args()
+    print(f"sync_duckdb_to_ncb v{SYNC_VERSION}")
     import duckdb
     con = duckdb.connect(DB, read_only=True)
     state = json.loads(STATE.read_text()) if STATE.exists() else {}

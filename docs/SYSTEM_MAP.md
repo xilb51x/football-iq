@@ -78,6 +78,9 @@ what runs when, and where the data is backed up. Secret **names** only, never va
 - **Old path:** pass att, completions, pass yds, TDs, INTs, team points.
 - **Ranges:** rec yds use the small-sample t multiplier (R22). The other stats use z = 1.2816.
 - **Quick slips:** High / Medium / Low / stacks, no leg limit, Kalshi-listed strikes only.
+- **Write-up math (Dec 18 2026, P0 PR):** every published line's "Why these numbers" chain ends at its published number. `thresholds.py` writes `LINE_MATH.json`; `explain.py` / `reconcile.py` read it. Audit: `tools/writeup_math_count.py` + `football-writeup-audit.yml` (fresh Week 15 build: 0 of 705 fail).
+- **QB check (Dec 18 2026):** `stale_qb_check.py` v2.0 checks STALE / DRIFT flags against ESPN; a real conflict fails the run. `qb_notes_auto.py` v2.0 fills a note when the projected QB is Out / Doubtful / IR.
+- **NCB sync (Dec 18 2026):** `box/sync_duckdb_to_ncb.py` v2.0 cuts text to each column's VARCHAR limit and logs the cut.
 
 ## 8. Open items
 1. Confirm the week 15 TNF publish log shows `R23 learned model: ON` with its applied / no-row / refused counts.
@@ -86,3 +89,4 @@ what runs when, and where the data is backed up. Secret **names** only, never va
 4. Other NCB databases (bettingdb, parlaydb, ...) need their own keys to be backed up; that is a Grok CTO decision.
 5. Slip a3158f7b needs a manual Kalshi check.
 6. No free routes-run data source exists yet. Any paid source needs James's OK.
+7. P1 and P2 bug lists from Dec 18 2026 (gate removal log, Doubtful players, stale write-up text, ET times, freeze snapshot, team lines on the dashboard, 2026 feeds, unwired metrics) are in their own PRs.

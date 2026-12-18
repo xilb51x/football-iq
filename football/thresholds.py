@@ -192,6 +192,36 @@ def _trip(game,ln,name,cat,fl,med,lam=None,raw=None,ce=None):
         _b=_MR.poisson_band(lam);ce=max(int(med),_b[1]) if _b else None
     if ce is None: return  # MODEL RANGE: no model range -> no triplet (never a hit-rate-fit ceiling)
     TRIP[(game,ln)]=(name,cat,int(fl),int(med),int(max(ce,med)))
+R23_APPLIED=[]  # P0 Dec 18 2026 (Week 15 write-up math): one record per R23 line, written to OUT/R23_APPLIED.json for the write-ups
+def _ml_superseded(team,name,cat,game):
+    """Mark the factor-layer record(s) for this line as replaced by R23 (kept in METRICS_APPLIED for the record, never used as the
+    line's number). Returns a short copy of the record (pred_in, mult, pred) or None."""
+    if _MLL is None: return None
+    for r_ in reversed(_MLL.why):
+        if r_.get('team')==team and r_.get('stat')==cat and r_.get('game')==game and r_.get('name')==name and not r_.get('dist'):
+            r_['superseded_by']='r23'
+            return dict(pred_in=r_.get('pred_in'),mult=r_.get('mult_info') if r_.get('info_only') else r_.get('mult'),pred=r_.get('pred'),info_only=bool(r_.get('info_only')))
+    return None
+def _r23_record(game,team,name,cat,v0,r3,sc,pr,band,fl,ce,rg,fl0):
+    """Everything the write-up needs to show the R23 step exactly: start number v0, learned-model median, ratio and clamp, rounding,
+    and the model range inputs (scaled by the same ratio). Football numbers only."""
+    rg_={k:(float(v) if isinstance(v,(int,float)) else v) for k,v in (rg or {}).items() if k in ('kind','p20','p50','p80','sd','n','lam')}
+    return dict(game=game,team=team,name=name,stat=cat,v0=int(v0),r23=round(float(r3),4),ratio=round(float(sc),6),clamp=list(R23_CLAMP),
+                pred=int(pr),band=[int(band[0]),int(band[1])],floor=int(fl),ceiling=int(ce),range=rg_,factor_layer=fl0,
+                model=getattr(_R23,'built',None))
+LINE_MATH=[]  # P0 Dec 18 2026: one record per published floor/prediction/ceiling line with every number behind it (OUT/LINE_MATH.json)
+def _lm_add(game,team,name,cat,line,mode,v0,pred,fl,ce,det,**kw):
+    """Write-up math record (display/write-up only, never read back into a number): start value, the step that set the prediction
+    (model median / factor layer / learned model / Poisson median), and the model-range arithmetic behind floor and ceiling."""
+    try:
+        LINE_MATH.append(dict(game=game,team=team,name=name,stat=cat,line=line,mode=mode,v0=v0,pred=int(pred),floor=int(fl),ceiling=int(ce),detail=det,**kw))
+    except Exception as _e: print('LINE_MATH record skipped',name,cat,_e)
+def _lm_pois(game,team,name,cat,line,lam,med,fl,ce,mlx=None):
+    """Poisson count line (pass TDs, INTs, team FGs): rate, median, floor rule, ceiling; with the factor layer when it set the numbers."""
+    if mlx: _lm_add(game,team,name,cat,line,'ml',round(float(lam),4),int(mlx['pred']),int(mlx['floor']),int(mlx['ceiling']),
+                    _MR.band_detail(cat,float(lam)*float(mlx['mult']),dict(kind='poisson',lam=float(lam)),scale=float(mlx['mult'])),
+                    lam=round(float(lam),4),mult=float(mlx['mult']),old_floor=int(fl))
+    else: _lm_add(game,team,name,cat,line,'poisson',round(float(lam),4),int(med),int(fl),int(ce),_MR.band_detail(cat,float(med),dict(kind='poisson',lam=float(lam))),lam=round(float(lam),4))
 def _cons_lines(L,i0,game,team=None,rng=None):
     """MODEL RANGE (James t236u, Nov 30 2026): every numeric stat line -> floor = the model's 10th percentile, ceiling = its 90th
     (football/model_range.py), around the prediction (model median, or the metric-layer prediction). No hit-rate target, no k factor.
@@ -204,15 +234,18 @@ def _cons_lines(L,i0,game,team=None,rng=None):
         _sc=float(_mlx['mult']) if _mlx else 1.0
         _pr=int(_mlx['pred']) if _mlx else _v0
         _r3=_r23(team,nm_,c,_v0) if c!='team points' else None  # R23 learned model replaces the prediction for its keep stats
+        _fl0=_ml_superseded(team,nm_,c,game) if _r3 is not None else None  # P0 Dec 18 2026: factor-layer record this R23 number replaced
         if _r3 is not None: _sc=_r3/float(_v0);_pr=int(round(_r3));_mlx=None
         _b=_MR.band(c,_v0*_sc,(rng or {}).get((nm_,c)),scale=_sc)
         if _b is None:
             TRIP.pop((game,L[i]),None);L[i]=f"- {nm_} {c}: blank, no model range for this line (the model has no spread to set a floor from)";continue
         nv,ce=_b;nv=min(nv,_pr);ce=max(ce,_pr)
+        if _r3 is not None: R23_APPLIED.append(_r23_record(game,team,nm_,c,_v0,_r3,_sc,_pr,_b,nv,ce,(rng or {}).get((nm_,c)),_fl0))
         lab=m.group(3)
         if c=='receptions': lab='reception' if nv==1 else 'receptions'
         if c=='team sacks': lab='team sack' if nv==1 else 'team sacks'
         TRIP.pop((game,L[i]),None);L[i]=f"- {nm_} {nv} {lab}"
+        _lm_add(game,team,nm_,c,L[i],'r23' if _r3 is not None else ('ml' if _mlx else 'model'),_v0,_pr,nv,ce,_MR.band_detail(c,_v0*_sc,(rng or {}).get((nm_,c)),scale=_sc),scale=round(_sc,6))
         MEDS.append((game,L[i],f"{_v0} {m.group(3)}"+(f" (metric layer prediction {_pr})" if _mlx else (f" (R23 learned-model prediction {_pr})" if _r3 is not None else "")),c,'ML' if _mlx else ('R23' if _r3 is not None else 'MR')))
         if _TL.ON: TRIP[(game,L[i])]=(nm_,c,nv,_pr,ce)
 def _pq(lam,med):
@@ -296,6 +329,7 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
         _i0c=len(L);_fgm=int(__import__('scipy.stats',fromlist=['poisson']).poisson.median(k['fg']));_fgp=_pq(k['fg'],_fgm)
         if _fgp!=_fgm: MEDS.append((G_['header'][3:],f"- {TN[t]} {_fgp} team FG{'s' if _fgp!=1 else ''}",f"{_fgm} team FGs (Poisson median, λ {k['fg']:.2f})",'team FGs',None))
         _trip(G_['header'][3:],f"- {TN[t]} {_fgp} team FG"+('s' if _fgp!=1 else ''),TN[t],'team FGs',_fgp,_fgm,lam=k['fg'])
+        _b_=_MR.poisson_band(k['fg']);_lm_pois(G_['header'][3:],t,TN[t],'team FGs',f"- {TN[t]} {_fgp} team FG"+('s' if _fgp!=1 else ''),k['fg'],_fgm,_fgp,max(_fgm,_b_[1]) if _b_ else _fgm)
         L+=["",f"**{TN[t]}**",f"- {TN[t]} {k['pts']:.0f} team points",f"- {TN[t]} {_fgp} team FG"+('s' if _fgp!=1 else ''),
             (f"- {TN[t]} {sk[1]} team sack{'s' if sk[1]!=1 else ''}" if sk else f"- {TN[t]} team sacks: blank, no 2026 sack-rate data for this matchup"),f"- {TN[t]} {r5(k['yds'][1])} team total yards"]
         mine=[(nm,v) for (tt,nm),v in pl.items() if tt==t]
@@ -324,12 +358,14 @@ for (a,h) in VP.keys():  # compute in model order (keeps the seeded Monte Carlo 
                 if _mlx: pm=int(_mlx['floor'])
                 L.append(f"- {fn} {pm} pass TD{'s' if pm!=1 else ''}");_trip(G_['header'][3:],L[-1],fn,'pass TDs',pm,pm0,lam=ptl)
                 if _mlx and _TL.ON: TRIP[(G_['header'][3:],L[-1])]=(fn,'pass TDs',pm,int(_mlx['pred']),int(_mlx['ceiling']))
+                _b_=_MR.poisson_band(ptl);_lm_pois(G_['header'][3:],t,fn,'pass TDs',L[-1],ptl,pm0,_pq(ptl,pm0),max(pm0,_b_[1]) if _b_ else pm0,mlx=_mlx)
                 if pm!=pm0: MEDS.append((G_['header'][3:],L[-1],f"{pm0} pass TDs (Poisson median, λ {ptl:.2f})",'pass TDs',None))
                 if it:
                     _ip=_pq(it[2],it[1]);_mli=_ml_apply(t,fn,'INTs',it[2],G_['header'][3:],old_floor=_ip,rng=dict(kind='poisson',lam=it[2]))  # R21 metric layer (None -> Poisson rule)
                     if _mli: _ip=int(_mli['floor'])
                     L.append(f"- {fn} {_ip} INT{'s' if _ip!=1 else ''}");_trip(G_['header'][3:],L[-1],fn,'INTs',_ip,it[1],lam=it[2])
                     if _mli and _TL.ON: TRIP[(G_['header'][3:],L[-1])]=(fn,'INTs',_ip,int(_mli['pred']),int(_mli['ceiling']))
+                    _b_=_MR.poisson_band(it[2]);_lm_pois(G_['header'][3:],t,fn,'INTs',L[-1],it[2],it[1],_pq(it[2],it[1]),max(int(it[1]),_b_[1]) if _b_ else it[1],mlx=_mli)
                     if _ip!=it[1]: MEDS.append((G_['header'][3:],L[-1],f"{it[1]} INTs (Poisson median, λ {it[2]:.2f})",'INT',None))
                 if g('rush yds') and g('rush yds')>=10:
                     if g('rush att'): L.append(f"- {fn} {round(g('rush att'))} rush att")  # AUDIT2: QB rush attempts were computed but never published
@@ -469,7 +505,7 @@ if _TL.ON:  # a player's rush+rec yds ceiling is never below his rush yds / rec 
 for k in OM: H+=BLK[k]
 PUB=[x for k in OM for x in PUBK[k]]
 open(f'{OUT}/THRESHOLDS.md','w').write('\n'.join(H))
-if MEDS: open(f'{OUT}/PUBLISHED_MEDIANS.md','w').write('# Model medians behind the published floors (model range, Nov 30 2026)\n\nEach line: published floor line | model median | method. Floor = the model\'s own 10th percentile for the line (football/model_range.py); never fit to a hit rate.\n\n'+'\n'.join(f"- {g} | {l[2:]} | model {m}"+(' | metric layer prediction + model range 10th percentile' if k=='ML' else ' | model range 10th percentile' if k=='MR' else ' | Poisson 10th percentile') for g,l,m,c,k in MEDS)+'\n')
+if MEDS: open(f'{OUT}/PUBLISHED_MEDIANS.md','w').write('# Model medians behind the published floors (model range, Nov 30 2026)\n\nEach line: published floor line | model median | method. Floor = the model\'s own 10th percentile for the line (football/model_range.py); never fit to a hit rate.\n\n'+'\n'.join(f"- {g} | {l[2:]} | model {m}"+(' | metric layer prediction + model range 10th percentile' if k=='ML' else ' | R23 learned-model prediction + model range 10th percentile (scaled by the same ratio)' if k=='R23' else ' | model range 10th percentile' if k=='MR' else ' | Poisson 10th percentile') for g,l,m,c,k in MEDS)+'\n')
 def _ord(g):
     d=dict(header=g['header'],a=g['a'],h=g['h'],ko=g['ko'],away=g['away'],home=g['home'])
     w=(R.get((g['a'],g['h'])) or {}).get('weather_line')
@@ -489,6 +525,21 @@ print('THRESHOLDS written')
 try:
     if _MLL is not None: _MLL.dump(f'{OUT}/METRICS_APPLIED.json');print(f"metric layer: {len(_MLL.why)} lines adjusted" if _MLL.ok else f"metric layer off: {_MLL.reason}")
 except Exception as _e: print('metric layer dump failed:',_e)
+# R23 record per line (P0 Dec 18 2026): the write-ups show the learned-model step from it and end at the published number. Fail-soft.
+try:
+    if _R23 is not None and _R23.ok: json.dump(dict(rule="Football metrics only. No betting, line, odds or Kalshi data.",clamp=list(R23_CLAMP),lines=R23_APPLIED),open(f'{OUT}/R23_APPLIED.json','w'),indent=1);print(f'R23_APPLIED.json: {len(R23_APPLIED)} lines')
+except Exception as _e: print('R23_APPLIED dump failed:',_e)
+# LINE_MATH (P0 Dec 18 2026): every published triplet line with the numbers behind it; final values read back from TRIP so a later
+# display rule (rush + receiving ceiling never below his rushing / receiving ceiling) is shown as its own step. Fail-soft.
+try:
+    for _r in LINE_MATH:
+        _x=TRIP.get((_r['game'],_r['line']))
+        if _x:
+            _r['final']=dict(floor=int(_x[2]),prediction=int(_x[3]),ceiling=int(_x[4]))
+            if int(_x[4])!=_r['ceiling'] and _r['stat']=='rush+rec yds': _r['ceiling_rule']=dict(rule='never below his rushing or receiving ceiling',to=int(_x[4]))
+    json.dump(dict(rule="Football metrics only. No betting, line, odds or Kalshi data.",method=_MR.METHOD,floor_q=_MR.FLOOR_Q,ceil_q=_MR.CEIL_Q,lines=LINE_MATH),open(f'{OUT}/LINE_MATH.json','w'),indent=1)
+    print(f'LINE_MATH.json: {len(LINE_MATH)} lines ({sum(1 for _r in LINE_MATH if _r.get("final"))} on the published three-number list)')
+except Exception as _e: print('LINE_MATH dump failed:',_e)
 # WHY records (Nov 30 2026): deterministic per-line write-ups for the dashboard. Fail-soft: never fail the publish.
 try:
     import explain as _EX
