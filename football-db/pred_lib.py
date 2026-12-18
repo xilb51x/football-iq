@@ -170,13 +170,16 @@ def freeze_snapshot(pub_path,d,away,home):
         try: return json.load(open(os.path.join(base,fn)))
         except Exception: return None
     why=[r for r in ((_j('WHY.json') or {}).get('records') or []) if r.get('away')==away and r.get('home')==home]
-    lm=[r for r in ((_j('LINE_MATH.json') or {}).get('lines') or []) if str(r.get('game') or '').startswith(f'{away} @ {home}')]
-    td=[]
+    hdr={i.get('game') for i in its if i.get('game')}
+    lm=[r for r in ((_j('LINE_MATH.json') or {}).get('lines') or []) if r.get('game') in hdr]
+    td=[];us_path=None
     try:
-        us=_pk.load(open(os.path.join(base,'US.pkl'),'rb'))
+        # same places dashboard/full_dist.py reads the anytime-TD prices from: the build folder, then the football root above it
+        us_path=next(x for x in (os.path.join(base,'US.pkl'),os.path.join(os.path.dirname(base),'US.pkl')) if os.path.isfile(x))
+        us=_pk.load(open(us_path,'rb'))
         for k,e in (us.get('etd') or {}).items():
             if isinstance(k,(list,tuple)) and len(k)>=2 and k[0] in (away,home) and e is not None and _m.isfinite(float(e)) and float(e)>=0:
                 td.append(dict(team=k[0],name=k[1],etd=round(float(e),4),td_prob=round(min(0.99,1-_m.exp(-float(e))),4)))
     except Exception: pass
-    return dict(schema=1,away=away,home=home,source_file=pub_path,published=pub,anytime_td_all=sorted(td,key=lambda x:(x['team'],x['name'])),
+    return dict(schema=1,away=away,home=home,source_file=pub_path,us_pkl=us_path,published=pub,anytime_td_all=sorted(td,key=lambda x:(x['team'],x['name'])),
                 why=why,line_math=lm)

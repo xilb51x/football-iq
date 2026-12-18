@@ -140,7 +140,8 @@ jobs:
           b = "/workspace/football/week7_build"
           d = json.load(open(f"{b}/PUBLISHED.json"))
           held = FD.held_from_published(d)
-          us = pickle.load(open(f"{b}/US.pkl", "rb")) if os.path.exists(f"{b}/US.pkl") else {}
+          up = next((x for x in (f"{b}/US.pkl", "/workspace/football/US.pkl") if os.path.exists(x)), None)
+          us = pickle.load(open(up, "rb")) if up else {}
           priced = [k for k in (us.get("etd") or {}) if (k[0], FD.norm_name(k[1])) in held]
           print(f"DASHBOARD HOLDS: {len(held)} players held (Questionable/Doubtful/Out/no practice/unconfirmed role); "
                 f"{len(priced)} of them had an anytime-TD price that the dashboard now hides")

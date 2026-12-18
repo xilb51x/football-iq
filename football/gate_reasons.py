@@ -1,4 +1,4 @@
-"""gate_reasons v1.0 (Dec 18 2026, P1 item 4): one short reason group for every player the roster & injury gate removes.
+"""gate_reasons v1.1 (Dec 18 2026, P1 item 4; v1.1 adds ir_move_resolved): one short reason group for every player the roster & injury gate removes.
 Used by gate.py (run log + gate_removed.csv) and tools/gate_audit.py."""
 import re
 import datetime as _dt

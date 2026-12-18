@@ -65,7 +65,7 @@ def test_freeze_snapshot_has_full_line_set(tmp_path):
     import json
     import pickle
     d = {"items": [
-        {"a": "MIN", "h": "NYG", "game": "MIN @ NYG", "team": "MIN", "name": "J.Addison", "full": "Jordan Addison",
+        {"a": "MIN", "h": "NYG", "game": "8:15 PM ET | Minnesota Vikings at New York Giants", "team": "MIN", "name": "J.Addison", "full": "Jordan Addison",
          "lines": ["- Jordan Addison 61 rec yds", "- Jordan Addison: blank, Questionable — wait for inactives"]},
         {"a": "MIN", "h": "NYG", "team": "MIN", "name": None, "full": "Minnesota Vikings", "lines": [],
          "td": ["- Jordan Addison anytime TD (41%)"]},
@@ -75,8 +75,8 @@ def test_freeze_snapshot_has_full_line_set(tmp_path):
     pub.write_text(json.dumps(d))
     (tmp_path / "WHY.json").write_text(json.dumps({"records": [{"away": "MIN", "home": "NYG", "stat": "rec yds"},
                                                                {"away": "DAL", "home": "PHI"}]}))
-    (tmp_path / "LINE_MATH.json").write_text(json.dumps({"lines": [{"game": "MIN @ NYG", "pred": 61},
-                                                                   {"game": "DAL @ PHI", "pred": 80}]}))
+    (tmp_path / "LINE_MATH.json").write_text(json.dumps({"lines": [{"game": "8:15 PM ET | Minnesota Vikings at New York Giants", "pred": 61},
+                                                                   {"game": "1:00 PM ET | Dallas Cowboys at Philadelphia Eagles", "pred": 80}]}))
     with open(tmp_path / "US.pkl", "wb") as f:
         pickle.dump({"etd": {("MIN", "J.Addison"): 0.5, ("NYG", "M.Nabers"): 0.6, ("DAL", "C.Lamb"): 0.7}}, f)
     s = P.freeze_snapshot(str(pub), d, "MIN", "NYG")
