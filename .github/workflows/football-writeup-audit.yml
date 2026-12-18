@@ -14,7 +14,7 @@ on:
     branches: ['claude/**']
     paths: ['football/explain.py', 'football/reconcile.py', 'football/thresholds.py', 'football/metric_layer.py', 'football/r23_model.py',
             'football/volume.py', 'football/model_range.py', 'football/stale_qb_check.py', 'football/qb_notes_auto.py', 'football/gate.py',
-            'box/sync_duckdb_to_ncb.py', 'football/plain_words.py', 'football/line_why.py', 'football/gate_reasons.py', 'tools/gate_audit.py', 'dashboard/full_dist.py', 'football/config/model_flags.json', 'football-db/pred_lib.py', 'football-db/predict.py', 'dashboard/export_slate.py', 'dashboard/web/app.js', 'football/metric_layer.py', 'tools/feed_check.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
+            'box/sync_duckdb_to_ncb.py', 'football/plain_words.py', 'football/line_why.py', 'football/gate_reasons.py', 'tools/gate_audit.py', 'dashboard/full_dist.py', 'football/config/model_flags.json', 'football-db/pred_lib.py', 'football-db/predict.py', 'dashboard/export_slate.py', 'dashboard/web/app.js', 'dashboard/web/autoslip.js', 'football/metric_layer.py', 'tools/feed_check.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
   workflow_dispatch:
     inputs:
       run_ids: {description: 'football-publish run ids (digits, space separated)', required: false, default: '49955507014 50186086635'}

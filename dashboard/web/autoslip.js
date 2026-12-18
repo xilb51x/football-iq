@@ -2,6 +2,9 @@
 // Loaded after app.js (uses its globals: S, F, $, el, legP, liveStrikesFor, isOver, isLocked, isGameLine) and slips.js
 // (createSlip, snapOf, touch, toast). The pure part, autoBuild(), has no DOM and is unit-tested (tests/autoslip_test.mjs).
 //
+// v1.1 (Dec 18 2026, James): Yes (over) and No (under) on every listed strike, one leg per stat line; a slip too big for the
+//   64 KB intake is split into numbered slips (1/N) of at most 100 legs / ~50 KB, highest model chance first; a missing or
+//   wrong slip passcode on the Kalshi list says so instead of "still loading".
 // Rules:
 //  * Chances are our model's own (legP = football data only). Kalshi is used ONLY to check that a strike is listed, so every
 //    leg is one the market will take. Prices are never read. If the Kalshi list has not loaded, nothing is built.
@@ -10,6 +13,8 @@
 //  * Stacks: game-script combos that tend to happen together (shootout, lopsided game, bad weather). The combined chance shown
 //    multiplies the legs as if independent; stacked legs move together, so the real chance of a stack is usually higher.
 "use strict";
+const AUTO_VERSION = "1.1";
+const AUTO_SPLIT = { maxLegs: 100, maxBytes: 50 * 1024 };   // /api/slips and /api/slip-draft refuse bodies over 64 KB
 
 const AUTO_TIERS = {
   high: { lo: 0.78, hi: 1.01, label: "High chance", pick: "max_thr" },
@@ -33,27 +38,58 @@ function autoWeather(g) {
   return { bad: why.length > 0, why: why.join(", ") };
 }
 
-// every listed-strike leg for one line: [{line, t, p}]; null = Kalshi list not loaded
+// every listed-strike leg for one line, both sides: [{line, t, p, side}]; null = Kalshi list not loaded
 function autoCands(l, strikesFor, pFor) {
   const ks = strikesFor(l);
   if (ks === undefined) return null;
   const out = [];
   for (const t of ks || []) {
-    const p = pFor(l, "over", t);
-    if (p != null && isFinite(p)) out.push({ line: l, t: Number(t), p });
+    for (const side of ["over", "under"]) {
+      const p = pFor(l, side, t);
+      if (p != null && isFinite(p)) out.push({ line: l, t: Number(t), p, side });
+    }
   }
   return out;
 }
+// the hardest leg that still clears the tier: Over on the highest strike, or No (under) on the lowest strike
+const harder = (a, b) => (b.p < a.p || (b.p === a.p && (b.side === "over" ? b.t > a.t : b.t < a.t) && b.side === a.side) ? b : a);
 function choose(cands, tier) {
-  const c = cands.filter(x => x.p >= tier.lo && x.p < tier.hi);
+  const c = cands.filter(x => x.p >= tier.lo && x.p < tier.hi && (!tier.side || x.side === tier.side));
   if (!c.length) return null;
-  if (tier.pick === "max_thr") return c.reduce((a, b) => (b.t > a.t ? b : a));
+  if (tier.pick === "max_thr") return c.reduce(harder);
   if (tier.pick === "max_p") return c.reduce((a, b) => (b.p > a.p ? b : a));
   return c.reduce((a, b) => (Math.abs(b.p - tier.target) < Math.abs(a.p - tier.target) ? b : a));
 }
 
+// rough size of one leg as /api/slips gets it (buildSlip in slips.js), so a split slip stays under the 64 KB body cap
+function autoLegBytes(x) {
+  const l = x.line || {};
+  return JSON.stringify({ line_id: l.line_id, game_id: l.game_id, kickoff_et: "2026-12-20 13:00:00-05:00", team: l.team, player: l.player,
+    stat: l.stat, side: x.side || "over", threshold: x.t, model_p: 0.1234, model: { model_version: "r23-2026-12-18T00:00:00Z-xxxxxxxx",
+    floor: l.floor ?? 0, prediction: l.prediction ?? 0, ceiling: l.ceiling ?? 0, td_prob: l.td_prob ?? null, p_floor: 0.1234, p_pred: 0.1234,
+    p_ceil: 0.1234, calibration_n: 1234 } }).length + 1;
+}
+// legs are already highest chance first; cut into parts of at most maxLegs legs and maxBytes bytes, in that order
+function splitLegs(legs, o = {}) {
+  const maxLegs = o.maxLegs || AUTO_SPLIT.maxLegs, maxBytes = o.maxBytes || AUTO_SPLIT.maxBytes, size = o.sizeOf || autoLegBytes;
+  const base = 700;   // slip header, note, JSON punctuation
+  const parts = []; let cur = [], bytes = base;
+  for (const x of legs) {
+    const b = size(x);
+    if (cur.length && (cur.length >= maxLegs || bytes + b > maxBytes)) { parts.push(cur); cur = []; bytes = base; }
+    cur.push(x); bytes += b;
+  }
+  if (cur.length) parts.push(cur);
+  return parts;
+}
+const AUTO_NOTE = {
+  auth: "Enter your slip passcode (Sync across devices) to load Kalshi markets and Quick slips.",
+  error: "The Kalshi market list didn't load, so the market check can't run yet. It tries again every minute.",
+  loading: "Kalshi market list is still loading, so the market check can't run yet.",
+};
+
 function autoBuild(o) {
-  const { lines, games, strikesFor, pFor, gameId = "", now = Date.now(), isOver = () => false, isLocked = () => false } = o;
+  const { lines, games, strikesFor, pFor, gameId = "", now = Date.now(), isOver = () => false, isLocked = () => false, marketsState = "loading" } = o;
   const scope = [...games].filter(g => g && (gameId ? g.game_id === gameId && !isOver(g) : !isLocked(g) && !isOver(g)));
   const gids = new Set(scope.map(g => g.game_id));
   const res = { scope: gameId ? "game" : "all", games: scope.length, ready: true, tiers: {}, stacks: [], note: "" };
@@ -62,7 +98,7 @@ function autoBuild(o) {
   for (const l of lines) {
     if (!gids.has(l.game_id) || !AUTO_STATS.has(l.stat) || l.sendable === false || l.role_uncertain === true) continue;
     const c = autoCands(l, strikesFor, pFor);
-    if (c === null) { res.ready = false; res.note = "Kalshi market list is still loading, so the market check can't run yet."; return res; }
+    if (c === null) { res.ready = false; res.note = AUTO_NOTE[marketsState] || AUTO_NOTE.loading; return res; }
     if (c.length) byLine.set(l, c);
   }
   // ---- tiers
@@ -70,13 +106,13 @@ function autoBuild(o) {
     const picks = [];
     for (const [, c] of byLine) { const x = choose(c, tier); if (x) picks.push(x); }
     picks.sort((a, b) => b.p - a.p || b.t - a.t);
-    const legs = picks;   // James Dec 16: no leg limit, every line in scope that clears the tier (one strike per line)
-    if (legs.length >= 2) res.tiers[name] = { label: tier.label, legs, p: legs.reduce((a, x) => a * x.p, 1) };
+    const legs = picks;   // James Dec 16: no leg limit, every line in scope that clears the tier (one leg per line, Yes or No)
+    if (legs.length >= 2) res.tiers[name] = { label: tier.label, legs, p: legs.reduce((a, x) => a * x.p, 1), parts: splitLegs(legs) };
   }
   // ---- stacks (per game, football logic)
   const lineFor = (g, team, stat, rank = 0) => [...byLine.keys()].filter(l => l.game_id === g.game_id && l.team === team && l.stat === stat)
     .sort((a, b) => (b.prediction || 0) - (a.prediction || 0))[rank] || null;
-  const pickIn = (l, lo, hi, prefer = "max_thr") => l && choose(byLine.get(l) || [], { lo, hi, pick: prefer }) || null;
+  const pickIn = (l, lo, hi, prefer = "max_thr") => l && choose(byLine.get(l) || [], { lo, hi, pick: prefer, side: "over" }) || null;   // game scripts are Overs
   const cands = [];
   for (const g of scope) {
     const fav = g.winner, dog = fav === g.home ? g.away : g.home, wx = autoWeather(g);
@@ -107,13 +143,13 @@ function autoBuild(o) {
 // ---------- page ----------
 function autoRun(kind) {
   const r = autoBuild({ lines: [...S.lines.values()].filter(l => !isGameLine(l)), games: [...S.games.values()],
-    strikesFor: liveStrikesFor, pFor: legP, gameId: F.game || "", isOver, isLocked });
+    strikesFor: liveStrikesFor, pFor: legP, gameId: F.game || "", isOver, isLocked, marketsState: S.marketsState });
   if (!r.ready || r.note) { toast(r.note || "Nothing to build.", true); return; }
   const where = r.scope === "game" ? (() => { const g = S.games.get(F.game); return g ? `${g.away}@${g.home}` : "this game"; })() : "all games";
   const made = [];
   const fill = (name, legs, p) => {
     const sl = createSlip(name); if (!sl) return;
-    sl.legs = legs.map(x => snapOf(x.line, "over", x.t, "over"));
+    sl.legs = legs.map(x => snapOf(x.line, x.side || "over", x.t, x.side || "over"));
     touch(sl, { board: true }); made.push(`${name} (${legs.length} legs, model ${Math.round(p * 100)}%)`);
   };
   if (kind === "stack") {
@@ -122,7 +158,9 @@ function autoRun(kind) {
   } else {
     const t = r.tiers[kind];
     if (!t) { toast(`Not enough ${AUTO_TIERS[kind].label.toLowerCase()} legs with Kalshi markets in ${where}.`, true); return; }
-    fill(`${t.label} · ${where}`, t.legs, t.p);
+    const parts = t.parts || [t.legs];
+    if (parts.length === 1) fill(`${t.label} · ${where}`, t.legs, t.p);
+    else parts.forEach((legs, i) => { if (legs.length) fill(`${t.label} · ${where} (${i + 1}/${parts.length})`, legs, legs.reduce((a, x) => a * x.p, 1)); });
   }
   if (made.length) toast(`Made ${made.join("; ")}. Every leg is a listed Kalshi strike.`);
 }
@@ -139,4 +177,4 @@ function autoInit() {
   document.addEventListener("click", () => setTimeout(autoRender, 0), true);   // follow the game filter chips
 }
 if (typeof document !== "undefined" && typeof S !== "undefined") autoInit();
-globalThis.__FIQ_AUTO = { autoBuild, autoWeather, AUTO_TIERS };
+globalThis.__FIQ_AUTO = { autoBuild, autoWeather, AUTO_TIERS, splitLegs, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };

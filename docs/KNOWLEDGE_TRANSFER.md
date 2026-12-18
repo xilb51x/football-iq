@@ -555,7 +555,7 @@ Display-only 10th/90th range for the anytime-TD chance on full-distribution line
 
 
 ## Quick slips (Dec 16 2026)
-`dashboard/web/autoslip.js` (pure `autoBuild()` + UI, test `dashboard/tests/autoslip_test.mjs`). Tiers by model chance (`legP`): high >= 0.78 (highest listed strike), medium 0.55-0.78 (nearest 0.66), low 0.30-0.55 (highest chance). Stacks: shootout (total >= 47), script (|margin| >= 6), weather (forecast sentence: very windy, >= 60% rain/snow/storm, <= 25°F; domes skipped). Kalshi strike feed = availability only; feed not loaded -> nothing built. Scope = all not-kicked-off games (<= 2 legs/game) or `F.game`.
+`dashboard/web/autoslip.js` (pure `autoBuild()` + UI, test `dashboard/tests/autoslip_test.mjs`). Tiers by model chance (`legP`): high >= 0.78 (highest listed strike), medium 0.55-0.78 (nearest 0.66), low 0.30-0.55 (highest chance). Stacks: shootout (total >= 47), script (|margin| >= 6), weather (forecast sentence: very windy, >= 60% rain/snow/storm, <= 25°F; domes skipped). Kalshi strike feed = availability only; feed not loaded -> nothing built. v1.1 (Dec 18 2026): candidates are Yes (over) and No (under) on every listed strike, one leg per stat line; High picks the hardest leg that clears (lowest chance >= 0.78: Over on the highest strike or No on the lowest); stacks stay Overs. `splitLegs()` cuts a tier into parts of <= 100 legs and ~50 KB (estimated from the `buildSlip` leg shape), highest chance first, named `(i/N)`, because `/api/slips` and `/api/slip-draft` refuse bodies over 64 KB (a 347-leg Medium slip failed). A 401 from `/api/kalshi-strikes` sets `S.marketsState = "auth"` and Quick slips ask for the slip passcode. Scope = all not-kicked-off games (<= 2 legs/game) or `F.game`.
 
 
 ## R23 learned model (live Dec 16 2026)
