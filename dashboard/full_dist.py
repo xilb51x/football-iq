@@ -115,6 +115,28 @@ def name_map_from_published(data):
     return out
 
 
+# P1 (Dec 18 2026): players the published build held back (Questionable, Doubtful/Out, no practice all week,
+# unconfirmed role) must not get a full projection or an anytime-TD price on the dashboard either.
+_HOLD_RE = re.compile(r":\s*blank,\s*(.*(?:questionable|doubtful|\bout\b|injured reserve|did not practice|unconfirmed role|pending official inactives|held until).*)$", re.I)
+
+
+def held_from_published(data):
+    """(team, norm(name)) -> reason, for players whose published lines are blank for an injury or role hold."""
+    out = {}
+    for i in (data or {}).get("items") or []:
+        team = i.get("team")
+        if not team or not (i.get("name") or i.get("full")):
+            continue
+        for ln in i.get("lines") or []:
+            m = _HOLD_RE.search(str(ln))
+            if m:
+                for key in (i.get("name"), i.get("full")):
+                    if key:
+                        out[(team, norm_name(key))] = m.group(1).strip()
+                break
+    return out
+
+
 def etd_map(us):
     """(team, norm_name) -> etd from a loaded US.pkl dict."""
     out = {}
@@ -365,7 +387,9 @@ def build_full_dist(season, week, football_root, postinact_root, kickoffs=None, 
         except OSError:
             continue
         rows = parse_volume_all(text)
-        names = name_map_from_published(_load_published(pub_path))
+        _pubd = _load_published(pub_path)
+        names = name_map_from_published(_pubd)
+        held = held_from_published(_pubd)
         _us = _load_us(us_path)
         etd = etd_map(_us)
         etd_w = etd_why_map(_us)
@@ -384,17 +408,23 @@ def build_full_dist(season, week, football_root, postinact_root, kickoffs=None, 
             cur = per_game.get(gid)
             if cur is not None and cur[0] <= pri:
                 continue  # keep the earlier (more specific) source
-            per_game[gid] = (pri, asof, label, grows, names, etd, us_path, vol_path, etd_w, vidx, layers, pub_path)
+            per_game[gid] = (pri, asof, label, grows, names, etd, us_path, vol_path, etd_w, vidx, layers, pub_path, held)
 
     lines = []
     sources = []
-    for gid, (pri, asof, label, grows, names, etd, us_path, vol_path, etd_w, vidx, layers, pub_path) in sorted(per_game.items()):
+    held_out = []
+    for gid, (pri, asof, label, grows, names, etd, us_path, vol_path, etd_w, vidx, layers, pub_path, held) in sorted(per_game.items()):
         sources.append({"game_id": gid, "source": label, "volume_all": vol_path,
                         "us_pkl": us_path, "asof_et": asof.isoformat() if asof else None})
         seen = set()
         team_players = {}
         for r in grows:
             player = resolve_player(r["team"], r["player_raw"], names)
+            _hr = held.get((r["team"], norm_name(player))) or held.get((r["team"], norm_name(r["player_raw"])))
+            if _hr:
+                if (gid, r["team"], player) not in {(h["game_id"], h["team"], h["player"]) for h in held_out}:
+                    held_out.append({"game_id": gid, "team": r["team"], "player": player, "reason": _hr})
+                continue
             key = (r["team"], norm_name(player), r["stat"])
             if key in seen:
                 continue
@@ -449,7 +479,7 @@ def build_full_dist(season, week, football_root, postinact_root, kickoffs=None, 
         parts = gid.split("_")
         away, home = (parts[2], parts[3]) if len(parts) >= 4 else (None, None)
         for (team, nrm), e in etd.items():
-            if team not in (away, home) or (team, nrm) in used_etd:
+            if team not in (away, home) or (team, nrm) in used_etd or (team, nrm) in held:
                 continue
             display = names.get((team, nrm)) or nrm
             p = p_td(e)
@@ -476,6 +506,7 @@ def build_full_dist(season, week, football_root, postinact_root, kickoffs=None, 
         "generated_at_et": dt.datetime.now().replace(microsecond=0).isoformat(),
         "sources": sources,
         "lines": lines,
+        "held": held_out,
     }
 
 

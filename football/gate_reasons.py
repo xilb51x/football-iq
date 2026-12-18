@@ -1,6 +1,7 @@
 """gate_reasons v1.0 (Dec 18 2026, P1 item 4): one short reason group for every player the roster & injury gate removes.
 Used by gate.py (run log + gate_removed.csv) and tools/gate_audit.py."""
 import re
+import datetime as _dt
 
 CATS = [
     ("official inactive", r"OFFICIAL INACTIVE"),
@@ -20,3 +21,27 @@ def category(why):
         if re.search(rx, str(why)):
             return name
     return "other"
+
+
+def tx_clause(text, name):
+    """The sentence or clause of a transaction note that names this player (falls back to the whole note)."""
+    ln = (name or "").split()[-1] if name else ""
+    cl = [c for c in re.split(r"(?<=\.)\s|;", text or "") if ln and ln in c]
+    return cl[0] if cl else (text or "")
+
+
+def ir_move_resolved(text, date, name, pulled):
+    """P1 item 4 (Dec 18 2026): True when an unresolved transaction is only an injured-reserve move
+    (placed on IR / designated to return from IR) dated a day or more before the roster pull.
+    gate.py calls this only after BOTH rosters list the player active for this team (ESPN active group
+    and nflverse ACT) and the injury report does not list him Out/Doubtful/IR. Releases, waivers,
+    trades, suspensions and terminations in the player's own clause never resolve."""
+    if not re.search(r"injured reserve|reserve/injured", text or "", re.I):
+        return False
+    if re.search(r"releas|waiv|trad|suspend|terminat", tx_clause(text, name), re.I):
+        return False
+    try:
+        cutoff = (pulled - _dt.timedelta(days=1)).strftime("%Y-%m-%d")
+    except Exception:
+        return False
+    return str(date)[:10] <= cutoff

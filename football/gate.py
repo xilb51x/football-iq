@@ -87,6 +87,10 @@ src['X']=f"Official 90-min inactives, week {_WK['week']}: {len(OFFI)} players fo
 src['P']=f'Practice-status rule (DNP every logged practice day + no game designation -> pending): {_NPEND} players qualify (inactives/practice_log.csv)'
 NEG=re.compile(r'releas|waiv|trad|injured reserve|to the practice squad|to practice squad|suspend|terminat|reserve/|non-football|PUP',re.I)
 POS=re.compile(r'activat|promot|elevat|claimed|from the practice squad|re-?signed|signed(?! .{0,60}practice squad)|reinstat',re.I)
+_IRR=(json.load(open('model_flags.json')).get('ir_return_resolve') or {}).get('enabled',True)
+try: _BPULL=dt.datetime.fromisoformat(str(json.load(open('gate_src/refresh.json'))['pulled'])[:19])
+except Exception: _BPULL=dt.datetime.now()
+from gate_reasons import ir_move_resolved as _ir_ok
 def txcheck(t,name):
     last=None
     ln=name.split()[-1] if not re.search(r'(Jr\.|Sr\.|II|III|IV)$',name) else name.split()[-2]
@@ -137,10 +141,18 @@ def check(t,gid,name):
         nw=ESPNEWS[(ESPNEWS.team==t)&(ESPNEWS.name==a['name'])&(ESPNEWS.date.astype(str).str[:10]>=tr[1])]
         nw=nw[nw.comment.astype(str).str.contains(r'elevat|activat|signed .{0,40}(to the active roster|off (their|the) practice squad)',case=False,regex=True)]
         if len(nw): tr=('POS',str(nw.date.iat[-1])[:10],'ESPN news: '+str(nw.comment.iat[-1])[:120]+' (resolves earlier: '+tr[2][:60]+')')
+    # P1 item 4 (Dec 18 2026): an injured-reserve move (placed on IR / designated to return from IR) is resolved when, a day or more
+    # later, BOTH current rosters list him active for this team: ESPN roster active group (checked above) AND nflverse week-{wk} ACT.
+    # ESPN's transaction feed often omits the 'activated from IR' line, so these starters were removed (Week 14 Jordan Addison,
+    # Week 15 Jordan Addison, Isiah Pacheco, RJ Harvey). Releases, waivers, trades and suspensions still fail. Injury report Out/Doubtful
+    # was already checked above. Off switch: model_flags.json ir_return_resolve.enabled=false.
+    if tr and tr[0]=='NEG' and _IRR and _ir_ok(tr[2],tr[1],a['name'],_BPULL):
+        tr=('POS',tr[1],f'IR move resolved: ESPN roster active + nflverse week {wk} ACT after "{tr[2][:100]}"')
     if tr and tr[0]=='NEG': return False,f'Transaction {tr[1]}: "{tr[2][:140]}" (both rosters active but transaction unresolved -> cannot confirm)',[]
     if _so and t in INACT_RELEASED:  # R19-02 (CTO review fix): only after the transaction check
         return True,'A active + B ACT'+(f'; last transaction {tr[1]} {tr[0]}' if tr else ''),[f'was STALE-OUT -> ACTIVE (not on official inactive list; {_so})']
     fl=[]
+    if tr and str(tr[2]).startswith('IR move resolved'): fl.append(tr[2][:200])
     if t in INACT_RELEASED and (nst in ('Out','Doubtful') or any(i in ('Out','Doubtful','Injured Reserve') for i in ei)):
         return False,f'Injury: NFL.com {nst or "not listed"}, ESPN {ei or "none"} (not on official inactive list, but injury report says out -> cannot confirm active)',[]
     if t in INACT_RELEASED and (nst=='Questionable' or 'Questionable' in ei): fl.append('was QUESTIONABLE -> ACTIVE (not on official 11:30 ET inactive list)')
@@ -206,6 +218,7 @@ _QR=_qbrun();L.append(f"\n## Stale-QB check ({_QR['checked']}): {_qbsum(_QR)}")
 L+=[f"- {t}: {_qbtxt(t,_QR)}" for t,v in _QR['teams'].items() if v['status']!='ok']+[f"- {len([v for v in _QR['teams'].values() if v['status']=='ok'])} other teams ok (projected QB = depth QB1 = last-2-games passer)"]
 L.insert(1,f"Injury freshness: {' | '.join(_fi)}")
 open('GATE_LOG.md','w').write('\n'.join(L))
+open(os.path.join(OUT,'GATE_LOG.md'),'w').write('\n'.join(L))  # P1 item 4: ships in the published build files too
 import csv as _csv
 with open(os.path.join(OUT,'gate_removed.csv'),'w',newline='') as _f:
     _w=_csv.writer(_f);_w.writerow(['team','gsis_id','name','reason_group','reason']);_w.writerows(sorted(_RM))

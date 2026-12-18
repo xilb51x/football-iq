@@ -98,7 +98,8 @@ def parse_game(d,away,home,team_full=None):
         for s in i.get('lines',[]):
             s0=strip_tag(s);m=RE_FLOOR.match(s0)
             if not m:
-                g.setdefault('skipped',[]).append(s0)   # P1 item 5 (Dec 18 2026): a line the freeze cannot read is reported, never dropped silently
+                if not re.search(r':\s*blank\b',s0):   # 'blank' = intentionally no projection, nothing to freeze
+                    g.setdefault('skipped',[]).append(s0)   # P1 item 5 (Dec 18 2026): a line the freeze cannot read is reported, never dropped silently
                 continue
             who=m['who'];st=canon(m['stat']);v=float(m['v'])
             dd=disp.get((norm_name(who),st))
@@ -110,7 +111,7 @@ def parse_game(d,away,home,team_full=None):
                               td_prob=None,lower_prob_flag=bool(lp),line_text=txt))
         for s in i.get('td') or []:
             m=RE_TD.match(strip_tag(s))
-            if not m and strip_tag(s).strip(): g.setdefault('skipped',[]).append(strip_tag(s))
+            if not m and strip_tag(s).strip() and not re.search(r':\s*blank\b',strip_tag(s)): g.setdefault('skipped',[]).append(strip_tag(s))
             if m:
                 tdd=[x for x in (i.get('td_display') or []) if x.startswith(f"- {m['who']} anytime")]
                 lines.append(dict(team=team,player=m['who'],stat='anytime TD',floor=None,prediction=1.0,ceiling=None,
@@ -132,6 +133,9 @@ create table if not exists predictions_frozen_lines(
  line_id varchar primary key, pred_id varchar not null, game_id varchar, season integer, week integer, model_version varchar,
  team varchar, player varchar, stat varchar, floor double, prediction double, ceiling double, td_prob double,
  lower_prob_flag boolean, line_text varchar, late boolean, is_test boolean);
+create table if not exists predictions_frozen_snapshot(
+ pred_id varchar primary key, game_id varchar, created_at_et timestamp, n_published integer, n_td integer, n_why integer,
+ n_line_math integer, snapshot_json varchar);
 create or replace view predictions as
  select l.line_id, f.pred_id, f.game_id, f.season, f.week, f.model_version, f.created_at_et as frozen_at_et, f.kickoff_et,
   l.team, l.player, l.stat, l.floor, l.prediction, l.ceiling, l.td_prob, f.pred_winner as winner, f.pred_margin as margin,
@@ -150,3 +154,29 @@ class AP(_ap.ArgumentParser):
         try: log(f'ERROR usage: {message}',os.path.splitext(self.prog)[0])
         except Exception: pass
         sys.exit(1)
+
+
+def freeze_snapshot(pub_path,d,away,home):
+    """P1 item 5 (Dec 18 2026): the complete pre-kickoff line set of one game, as published, with its step-by-step math.
+    Every published line of the game (incl. blank lines and the anytime-TD picks), the dashboard's anytime-TD price for every
+    player of both teams (US.pkl etd, the same numbers dashboard/full_dist.py shows), and the WHY.json / LINE_MATH.json records
+    of the game from the same build folder. Stored next to the freeze so nothing shown later can claim to be pre-kickoff
+    unless it is here. Fail-soft: a missing side file only leaves its part empty."""
+    import math as _m,pickle as _pk
+    its=[i for i in d.get('items',[]) if i.get('a')==away and i.get('h')==home]
+    pub=[dict(team=i.get('team'),name=i.get('name'),full=i.get('full'),lines=list(i.get('lines') or []),td=list(i.get('td') or [])) for i in its]
+    base=os.path.dirname(os.path.abspath(pub_path)) if pub_path else None
+    def _j(fn):
+        try: return json.load(open(os.path.join(base,fn)))
+        except Exception: return None
+    why=[r for r in ((_j('WHY.json') or {}).get('records') or []) if r.get('away')==away and r.get('home')==home]
+    lm=[r for r in ((_j('LINE_MATH.json') or {}).get('lines') or []) if str(r.get('game') or '').startswith(f'{away} @ {home}')]
+    td=[]
+    try:
+        us=_pk.load(open(os.path.join(base,'US.pkl'),'rb'))
+        for k,e in (us.get('etd') or {}).items():
+            if isinstance(k,(list,tuple)) and len(k)>=2 and k[0] in (away,home) and e is not None and _m.isfinite(float(e)) and float(e)>=0:
+                td.append(dict(team=k[0],name=k[1],etd=round(float(e),4),td_prob=round(min(0.99,1-_m.exp(-float(e))),4)))
+    except Exception: pass
+    return dict(schema=1,away=away,home=home,source_file=pub_path,published=pub,anytime_td_all=sorted(td,key=lambda x:(x['team'],x['name'])),
+                why=why,line_math=lm)
