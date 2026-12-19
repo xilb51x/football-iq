@@ -21,38 +21,35 @@
 //   * each tier is sized to a real combined model chance instead of "every line": High stops before the combined
 //     chance falls under 30%, Medium under 10%, Low under 3% (best legs first, at least 2 legs). A 42-leg "High
 //     chance" slip of 88% legs had a 0.5% combined chance, which is not high chance.
+// v1.4 (Dec 19 2026, James: "I never told you to stop adding legs ever you don't dictate the real combined chance";
+//   "now all our high chance slips are only showing NO under legs"): the v1.3 caps are gone. No combined-chance stop,
+//   no per-game cap, no one-leg-per-player cap: every qualifying line goes in again (James Dec 16 "no leg limit"). The only
+//   legs left out are the ones Kalshi itself refuses (kalshi_combo.js comboFilter: a leg other legs already decide,
+//   duplicated_legs / conflicting_leg_outcomes), checked best leg first so the weaker leg is the one dropped. The combined
+//   chance is shown, never used to cut legs. High chance now also takes the side the model favors on each line first
+//   (like Medium and Low since v1.2): the hardest clearing strike on that side, the other side only if that side has
+//   none at 78%+. v1.1-v1.3 took the hardest leg of either side, which on Kalshi's strike ladders was nearly always a No.
 // Rules:
 //  * Chances are our model's own (legP = football data only). Kalshi is used ONLY to check that a strike is listed, so every
 //    leg is one the market will take. Prices are never read. If the Kalshi list has not loaded, nothing is built.
 //  * Scope: every upcoming game, or only the game picked in the game filter (single-game tab).
-//  * Tiers by our chance for that leg: High >= 78%, Medium 55-78%, Low (upside, toward the ceiling) 30-55%. One strike per line; since v1.3 each tier slip is sized to a combined chance (see v1.3 above).
+//  * Tiers by our chance for that leg: High >= 78%, Medium 55-78%, Low (upside, toward the ceiling) 30-55%. One strike per line, no leg limit (James Dec 16, again since v1.4): every line in scope that clears the tier, minus only legs Kalshi would refuse.
 //  * Stacks: game-script combos that tend to happen together (shootout, lopsided game, bad weather). The combined chance shown
 //    multiplies the legs as if independent; stacked legs move together, so the real chance of a stack is usually higher.
 "use strict";
-const AUTO_VERSION = "1.3";
+const AUTO_VERSION = "1.4";
 const AUTO_SPLIT = { maxLegs: 100, maxBytes: 50 * 1024 };   // /api/slips and /api/slip-draft refuse bodies over 64 KB
 
 const AUTO_TIERS = {
-  high: { lo: 0.78, hi: 1.01, label: "High chance", pick: "max_thr", combo: 0.30 },
-  medium: { lo: 0.55, hi: 0.78, label: "Medium", pick: "near", target: 0.66, combo: 0.10 },
-  low: { lo: 0.30, hi: 0.55, label: "Low (upside)", pick: "max_p", combo: 0.03 },
+  high: { lo: 0.78, hi: 1.01, label: "High chance", pick: "max_thr" },
+  medium: { lo: 0.55, hi: 0.78, label: "Medium", pick: "near", target: 0.66 },
+  low: { lo: 0.30, hi: 0.55, label: "Low (upside)", pick: "max_p" },
 };
-const AUTO_CAPS = { perPlayer: 1, perGameAll: 3, minLegs: 2 };   // v1.3
 const autoCombo = () => globalThis.__FIQ_COMBO;                   // kalshi_combo.js (loaded first)
-const autoPlayer = x => `${x.line.game_id}|${x.line.team}|${String(x.line.player || "").toLowerCase()}`;
-// v1.3: best legs first, one per player, <= 3 per game across all games, stop before the combined chance drops under the
-// tier's target, and never a leg Kalshi would refuse with the legs already in
-function sizeTier(picks, tier, allGames) {
-  const legs = [], players = new Map(), games = new Map(); let p = 1;
-  for (const x of picks) {
-    if ((players.get(autoPlayer(x)) || 0) >= AUTO_CAPS.perPlayer) continue;
-    if (allGames && (games.get(x.line.game_id) || 0) >= AUTO_CAPS.perGameAll) continue;
-    if (legs.length >= AUTO_CAPS.minLegs && p * x.p < tier.combo) break;
-    const c = autoCombo(); if (c && c.comboFilter(legs.concat([x])).dropped.length) continue;
-    legs.push(x); p *= x.p;
-    players.set(autoPlayer(x), (players.get(autoPlayer(x)) || 0) + 1); games.set(x.line.game_id, (games.get(x.line.game_id) || 0) + 1);
-  }
-  return legs;
+// v1.4: every qualifying pick, best first; the only legs left out are ones Kalshi refuses given the legs already in
+function kalshiValid(picks) {
+  const c = autoCombo(); if (!c) return picks;
+  return c.comboFilter(picks).kept;
 }
 const AUTO_STATS = new Set(["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds"]);
 
@@ -100,9 +97,9 @@ function leanSide(cands) {
   const coin = ov.reduce((a, b) => (Math.abs(b.p - 0.5) < Math.abs(a.p - 0.5) ? b : a));
   return coin.p >= 0.5 ? "over" : "under";
 }
-// best of Yes / No for one line in one tier (v1.2): High = harder leg of either side; Medium/Low = the favored side first
+// best of Yes / No for one line in one tier: the side the model favors first (v1.2 Medium/Low, v1.4 High too)
 function chooseBest(cands, tier) {
-  if (tier.pick === "max_thr" || tier.side) return choose(cands, tier);
+  if (tier.side) return choose(cands, tier);
   const lean = leanSide(cands);
   return choose(cands, { ...tier, side: lean }) || choose(cands, { ...tier, side: lean === "over" ? "under" : "over" });
 }
@@ -152,7 +149,7 @@ function autoBuild(o) {
     const picks = [];
     for (const [, c] of byLine) { const x = chooseBest(c, tier); if (x) picks.push(x); }
     picks.sort((a, b) => b.p - a.p || b.t - a.t);
-    const legs = sizeTier(picks, tier, !gameId);   // v1.3: sized to a real combined chance, Kalshi-valid, spread over players
+    const legs = kalshiValid(picks);   // v1.4: no leg limit; only legs Kalshi would refuse are left out
     if (legs.length >= 2) res.tiers[name] = { label: tier.label, legs, p: legs.reduce((a, x) => a * x.p, 1), parts: splitLegs(legs), pool: picks };
   }
   // ---- stacks (per game, football logic)
@@ -227,4 +224,4 @@ function autoInit() {
   document.addEventListener("click", () => setTimeout(autoRender, 0), true);   // follow the game filter chips
 }
 if (typeof document !== "undefined" && typeof S !== "undefined") autoInit();
-globalThis.__FIQ_AUTO = { autoBuild, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, leanSide, chooseBest, splitLegs, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };
+globalThis.__FIQ_AUTO = { autoBuild, autoWeather, AUTO_TIERS, kalshiValid, leanSide, chooseBest, splitLegs, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };
