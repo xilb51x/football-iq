@@ -1,5 +1,11 @@
 # Changelog (Football IQ)
 
+## Dec 19 2026, ~4:15 PM ET (Claude): Quick slips v1.5: High chance takes Yes where the model favors Yes
+- James (12:44 PM ET): "now all our high chance slips are only showing NO under legs". #175 (Grok, v1.4, live since 12:04 PM ET) removed the v1.3 leg caps; High still took the hardest leg of either side, which on Kalshi's strike ladders was a No on nearly every line (the 42-leg CHI@BUF High slip at 8:09 AM, before any cap, was all No).
+- `autoslip.js` v1.5: High chance picks the side the model favors on each line first (as Medium and Low have since v1.2): Yes on its hardest strike that clears 78% when the model favors Yes, the other side only if that side has no strike at 78%+. Prices are still never read (James's rule: Kalshi strikes are thresholds only).
+- New `tools/quickslip_split.mjs` v1.0: runs the page's own code on a slate.json + /api/kalshi-strikes body and prints each tier's Yes / No split (read-only). Bridge task 124 asks Grok to run it on the live Week 15 data for main and this branch.
+- Tests: `autoslip_test.mjs` 76 checks (High favored side, Yes on over-leaning lines, both sides on High); new `quickslip_split_test.mjs` (3) with fixtures. All dashboard tests pass.
+
 ## Dec 19 2026, ~12:05 PM ET (CTO Bot): Quick slips v1.4: per-player-per-category dedup, no combined-chance/per-game caps, multi-TD (KXNFLTD) YES & NO
 - James (t1221u, t1223u): fixed three Quick Slips issues introduced in v1.3 / missing TD coverage:
   1. **Per-player-per-category dedup (not one leg per player):** `autoslip.js` v1.4 (`sizeTier`) and `kalshi_combo.js` v1.1 now allow multiple legs for the same player across different stat categories (e.g., rush yds + rec yds + anytime TD) while blocking two legs for the same player in the same category (e.g., Over 20 rush yds + Under 100 rush yds, or 1+ TD + 2+ TD). Removed the artificial 3-legs-per-game cap in all-games slips.

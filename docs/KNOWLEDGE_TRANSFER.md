@@ -581,3 +581,6 @@ v1.4 (Dec 19 2026, CTO Bot): replaced one-leg-per-player / 3-per-game / 30%-10%-
 ## Backups (Dec 16 2026)
 - NCB football tables -> `ncb-backup` branch weekly (`ncb-backup.yml`, `ncb/backup.py`; secret columns dropped). Restore: read `<table>.json.gz` and re-insert with `ncb/client.py` (`create`).
 - DuckDB + betting-db -> release `football-state-latest`. Model states -> `football-metrics`. Grades -> `football-results`.
+
+## Quick slips v1.5 (Dec 19 2026)
+High chance now uses `chooseBest()` like Medium/Low: `leanSide()` (the model's side at the listed strike closest to 50%) first, the hardest 78%+ strike on that side, the other side only if none. Before, High took the hardest leg of either side (`harder`), which on Kalshi ladders (strikes mostly above projections) was almost always a No. `tools/quickslip_split.mjs <slate.json> <kalshi-strikes.json> [game_id]` prints each tier's Yes/No split with the page's own code (read-only). Rules kept: no leg cap or combined-chance cutoff without James's word; prices never read.

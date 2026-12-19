@@ -28,7 +28,7 @@ ok(new Set(r.tiers.high.legs.map(x => x.line.line_id)).size === r.tiers.high.leg
 for (const k of ["high", "medium", "low"]) ok(new Set(r.tiers[k].legs.map(x => x.line.line_id)).size === r.tiers[k].legs.length, `${k}: one leg per stat line`);
 ok(r.tiers.high.legs.every(x => x.side === "over" || x.side === "under"), "every leg carries its side");
 // ---- v1.4: all qualifying Kalshi-valid legs, 1 per player+category (NOT 1 per player), no 3-per-game cap, no combined-chance cutoff
-ok(AUTO_VERSION === "1.4", "AUTO_VERSION is 1.4");
+ok(AUTO_VERSION === "1.5", "AUTO_VERSION is 1.5");
 const qual = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78 || pOver(l, "under", t) >= 0.78)).length;
 for (const k of ["high", "medium", "low"]) {
   const t = r.tiers[k];
@@ -83,8 +83,22 @@ const rb = yn({ lines: [bigLine, other], strikes: () => [5, 8, 10, 12, 15, 20, 2
 const bigLeg = rb.tiers.high.legs.find(x => x.line === bigLine);
 const overT = Math.max(...[5, 8, 10, 12, 15, 20, 25, 30].filter(t => pOver(bigLine, "over", t) >= 0.78));
 const underT = Math.min(...[5, 8, 10, 12, 15, 20, 25, 30].filter(t => pOver(bigLine, "under", t) >= 0.78));
-const expect = pOver(bigLine, "over", overT) <= pOver(bigLine, "under", underT) ? ["over", overT] : ["under", underT];
-ok(bigLeg && bigLeg.side === expect[0] && bigLeg.t === expect[1], `High takes the harder of Yes ${overT} / No ${underT}`);
+// v1.5: High takes the side the model favors on the line (22 projected attempts: Yes), on its hardest clearing strike
+const bigLean = leanSide([5, 8, 10, 12, 15, 20, 25, 30].flatMap(t => ["over", "under"].map(sd => ({ t, side: sd, p: pOver(bigLine, sd, t) }))));
+ok(bigLean === "over", "22 projected attempts leans Yes");
+ok(bigLeg && bigLeg.side === "over" && bigLeg.t === overT, `High takes the favored side: Yes ${overT} (not the harder No ${underT})`);
+const smallLine = L("g9", "NYG", "NYG RB3", "rush att", 6);
+const rsm = yn({ lines: [smallLine, bigLine], strikes: () => [5, 8, 10, 12, 15, 20, 25, 30] });
+ok(rsm.tiers.high.legs.find(x => x.line === smallLine).side === "under", "6 projected attempts: High takes No");
+ok(new Set(r.tiers.high.legs.map(x => x.side)).size === 2, "High chance has both Yes and No legs");
+// the CHI@BUF case: ladders whose strikes sit mostly above the projection. v1.4 (harder of either side) took No on every
+// line; v1.5 takes Yes wherever the model favors Yes and a Yes strike clears 78%
+const ladderHi = l => (l.stat === "receptions" ? [3, 4, 5, 6, 7, 8] : l.stat.includes("yds") ? [25, 40, 60, 80, 100, 120] : [10, 12, 15, 20, 25, 30, 35, 40]);
+const hiLines = [L("gh", "BUF", "WR A", "rec yds", 68), L("gh", "BUF", "RB A", "rush yds", 74), L("gh", "BUF", "QB A", "pass att", 33), L("gh", "CHI", "WR B", "rec yds", 22), L("gh", "CHI", "TE B", "receptions", 2.1)];
+const rh = autoBuild({ lines: hiLines, games: [G("gh", "BUF", "CHI")], strikesFor: ladderHi, pFor: pOver, gameId: "gh" });
+const yes = rh.tiers.high.legs.filter(x => x.side === "over").map(x => x.line.player);
+ok(yes.includes("WR A") && yes.includes("QB A"), `High takes Yes on the lines the model favors over (${yes.join(", ")})`);
+ok(rh.tiers.high.legs.some(x => x.side === "under"), "and No where it favors under");
 ok(rb.tiers.high.legs.filter(x => x.line === bigLine).length === 1, "never both Yes and No on one stat line");
 // a Yes-only market (only Over clears): Yes on the highest strike that clears
 const yesOnly = autoBuild({ lines: [bigLine, other], games: [G("g9", "DAL", "NYG")], strikesFor: () => [5, 8, 10, 12, 15, 20, 25, 30],
