@@ -1,5 +1,12 @@
 # Changelog (Football IQ)
 
+## Dec 18 2026, ~9:40 PM ET (Claude): Week 15 publish: copy the build's audit/ folder
+- #170 (merged b68fb2c) moved the gate log copy into `<build>/audit/`. Its shadow build (run 50418328295) then passed GATE VERIFY but stopped one step later: `run.sh` copies every build entry into the week folder with `shutil.copy`, which crashed on the folder (`IsADirectoryError: week7_build/audit`, then `FAIL full publish week 15`). The audit job stayed green because it only checked GATE VERIFY and write-up math.
+- Fix: `run.sh` copies folders with `shutil.copytree(..., dirs_exist_ok=True)`, so `audit/` lands in the published week folder and its snapshot.
+- `football-writeup-audit.yml` v1.6: the fresh job fails on any `FAIL full publish` line.
+- Tests: new `tests/test_run_sh_copy.py` (runs the real copy block from run.sh on a build with an audit/ folder).
+- Not in this repo: `ncb_mirror.py` (Grok's NCB docs mirror) needs chunking for files over 60 KB before CHANGELOG.md / KNOWLEDGE_TRANSFER.md are mirrored again.
+
 ## Dec 18 2026, ~8:45 PM ET (Claude): Week 15 publish unblocked (gate log copy moved out of the build root)
 - Grok's Week 15 `football-publish` (run 50397697208, main d674e6e) stopped at `GATE VERIFY FAIL: ('week7_build/GATE_LOG.md', '-', 'gate log text in user-facing file')`. Live slate unchanged since Dec 17.
 - Cause: P1 (#165) made `gate.py` also write `GATE_LOG.md` into the build folder; `verify.py` treats every `.md` there as user-facing and refuses gate-log text.
