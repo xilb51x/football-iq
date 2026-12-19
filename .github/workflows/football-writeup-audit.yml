@@ -131,7 +131,7 @@ jobs:
           done
           W=$(python3 -c "import json;print(json.load(open('/workspace/football/week.json'))['week'])")
           ls -la /workspace/football/week7_build/R23_APPLIED.json /workspace/football/week7_build/WHY.json 2>&1 || true
-          python3 tools/writeup_math_count.py --why /workspace/football/week7_build/WHY.json --label "FRESH-week$W" --samples 3 --chain-end --json /tmp/fresh.json || true
+          python3 tools/writeup_math_count.py --why /workspace/football/week7_build/WHY.json --label "FRESH-week$W" --samples 3 --chain-end --dump-fails 5 --json /tmp/fresh.json || true
           [ -f /tmp/fresh.json ] && python3 -c "import json; r=json.load(open('/tmp/fresh.json')); print(f\"::notice title=FRESH shadow build with this commit::{r['fail']} of {r['lines']} player lines fail (math doesn't add up {r['brk']}, no number yet {r['gap']}); chain end misses {r.get('chain_end_miss')}\")"
           echo "== gate audit (P1 item 4)"; python3 tools/gate_audit.py --dir /workspace/football --published /workspace/football/week7_build/PUBLISHED.json || true
           grep -E "GATE REMOVED|GATE REMOVALS" /tmp/fresh_build.log | head -200 || true

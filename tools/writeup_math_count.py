@@ -20,7 +20,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "football"))
-VERSION = "writeup_math_count v1.3"
+VERSION = "writeup_math_count v1.4"   # v1.4: --dump-fails N prints the failing lines' numbers and steps
 
 
 def ends_at_published(r):
@@ -109,6 +109,7 @@ def main(argv=None):
     ap.add_argument("--label", default="")
     ap.add_argument("--fail-on-any", action="store_true")
     ap.add_argument("--chain-end", action="store_true", help="also count lines whose chain does not show the published prediction")
+    ap.add_argument("--dump-fails", type=int, default=0, help="print the numbers and steps of up to N failing lines (football numbers only)")
     a = ap.parse_args(argv)
     paths = list(a.why)
     if a.rebuild:
@@ -133,6 +134,19 @@ def main(argv=None):
             print(f"    {f:5s} {st}: {n}")
             for s in samples[(f, st)][:a.samples]:
                 print(f"        e.g. {s}")
+        if a.dump_fails:
+            dumped = 0
+            for r in recs:
+                if r.get("kind") == "game" or not (r.get("math") or {}).get("flag") or dumped >= a.dump_fails:
+                    continue
+                dumped += 1
+                ml = r.get("metric_layer") or {}
+                print(f"    DUMP {r.get('team')} {r.get('player')} {r.get('stat')}: published {r.get('floor')} / {r.get('prediction')} / {r.get('ceiling')}; "
+                      f"factor layer {ml.get('floor')} / {ml.get('pred')} / {ml.get('ceiling')} superseded_by={ml.get('superseded_by')}; r23={r.get('r23')}")
+                for i in (r.get("math") or {}).get("issues") or []:
+                    print(f"      issue {i.get('id')} [{i.get('severity')}]: {i.get('text')}")
+                for st in (r.get("math") or {}).get("steps") or []:
+                    print(f"      step {st.get('id')}: {str(st.get('label'))[:220]}")
         report["files"].append({"path": p, "lines": tot, "fail": n_fail, "break": flags.get("break", 0), "gap": flags.get("gap", 0), "chain_end_miss": flags.get("chain_end_miss", 0),
                                 "by_stat": {f"{f}|{st}": n for (f, st), n in by.items()}})
     report.update(lines=gtot, fail=grand.get("break", 0) + grand.get("gap", 0), brk=grand.get("break", 0), gap=grand.get("gap", 0),
