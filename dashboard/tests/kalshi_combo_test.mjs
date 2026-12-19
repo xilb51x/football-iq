@@ -4,7 +4,7 @@ new Function(fs.readFileSync(new URL("../web/kalshi_combo.js", import.meta.url),
 const { comboConflicts, comboFilter, KALSHI_COMBO_VERSION } = globalThis.__FIQ_COMBO;
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const leg = (player, stat, side, threshold, team = "CHI", game_id = "2026_15_CHI_BUF") => ({ player, team, stat, side, threshold, game_id });
-ok(KALSHI_COMBO_VERSION === "1.0", "kalshi_combo v1.0");
+ok(KALSHI_COMBO_VERSION === "1.1", "kalshi_combo v1.1");
 // the two slips Kalshi refused on Dec 19 2026 (duplicated_legs)
 const swift = [leg("D'Andre Swift", "rush+rec yds", "under", 120), leg("Khalil Shakir", "rec yds", "under", 80, "BUF"),
   leg("D'Andre Swift", "rec yds", "under", 60), leg("D'Andre Swift", "receptions", "under", 7), leg("D'Andre Swift", "rush yds", "under", 40)];
@@ -39,4 +39,11 @@ ok(comboConflicts([{ player: "BUF", stat: "game winner", side: "over", threshold
 ok(comboConflicts([{ line: { player: "A", team: "T", stat: "rec yds", game_id: "g" }, side: "under", t: 60 },
   { line: { player: "A", team: "T", stat: "rush yds", game_id: "g" }, side: "under", t: 40 },
   { line: { player: "A", team: "T", stat: "rush+rec yds", game_id: "g" }, side: "under", t: 120 }]).length >= 1, "works on Quick-slip picks too");
+// ---- v1.1: same player + same category blocked; same player + different categories allowed; anytime TD multi-TD rules
+ok(comboConflicts([leg("R", "rush yds", "over", 20), leg("R", "rush yds", "under", 100)]).some(c => c.code === "duplicated_legs" && c.i === 1), "same player same category (O20 + U100 rush yds) is refused");
+ok(comboFilter([leg("R", "rush yds", "over", 20), leg("R", "rush yds", "under", 100)]).kept.length === 1, "comboFilter keeps 1 leg for same player + same category");
+ok(comboConflicts([leg("R", "rush yds", "over", 20), leg("R", "rec yds", "over", 30), leg("R", "anytime TD", "over", 1)]).length === 0, "same player across different categories (rush yds + rec yds + anytime TD) is allowed");
+ok(comboConflicts([leg("R", "anytime TD", "over", 2), leg("R", "anytime TD", "over", 1)]).some(c => c.code === "duplicated_legs"), "2+ TD already guarantees 1+ TD");
+ok(comboConflicts([leg("R", "anytime TD", "under", 1), leg("R", "anytime TD", "over", 2)]).some(c => c.code === "conflicting_leg_outcomes"), "No 1+ TD rules out 2+ TD");
+ok(comboConflicts([leg("R", "anytime TD", "over", 1), leg("R", "anytime TD", "under", 2)]).some(c => c.code === "duplicated_legs"), "1+ TD Yes and 2+ TD No are the same player's anytime TD category");
 console.log(`kalshi_combo_test: ${n} checks passed`);

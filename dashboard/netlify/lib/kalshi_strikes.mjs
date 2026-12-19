@@ -9,7 +9,7 @@ export const KALSHI_BASE = "https://api.elections.kalshi.com/trade-api/v2";
 export const STAT_SERIES = {
   "pass att": "KXNFLPASSATT", "completions": "KXNFLPASSCOMP", "pass yds": "KXNFLPASSYDS", "pass TD": "KXNFLPASSTDS",
   "INT": "KXNFLPASSINT", "rush att": "KXNFLRSHATT", "rush yds": "KXNFLRSHYDS", "receptions": "KXNFLREC",
-  "rec yds": "KXNFLRECYDS", "rush+rec yds": "KXNFLRRYDS",
+  "rec yds": "KXNFLRECYDS", "rush+rec yds": "KXNFLRRYDS", "anytime TD": "KXNFLTD",
 };
 // nflverse abbr -> event-ticker codes. First code is the one on current tails; extras are codes that also show up.
 // Rams are both LAR (26DEC03KCLAR) and LA (TBLA / LASEA). Jacksonville is JAC (JACCHI). Chargers stay LAC.

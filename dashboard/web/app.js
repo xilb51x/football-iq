@@ -177,9 +177,9 @@ function normPlayerName(s) {
   return String(s || "").toLowerCase().replace(/[.'`’]/g, "").replace(/\b(jr|sr|ii|iii|iv|v)\b/g, "")
     .replace(/[^a-z ]/g, " ").trim().replace(/\s+/g, " ");
 }
-// undefined = markets not applied (still loading, error, or a game/ATD line). [] = loaded and no market.
+// undefined = markets not applied (still loading, error, or a game line). [] = loaded and no market.
 function liveStrikesFor(l) {
-  if (!l || isGameLine(l) || l.stat === "anytime TD") return undefined;
+  if (!l || isGameLine(l)) return undefined;
   if (S.marketsState !== "ready" || !S.markets) return undefined;
   const g = S.markets.games && S.markets.games[l.game_id];
   const rec = g && g[l.stat] && g[l.stat][normPlayerName(l.player)];

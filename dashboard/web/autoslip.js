@@ -25,36 +25,41 @@
 //  * Chances are our model's own (legP = football data only). Kalshi is used ONLY to check that a strike is listed, so every
 //    leg is one the market will take. Prices are never read. If the Kalshi list has not loaded, nothing is built.
 //  * Scope: every upcoming game, or only the game picked in the game filter (single-game tab).
-//  * Tiers by our chance for that leg: High >= 78%, Medium 55-78%, Low (upside, toward the ceiling) 30-55%. One strike per line; since v1.3 each tier slip is sized to a combined chance (see v1.3 above).
+// v1.4 (Dec 19 2026, James): fixed three v1.3 rules:
+//   * dedup is one leg per player per stat category (NOT one leg per player): a player can have legs in different
+//     categories (e.g. rush yds + rec yds + anytime TD), but never two legs in the same category (e.g. O20 + U100 rush yds);
+//   * removed the 3-per-game cap and the 30%/10%/3% combined-chance leg cutoff so every qualifying Kalshi-valid leg is
+//     included and James decides what to prune (splitLegs still splits >100 legs / 50 KB to stay under the 64 KB cap);
+//   * added "anytime TD" (1+, 2+, 3+ TDs, Yes and No from KXNFLTD) to AUTO_STATS so multi-TD Yes/No legs populate.
+//  * Tiers by our chance for that leg: High >= 78%, Medium 55-78%, Low (upside, toward the ceiling) 30-55%. One strike per player+category; every qualifying Kalshi-valid leg is kept.
 //  * Stacks: game-script combos that tend to happen together (shootout, lopsided game, bad weather). The combined chance shown
 //    multiplies the legs as if independent; stacked legs move together, so the real chance of a stack is usually higher.
 "use strict";
-const AUTO_VERSION = "1.3";
+const AUTO_VERSION = "1.4";
 const AUTO_SPLIT = { maxLegs: 100, maxBytes: 50 * 1024 };   // /api/slips and /api/slip-draft refuse bodies over 64 KB
 
 const AUTO_TIERS = {
-  high: { lo: 0.78, hi: 1.01, label: "High chance", pick: "max_thr", combo: 0.30 },
-  medium: { lo: 0.55, hi: 0.78, label: "Medium", pick: "near", target: 0.66, combo: 0.10 },
-  low: { lo: 0.30, hi: 0.55, label: "Low (upside)", pick: "max_p", combo: 0.03 },
+  high: { lo: 0.78, hi: 1.01, label: "High chance", pick: "max_thr" },
+  medium: { lo: 0.55, hi: 0.78, label: "Medium", pick: "near", target: 0.66 },
+  low: { lo: 0.30, hi: 0.55, label: "Low (upside)", pick: "max_p" },
 };
-const AUTO_CAPS = { perPlayer: 1, perGameAll: 3, minLegs: 2 };   // v1.3
-const autoCombo = () => globalThis.__FIQ_COMBO;                   // kalshi_combo.js (loaded first)
-const autoPlayer = x => `${x.line.game_id}|${x.line.team}|${String(x.line.player || "").toLowerCase()}`;
-// v1.3: best legs first, one per player, <= 3 per game across all games, stop before the combined chance drops under the
-// tier's target, and never a leg Kalshi would refuse with the legs already in
-function sizeTier(picks, tier, allGames) {
-  const legs = [], players = new Map(), games = new Map(); let p = 1;
+const AUTO_CAPS = { perPlayerStat: 1, minLegs: 2 };   // v1.4: 1 leg per player+stat category; no per-game or combined-chance cap
+const autoCombo = () => globalThis.__FIQ_COMBO;       // kalshi_combo.js (loaded first)
+const autoPlayerStat = x => `${x.line.game_id}|${x.line.team}|${String(x.line.player || "").toLowerCase()}|${x.line.stat}`;
+// v1.4: best legs first, at most one leg per player+stat category (different categories for the same player allowed),
+// no per-game cap, no combined-chance cutoff, and drop only legs Kalshi would refuse with the legs already in.
+function sizeTier(picks) {
+  const deduped = [], seen = new Set();
   for (const x of picks) {
-    if ((players.get(autoPlayer(x)) || 0) >= AUTO_CAPS.perPlayer) continue;
-    if (allGames && (games.get(x.line.game_id) || 0) >= AUTO_CAPS.perGameAll) continue;
-    if (legs.length >= AUTO_CAPS.minLegs && p * x.p < tier.combo) break;
-    const c = autoCombo(); if (c && c.comboFilter(legs.concat([x])).dropped.length) continue;
-    legs.push(x); p *= x.p;
-    players.set(autoPlayer(x), (players.get(autoPlayer(x)) || 0) + 1); games.set(x.line.game_id, (games.get(x.line.game_id) || 0) + 1);
+    const k = autoPlayerStat(x);
+    if (seen.has(k)) continue;
+    seen.add(k);
+    deduped.push(x);
   }
-  return legs;
+  const c = autoCombo();
+  return c ? c.comboFilter(deduped).kept : deduped;
 }
-const AUTO_STATS = new Set(["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds"]);
+const AUTO_STATS = new Set(["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds", "anytime TD"]);
 
 // weather from the game write-up text (the publish writes e.g. "49°F, very windy, 73-96% chance of light rain")
 function autoWeather(g) {
@@ -152,7 +157,7 @@ function autoBuild(o) {
     const picks = [];
     for (const [, c] of byLine) { const x = chooseBest(c, tier); if (x) picks.push(x); }
     picks.sort((a, b) => b.p - a.p || b.t - a.t);
-    const legs = sizeTier(picks, tier, !gameId);   // v1.3: sized to a real combined chance, Kalshi-valid, spread over players
+    const legs = sizeTier(picks);   // v1.4: all qualifying Kalshi-valid legs, 1 per player+category, no per-game/chance cutoff
     if (legs.length >= 2) res.tiers[name] = { label: tier.label, legs, p: legs.reduce((a, x) => a * x.p, 1), parts: splitLegs(legs), pool: picks };
   }
   // ---- stacks (per game, football logic)
@@ -199,7 +204,13 @@ function autoRun(kind) {
   const made = [];
   const fill = (name, legs, p) => {
     const sl = createSlip(name); if (!sl) return;
-    sl.legs = legs.map(x => snapOf(x.line, x.side || "over", x.t, x.side || "over"));
+    sl.legs = legs.map(x => {
+      const side = x.side || "over";
+      const tier = x.line.stat === "anytime TD"
+        ? (x.t > 1 ? (side === "over" ? "td_multi" : "td_multi_no") : (side === "over" ? "td_yes" : "td_no"))
+        : side;
+      return snapOf(x.line, side, x.t, tier);
+    });
     touch(sl, { board: true }); made.push(`${name} (${legs.length} legs, model ${Math.round(p * 100)}%)`);
   };
   if (kind === "stack") {

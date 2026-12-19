@@ -24,7 +24,7 @@ export default async (req: Request, context: Context) => {
   const games = gamesForStrikes(slate.games || [], now);
   // Betting-side cache store, separate from "football" so it can never be mistaken for model data.
   const cache = getStore({ name: "betting-picker", consistency: "strong" });
-  const sig = games.map((g: any) => g.game_id).join(",");
+  const sig = "v2:" + games.map((g: any) => g.game_id).join(",");
   try {
     const c: any = await cache.get(CACHE_KEY, { type: "json" });
     if (c && c.sig === sig && now - c.at < MAX_AGE_MS) return json({ ...c.data, fetched_at: new Date(c.at).toISOString(), cached: true });
