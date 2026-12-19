@@ -7,6 +7,7 @@
 - `slips.js` v1.2: Send refuses a combo Kalshi would refuse and names the legs ("Kalshi would refuse this combo (duplicated_legs): ... Remove one of those legs.").
 - `autoslip.js` v1.3: every tier and stack goes through `comboFilter`; one leg per player per tier slip; at most 3 legs per game across all games; each tier is sized to a combined model chance (High >= 30%, Medium >= 10%, Low >= 3%, best legs first, at least 2 legs) instead of every qualifying line. The refused 42-leg High chance slip of ~88% legs had a ~0.5% combined chance. This replaces James's Dec 16 "no leg limit" for tiers.
 - Simulated 28-game slate (p_pred 0.58): High 12 legs (33% combined) from 329 qualifying lines; Medium 8 legs (12%); Low 5 legs (5%).
+- `football-writeup-audit.yml` v1.7: also runs when `kalshi_combo.js` or a dashboard test changes.
 - Tests: new `tests/kalshi_combo_test.mjs` (18), `tests/combo_send_block_test.mjs` (5); `autoslip_test.mjs` 54 -> 68. No model, projection or backtest change. Prices are still never read.
 - Not in this repo (bridge task 122 to Grok): every rejection code in `trade-slips` so far, the football collection's per-event limits / Yes-only events, and the same check in the trade bot before it asks Kalshi for a combo.
 
