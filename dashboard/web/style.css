@@ -461,3 +461,29 @@ details.gb-sec[open] > summary.stat::after { content: "▴"; }
 .quick-slips .qs-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .quick-slips .qs-btns { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px; }
 .quick-slips .qs-note { margin: 4px 0 0; opacity: .75; }
+
+/* Slip tab UX v1.3 (Dec 19 2026, branch): row PAPER/LIVE tap toggle, quick Submit, top action bar, Copy/Merge into picker,
+   readable slip names on phones. */
+.qs-sum > .qtag-btn { flex: none; align-self: center; min-width: 52px; min-height: 40px; margin: 2px 4px; padding: 2px 8px; border: 1px solid transparent; cursor: pointer; font-size: 11px; }
+.qs-sum > .qtag-btn.paper { border-color: #2d4f80; }
+.qs-sum > .qtag-btn.live { border-color: var(--under); }
+.qs-sum > .qtag-btn:disabled { opacity: .5; cursor: default; }
+.qs-qsend { flex: none; min-width: 78px; max-width: 96px; min-height: 44px; padding: 2px 6px; font-size: 11.5px; line-height: 1.15; white-space: normal; }
+.qs-qsend.live { color: var(--under); }
+.qs-qsend:disabled { opacity: .5; cursor: default; }
+.qs-name { flex: 1 1 auto; }
+.qacts.qtop { margin: 4px 0 2px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.qbtn.txt.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.qinto { margin: 6px 0; padding: 6px 8px; border: 1px dashed var(--accent); border-radius: 8px; }
+.qinto-h { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 12.5px; }
+.qinto-h .muted { font-size: 11.5px; }
+.qinto-h .qbtn { margin-left: auto; }
+.qinto-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.qchip.into { min-height: 40px; }
+.qchip.into.live { border-color: var(--under); color: var(--under); }
+@media (max-width: 420px) {
+  .qs-tog { gap: 4px; padding: 4px 4px 4px 6px; }
+  .qs-name { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; font-size: 13px; }
+  .qs-n { font-size: 11px; }
+  .qs-qsend { min-width: 70px; max-width: 80px; font-size: 11px; }
+}
