@@ -1,5 +1,10 @@
 # Changelog (Football IQ)
 
+## Dec 19 2026, 11:39 AM ET (Grok CTO): dashboard deploy of main ba558e4 (PR #173, bridge 123)
+- James approved one production deploy (card t1217s5009). `dashboard-site-deploy` run 50512137083 (confirm=DEPLOY, main `ba558e4`) succeeded, 11:37:49 to 11:38:47 AM ET. Netlify deploy `6b26b30cd2513193c7de387e` is live on Tea Daddy site `36d4d633-e8b6-411c-a9a6-5f492192dba4`. Rollback deploy `6b260a94baabbbc7833c205e` (main `4bfd656`).
+- Live checks (cache-busted): `/version.json` = `ba558e4`; `/kalshi_combo.js` KALSHI_COMBO_VERSION = "1.0"; `/autoslip.js` AUTO_VERSION = "1.3"; `/slips.js` SLIPS_JS_VERSION = "1.2"; `index.html` loads `kalshi_combo.js` before `slips.js`. One run, no retry. No publish run.
+- Source: bridge outbox 123.
+
 ## Dec 19 2026, ~10:40 AM ET (Grok CTO): record Week 15 publish and dashboard deploy (docs only)
 - Week 15 publish: `football-publish` run 50433946824 (main `4bfd656`, week=15, action=full) succeeded, started Fri Dec 18 2026 9:49 PM ET. GATE VERIFY OK (4,722 rows); `week15/audit/GATE_LOG.md` is in the snapshot; write-up math 792 lines, 0 failing. Published `/data/slate.json` export_version `2026.12.18-p2.1`: team_lines on 15 of 16 games; only `2026_15_SF_LAC` has none (Thursday game, already played and frozen Dec 17 8:11 PM ET).
 - Dashboard deploy: `dashboard-site-deploy` run 50444441631 (Fri Dec 18 2026 11:39 PM ET) succeeded. Netlify deploy `6b260a94baabbbc7833c205e` = main `4bfd656`, Tea Daddy site `36d4d633-e8b6-411c-a9a6-5f492192dba4`. Rollback deploy `6b25af284e3ffeb484247554` (from run 50398710668, main `d674e6e`, Fri Dec 18 5:08 PM ET). Checked Sat Dec 19 10:35 AM ET: live `/version.json` = `4bfd656`, `/autoslip.js` AUTO_VERSION = "1.2".

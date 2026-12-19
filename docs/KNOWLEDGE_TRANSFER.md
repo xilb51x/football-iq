@@ -489,11 +489,11 @@ Manual local grade (read-only; do not `--apply` NCB from a laptop): `python3 too
 
 ## 7. Change log pointer and live deploy state (Dec 4 2026, 8:15 PM ET)
 
-### Current live deploy state (Dec 19 2026, 10:35 AM ET, Grok CTO)
-- Live: Netlify production deploy `6b260a94baabbbc7833c205e` = main `4bfd656` (Quick slips v1.2, #172), Tea Daddy site `36d4d633-e8b6-411c-a9a6-5f492192dba4` (`football-iq-dash.netlify.app`). Made by `dashboard-site-deploy` run 50444441631, Fri Dec 18 2026 11:39 PM ET. Live `/version.json` = `4bfd656`; `/autoslip.js` AUTO_VERSION = "1.2".
-- Rollback: deploy `6b25af284e3ffeb484247554` (run 50398710668, main `d674e6e`, Fri Dec 18 2026 5:08 PM ET).
+### Current live deploy state (Dec 19 2026, 11:39 AM ET, Grok CTO)
+- Live: Netlify production deploy `6b26b30cd2513193c7de387e` = main `ba558e4` (PR #173, Quick slips v1.3 + `kalshi_combo.js` v1.0), Tea Daddy site `36d4d633-e8b6-411c-a9a6-5f492192dba4` (`football-iq-dash.netlify.app`). Made by `dashboard-site-deploy` run 50512137083, Sat Dec 19 2026 11:38 AM ET, approved by James. Rollback `6b260a94baabbbc7833c205e` (main `4bfd656`). Live `/version.json` = `ba558e4`; AUTO_VERSION = "1.3"; KALSHI_COMBO_VERSION = "1.0"; SLIPS_JS_VERSION = "1.2".
+- Rollback: deploy `6b260a94baabbbc7833c205e` (run 50444441631, main `4bfd656`, Fri Dec 18 2026 11:39 PM ET). Restore: POST /api/v1/sites/36d4d633-e8b6-411c-a9a6-5f492192dba4/deploys/6b260a94baabbbc7833c205e/restore. Earlier rollback: `6b25af284e3ffeb484247554` (run 50398710668, main `d674e6e`).
 - Week 15 data: `football-publish` run 50433946824 (main `4bfd656`, week=15, action=full), Fri Dec 18 2026 9:49 PM ET, success. GATE VERIFY OK (4,722 rows); write-up math 792 lines, 0 failing. Slate export_version `2026.12.18-p2.1`; team_lines on 15 of 16 games, not on `2026_15_SF_LAC` (frozen Dec 17 8:11 PM ET).
-- Not deployed: PR #173 Quick slips v1.3 (`autoslip.js` v1.3, `kalshi_combo.js` v1.0) merged Sat Dec 19 2026 10:33 AM ET as `ba558e4`. It reaches the site only with an approved `dashboard-site-deploy` run.
+- PR #173 Quick slips v1.3 (`autoslip.js` v1.3, `kalshi_combo.js` v1.0), merged Sat Dec 19 2026 10:33 AM ET as `ba558e4`, was deployed Sat Dec 19 2026 11:38 AM ET (run 50512137083, deploy `6b26b30cd2513193c7de387e`).
 - Dec 10 2026 reference: run 48664452954 (`13d9719`) -> `6b1b2a1ad7eceaa668cc4572`; run 48676751646 (`f1a9567`) -> `6b1b3bd57ab62cd7b2f87145`. The older paragraph below (Dec 4-5 deploys) is history.
 - Open item outside this repo (bridge 117): live Notte trade bot `0446f45f` v2.6.4 can move a 2+/3+ anytime TD leg to a lower TD strike when the exact strike is not listed; fix drafted as v2.6.5, deploy pending James.
 
