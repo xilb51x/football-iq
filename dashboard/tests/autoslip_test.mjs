@@ -1,5 +1,6 @@
 // node dashboard/tests/autoslip_test.mjs : quick-slip builder (dashboard/web/autoslip.js, pure part)
 import fs from "node:fs"; import assert from "node:assert/strict";
+new Function(fs.readFileSync(new URL("../web/kalshi_combo.js", import.meta.url), "utf8"))();
 const src = fs.readFileSync(new URL("../web/autoslip.js", import.meta.url), "utf8");
 new Function(src)();
 const { autoBuild, autoWeather, splitLegs, autoLegBytes, AUTO_VERSION, leanSide } = globalThis.__FIQ_AUTO;
@@ -26,8 +27,17 @@ ok(r.tiers.high.legs.every(x => ladder(x.line).includes(x.t)), "only listed stri
 ok(new Set(r.tiers.high.legs.map(x => x.line.line_id)).size === r.tiers.high.legs.length, "one leg per stat line");
 for (const k of ["high", "medium", "low"]) ok(new Set(r.tiers[k].legs.map(x => x.line.line_id)).size === r.tiers[k].legs.length, `${k}: one leg per stat line`);
 ok(r.tiers.high.legs.every(x => x.side === "over" || x.side === "under"), "every leg carries its side");
+// ---- v1.3: sized to a real combined chance, one leg per player, <= 3 per game across all games, Kalshi-valid
 const qual = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78 || pOver(l, "under", t) >= 0.78)).length;
-ok(r.tiers.high.legs.length === qual, `no leg limit: every qualifying line (${qual}) is in`);
+for (const [k, tgt] of [["high", 0.30], ["medium", 0.10], ["low", 0.03]]) {
+  const t = r.tiers[k];
+  ok(t.p >= tgt || t.legs.length === 2, `${k}: combined chance ${(t.p * 100).toFixed(1)}% >= ${tgt * 100}% (or the 2-leg minimum)`);
+  ok(new Set(t.legs.map(x => x.line.player + x.line.team)).size === t.legs.length, `${k}: one leg per player`);
+  const perGame = {}; for (const x of t.legs) perGame[x.line.game_id] = (perGame[x.line.game_id] || 0) + 1;
+  ok(Object.values(perGame).every(v => v <= 3), `${k}: at most 3 legs per game across all games`);
+  ok(globalThis.__FIQ_COMBO.comboConflicts(t.legs).length === 0, `${k}: no leg Kalshi would refuse`);
+}
+ok(r.tiers.high.legs.length < qual, `High no longer takes every qualifying line (${r.tiers.high.legs.length} of ${qual})`);
 const kinds = r.stacks.map(s => s.kind).sort();
 ok(kinds.includes("weather") && kinds.includes("shootout") && kinds.includes("script"), "weather, shootout and script stacks");
 ok(r.stacks.find(s => s.kind === "weather").legs.some(x => x.line.stat === "INT"), "weather stack has an INT leg");
@@ -44,7 +54,7 @@ ok(autoWeather({ why: { text: "47°F, light wind, 68-83% chance of light rain." 
 const r4 = autoBuild({ lines, games, strikesFor: ladder, pFor: pOver, isLocked: g => g.game_id === "g2" });
 ok(Object.values(r4.tiers).every(t => t.legs.every(x => x.line.game_id === "g1")), "kicked-off games left out of all-games mode");
 // ---- v1.1: Yes (over) and No (under)
-ok(/^1\.[12]$/.test(AUTO_VERSION), "autoslip v1.1+");
+ok(/^1\.[123]$/.test(AUTO_VERSION), "autoslip v1.1+");
 const yn = (o) => autoBuild({ lines: o.lines, games: [G("g9", "DAL", "NYG")], strikesFor: o.strikes, pFor: pOver });
 // floor 0-1, Kalshi's lowest strike is 2: High takes No (under) on the lowest strike that clears, not a weak Over
 const lowLine = { ...L("g9", "DAL", "DAL WR3", "receptions", 0.8), floor: 0, ceiling: 2 };
@@ -68,7 +78,7 @@ const yesOnly = autoBuild({ lines: [bigLine, other], games: [G("g9", "DAL", "NYG
   pFor: (l, side, t) => (side === "over" ? pYes(l, t) : Math.min(0.5, 1 - pYes(l, t))) });
 ok(yesOnly.tiers.high.legs.find(x => x.line === bigLine).side === "over" && yesOnly.tiers.high.legs.find(x => x.line === bigLine).t === overT, "Yes (over) leg when only Over clears");
 // ---- v1.2: best of Yes / No on every tier and every game script
-ok(AUTO_VERSION === "1.2", "autoslip v1.2");
+ok(/^1\.[23]$/.test(AUTO_VERSION), "autoslip v1.2+");
 const sideOf = (st, side) => r.stacks.find(s => s.kind === st).legs.filter(x => x.side === side);
 ok(sideOf("weather", "under").some(x => x.line.stat === "pass yds"), "bad weather stack: No on QB pass yds");
 ok(sideOf("weather", "over").some(x => x.line.stat === "rush att"), "bad weather stack: Yes on rush att");
@@ -78,7 +88,7 @@ const scr = r.stacks.find(s => s.kind === "script"), g2 = games[1];
 ok(scr.legs.filter(x => x.side === "under").every(x => (x.line.team === g2.winner && x.line.stat === "pass att") || (x.line.team !== g2.winner && x.line.stat === "rush att")),
   "lopsided No legs fit the script (favorite throws less, underdog runs less)");
 ok(r.stacks.every(s => s.legs.every(x => x.p >= 0.30)), "every stack leg keeps a real chance");
-for (const k of ["medium", "low"]) ok(new Set(r.tiers[k].legs.map(x => x.side)).size === 2, `${k}: has both Yes and No legs`);
+for (const k of ["medium", "low"]) ok(new Set(r.tiers[k].pool.map(x => x.side)).size === 2, `${k}: lines take Yes or No (both in the pool)`);
 // lean: a line the model has under its coin-flip strike gets No in Medium/Low; one over it gets Yes
 const strikes = [5, 8, 10, 12, 15, 20, 25, 30];
 const leanUnder = L("g9", "DAL", "DAL RB2", "rush att", 11.0), leanOver = L("g9", "NYG", "NYG RB2", "rush att", 14.8);
@@ -93,6 +103,13 @@ for (const k of ["medium", "low"]) {
 const oneSide = autoBuild({ lines: [leanOver, leanUnder], games: [G("g9", "DAL", "NYG")], strikesFor: () => strikes,
   pFor: (l, sd, t) => { if (l !== leanOver) return pOver(l, sd, t); const y = t <= 10 ? 0.6 : t === 12 ? 0.48 : 0.1; return sd === "over" ? y : 1 - y; } });   // favors No, but only Yes 60% is Medium
 ok(oneSide.tiers.medium && oneSide.tiers.medium.legs.some(x => x.line === leanOver && x.side === "over" && x.p === 0.6), "falls back to the other side when the favored side has no Medium strike");
+// ---- v1.3 regression: the CHI@BUF High chance slip Kalshi refused (Swift U120 rush+rec, U60 rec yds, U40 rush yds, U7 rec)
+const gB = G("2026_15_CHI_BUF", "BUF", "CHI");
+const sw = ["rush+rec yds", "rec yds", "rush yds", "receptions"].map((st, i) => ({ ...L(gB.game_id, "CHI", "D'Andre Swift", st, [70, 28, 42, 3.2][i]) }));
+const others = ["BUF WR1", "BUF WR2", "CHI WR1", "CHI TE"].map(p => L(gB.game_id, p.slice(0, 3), p, "rec yds", 45));
+const rs = autoBuild({ lines: sw.concat(others), games: [gB], strikesFor: l => (l.stat === "receptions" ? [3, 4, 5, 6, 7, 8] : [10, 20, 25, 30, 40, 50, 60, 75, 80, 100, 120, 150]), pFor: pOver, gameId: gB.game_id });
+ok(rs.tiers.high && rs.tiers.high.legs.filter(x => x.line.player === "D'Andre Swift").length <= 1, "CHI@BUF High chance: one Swift leg, not four");
+ok(Object.values(rs.tiers).every(t => globalThis.__FIQ_COMBO.comboConflicts(t.legs).length === 0) && rs.stacks.every(s => globalThis.__FIQ_COMBO.comboConflicts(s.legs).length === 0), "CHI@BUF: no tier or stack Kalshi would refuse");
 // ---- v1.1: 401 on the Kalshi list -> passcode message
 const auth = autoBuild({ lines, games, strikesFor: () => undefined, pFor: pOver, marketsState: "auth" });
 ok(auth.ready === false && /slip passcode \(Sync across devices\)/.test(auth.note) && !/still loading/.test(auth.note), "401 says enter the passcode");

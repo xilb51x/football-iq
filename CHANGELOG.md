@@ -1,5 +1,16 @@
 # Changelog (Football IQ)
 
+## Dec 19 2026, ~9:30 AM ET (Claude): Quick slips v1.3: Kalshi combo rules, one leg per player, slips sized to a real chance
+- James: "the quick slips have no intelligence behind them ... Learn kalshi slips logic that's why our slips are getting rejected". This morning Kalshi refused "High chance · CHI@BUF (2)" (42 legs) and "High chance · ATL@WAS (2)" (29 legs) with 400 `duplicated_legs`: "D'Andre Swift fewer than 60 receiving yards and D'Andre Swift fewer than 40 rushing yards already guarantee NO D'Andre Swift: 120+ rushing and receiving yards" (same for Austin Ekeler: U25 rec yds + U40 rush yds vs U80 rush+rec).
+- Kalshi's rules (API docs, create-market-in-multivariate-event-collection + changelog Jul 30 / Oct 15 2026): a combo is refused with `duplicated_legs` (other legs already guarantee a leg wins), `conflicting_leg_outcomes` (other legs already guarantee a leg loses), `invalid_market_combination`, or `invalid_parameters` (too few/many legs, a No on a Yes-only event, per-event limits, closed markets). Legs are re-checked on every create, so a combo that worked before can be refused later.
+- New `dashboard/web/kalshi_combo.js` v1.0: `comboConflicts()` / `comboFilter()` find legs on one player that the others decide, from whole-number bounds: rush+rec = rush + rec yds; completions + INT <= attempts; pass TD <= completions; no catch -> no rec yds, no carry -> no rush yds, no completion -> no pass yds; all stats >= 0. Game lines: one winner-or-spread leg per game.
+- `slips.js` v1.2: Send refuses a combo Kalshi would refuse and names the legs ("Kalshi would refuse this combo (duplicated_legs): ... Remove one of those legs.").
+- `autoslip.js` v1.3: every tier and stack goes through `comboFilter`; one leg per player per tier slip; at most 3 legs per game across all games; each tier is sized to a combined model chance (High >= 30%, Medium >= 10%, Low >= 3%, best legs first, at least 2 legs) instead of every qualifying line. The refused 42-leg High chance slip of ~88% legs had a ~0.5% combined chance. This replaces James's Dec 16 "no leg limit" for tiers.
+- Simulated 28-game slate (p_pred 0.58): High 12 legs (33% combined) from 329 qualifying lines; Medium 8 legs (12%); Low 5 legs (5%).
+- `football-writeup-audit.yml` v1.7: also runs when `kalshi_combo.js` or a dashboard test changes.
+- Tests: new `tests/kalshi_combo_test.mjs` (18), `tests/combo_send_block_test.mjs` (5); `autoslip_test.mjs` 54 -> 68. No model, projection or backtest change. Prices are still never read.
+- Not in this repo (bridge task 122 to Grok): every rejection code in `trade-slips` so far, the football collection's per-event limits / Yes-only events, and the same check in the trade bot before it asks Kalshi for a combo.
+
 ## Dec 18 2026, ~9:50 PM ET (Claude): Quick slips v1.2: best of Yes or No on every tier and game script
 - James: "all quick slips even the game scripts need to have the best option of yes over or no under. All of the slips are yes above for everything except high chance".
 - Cause: Medium ("nearest 66%") and Low ("highest chance under 55%") looked at both sides since v1.1, but the graded calibration puts the projection above 50% for most stats, so the Over near the projection usually won. Game-script stacks were Overs by design. Slips built before the Dec 18 5:09 PM deploy were all Yes (v1.0).
