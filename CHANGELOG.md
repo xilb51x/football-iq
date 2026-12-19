@@ -6,11 +6,12 @@
 - `football-writeup-audit.yml` v1.8: also runs on `football/gen.py` and `tools/quickslip_split.mjs`.
 - Tests: new `tests/test_gen_qb_fallback.py` (4).
 
-## Dec 19 2026, ~4:15 PM ET (Claude): Quick slips v1.5: High chance takes Yes where the model favors Yes
-- James (12:44 PM ET): "now all our high chance slips are only showing NO under legs". #175 (Grok, v1.4, live since 12:04 PM ET) removed the v1.3 leg caps; High still took the hardest leg of either side, which on Kalshi's strike ladders was a No on nearly every line (the 42-leg CHI@BUF High slip at 8:09 AM, before any cap, was all No).
-- `autoslip.js` v1.5: High chance picks the side the model favors on each line first (as Medium and Low have since v1.2): Yes on its hardest strike that clears 78% when the model favors Yes, the other side only if that side has no strike at 78%+. Prices are still never read (James's rule: Kalshi strikes are thresholds only).
-- New `tools/quickslip_split.mjs` v1.0: runs the page's own code on a slate.json + /api/kalshi-strikes body and prints each tier's Yes / No split (read-only). Bridge task 124 asks Grok to run it on the live Week 15 data for main and this branch.
-- Tests: `autoslip_test.mjs` 76 checks (High favored side, Yes on over-leaning lines, both sides on High); new `quickslip_split_test.mjs` (3) with fixtures. All dashboard tests pass.
+## Dec 19 2026, ~4:45 PM ET (Claude): why High chance is mostly No, measured on live Week 15 data (no slip logic change)
+- James (12:44 PM ET): "now all our high chance slips are only showing NO under legs". New read-only `tools/quickslip_split.mjs` v1.0 runs the page's own code on a slate.json + /api/kalshi-strikes body and prints each tier's Yes / No split.
+- Live Week 15 (bridge task 124, Grok, data saved 4:01 PM ET, live v1.4 = 6d64730): High chance 672 legs, 73 Yes / 599 No; Medium 572 (184 / 388); Low 555 (282 / 273).
+- Cause: of 774 lines with Kalshi strikes, only 93 have any Yes strike at 78%+ and 689 have a No at 78%+. Kalshi's lowest listed strike is above the player's floor on 507 of 774 lines, so a 78% Yes usually isn't listed. 67 lines have both; v1.4 takes the harder of the two there.
+- Tried and dropped: taking the model's favored side first on High (a v1.5 draft) gave 43 Yes / 629 No on the same data, worse, so `autoslip.js` stays v1.4.
+- Tests: new `dashboard/tests/quickslip_split_test.mjs` (3) with fixtures.
 
 ## Dec 19 2026, ~12:05 PM ET (CTO Bot): Quick slips v1.4: per-player-per-category dedup, no combined-chance/per-game caps, multi-TD (KXNFLTD) YES & NO
 - James (t1221u, t1223u): fixed three Quick Slips issues introduced in v1.3 / missing TD coverage:

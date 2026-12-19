@@ -34,12 +34,8 @@
 //  * Tiers by our chance for that leg: High >= 78%, Medium 55-78%, Low (upside, toward the ceiling) 30-55%. One strike per player+category; every qualifying Kalshi-valid leg is kept.
 //  * Stacks: game-script combos that tend to happen together (shootout, lopsided game, bad weather). The combined chance shown
 //    multiplies the legs as if independent; stacked legs move together, so the real chance of a stack is usually higher.
-// v1.5 (Dec 19 2026, James: "now all our high chance slips are only showing NO under legs"): High chance takes the side
-//   the model favors on each line first, like Medium and Low since v1.2: the hardest clearing strike on that side, the
-//   other side only if that side has no strike at 78%+. v1.1-v1.4 took the hardest leg of either side, which on Kalshi's
-//   strike ladders (strikes mostly above a player's projection) was a No on nearly every line. Prices are still never read.
 "use strict";
-const AUTO_VERSION = "1.5";
+const AUTO_VERSION = "1.4";
 const AUTO_SPLIT = { maxLegs: 100, maxBytes: 50 * 1024 };   // /api/slips and /api/slip-draft refuse bodies over 64 KB
 
 const AUTO_TIERS = {
@@ -109,9 +105,9 @@ function leanSide(cands) {
   const coin = ov.reduce((a, b) => (Math.abs(b.p - 0.5) < Math.abs(a.p - 0.5) ? b : a));
   return coin.p >= 0.5 ? "over" : "under";
 }
-// best of Yes / No for one line in one tier: the side the model favors first (v1.2 Medium/Low; v1.5 High too)
+// best of Yes / No for one line in one tier (v1.2): High = harder leg of either side; Medium/Low = the favored side first
 function chooseBest(cands, tier) {
-  if (tier.side) return choose(cands, tier);
+  if (tier.pick === "max_thr" || tier.side) return choose(cands, tier);
   const lean = leanSide(cands);
   return choose(cands, { ...tier, side: lean }) || choose(cands, { ...tier, side: lean === "over" ? "under" : "over" });
 }

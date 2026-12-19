@@ -7,8 +7,8 @@ Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, 
 ## Dec 19 2026, 4:30 PM ET — Week 15 publish: MIA QB fallback (auto QB note named Willis, on IR)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/quick-slips-high-yes-no (PR 177) | STATUS: open (needs James's OK) | DEPLOY_ID: none | TESTS: test_gen_qb_fallback 4 | SECRETS_SCAN: clean | CTO_TODO: after merge, rerun football-weekly / the post-inactives publish and check MIA shows Kyle McCord | NOTES: hand QB notes still win
 
-## Dec 19 2026, 4:15 PM ET — Quick slips v1.5: High chance takes Yes where the model favors Yes
-CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/quick-slips-high-yes-no PR | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none (live 6d64730) | TESTS: autoslip 76, quickslip_split 3; all dashboard tests pass | SECRETS_SCAN: clean | CTO_TODO: bridge 124 (Yes/No split on live data), after merge one dashboard deploy | NOTES: page-only; prices never read
+## Dec 19 2026, 4:45 PM ET — tools/quickslip_split.mjs + why High chance is mostly No (no slip logic change)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/quick-slips-high-yes-no (PR 177) | STATUS: open (needs James's OK) | DEPLOY_ID: none (live 6d64730) | TESTS: quickslip_split 3 | SECRETS_SCAN: clean | CTO_TODO: none for this part | NOTES: only 93 of 774 lines have a 78%+ Yes strike on Kalshi
 
 ## Dec 19 2026, 9:30 AM ET — Quick slips v1.3: Kalshi combo rules (duplicated_legs), one leg per player, sized slips
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/quick-slips-kalshi-combo-rules PR | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none (live 4bfd656) | TESTS: kalshi_combo 18, combo_send_block 5, autoslip 68; all dashboard tests pass | SECRETS_SCAN: clean | CTO_TODO: after merge, one dashboard-site-deploy (confirm=DEPLOY); bridge task 122 (rejection codes from trade-slips, collection limits, same check in the trade bot) | NOTES: page-only slip logic, no model change, prices still never read

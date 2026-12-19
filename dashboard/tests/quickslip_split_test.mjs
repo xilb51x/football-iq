@@ -3,7 +3,7 @@ import assert from "node:assert/strict"; import { execFileSync } from "node:chil
 const u = p => new URL(p, import.meta.url).pathname;
 const out = execFileSync("node", [u("../../tools/quickslip_split.mjs"), u("fixtures/quickslip_slate.json"), u("fixtures/quickslip_strikes.json")], { encoding: "utf8" });
 let n = 0;
-assert.match(out, /^autoslip 1\.5, scope all upcoming games, 1 games/); n++;
+assert.match(out, /^autoslip 1\.\d+, scope all upcoming games, 1 games/); n++;
 assert.match(out, /high: 4 legs, 2 Yes \/ 2 No/); n++;
 assert.match(out, /low: \d+ legs, \d+ Yes \/ \d+ No/); n++;
 console.log(`quickslip_split_test: ${n} checks passed`);
