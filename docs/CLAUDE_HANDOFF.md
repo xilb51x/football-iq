@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 18 2026, 8:45 PM ET — Week 15 publish unblocked (gate log copy in <build>/audit/)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/week15-gate-log-verify PR | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: py 556 pass / 18 network-only; fresh job now fails on GATE VERIFY FAIL | SECRETS_SCAN: clean | CTO_TODO: update docs/KNOWLEDGE_TRANSFER.md, mirror to NCB (split docs over 60 KB into parts), run SOP checks | NOTES: rerun football-publish Week 15 after merge, then redeploy the dashboard (live is d674e6e; #168/#169 need it)
+
 ## Dec 18 2026, 8:00 PM ET — Week 15 write-up math back to 0 (factor-layer multiplier rounding)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/week15-sanders-floor PR; #168 merged 58a88ec | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: test_mult_raw (2) + metric layer tests pass | SECRETS_SCAN: clean | CTO_TODO: update docs/KNOWLEDGE_TRANSFER.md, mirror to NCB, run SOP checks | NOTES: publish used the 4-decimal factor multiplier; now mult_raw. Run the Week 15 publish after merge.
 

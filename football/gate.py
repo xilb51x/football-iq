@@ -1,4 +1,4 @@
-"""Pre-output roster & injury gate (rulebook §1.5). Run FIRST. Writes gate.json + week7/GATE_LOG.md.
+"""Pre-output roster & injury gate (rulebook §1.5). Run FIRST. Writes gate.json + GATE_LOG.md, and a copy of the log + gate_removed.csv in OUT/audit/.
 Source A: ESPN team roster API (live pull; groups offense/defense/specialTeam = active; injuredReserveOrOut/suspended/practiceSquad = fail).
 Source B: nflverse weekly rosters 2026, week 6 rows (NFL GSIS feed; status ACT = active), release asset updated 2026-10-16 08:22 ET.
 Context (logged, not a pass source): Sleeper players API (live), ESPN transactions since Oct 1 (live).
@@ -218,9 +218,13 @@ _QR=_qbrun();L.append(f"\n## Stale-QB check ({_QR['checked']}): {_qbsum(_QR)}")
 L+=[f"- {t}: {_qbtxt(t,_QR)}" for t,v in _QR['teams'].items() if v['status']!='ok']+[f"- {len([v for v in _QR['teams'].values() if v['status']=='ok'])} other teams ok (projected QB = depth QB1 = last-2-games passer)"]
 L.insert(1,f"Injury freshness: {' | '.join(_fi)}")
 open('GATE_LOG.md','w').write('\n'.join(L))
-open(os.path.join(OUT,'GATE_LOG.md'),'w').write('\n'.join(L))  # P1 item 4: ships in the published build files too
+# P1 item 4: a copy ships with the build files, in OUT/audit/ (Dec 18 2026: a copy in OUT/ itself failed verify.py's "no gate log
+# text in a user-facing .md" check and stopped the Week 15 publish, run 50397697208). Subfolders are kept in the published snapshot.
+_AUD=os.path.join(OUT,'audit');os.makedirs(_AUD,exist_ok=True)
+if os.path.exists(os.path.join(OUT,'GATE_LOG.md')): os.remove(os.path.join(OUT,'GATE_LOG.md'))  # a copy left by an older run in the same folder
+open(os.path.join(_AUD,'GATE_LOG.md'),'w').write('\n'.join(L))
 import csv as _csv
-with open(os.path.join(OUT,'gate_removed.csv'),'w',newline='') as _f:
+with open(os.path.join(_AUD,'gate_removed.csv'),'w',newline='') as _f:
     _w=_csv.writer(_f);_w.writerow(['team','gsis_id','name','reason_group','reason']);_w.writerows(sorted(_RM))
 for _a in _qbann(_QR): print(_a)
 print('STALE-QB CHECK',_qbsum(_QR))

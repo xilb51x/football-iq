@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Dec 18 2026, ~8:45 PM ET (Claude): Week 15 publish unblocked (gate log copy moved out of the build root)
+- Grok's Week 15 `football-publish` (run 50397697208, main d674e6e) stopped at `GATE VERIFY FAIL: ('week7_build/GATE_LOG.md', '-', 'gate log text in user-facing file')`. Live slate unchanged since Dec 17.
+- Cause: P1 (#165) made `gate.py` also write `GATE_LOG.md` into the build folder; `verify.py` treats every `.md` there as user-facing and refuses gate-log text.
+- Fix: `gate.py` writes the build copy of `GATE_LOG.md` and `gate_removed.csv` into `<build>/audit/` (the published snapshot keeps subfolders) and removes an old root copy. `verify.py` unchanged.
+- `football-writeup-audit.yml` v1.5: the fresh shadow build now fails on `GATE VERIFY FAIL`, like the real publish (it logged the same failure on #165-#169 but stayed green).
+- SF@LAC (already frozen): its frozen rows include the team lines and game props (`predict.py` stores every `parse_game` line, team lines included, and `game_props_json`), so the republish adds them. Not checked against the box database.
+- Tests: new `tests/test_gate_log_location.py` (2); py 556 pass / 18 network-only (same as main).
+
 ## Dec 18 2026, ~8:00 PM ET (Claude): Week 15 write-up math back to 0 (factor-layer multiplier rounding)
 - Tonight's Week 15 test build (792 lines) had 1 write-up whose math didn't add up: Shedeur Sanders (CLE) pass yds, published floor 160, factor layer 165.
 - Cause: `thresholds.py` re-ran the model range with the factor layer's 4-decimal multiplier (1.0011); the layer used the exact one. His floor edge was 162.497 one way and 162.503 the other, so it rounded to 160 vs 165.
