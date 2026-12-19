@@ -1,5 +1,5 @@
 {
- "generated_at_et": "2026-12-18 09:42",
+ "generated_at_et": "2026-12-19 09:00",
  "note": "Post-game check: published pre-kickoff numbers vs what happened. Football metrics only.",
  "weeks": [
   {
@@ -8,7 +8,7 @@
    "graded_game_ids": [
     "2026_15_SF_LAC"
    ],
-   "last_graded_at_et": "2026-12-18 09:42",
+   "last_graded_at_et": "2026-12-19 08:59",
    "winner_right": "1/1",
    "totals": {
     "floor_hit": {
@@ -44,7 +44,7 @@
    "games": {
     "2026_15_SF_LAC": {
      "game_id": "2026_15_SF_LAC",
-     "graded_at_et": "2026-12-18 09:42",
+     "graded_at_et": "2026-12-19 08:59",
      "model_version": "published-50186086635_post_inactives",
      "source": "post_inactives",
      "pred_winner": "SF",
