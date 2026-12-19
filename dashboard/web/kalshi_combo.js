@@ -1,23 +1,25 @@
-// Football IQ dashboard: KALSHI COMBO CHECK (v1.0, Dec 19 2026). Pure, no DOM; loaded before slips.js and autoslip.js,
+// Football IQ dashboard: KALSHI COMBO CHECK (v1.1, Dec 19 2026). Pure, no DOM; loaded before slips.js and autoslip.js,
 // and unit-tested in node (tests/kalshi_combo_test.mjs).
 //
 // Kalshi refuses a combo (POST /multivariate_event_collections/{ticker}, 400) when one leg is already decided by the
 // others. Codes from Kalshi's API docs (create-market-in-multivariate-event-collection + changelog Jul 30 / Oct 15 2026):
-//  * duplicated_legs           : other legs already guarantee this leg wins. Seen Dec 19 2026 on two High chance slips:
-//                                "D'Andre Swift fewer than 60 receiving yards and fewer than 40 rushing yards already
-//                                guarantee NO D'Andre Swift: 120+ rushing and receiving yards".
+//  * duplicated_legs           : other legs already guarantee this leg wins, or two legs target the same player in the
+//                                same stat category (e.g. Over 20 rush yds + Under 100 rush yds, or 1+ TD + 2+ TD).
+//                                Seen Dec 19 2026 on two High chance slips: "D'Andre Swift fewer than 60 receiving
+//                                yards and fewer than 40 rushing yards already guarantee NO D'Andre Swift: 120+ rushing
+//                                and receiving yards".
 //  * conflicting_leg_outcomes  : other legs already guarantee this leg loses (the combo can never pay).
 //  * invalid_market_combination: markets that can't be combined (not modeled here: the bot's error text names them).
 //  * invalid_parameters        : too few / too many legs, a No on a Yes-only event, per-event limits, closed markets.
 // This file catches the first two before a slip is sent, with whole-number bounds per player:
 //   rush+rec yds = rush yds + rec yds; completions <= pass att; completions + INT <= pass att; pass TD <= completions;
-//   any rec yds needs a catch, any rush yds needs a carry, any pass yds needs a completion; every stat >= 0
-//   (Kalshi's own check reads stats as non-negative, so this one does too: it may drop a leg Kalshi would keep, never
-//   the other way). Game lines: one winner-or-spread leg per game.
+//   any rec yds needs a catch, any rush yds needs a carry, any pass yds needs a completion; every stat >= 0;
+//   at most one leg per player per stat category (different categories for the same player are allowed unless one decides
+//   another). Game lines: one winner-or-spread leg per game.
 // A leg is "over t" = stat >= t (Kalshi Yes on "t+"), "under t" = stat <= t - 1 (Kalshi No on "t+").
 "use strict";
-const KALSHI_COMBO_VERSION = "1.0";
-const KC_STATS = ["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds"];
+const KALSHI_COMBO_VERSION = "1.1";
+const KC_STATS = ["pass att", "completions", "pass yds", "pass TD", "INT", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds", "anytime TD"];
 const KC_GAME_SIDE = new Set(["game winner", "spread"]);
 
 // leg accessor: slip legs {player, team, stat, side, threshold, game_id} or Quick-slip picks {line, side, t}
@@ -84,11 +86,19 @@ function comboConflicts(legs) {
   });
   for (const idx of byPlayer.values()) {
     if (idx.length < 2) continue;
+    const seenStat = new Map();
     for (const i of idx) {
+      const g = kcLeg(legs[i]);
       const others = idx.filter(j => j !== i).map(j => legs[j]);
       const d = kcDecided(legs[i], others);
-      if (d) out.push({ i, code: d === "win" ? "duplicated_legs" : "conflicting_leg_outcomes",
-        text: `${others.map(kcName).join(" and ")} already ${d === "win" ? "guarantee" : "rule out"} ${kcName(legs[i])}` });
+      if (d) {
+        out.push({ i, code: d === "win" ? "duplicated_legs" : "conflicting_leg_outcomes",
+          text: `${others.map(kcName).join(" and ")} already ${d === "win" ? "guarantee" : "rule out"} ${kcName(legs[i])}` });
+      } else if (seenStat.has(g.stat)) {
+        out.push({ i, code: "duplicated_legs",
+          text: `${kcName(legs[i])} and ${kcName(legs[seenStat.get(g.stat)])} are the same player's ${g.stat} category` });
+      }
+      if (!seenStat.has(g.stat)) seenStat.set(g.stat, i);
     }
   }
   return out.sort((a, b) => a.i - b.i);

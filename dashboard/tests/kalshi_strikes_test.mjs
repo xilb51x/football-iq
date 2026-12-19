@@ -46,12 +46,22 @@ t(!lac.has("26DEC06LATB") && !lac.has("26DEC06LARTB"), "Chargers are not expande
 const SERIES = {
   "pass att": "KXNFLPASSATT", "completions": "KXNFLPASSCOMP", "pass yds": "KXNFLPASSYDS", "pass TD": "KXNFLPASSTDS",
   "INT": "KXNFLPASSINT", "rush att": "KXNFLRSHATT", "rush yds": "KXNFLRSHYDS", "receptions": "KXNFLREC",
-  "rec yds": "KXNFLRECYDS", "rush+rec yds": "KXNFLRRYDS",
+  "rec yds": "KXNFLRECYDS", "rush+rec yds": "KXNFLRRYDS", "anytime TD": "KXNFLTD",
 };
 for (const [stat, series] of Object.entries(SERIES)) t(STAT_SERIES[stat] === series, `series ${stat} -> ${series}`);
 t(!Object.values(STAT_SERIES).includes("KXNFLPASSTD"), "pass TD is not the short ticker");
 t(!Object.values(STAT_SERIES).includes("KXNFLINT"), "INT is not the short ticker");
-t(STAT_SERIES["anytime TD"] == null, "anytime TD is not on the strike map");
+t(STAT_SERIES["anytime TD"] === "KXNFLTD", "series anytime TD -> KXNFLTD");
+// Live KXNFLTD rows: 1+, 2+, 3+ touchdowns
+{
+  const tdRows = [
+    { ticker: "KXNFLTD-26DEC20DETMIN-DETJGIBBS0-1", event_ticker: "KXNFLTD-26DEC20DETMIN", yes_sub_title: "Jahmyr Gibbs: 1+", strike_type: "greater", floor_strike: 0.5 },
+    { ticker: "KXNFLTD-26DEC20DETMIN-DETJGIBBS0-2", event_ticker: "KXNFLTD-26DEC20DETMIN", yes_sub_title: "Jahmyr Gibbs: 2+", strike_type: "greater", floor_strike: 1.5 },
+    { ticker: "KXNFLTD-26DEC20DETMIN-DETJGIBBS0-3", event_ticker: "KXNFLTD-26DEC20DETMIN", yes_sub_title: "Jahmyr Gibbs: 3+", strike_type: "greater", floor_strike: 2.5 },
+  ];
+  const mTd = strikesFromMarkets(tdRows, eventTails("2026_15_DET_MIN", "2026-12-20T13:00:00"));
+  t(JSON.stringify(mTd.get("jahmyr gibbs")) === "[1,2,3]", "KXNFLTD parses 1+, 2+, 3+ strikes");
+}
 
 const mk = [
   { event_ticker: "KXNFLPASSYDS-26NOV30CARTB", yes_sub_title: "Bryce Young: 350+", strike_type: "greater", floor_strike: 349.5, yes_ask_dollars: "0.05" },

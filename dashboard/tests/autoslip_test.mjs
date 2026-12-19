@@ -3,7 +3,7 @@ import fs from "node:fs"; import assert from "node:assert/strict";
 new Function(fs.readFileSync(new URL("../web/kalshi_combo.js", import.meta.url), "utf8"))();
 const src = fs.readFileSync(new URL("../web/autoslip.js", import.meta.url), "utf8");
 new Function(src)();
-const { autoBuild, autoWeather, splitLegs, autoLegBytes, AUTO_VERSION, leanSide } = globalThis.__FIQ_AUTO;
+const { autoBuild, autoWeather, splitLegs, autoLegBytes, AUTO_VERSION, leanSide, sizeTier } = globalThis.__FIQ_AUTO;
 const pYes = (l, t) => { const z = (t - 0.5 - l.prediction) / (l.sd || l.prediction * 0.4 + 1); return 1 - 0.5 * (1 + Math.tanh(z * 0.8)); };
 const pOver = (l, side, t) => (side === "over" ? pYes(l, t) : 1 - pYes(l, t));   // like app.js legP: under = 1 - over
 const G = (id, home, away, extra = {}) => ({ game_id: id, home, away, winner: home, margin: 3, total_pts: 44, why: { text: "55°F, light wind, almost no chance of precipitation." }, ...extra });
@@ -27,17 +27,30 @@ ok(r.tiers.high.legs.every(x => ladder(x.line).includes(x.t)), "only listed stri
 ok(new Set(r.tiers.high.legs.map(x => x.line.line_id)).size === r.tiers.high.legs.length, "one leg per stat line");
 for (const k of ["high", "medium", "low"]) ok(new Set(r.tiers[k].legs.map(x => x.line.line_id)).size === r.tiers[k].legs.length, `${k}: one leg per stat line`);
 ok(r.tiers.high.legs.every(x => x.side === "over" || x.side === "under"), "every leg carries its side");
-// ---- v1.3: sized to a real combined chance, one leg per player, <= 3 per game across all games, Kalshi-valid
+// ---- v1.4: all qualifying Kalshi-valid legs, 1 per player+category (NOT 1 per player), no 3-per-game cap, no combined-chance cutoff
+ok(AUTO_VERSION === "1.4", "AUTO_VERSION is 1.4");
 const qual = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78 || pOver(l, "under", t) >= 0.78)).length;
-for (const [k, tgt] of [["high", 0.30], ["medium", 0.10], ["low", 0.03]]) {
+for (const k of ["high", "medium", "low"]) {
   const t = r.tiers[k];
-  ok(t.p >= tgt || t.legs.length === 2, `${k}: combined chance ${(t.p * 100).toFixed(1)}% >= ${tgt * 100}% (or the 2-leg minimum)`);
-  ok(new Set(t.legs.map(x => x.line.player + x.line.team)).size === t.legs.length, `${k}: one leg per player`);
-  const perGame = {}; for (const x of t.legs) perGame[x.line.game_id] = (perGame[x.line.game_id] || 0) + 1;
-  ok(Object.values(perGame).every(v => v <= 3), `${k}: at most 3 legs per game across all games`);
+  ok(new Set(t.legs.map(x => `${x.line.game_id}|${x.line.team}|${x.line.player}|${x.line.stat}`)).size === t.legs.length, `${k}: at most one leg per player+category`);
   ok(globalThis.__FIQ_COMBO.comboConflicts(t.legs).length === 0, `${k}: no leg Kalshi would refuse`);
 }
-ok(r.tiers.high.legs.length < qual, `High no longer takes every qualifying line (${r.tiers.high.legs.length} of ${qual})`);
+// High keeps all qualifying Kalshi-valid legs (not truncated at 30% combined chance or 3 per game)
+const perGameHigh = {}; for (const x of r.tiers.high.legs) perGameHigh[x.line.game_id] = (perGameHigh[x.line.game_id] || 0) + 1;
+ok(Object.values(perGameHigh).some(v => v > 3), `High has >3 legs in a game (no 3-per-game cap: ${JSON.stringify(perGameHigh)})`);
+ok(r.tiers.high.p < 0.30, `High is not truncated at 30% combined chance (p=${(r.tiers.high.p * 100).toFixed(2)}%)`);
+ok(r.tiers.high.legs.length === qual || r.tiers.high.legs.length >= qual - 4, `High keeps all qualifying Kalshi-valid legs (${r.tiers.high.legs.length} of ${qual})`);
+// Same player across DIFFERENT categories is allowed (e.g., WR1 rec yds + receptions)
+const wr1High = r.tiers.high.legs.filter(x => x.line.game_id === "g1" && x.line.player === "KC WR1");
+ok(wr1High.length >= 2 && new Set(wr1High.map(x => x.line.stat)).size === wr1High.length, `same player allowed in multiple categories (KC WR1 has ${wr1High.length} categories)`);
+// Same player in SAME category (e.g. O20 rush yds + U100 rush yds) is deduped to 1
+const dupSameCat = sizeTier([
+  { line: L("g1", "KC", "KC RB1", "rush yds", 55), side: "over", t: 20, p: 0.90 },
+  { line: L("g1", "KC", "KC RB1", "rush yds", 55), side: "under", t: 100, p: 0.85 },
+  { line: L("g1", "KC", "KC RB1", "rec yds", 25), side: "over", t: 10, p: 0.82 },
+]);
+ok(dupSameCat.length === 2 && dupSameCat.filter(x => x.line.stat === "rush yds").length === 1 && dupSameCat.some(x => x.line.stat === "rec yds"),
+  "same player + same category (O20 + U100 rush yds) deduped to 1 while different category (rec yds) is kept");
 const kinds = r.stacks.map(s => s.kind).sort();
 ok(kinds.includes("weather") && kinds.includes("shootout") && kinds.includes("script"), "weather, shootout and script stacks");
 ok(r.stacks.find(s => s.kind === "weather").legs.some(x => x.line.stat === "INT"), "weather stack has an INT leg");
@@ -54,7 +67,7 @@ ok(autoWeather({ why: { text: "47°F, light wind, 68-83% chance of light rain." 
 const r4 = autoBuild({ lines, games, strikesFor: ladder, pFor: pOver, isLocked: g => g.game_id === "g2" });
 ok(Object.values(r4.tiers).every(t => t.legs.every(x => x.line.game_id === "g1")), "kicked-off games left out of all-games mode");
 // ---- v1.1: Yes (over) and No (under)
-ok(/^1\.[123]$/.test(AUTO_VERSION), "autoslip v1.1+");
+ok(/^1\.[1-9]$/.test(AUTO_VERSION), "autoslip v1.1+");
 const yn = (o) => autoBuild({ lines: o.lines, games: [G("g9", "DAL", "NYG")], strikesFor: o.strikes, pFor: pOver });
 // floor 0-1, Kalshi's lowest strike is 2: High takes No (under) on the lowest strike that clears, not a weak Over
 const lowLine = { ...L("g9", "DAL", "DAL WR3", "receptions", 0.8), floor: 0, ceiling: 2 };
@@ -78,7 +91,7 @@ const yesOnly = autoBuild({ lines: [bigLine, other], games: [G("g9", "DAL", "NYG
   pFor: (l, side, t) => (side === "over" ? pYes(l, t) : Math.min(0.5, 1 - pYes(l, t))) });
 ok(yesOnly.tiers.high.legs.find(x => x.line === bigLine).side === "over" && yesOnly.tiers.high.legs.find(x => x.line === bigLine).t === overT, "Yes (over) leg when only Over clears");
 // ---- v1.2: best of Yes / No on every tier and every game script
-ok(/^1\.[23]$/.test(AUTO_VERSION), "autoslip v1.2+");
+ok(/^1\.[2-9]$/.test(AUTO_VERSION), "autoslip v1.2+");
 const sideOf = (st, side) => r.stacks.find(s => s.kind === st).legs.filter(x => x.side === side);
 ok(sideOf("weather", "under").some(x => x.line.stat === "pass yds"), "bad weather stack: No on QB pass yds");
 ok(sideOf("weather", "over").some(x => x.line.stat === "rush att"), "bad weather stack: Yes on rush att");
@@ -108,7 +121,8 @@ const gB = G("2026_15_CHI_BUF", "BUF", "CHI");
 const sw = ["rush+rec yds", "rec yds", "rush yds", "receptions"].map((st, i) => ({ ...L(gB.game_id, "CHI", "D'Andre Swift", st, [70, 28, 42, 3.2][i]) }));
 const others = ["BUF WR1", "BUF WR2", "CHI WR1", "CHI TE"].map(p => L(gB.game_id, p.slice(0, 3), p, "rec yds", 45));
 const rs = autoBuild({ lines: sw.concat(others), games: [gB], strikesFor: l => (l.stat === "receptions" ? [3, 4, 5, 6, 7, 8] : [10, 20, 25, 30, 40, 50, 60, 75, 80, 100, 120, 150]), pFor: pOver, gameId: gB.game_id });
-ok(rs.tiers.high && rs.tiers.high.legs.filter(x => x.line.player === "D'Andre Swift").length <= 1, "CHI@BUF High chance: one Swift leg, not four");
+// Swift can have multiple valid categories (e.g. rec yds + receptions + rush yds), just never a Kalshi-refused duplicate (U120 rush+rec + U60 rec + U40 rush)
+ok(rs.tiers.high && rs.tiers.high.legs.filter(x => x.line.player === "D'Andre Swift").length >= 2, "CHI@BUF High chance: Swift keeps multiple non-conflicting categories");
 ok(Object.values(rs.tiers).every(t => globalThis.__FIQ_COMBO.comboConflicts(t.legs).length === 0) && rs.stacks.every(s => globalThis.__FIQ_COMBO.comboConflicts(s.legs).length === 0), "CHI@BUF: no tier or stack Kalshi would refuse");
 // ---- v1.1: 401 on the Kalshi list -> passcode message
 const auth = autoBuild({ lines, games, strikesFor: () => undefined, pFor: pOver, marketsState: "auth" });
@@ -136,4 +150,33 @@ ok(autoLegBytes(many[0]) > 250, "leg size estimate follows the sent leg shape");
 const big = autoBuild({ lines: many.map(x => x.line), games: [...new Set(many.map(x => x.line.game_id))].map(id => G(id, "KC", "BUF")),
   strikesFor: () => [10, 25, 50, 75, 100, 125, 150, 200], pFor: pOver });
 ok(Object.values(big.tiers).every(t => t.parts.flat().length === t.legs.length && t.parts.every(x => x.length <= 100)), "autoBuild tiers carry their split parts");
+// ---- v1.4: Multi-TD (1+, 2+, 3+ TDs, YES and NO) populate across tiers
+const tdAtLeast = (tdProb, x) => {
+  if (tdProb == null) return null;
+  const lam = -Math.log(Math.max(1e-9, 1 - Math.min(0.99, Math.max(0.01, tdProb))));
+  let cdf = 0, term = Math.exp(-lam);
+  for (let k = 0; k < x; k++) { cdf += term; term *= lam / (k + 1); }
+  return Math.min(0.99, Math.max(0.01, 1 - cdf));
+};
+const pWithTd = (l, side, t) => {
+  if (l.stat === "anytime TD") { const y = tdAtLeast(l.td_prob, t); return side === "over" ? y : 1 - y; }
+  return pOver(l, side, t);
+};
+const gTd = G("g_td", "BUF", "CHI");
+const tdLines = [
+  { ...L(gTd.game_id, "BUF", "James Cook", "anytime TD", 1), td_prob: 0.72 },
+  { ...L(gTd.game_id, "BUF", "Josh Allen", "anytime TD", 1), td_prob: 0.68 },
+  { ...L(gTd.game_id, "CHI", "D'Andre Swift", "anytime TD", 1), td_prob: 0.35 },
+  { ...L(gTd.game_id, "CHI", "DJ Moore", "anytime TD", 1), td_prob: 0.25 },
+  L(gTd.game_id, "BUF", "James Cook", "rush yds", 75),
+];
+const rTd = autoBuild({
+  lines: tdLines, games: [gTd],
+  strikesFor: l => (l.stat === "anytime TD" ? [1, 2, 3] : [25, 50, 75, 100]),
+  pFor: pWithTd, gameId: gTd.game_id,
+});
+ok(rTd.tiers.high && rTd.tiers.high.legs.some(x => x.line.stat === "anytime TD" && x.t >= 2 && x.side === "under"), "High includes 2+/3+ TD NO legs");
+ok(rTd.tiers.low && rTd.tiers.low.legs.some(x => x.line.stat === "anytime TD" && x.t >= 2 && x.side === "over"), "Low includes 2+ TD YES legs");
+ok(rTd.tiers.high.legs.filter(x => x.line.player === "James Cook").length === 2, "James Cook has both anytime TD and rush yds in High (different categories)");
+ok(Object.values(rTd.tiers).every(t => globalThis.__FIQ_COMBO.comboConflicts(t.legs).length === 0), "TD slips have 0 Kalshi combo conflicts");
 console.log(`autoslip_test: ${n} checks passed (split: 347 legs -> ${parts.length} slips, largest body ${largest} bytes, unsplit ${body(many).length})`);
