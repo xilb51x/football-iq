@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 19 2026, 9:30 AM ET — Quick slips v1.3: Kalshi combo rules (duplicated_legs), one leg per player, sized slips
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/quick-slips-kalshi-combo-rules PR | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none (live 4bfd656) | TESTS: kalshi_combo 18, combo_send_block 5, autoslip 68; all dashboard tests pass | SECRETS_SCAN: clean | CTO_TODO: after merge, one dashboard-site-deploy (confirm=DEPLOY); bridge task 122 (rejection codes from trade-slips, collection limits, same check in the trade bot) | NOTES: page-only slip logic, no model change, prices still never read
+
 ## Dec 18 2026, 9:50 PM ET — Quick slips v1.2: best of Yes or No on every tier and game script
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/quick-slips-yes-no-all PR; #171 merged 4a9cab2 | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none (live dashboard still d674e6e) | TESTS: autoslip_test 54 checks; all dashboard .mjs tests pass | SECRETS_SCAN: clean | CTO_TODO: after merge, football-publish Week 15 + ONE dashboard-site-deploy (confirm=DEPLOY) from new main; trade bot: write status back for the split 1/5-5/5 High chance slips (placed on Kalshi, rows still received) and backfill; ncb_mirror.py chunking over 60 KB | NOTES: page-only pick logic, no model change
 
