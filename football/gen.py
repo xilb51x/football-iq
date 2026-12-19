@@ -284,15 +284,34 @@ def qb_inj(t,short):
     nt=(f"NFL.com {n_.practice.iat[0]}{(', '+str(n_.game_status.iat[0])) if pd.notna(n_.game_status.iat[0]) else ''}{(' ('+str(n_.inj.iat[0])+')') if pd.notna(n_.inj.iat[0]) else ''}" if len(n_) else 'NFL.com: not on report')
     et=(f"ESPN {e_.status.iat[0]} ({str(e_.date.iat[0])[:10]})" if len(e_) else 'ESPN: not listed')
     return f"{full}: {nt}; {et} [{INJT}]"
+def _auto_qb_note(e):
+    """Dec 19 2026: True for a QB note written by qb_notes_auto.py from the ESPN depth chart (not a hand-verified note).
+    Week 15: ESPN's depth chart still listed MIA M.Willis (on IR since Dec 11); the roster gate removed him (nflverse RES) and the
+    full publish stopped. An auto note may fall back like a missing note; a hand note never does."""
+    src=str(e[2]) if e is not None and len(e)>2 else ''
+    return 'on the ESPN depth chart' in src and 'site.api.espn.com' in src
+def recent_passer_fallback(t,proj):
+    """Dec 19 2026: the team's most recent passer (latest week, then most attempts) who passes the roster gate (A active + B ACT).
+    Used after the schedule QB when the projected QB fails the gate. Returns a QB-note tuple or None."""
+    from qb_reconfirm import same_qb
+    q=P[(P.posteam==t)&(P.pass_attempt==1)&P.passer_player_id.notna()]
+    if not len(q): return None
+    g=q.groupby(['passer_player_id','passer_player_name']).agg(wk=('week','max'),n=('week','size')).reset_index().sort_values(['wk','n'],ascending=False)
+    for _,r in g.iterrows():
+        if (t,r.passer_player_id) not in PASS or same_qb(proj,r.passer_player_name): continue
+        m=_PLN[_PLN.gsis_id==r.passer_player_id]
+        full=m.display_name.iat[0] if len(m) else r.passer_player_name
+        return (r.passer_player_name,full,f'AUTO {_dt.datetime.now():%b %d %H:%M} ET: projected {proj} not confirmed by the roster gate; '
+                f'{full} is the team\'s most recent passer (week {int(r.wk)}) and passes the gate (ESPN roster active + nflverse ACT), so he is projected',True)
+    return None
 def sched_qb_fallback(t,S,proj):
     """Dec 10 2026 (Week 14 full publish stopped twice on one team): the projected QB has no manual note and failed the roster gate.
     Use the nflverse schedule's QB for this game instead, only when that QB himself passes the same gate (A active + B ACT, not Out/Doubtful/IR).
     Returns a QB-note tuple (short, full, source) or None (then the build still stops). A manual notes/week<N>.json QB entry is never overridden."""
-    if t in QB: return None
+    if t in QB and not _auto_qb_note(QB[t]): return None
     full=str(S.home_qb_name if S.home_team==t else S.away_qb_name)
-    if not full or full=='nan' or (t,full) not in PNAME: return None
     from qb_reconfirm import same_qb,short_name
-    if same_qb(proj,full): return None
+    if not full or full=='nan' or (t,full) not in PNAME or same_qb(proj,full): return recent_passer_fallback(t,proj)
     cand=P[(P.posteam==t)&P.passer_player_name.notna()].passer_player_name.unique()
     short=next((n for n in cand if same_qb(n,full)),None) or short_name(full)
     return (short,full,f'AUTO {_dt.datetime.now():%b %d %H:%M} ET: projected {proj} not confirmed by the roster gate (no QB note); '

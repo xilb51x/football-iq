@@ -1,5 +1,11 @@
 # Changelog (Football IQ)
 
+## Dec 19 2026, ~4:30 PM ET (Claude): Week 15 publish: MIA QB fallback when the auto QB note names a QB on IR
+- The shadow Week 15 build on PR 177 and the real `football-weekly` run 50530094464 (2:30 PM ET) stopped with `GATE FAIL: MIA QB M.Willis not confirmed by roster gate`. `qb_notes_auto.py` wrote Malik Willis from ESPN's depth chart, but he went on injured reserve on Dec 11 (Kyle McCord starts); the roster gate removed him (nflverse RES), and `gen.py` only fell back when a team had no QB note at all.
+- Fix (`football/gen.py`): a QB note written by `qb_notes_auto.py` (ESPN depth chart) may fall back like a missing note; a hand note never does. Fallback order: the nflverse schedule QB if he passes the gate, else the team's most recent passer who passes the gate (new `recent_passer_fallback`). No gate-passing QB still stops the build.
+- `football-writeup-audit.yml` v1.8: also runs on `football/gen.py` and `tools/quickslip_split.mjs`.
+- Tests: new `tests/test_gen_qb_fallback.py` (4).
+
 ## Dec 19 2026, ~4:15 PM ET (Claude): Quick slips v1.5: High chance takes Yes where the model favors Yes
 - James (12:44 PM ET): "now all our high chance slips are only showing NO under legs". #175 (Grok, v1.4, live since 12:04 PM ET) removed the v1.3 leg caps; High still took the hardest leg of either side, which on Kalshi's strike ladders was a No on nearly every line (the 42-leg CHI@BUF High slip at 8:09 AM, before any cap, was all No).
 - `autoslip.js` v1.5: High chance picks the side the model favors on each line first (as Medium and Low have since v1.2): Yes on its hardest strike that clears 78% when the model favors Yes, the other side only if that side has no strike at 78%+. Prices are still never read (James's rule: Kalshi strikes are thresholds only).

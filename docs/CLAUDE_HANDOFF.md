@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 19 2026, 4:30 PM ET — Week 15 publish: MIA QB fallback (auto QB note named Willis, on IR)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/quick-slips-high-yes-no (PR 177) | STATUS: open (needs James's OK) | DEPLOY_ID: none | TESTS: test_gen_qb_fallback 4 | SECRETS_SCAN: clean | CTO_TODO: after merge, rerun football-weekly / the post-inactives publish and check MIA shows Kyle McCord | NOTES: hand QB notes still win
+
 ## Dec 19 2026, 4:15 PM ET — Quick slips v1.5: High chance takes Yes where the model favors Yes
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/quick-slips-high-yes-no PR | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none (live 6d64730) | TESTS: autoslip 76, quickslip_split 3; all dashboard tests pass | SECRETS_SCAN: clean | CTO_TODO: bridge 124 (Yes/No split on live data), after merge one dashboard deploy | NOTES: page-only; prices never read
 
