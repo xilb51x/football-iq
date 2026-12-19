@@ -1,4 +1,4 @@
-# football-writeup-audit v1.5 (Dec 18 2026; v1.5 = fresh job fails on GATE VERIFY FAIL like the real publish; v1.4 = P2: team lines count, unit-tests job, 2026 feed check): read-only count of write-up math-check failures.
+# football-writeup-audit v1.6 (Dec 18 2026; v1.6 = fresh job fails on any 'FAIL full publish'; v1.5 = fresh job fails on GATE VERIFY FAIL like the real publish; v1.4 = P2: team lines count, unit-tests job, 2026 feed check): read-only count of write-up math-check failures.
 # Job "published": downloads the artifacts of the given football-publish runs (the exact build files that were published,
 #   including week<N>_published.tar.gz from a full run), counts their WHY.json as published ("before"), then rebuilds WHY.json
 #   from the same build files with main's code and with this commit's code ("after").
@@ -14,7 +14,7 @@ on:
     branches: ['claude/**']
     paths: ['football/explain.py', 'football/reconcile.py', 'football/thresholds.py', 'football/metric_layer.py', 'football/r23_model.py',
             'football/volume.py', 'football/model_range.py', 'football/stale_qb_check.py', 'football/qb_notes_auto.py', 'football/gate.py',
-            'box/sync_duckdb_to_ncb.py', 'football/plain_words.py', 'football/line_why.py', 'football/gate_reasons.py', 'tools/gate_audit.py', 'dashboard/full_dist.py', 'football/config/model_flags.json', 'football-db/pred_lib.py', 'football-db/predict.py', 'dashboard/export_slate.py', 'dashboard/web/app.js', 'dashboard/web/autoslip.js', 'dashboard/web/slips.js', 'dashboard/netlify/lib/slips.mjs', 'dashboard/netlify/functions/slips.mts', 'football/metric_layer.py', 'tools/feed_check.py', 'tools/writeup_math_count.py', 'football/verify.py', '.github/workflows/football-writeup-audit.yml']
+            'box/sync_duckdb_to_ncb.py', 'football/plain_words.py', 'football/line_why.py', 'football/gate_reasons.py', 'tools/gate_audit.py', 'dashboard/full_dist.py', 'football/config/model_flags.json', 'football-db/pred_lib.py', 'football-db/predict.py', 'dashboard/export_slate.py', 'dashboard/web/app.js', 'dashboard/web/autoslip.js', 'dashboard/web/slips.js', 'dashboard/netlify/lib/slips.mjs', 'dashboard/netlify/functions/slips.mts', 'football/metric_layer.py', 'tools/feed_check.py', 'tools/writeup_math_count.py', 'football/verify.py', 'football/run.sh', 'football/gate.py', '.github/workflows/football-writeup-audit.yml']
   workflow_dispatch:
     inputs:
       run_ids: {description: 'football-publish run ids (digits, space separated)', required: false, default: '49955507014 50186086635'}
@@ -191,6 +191,8 @@ jobs:
           echo "== QB lines"; grep -E "QB NOTES AUTO|STALE-QB|QB starter conflict|QB not verified|GATE FAIL|LINE_MATH" /tmp/fresh_build.log | head -40 || true
           # Dec 18 2026: the real publish stops on GATE VERIFY FAIL, so the shadow build does too (Week 15 run 50397697208 failed on it
           # while this job was green).
+          # Dec 18 2026: any stop of the full publish fails this job too (the audit/ folder copy crash after GATE VERIFY OK went unseen).
+          if grep -q "^FAIL full publish" /tmp/fresh_build.log; then grep -B12 "^FAIL full publish" /tmp/fresh_build.log | head -20; echo "::error::the shadow full publish stopped (the real publish would stop here)"; exit 1; fi
           if grep -q "GATE VERIFY FAIL" /tmp/fresh_build.log; then grep -A12 "GATE VERIFY FAIL" /tmp/fresh_build.log | head -20; echo "::error::GATE VERIFY FAIL in the shadow build (the real publish would stop here)"; exit 1; fi
           [ -f /tmp/fresh.json ] || { echo "::error::the shadow full build did not produce WHY.json (see GATE FAIL above)"; exit 1; }
           python3 -c "import json,sys; r=json.load(open('/tmp/fresh.json')); bad=r['fail']+r.get('chain_end_miss',0); sys.exit(0 if (r['lines']>0 and bad==0) else 1)" \

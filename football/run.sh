@@ -47,6 +47,7 @@ fin={f"{e['a']}_at_{e['h']}" for e in json.load(open('order.json'))['events'] if
 for f in glob.glob(os.environ['OUT']+'/*'):
     b=os.path.basename(f)
     if any(b.startswith(g) or b=='VOLUME_'+g+'.md' for g in fin): continue
+    if os.path.isdir(f): shutil.copytree(f,os.environ.get('PUB','week7')+'/'+b,dirs_exist_ok=True); continue  # Dec 18 2026: OUT/audit/ (gate log copy) is a folder; shutil.copy crashed the Week 15 publish
     shutil.copy(f,os.environ.get('PUB','week7')+'/'+b)
 # INJURY-FIRST Oct 22: files in PUB that this build did not produce (e.g. last week's games) are removed - they are in the audit_bak/publish_<stamp>/ archive
 _P=os.environ.get('PUB','week7');_built={os.path.basename(f) for f in glob.glob(os.environ['OUT']+'/*')}

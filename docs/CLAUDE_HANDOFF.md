@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 18 2026, 9:40 PM ET — Week 15 publish: run.sh copies the build's audit/ folder
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/week15-audit-folder-copy PR; #170 merged b68fb2c | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: test_run_sh_copy + test_gate_log_location pass; fresh job now fails on any FAIL full publish | SECRETS_SCAN: clean | CTO_TODO: update docs/KNOWLEDGE_TRANSFER.md, mirror to NCB, run SOP checks; add chunking for files over 60 KB to ncb_mirror.py | NOTES: b68fb2c alone still stops the publish (IsADirectoryError on week7_build/audit); run football-publish Week 15 only after this merges
+
 ## Dec 18 2026, 8:45 PM ET — Week 15 publish unblocked (gate log copy in <build>/audit/)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/week15-gate-log-verify PR | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: py 556 pass / 18 network-only; fresh job now fails on GATE VERIFY FAIL | SECRETS_SCAN: clean | CTO_TODO: update docs/KNOWLEDGE_TRANSFER.md, mirror to NCB (split docs over 60 KB into parts), run SOP checks | NOTES: rerun football-publish Week 15 after merge, then redeploy the dashboard (live is d674e6e; #168/#169 need it)
 
