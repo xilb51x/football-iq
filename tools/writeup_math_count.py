@@ -143,6 +143,17 @@ def main(argv=None):
                 ml = r.get("metric_layer") or {}
                 print(f"    DUMP {r.get('team')} {r.get('player')} {r.get('stat')}: published {r.get('floor')} / {r.get('prediction')} / {r.get('ceiling')}; "
                       f"factor layer {ml.get('floor')} / {ml.get('pred')} / {ml.get('ceiling')} superseded_by={ml.get('superseded_by')}; r23={r.get('r23')}")
+                print(f"      factor layer record: " + json.dumps({k: v for k, v in ml.items() if k not in ("metrics",)}, default=str)[:900])
+                lm_path = os.path.join(os.path.dirname(p), "LINE_MATH.json")
+                if os.path.exists(lm_path):
+                    try:
+                        lm = json.load(open(lm_path))
+                        rows = lm.get("lines") if isinstance(lm, dict) else lm
+                        for x in rows or []:
+                            if isinstance(x, dict) and x.get("name") == r.get("player") and x.get("stat") == r.get("stat"):
+                                print("      LINE_MATH: " + json.dumps(x, default=str)[:900])
+                    except Exception as e:  # noqa: BLE001
+                        print("      LINE_MATH unreadable:", e)
                 for i in (r.get("math") or {}).get("issues") or []:
                     print(f"      issue {i.get('id')} [{i.get('severity')}]: {i.get('text')}")
                 for st in (r.get("math") or {}).get("steps") or []:
