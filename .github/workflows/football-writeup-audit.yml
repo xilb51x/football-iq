@@ -1,4 +1,4 @@
-# football-writeup-audit v1.4 (Dec 18 2026; v1.4 = P2: team lines count, unit-tests job, 2026 feed check): read-only count of write-up math-check failures.
+# football-writeup-audit v1.5 (Dec 18 2026; v1.5 = fresh job fails on GATE VERIFY FAIL like the real publish; v1.4 = P2: team lines count, unit-tests job, 2026 feed check): read-only count of write-up math-check failures.
 # Job "published": downloads the artifacts of the given football-publish runs (the exact build files that were published,
 #   including week<N>_published.tar.gz from a full run), counts their WHY.json as published ("before"), then rebuilds WHY.json
 #   from the same build files with main's code and with this commit's code ("after").
@@ -14,7 +14,7 @@ on:
     branches: ['claude/**']
     paths: ['football/explain.py', 'football/reconcile.py', 'football/thresholds.py', 'football/metric_layer.py', 'football/r23_model.py',
             'football/volume.py', 'football/model_range.py', 'football/stale_qb_check.py', 'football/qb_notes_auto.py', 'football/gate.py',
-            'box/sync_duckdb_to_ncb.py', 'football/plain_words.py', 'football/line_why.py', 'football/gate_reasons.py', 'tools/gate_audit.py', 'dashboard/full_dist.py', 'football/config/model_flags.json', 'football-db/pred_lib.py', 'football-db/predict.py', 'dashboard/export_slate.py', 'dashboard/web/app.js', 'dashboard/web/autoslip.js', 'dashboard/web/slips.js', 'dashboard/netlify/lib/slips.mjs', 'dashboard/netlify/functions/slips.mts', 'football/metric_layer.py', 'tools/feed_check.py', 'tools/writeup_math_count.py', '.github/workflows/football-writeup-audit.yml']
+            'box/sync_duckdb_to_ncb.py', 'football/plain_words.py', 'football/line_why.py', 'football/gate_reasons.py', 'tools/gate_audit.py', 'dashboard/full_dist.py', 'football/config/model_flags.json', 'football-db/pred_lib.py', 'football-db/predict.py', 'dashboard/export_slate.py', 'dashboard/web/app.js', 'dashboard/web/autoslip.js', 'dashboard/web/slips.js', 'dashboard/netlify/lib/slips.mjs', 'dashboard/netlify/functions/slips.mts', 'football/metric_layer.py', 'tools/feed_check.py', 'tools/writeup_math_count.py', 'football/verify.py', '.github/workflows/football-writeup-audit.yml']
   workflow_dispatch:
     inputs:
       run_ids: {description: 'football-publish run ids (digits, space separated)', required: false, default: '49955507014 50186086635'}
@@ -123,7 +123,7 @@ jobs:
           tail -60 /tmp/fresh_build.log
           echo "== gate diagnostics (QB lines and any GATE FAIL team)"
           for t in $(grep -oE 'GATE FAIL: [A-Z]{2,3} QB' /tmp/fresh_build.log | awk '{print $3}' | sort -u); do
-            for g in /workspace/football/GATE_LOG.md /workspace/football/week7_build/GATE_LOG.md /workspace/football/week7/GATE_LOG.md; do
+            for g in /workspace/football/GATE_LOG.md /workspace/football/week7_build/audit/GATE_LOG.md /workspace/football/week7_build/GATE_LOG.md /workspace/football/week7/GATE_LOG.md; do
               [ -f "$g" ] && { echo "-- $g ($t)"; awk -v t="## $t:" 'index($0,t)==1{p=1;print;next} /^## /{p=0} p' "$g" | grep -iE 'QB|REMOVED|FLAG' | head -40; }
             done
             python3 -c "import json,sys,glob;t=sys.argv[1];g=json.load(open('/workspace/football/gate.json'))['teams'].get(t,{});print('gate.json',t,'removed:',[v for v in g.get('removed',{}).values()][:30]);print('flags:',list(g.get('flags',{}).values())[:10])" "$t" 2>&1 | head -20
@@ -135,8 +135,8 @@ jobs:
           [ -f /tmp/fresh.json ] && python3 -c "import json; r=json.load(open('/tmp/fresh.json')); print(f\"::notice title=FRESH shadow build with this commit::{r['fail']} of {r['lines']} player lines fail (math doesn't add up {r['brk']}, no number yet {r['gap']}); chain end misses {r.get('chain_end_miss')}\")"
           echo "== gate audit (P1 item 4)"; python3 tools/gate_audit.py --dir /workspace/football --published /workspace/football/week7_build/PUBLISHED.json || true
           grep -E "GATE REMOVED|GATE REMOVALS" /tmp/fresh_build.log | head -200 || true
-          echo "== IR moves resolved (P1 item 4)"; grep -c "IR move resolved" /workspace/football/week7_build/GATE_LOG.md 2>/dev/null || true
-          grep -E "Addison|Pacheco|RJ Harvey" /workspace/football/week7_build/GATE_LOG.md 2>/dev/null | head -10 || true
+          echo "== IR moves resolved (P1 item 4)"; grep -c "IR move resolved" /workspace/football/week7_build/audit/GATE_LOG.md 2>/dev/null || true
+          grep -E "Addison|Pacheco|RJ Harvey" /workspace/football/week7_build/audit/GATE_LOG.md 2>/dev/null | head -10 || true
           echo "== dashboard holds and freeze snapshot (P1 items 4-5)"
           python3 - <<'PY' || true
           import json, os, pickle, sys
@@ -189,6 +189,9 @@ jobs:
                 f"matches {_C((w, h) for _, _, w, h in ES.LAST_LEAKS).most_common(8)}")
           PY
           echo "== QB lines"; grep -E "QB NOTES AUTO|STALE-QB|QB starter conflict|QB not verified|GATE FAIL|LINE_MATH" /tmp/fresh_build.log | head -40 || true
+          # Dec 18 2026: the real publish stops on GATE VERIFY FAIL, so the shadow build does too (Week 15 run 50397697208 failed on it
+          # while this job was green).
+          if grep -q "GATE VERIFY FAIL" /tmp/fresh_build.log; then grep -A12 "GATE VERIFY FAIL" /tmp/fresh_build.log | head -20; echo "::error::GATE VERIFY FAIL in the shadow build (the real publish would stop here)"; exit 1; fi
           [ -f /tmp/fresh.json ] || { echo "::error::the shadow full build did not produce WHY.json (see GATE FAIL above)"; exit 1; }
           python3 -c "import json,sys; r=json.load(open('/tmp/fresh.json')); bad=r['fail']+r.get('chain_end_miss',0); sys.exit(0 if (r['lines']>0 and bad==0) else 1)" \
             || { echo "::error::fresh build: write-up math check is not 0 (or no lines)"; exit 1; }
