@@ -969,7 +969,7 @@ function betBadge(slip) {
   if (st === "rejected") return { cls: "st-rejected", label: "Rejected" };
   if (st === "dropped") return { cls: "st-dropped", label: "Dropped" };
   if (st === "partially_placed" || st === "paper_partial") return { cls: "st-partial", label: "Partially placed" };
-  if (st === "placed" || st === "paper_filled") return { cls: "st-placed", label: "Placed" };
+  if (st === "placed" || st === "paper_filled" || st === "filled" || st === "executed") return { cls: "st-placed", label: "Placed" };
   if (st === "settled") {
     const pnl = slip.pnl_usd;
     if (typeof pnl === "number" && Number.isFinite(pnl) && pnl > 0) return { cls: "st-won", label: "Won" };
@@ -980,7 +980,7 @@ function betBadge(slip) {
 }
 function betFallbackMsg(st) {
   if (st === "received" || st === "matching" || st === "pending_live") return "Waiting for the trade bot.";
-  if (st === "placed" || st === "paper_filled") return "Placed.";
+  if (st === "placed" || st === "paper_filled" || st === "filled" || st === "executed") return "Placed.";
   if (st === "partially_placed" || st === "paper_partial") return "Some legs were placed; others were not.";
   if (st === "rejected") return "The trade bot did not place this slip.";
   if (st === "needs_review") return "Needs a look before anything else is tried.";

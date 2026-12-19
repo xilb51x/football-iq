@@ -3,12 +3,13 @@
 //                         the slate's; stored in Netlify Blobs store "trade-slips" under the slip_id, status "received".
 //   GET  /api/slips       public list of recent dashboard slips, newest first (?limit=, default 50, max 100). Requires
 //                         the X-Slip-Passcode header (fail closed). Same public view as GET by id (no prices/tickers).
+//   GET  /api/slips?ids=a,b,...  the same public view for these slip ids only (max 100), whatever their age (Dec 18 2026).
 //   GET  /api/slips/:id   page-visible status (no prices). The trade bot on the box reads "received" rows and writes
 //                         status + a public result back into the same row (dashboard/README.md, "Intake contract").
 import type { Config, Context } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { gate, json } from "../lib/auth.mjs";
-import { SLATE_KEY, validateShape, validateAgainstSlate, applySlateModel, publicSlip, publicSlipList, parseListLimit, kickoffMs, slipSignature, DUP_WINDOW_MS } from "../lib/slips.mjs";
+import { SLATE_KEY, validateShape, validateAgainstSlate, applySlateModel, publicSlip, publicSlipList, parseListLimit, parseIdList, kickoffMs, slipSignature, DUP_WINDOW_MS } from "../lib/slips.mjs";
 import { loadFullDist } from "../lib/full_dist.mjs";
 import { createHash } from "node:crypto";
 import { ESPN_SCOREBOARD, statusFromScoreboard } from "../lib/game_status.mjs";
@@ -53,6 +54,12 @@ export default async (req: Request, context: Context) => {
 
   if (req.method === "GET") {
     if (!id) {
+      const ids = parseIdList(new URL(req.url).searchParams.get("ids"), SLIP_ID_RE);
+      if (ids === null) return json({ error: "ids must be up to 100 slip ids, comma separated" }, 400);
+      if (ids.length) {
+        const rows = (await Promise.all(ids.map(k => slips.get(k, { type: "json" }).catch(() => null)))).filter((r: any) => r && r.slip_id);
+        return json({ slips: publicSlipList(rows, ids.length) });
+      }
       const limit = parseListLimit(new URL(req.url).searchParams.get("limit"));
       if (limit === null) return json({ error: "limit must be a whole number from 1 to 100" }, 400);
       return json({ slips: publicSlipList(await collectSlipRows(slips), limit) });

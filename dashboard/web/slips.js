@@ -5,7 +5,10 @@
 // last change. Send goes through the UNCHANGED /api/slips (the instant trade-bot trigger), one slip at a time: the server hands out ONE
 // slip_id per slip (claim), so a second tap or a second device re-sends the same slip and the intake cannot make two bets of it.
 // A sent slip moves to the Sent section (read-only). No prices anywhere: the page never sees them.
+// v1.1 (Dec 18 2026): the Sent section asks /api/slips?ids= for its own sent slips, so a placed slip no longer keeps its
+//   send-time "received" once it falls out of the store's newest 100.
 "use strict";
+const SLIPS_JS_VERSION = "1.1";
 
 const LS_BOOK = "fiq.book.v2", LS_SETTLE = "fiq.draft.settle2", LS_PENDING = "fiq.pendingSlip2", LS_OPEN = "fiq.qs.open", LS_PASS = "fiq.slipPasscode";
 const COMBO_MIN = 2;                         // Kalshi combo minimum (KXMVECROSSCATEGORY size_min 2)
@@ -287,10 +290,20 @@ function slipCard(sl) {
   card.append(body);
   return card;
 }
+// What the Sent card says. The send-time answer ("received") is only shown until the bot's own status is known.
+function sentStatusText(bot, info) {
+  if (bot && bot.status) {
+    const st = String(bot.status);
+    if (st === "filled" || st === "executed") return "placed";
+    return st.replace(/_/g, " ");
+  }
+  const o = (info && info.outcome) || "sent";
+  return o === "received" ? "sent, checking status" : o;
+}
 function sentCard(sl) {
   const open = B.open.has(sl.id), info = sl.sent || {}, bot = B.bot.get(info.slip_id);
   const card = el("article", { class: `qs sent${open ? " open" : ""}`, "data-slip": sl.id });
-  const stText = bot ? bot.status.replace(/_/g, " ") : (info.outcome || "sent");
+  const stText = sentStatusText(bot, info);
   card.append(el("div", { class: "qs-sum" },
     el("button", { class: "qs-tog", type: "button", "aria-expanded": String(open), onclick: () => { open ? B.open.delete(sl.id) : B.open.add(sl.id); saveOpen(); renderSlip(); } },
       el("span", { class: "qs-chev", "aria-hidden": "true", text: "▸" }), el("span", { class: "qs-name", text: sl.name }),
@@ -589,13 +602,23 @@ async function submit(id) {
   if (keep) return;
 }
 
-// Bot status for the Sent section: one list call (passcode), public fields only (no prices).
+// Bot status for the Sent section: asks for this book's own sent slips by id (passcode), public fields only (no prices).
+// Dec 18 2026: it used to read only the newest 100 slips of the whole store, so an older sent slip (many Quick slips and
+// split slips in a day) kept its send-time "received" even after the bot placed it.
+const STATUS_IDS_PER_CALL = 100;
+function sentSlipIds() { return [...new Set(sentSlips().map(s => s.sent && s.sent.slip_id).filter(x => typeof x === "string" && /^[A-Za-z0-9-]{8,64}$/.test(x)))]; }
 async function refreshBotStatus() {
   if (!syncOn() || !sentSlips().length) return;
+  const ids = sentSlipIds(); if (!ids.length) return;
   try {
-    const r = await fetch("/api/slips?limit=100", { headers: { "X-Slip-Passcode": passcode() }, cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(10000) });
-    if (!r.ok) return;
-    const j = await r.json(); B.bot = new Map((j.slips || []).map(s => [s.slip_id, s])); B.botAt = Date.now(); renderSlip({ force: !document.activeElement || document.activeElement.tagName !== "INPUT" });
+    const next = new Map(B.bot);
+    for (let i = 0; i < ids.length; i += STATUS_IDS_PER_CALL) {
+      const q = encodeURIComponent(ids.slice(i, i + STATUS_IDS_PER_CALL).join(","));
+      const r = await fetch(`/api/slips?ids=${q}`, { headers: { "X-Slip-Passcode": passcode() }, cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(10000) });
+      if (!r.ok) return;
+      const j = await r.json(); for (const s of j.slips || []) next.set(s.slip_id, s);
+    }
+    B.bot = next; B.botAt = Date.now(); renderSlip({ force: !document.activeElement || document.activeElement.tagName !== "INPUT" });
   } catch { /* offline */ }
 }
 

@@ -249,19 +249,29 @@ export function slipSignature(slip) {
   return JSON.stringify([slip.mode, legs]);
 }
 
+// Statuses the page shows as placed (the trade bot's own words included, Dec 18 2026: "filled"/"executed" are read as placed).
+export const PLACED_STATUSES = new Set(["placed", "paper_filled", "filled", "executed", "settled"]);
+// Statuses that end a slip's run on the bot side; a leg with no result of its own then shows the slip's status (a combo is
+// one Kalshi order, so the bot may write one slip status and no per-leg results).
+const FINAL_FOR_LEGS = new Set(["placed", "paper_filled", "filled", "executed", "settled", "rejected", "dropped", "needs_review"]);
+
 // Page-visible view of a stored row (no prices, no tickers: the trade bot writes only public fields here).
 export function publicSlip(row) {
   const res = row.result_json || {};
   const legsRes = new Map(((res.legs) || []).map(x => [x.line_id, x]));
+  const slipSt = String(row.status || "received");
+  const inherit = row.mode === "combo" ? slipSt !== "partially_placed" && slipSt !== "paper_partial" && FINAL_FOR_LEGS.has(slipSt)
+    : PLACED_STATUSES.has(slipSt);   // singles: only a fully placed slip says every leg was placed
   const legs = ((row.slip_json && row.slip_json.legs) || []).map(l => {
     const r = legsRes.get(l.line_id) || {};
     const out = { line_id: l.line_id, player: l.player, stat: l.stat, side: l.side, threshold: l.threshold,
-      status: r.status || "received", reason: r.reason || null };
+      status: r.status || (inherit ? slipSt : "received"), reason: r.reason || null };
     for (const k of ["requested_threshold", "matched_threshold", "snap_dist", "snap"]) if (r[k] != null) out[k] = r[k];
     return out;
   });
   const out = { slip_id: row.slip_id, status: row.status, mode: row.mode, paper: row.paper, stake_usd: row.stake_usd,
     created_at: row.created_at, legs };
+  if (row.updated_at || res.updated_at) out.updated_at = row.updated_at || res.updated_at;
   if (res.message) out.message = res.message;
   for (const k of ["paper_cost_usd", "paper_payout_usd", "pnl_usd", "settled_at"]) if (k in res) out[k] = res[k];
   return out;
@@ -280,6 +290,15 @@ export function parseListLimit(raw) {
 }
 
 // Public cards for the My bets tab. Only fields publicSlip already exposes (cost/P&L only when present on the row).
+// GET /api/slips?ids=a,b,c (Dec 18 2026): the page asks for its own sent slips by id, so a slip older than the newest 100
+// still gets its status. null = unusable list. At most LIST_MAX ids.
+export function parseIdList(raw, idRe = /^[A-Za-z0-9-]{8,64}$/) {
+  if (raw == null || raw === "") return [];
+  if (typeof raw !== "string") return null;
+  const ids = [...new Set(raw.split(",").map(s => s.trim()).filter(Boolean))];
+  if (ids.length > LIST_MAX || ids.some(x => !idRe.test(x))) return null;
+  return ids;
+}
 export function publicSlipList(rows, limit = LIST_DEFAULT) {
   const out = [];
   for (const row of rows || []) {
