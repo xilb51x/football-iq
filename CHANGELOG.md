@@ -1,5 +1,14 @@
 # Changelog (Football IQ)
 
+## Dec 18 2026, ~9:50 PM ET (Claude): Quick slips v1.2: best of Yes or No on every tier and game script
+- James: "all quick slips even the game scripts need to have the best option of yes over or no under. All of the slips are yes above for everything except high chance".
+- Cause: Medium ("nearest 66%") and Low ("highest chance under 55%") looked at both sides since v1.1, but the graded calibration puts the projection above 50% for most stats, so the Over near the projection usually won. Game-script stacks were Overs by design. Slips built before the Dec 18 5:09 PM deploy were all Yes (v1.0).
+- Fix (`dashboard/web/autoslip.js` v1.2): Medium and Low first pick the side the model favors on each line (its side at the listed strike closest to 50/50), then that tier's strike on that side; the other side counts only when the favored side has no strike in the tier. High is unchanged.
+- Game scripts now carry the No legs that fit the script: bad weather = No on both QBs' pass yards; shootout = No on both teams' rush attempts; lopsided game = No on the favorite's pass attempts and the underdog's rush attempts.
+- Simulated 28-game slate (graded-style calibration, p_pred 0.58): Medium 185 Yes / 135 No before, 159 / 161 now; Low 158 / 171 -> 157 / 172; High 152 / 177 (unchanged).
+- Tests: `dashboard/tests/autoslip_test.mjs` 41 -> 54 checks. No model, projection or backtest change (pick logic on the page only).
+- Slip status (not in this repo): the five split "High chance · all games (1/5-5/5)" slips sent 7:00 PM ET are placed on Kalshi but their `trade-slips` rows still say `received`; the trade bot never wrote their status back. The one-game slips it did write show placed. Handed to Grok (trade bot write-back + backfill).
+
 ## Dec 18 2026, ~9:40 PM ET (Claude): Week 15 publish: copy the build's audit/ folder
 - #170 (merged b68fb2c) moved the gate log copy into `<build>/audit/`. Its shadow build (run 50418328295) then passed GATE VERIFY but stopped one step later: `run.sh` copies every build entry into the week folder with `shutil.copy`, which crashed on the folder (`IsADirectoryError: week7_build/audit`, then `FAIL full publish week 15`). The audit job stayed green because it only checked GATE VERIFY and write-up math.
 - Fix: `run.sh` copies folders with `shutil.copytree(..., dirs_exist_ok=True)`, so `audit/` lands in the published week folder and its snapshot.
