@@ -21,7 +21,7 @@ what runs when, and where the data is backed up. Secret **names** only, never va
 | Metric layer (R21) | `football/metric_layer.py` + `backtest/r21/r21_bt.py` |
 | Flags / off switches | `football/rules/flags_override.json` (`r23`, `metric_layer`, `rec_yds_player_floor`) |
 | Post-game grading | `tools/football_grade.py` |
-| Dashboard page | `dashboard/web/` (`app.js`, `slips.js`, `autoslip.js` = Quick slips) |
+| Dashboard page | `dashboard/web/` (`app.js`, `slips.js`, `autoslip.js` = Quick slips, `kalshi_combo.js` = Kalshi combo check) |
 | Dashboard server functions | `dashboard/netlify/functions/*.mts` (slate, grades, kalshi_strikes, market_flags, slip_draft, slips, game_status) |
 | NoCodeBackend client / sync / backup | `ncb/client.py`, `ncb/sync_stage2_metrics.py`, `box/sync_duckdb_to_ncb.py`, `ncb/backup.py` |
 | Backtests | `backtest/r20`, `r21`, `r22` (range t correction), `r23` (learned model). Results are in `backtest/r2x/*RESULTS*.md` |
@@ -77,7 +77,7 @@ what runs when, and where the data is backed up. Secret **names** only, never va
   - Backtest: MAE 2.2-4.6% better than plain averages on those stats (`backtest/r23/R23_RESULTS.md`).
 - **Old path:** pass att, completions, pass yds, TDs, INTs, team points.
 - **Ranges:** rec yds use the small-sample t multiplier (R22). The other stats use z = 1.2816.
-- **Quick slips (v1.2):** High / Medium / Low / stacks, no leg limit, Kalshi-listed strikes only; every tier and stack takes the best of Yes or No per line.
+- **Quick slips (v1.3):** High / Medium / Low / stacks, Kalshi-listed strikes only; best of Yes or No per line; one leg per player; sized to a combined chance (30% / 10% / 3%); `kalshi_combo.js` drops legs Kalshi refuses (duplicated_legs / conflicting_leg_outcomes) and blocks Send on such combos.
 - **Write-up math (Dec 18 2026, P0 PR):** every published line's "Why these numbers" chain ends at its published number. `thresholds.py` writes `LINE_MATH.json`; `explain.py` / `reconcile.py` read it. Audit: `tools/writeup_math_count.py` + `football-writeup-audit.yml` (fresh Week 15 build: 0 of 705 fail).
 - **QB check (Dec 18 2026):** `stale_qb_check.py` v2.0 checks STALE / DRIFT flags against ESPN; a real conflict fails the run. `qb_notes_auto.py` v2.0 fills a note when the projected QB is Out / Doubtful / IR.
 - **Roster gate (Dec 18 2026, P1 PR):** `gate.py` prints one `GATE REMOVED team name [reason group]` line per removed player and writes `gate_removed.csv` + `GATE_LOG.md` into `<build>/audit/` (moved Dec 18 2026; a root copy fails verify.py) of the build folder (`gate_reasons.py` v1.1). An injured-reserve move a day or more old no longer removes a player that ESPN and nflverse both list active (flag `ir_return_resolve`). Audit: `tools/gate_audit.py`.

@@ -8,7 +8,7 @@
 // v1.1 (Dec 18 2026): the Sent section asks /api/slips?ids= for its own sent slips, so a placed slip no longer keeps its
 //   send-time "received" once it falls out of the store's newest 100.
 "use strict";
-const SLIPS_JS_VERSION = "1.1";
+const SLIPS_JS_VERSION = "1.2";   // 1.2 (Dec 19 2026): Send refuses a combo Kalshi would refuse (kalshi_combo.js)
 
 const LS_BOOK = "fiq.book.v2", LS_SETTLE = "fiq.draft.settle2", LS_PENDING = "fiq.pendingSlip2", LS_OPEN = "fiq.qs.open", LS_PASS = "fiq.slipPasscode";
 const COMBO_MIN = 2;                         // Kalshi combo minimum (KXMVECROSSCATEGORY size_min 2)
@@ -117,6 +117,10 @@ function sendBlocker(sl) {
   for (const leg of sl.legs) {
     const bad = legFlags(leg).find(f => f.block);
     if (bad) { const v = legView(leg); return `${v.who}: ${bad.t === "FINAL" ? "that game is final" : bad.t}. Remove that leg.`; }
+  }
+  if (sl.mode === "combo" && globalThis.__FIQ_COMBO) {          // Kalshi refuses legs that other legs already decide
+    const bad = globalThis.__FIQ_COMBO.comboConflicts(sl.legs)[0];
+    if (bad) return `Kalshi would refuse this combo (${bad.code}): ${bad.text}. Remove one of those legs.`;
   }
   if (!(sl.stake_usd > 0)) return "Enter a stake above 0.";
   return null;
