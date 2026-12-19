@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Dec 18 2026, ~8:00 PM ET (Claude): Week 15 write-up math back to 0 (factor-layer multiplier rounding)
+- Tonight's Week 15 test build (792 lines) had 1 write-up whose math didn't add up: Shedeur Sanders (CLE) pass yds, published floor 160, factor layer 165.
+- Cause: `thresholds.py` re-ran the model range with the factor layer's 4-decimal multiplier (1.0011); the layer used the exact one. His floor edge was 162.497 one way and 162.503 the other, so it rounded to 160 vs 165.
+- Fix: `metric_layer.py` v1.2 saves `mult_raw` (the exact multiplier); `thresholds.py` and `reconcile.py` use it. Numbers change only where the two roundings disagreed.
+- Merged earlier tonight: #168 (placed slips no longer stuck at "received") as `58a88ec`.
+- `tools/writeup_math_count.py` v1.4: `--dump-fails N` prints a failing line's numbers, factor-layer record and LINE_MATH row; the audit uses it.
+- Tests: new `tests/test_mult_raw.py` (2). Write-up math on the fresh Week 15 build: see the PR.
+
 ## Dec 18 2026, ~7:15 PM ET (Claude): placed slips no longer stuck at "received" on the dashboard
 - James: some live slips are placed in the Kalshi app but the dashboard still shows them as received. Branch `claude/slip-placed-status`, draft PR (link in docs/CLAUDE_HANDOFF.md). Not merged; needs James's OK.
 - **Cause 1 (dashboard, fixed):** the Sent section read only the newest 100 slips in the whole store (`GET /api/slips?limit=100`). A sent slip outside that window kept the answer it got at send time ("received") forever. Quick slips and the new 1/N split slips make many slips a day, so older ones fell out. New `GET /api/slips?ids=` (passcode, up to 100 ids) and `web/slips.js` v1.1 ask for the book's own sent slips by id. Until the bot's status is known the card says "sent, checking status", not "received".

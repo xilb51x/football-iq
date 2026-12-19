@@ -312,7 +312,7 @@ def reconcile_volume_line(stat, vol, layer=None, pub=None, sibling=None):
     pred_raw = None
     if layer:
         pin = float(layer["pred_in"])
-        mult = float(layer["mult"])
+        mult = float(layer.get("mult_raw", layer["mult"]))   # Dec 18 2026: exact multiplier (the 4-decimal one can flip a .5 rounding)
         pred_raw = pin * mult
         applied = [m for m in layer.get("metrics", []) if m.get("applied")]
         sd = sum(float(m.get("delta") or 0) for m in applied)

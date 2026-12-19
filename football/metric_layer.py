@@ -1,5 +1,6 @@
 """Football IQ metric layer (Round 21, Nov 30 2026; James t233u "wire all metrics thats the whole point").
 
+v1.2 (Dec 18 2026): each record also saves mult_raw, the exact multiplier behind its floor / ceiling (the publish uses it).
 v1.1 (Dec 18 2026, P2 item 7): feed status per metric (load_feed_status, registry): a metric whose current-season feed
 is missing or stale is labeled so on every line and in the registry; control-only features name the rule that carries them.
 Display only: no weight, input or number changes.
@@ -483,7 +484,9 @@ class Live:
                              oos=(W.get("oos") or {}).get(f), status=fd if fd in FEED_LABEL else m["status"],
                              **({"feed": fd, "feed_note": FEED_LABEL[fd]} if fd in FEED_LABEL else {})))
         lo_b, hi_b = bounds(vr, stat)
-        out = dict(game=game, team=team, name=name, stat=stat, pred_in=float(value), mult=round(mult, 4), pred=pr, floor=fl, ceiling=ce,
+        # mult_raw (Dec 18 2026): the exact multiplier behind floor / ceiling. The publish must use it, not the 4-decimal mult, or a
+        # band edge that lands on .5 can round the other way (Week 15 Shedeur Sanders pass yds: 162.497 vs 162.503 -> floor 160 vs 165).
+        out = dict(game=game, team=team, name=name, stat=stat, pred_in=float(value), mult=round(mult, 4), mult_raw=float(mult), pred=pr, floor=fl, ceiling=ce,
                    cap=dict(layer=CAP, shared=SHARED_CAP, vol_ratio=vr, no_vol_ratio=(stat in VOL_STATS and _valid_ratio(vr) is None), lo=round(lo_b, 4), hi=round(hi_b, 4)),
                    range=dict(method=MR.METHOD, floor_q=FLOOR_Q, ceil_q=CEIL_Q, kind=(ctx.get("range") or {}).get("kind")),
                    metrics=mets, asof=self.state.get("built"), weights_through=self.state.get("fit_through"))
