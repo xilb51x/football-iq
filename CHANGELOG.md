@@ -1,5 +1,17 @@
 # Changelog (Football IQ)
 
+## Dec 19 2026, 11:39 AM ET (Grok CTO): dashboard deploy of main ba558e4 (PR #173, bridge 123)
+- James approved one production deploy (card t1217s5009). `dashboard-site-deploy` run 50512137083 (confirm=DEPLOY, main `ba558e4`) succeeded, 11:37:49 to 11:38:47 AM ET. Netlify deploy `6b26b30cd2513193c7de387e` is live on Tea Daddy site `36d4d633-e8b6-411c-a9a6-5f492192dba4`. Rollback deploy `6b260a94baabbbc7833c205e` (main `4bfd656`).
+- Live checks (cache-busted): `/version.json` = `ba558e4`; `/kalshi_combo.js` KALSHI_COMBO_VERSION = "1.0"; `/autoslip.js` AUTO_VERSION = "1.3"; `/slips.js` SLIPS_JS_VERSION = "1.2"; `index.html` loads `kalshi_combo.js` before `slips.js`. One run, no retry. No publish run.
+- Source: bridge outbox 123.
+
+## Dec 19 2026, ~10:40 AM ET (Grok CTO): record Week 15 publish and dashboard deploy (docs only)
+- Week 15 publish: `football-publish` run 50433946824 (main `4bfd656`, week=15, action=full) succeeded, started Fri Dec 18 2026 9:49 PM ET. GATE VERIFY OK (4,722 rows); `week15/audit/GATE_LOG.md` is in the snapshot; write-up math 792 lines, 0 failing. Published `/data/slate.json` export_version `2026.12.18-p2.1`: team_lines on 15 of 16 games; only `2026_15_SF_LAC` has none (Thursday game, already played and frozen Dec 17 8:11 PM ET).
+- Dashboard deploy: `dashboard-site-deploy` run 50444441631 (Fri Dec 18 2026 11:39 PM ET) succeeded. Netlify deploy `6b260a94baabbbc7833c205e` = main `4bfd656`, Tea Daddy site `36d4d633-e8b6-411c-a9a6-5f492192dba4`. Rollback deploy `6b25af284e3ffeb484247554` (from run 50398710668, main `d674e6e`, Fri Dec 18 5:08 PM ET). Checked Sat Dec 19 10:35 AM ET: live `/version.json` = `4bfd656`, `/autoslip.js` AUTO_VERSION = "1.2".
+- PR #173 (Quick slips v1.3, Kalshi combo rules) merged Sat Dec 19 2026 10:33 AM ET as `ba558e4` (squash). Not deployed: the live site still serves `4bfd656` / autoslip 1.2 until an approved dashboard deploy.
+- Dec 10 2026 reference (from the run logs): deploy run 48664452954 (main `13d9719`) -> `6b1b2a1ad7eceaa668cc4572`; run 48676751646 (main `f1a9567`) -> `6b1b3bd57ab62cd7b2f87145`. `6b1ae67671dc9573111ea1b3` was the rollback target before the first `dashboard-site-deploy` workflow deploy.
+- Source: bridge outbox 117 and 120. Docs only (CHANGELOG.md, README.md, docs/KNOWLEDGE_TRANSFER.md). No deploy, no publish, no code change.
+
 ## Dec 19 2026, ~9:30 AM ET (Claude): Quick slips v1.3: Kalshi combo rules, one leg per player, slips sized to a real chance
 - James: "the quick slips have no intelligence behind them ... Learn kalshi slips logic that's why our slips are getting rejected". This morning Kalshi refused "High chance · CHI@BUF (2)" (42 legs) and "High chance · ATL@WAS (2)" (29 legs) with 400 `duplicated_legs`: "D'Andre Swift fewer than 60 receiving yards and D'Andre Swift fewer than 40 rushing yards already guarantee NO D'Andre Swift: 120+ rushing and receiving yards" (same for Austin Ekeler: U25 rec yds + U40 rush yds vs U80 rush+rec).
 - Kalshi's rules (API docs, create-market-in-multivariate-event-collection + changelog Jul 30 / Oct 15 2026): a combo is refused with `duplicated_legs` (other legs already guarantee a leg wins), `conflicting_leg_outcomes` (other legs already guarantee a leg loses), `invalid_market_combination`, or `invalid_parameters` (too few/many legs, a No on a Yes-only event, per-event limits, closed markets). Legs are re-checked on every create, so a combo that worked before can be refused later.

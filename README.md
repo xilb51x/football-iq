@@ -4,6 +4,8 @@ Private repo for James's (Agent J) NFL projection work by Football IQ Bot: the l
 cycle (update / predict / grade / review), every backtest method and report, the docs and the football knowledge base,
 plus Notte functions and a NoCodeBackend (NCB) layer for the operational tables.
 
+**Live dashboard (recorded Dec 19 2026, 11:39 AM ET):** Netlify deploy `6b26b30cd2513193c7de387e` = main `ba558e4` (PR #173, Quick slips v1.3 + Kalshi combo check; rollback `6b260a94baabbbc7833c205e`), Tea Daddy site `36d4d633-e8b6-411c-a9a6-5f492192dba4`. Deployed by run 50512137083 after James approved. Week 15 was published by run 50433946824. Details: `docs/KNOWLEDGE_TRANSFER.md` section 7 and `CHANGELOG.md`.
+
 GitHub: https://github.com/xilb51x/football-iq  ·  Notte functions (schedules off): see `code/notte/FUNCTION-IDS.json` — nightly `524e564d-056a-4809-ba58-18927d805893`, inactives `ead7ad7f-2bfc-40a8-87f3-cbcb0154766b`, weekly-review `ced6c117-8822-4920-af3f-12b5e0f84d65`, daily-done `a103cab1-792e-4d2b-8188-19647d7d7553`  ·
 NCB instance: `<dedicated football instance — CTO>`
 Dashboard Queued slips (several shared draft slips, bot loader): `docs/QUEUED-SLIP.md`. Per-line "Why these numbers" with the arithmetic and a math check: `docs/PLAIN-WRITEUPS.md` (audit report: `docs/audit/`).
