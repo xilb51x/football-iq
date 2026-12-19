@@ -5,6 +5,12 @@
 // v1.1 (Dec 18 2026, James): Yes (over) and No (under) on every listed strike, one leg per stat line; a slip too big for the
 //   64 KB intake is split into numbered slips (1/N) of at most 100 legs / ~50 KB, highest model chance first; a missing or
 //   wrong slip passcode on the Kalshi list says so instead of "still loading".
+// v1.2 (Dec 19 2026, James): every tier and every game script takes the best of Yes (over) or No (under) per line.
+//   Medium and Low first pick the side the model favors on that line (its side at the listed strike closest to a coin
+//   flip), then the tier's strike on that side; only if that side has no strike in the tier do they take the other side.
+//   High keeps v1.1 (the harder of Yes on the highest clearing strike / No on the lowest). Game scripts now carry the
+//   No legs that fit the script: bad weather = No on both QBs' pass yds; shootout = No on both teams' rush attempts;
+//   lopsided game = No on the favorite's pass attempts and the underdog's rush attempts.
 // Rules:
 //  * Chances are our model's own (legP = football data only). Kalshi is used ONLY to check that a strike is listed, so every
 //    leg is one the market will take. Prices are never read. If the Kalshi list has not loaded, nothing is built.
@@ -13,7 +19,7 @@
 //  * Stacks: game-script combos that tend to happen together (shootout, lopsided game, bad weather). The combined chance shown
 //    multiplies the legs as if independent; stacked legs move together, so the real chance of a stack is usually higher.
 "use strict";
-const AUTO_VERSION = "1.1";
+const AUTO_VERSION = "1.2";
 const AUTO_SPLIT = { maxLegs: 100, maxBytes: 50 * 1024 };   // /api/slips and /api/slip-draft refuse bodies over 64 KB
 
 const AUTO_TIERS = {
@@ -60,6 +66,19 @@ function choose(cands, tier) {
   if (tier.pick === "max_p") return c.reduce((a, b) => (b.p > a.p ? b : a));
   return c.reduce((a, b) => (Math.abs(b.p - tier.target) < Math.abs(a.p - tier.target) ? b : a));
 }
+// the side the model favors on this line: its side at the listed strike where Yes is closest to 50/50 (v1.2)
+function leanSide(cands) {
+  const ov = cands.filter(x => x.side === "over");
+  if (!ov.length) return cands.length ? cands[0].side : "over";
+  const coin = ov.reduce((a, b) => (Math.abs(b.p - 0.5) < Math.abs(a.p - 0.5) ? b : a));
+  return coin.p >= 0.5 ? "over" : "under";
+}
+// best of Yes / No for one line in one tier (v1.2): High = harder leg of either side; Medium/Low = the favored side first
+function chooseBest(cands, tier) {
+  if (tier.pick === "max_thr" || tier.side) return choose(cands, tier);
+  const lean = leanSide(cands);
+  return choose(cands, { ...tier, side: lean }) || choose(cands, { ...tier, side: lean === "over" ? "under" : "over" });
+}
 
 // rough size of one leg as /api/slips gets it (buildSlip in slips.js), so a split slip stays under the 64 KB body cap
 function autoLegBytes(x) {
@@ -104,7 +123,7 @@ function autoBuild(o) {
   // ---- tiers
   for (const [name, tier] of Object.entries(AUTO_TIERS)) {
     const picks = [];
-    for (const [, c] of byLine) { const x = choose(c, tier); if (x) picks.push(x); }
+    for (const [, c] of byLine) { const x = chooseBest(c, tier); if (x) picks.push(x); }
     picks.sort((a, b) => b.p - a.p || b.t - a.t);
     const legs = picks;   // James Dec 16: no leg limit, every line in scope that clears the tier (one leg per line, Yes or No)
     if (legs.length >= 2) res.tiers[name] = { label: tier.label, legs, p: legs.reduce((a, x) => a * x.p, 1), parts: splitLegs(legs) };
@@ -112,23 +131,27 @@ function autoBuild(o) {
   // ---- stacks (per game, football logic)
   const lineFor = (g, team, stat, rank = 0) => [...byLine.keys()].filter(l => l.game_id === g.game_id && l.team === team && l.stat === stat)
     .sort((a, b) => (b.prediction || 0) - (a.prediction || 0))[rank] || null;
-  const pickIn = (l, lo, hi, prefer = "max_thr") => l && choose(byLine.get(l) || [], { lo, hi, pick: prefer, side: "over" }) || null;   // game scripts are Overs
+  // a game-script leg on the side the script calls for (Yes = over, No = under)
+  const pickIn = (l, lo, hi, prefer = "max_thr", side = "over") => l && choose(byLine.get(l) || [], { lo, hi, pick: prefer, side }) || null;
   const cands = [];
   for (const g of scope) {
     const fav = g.winner, dog = fav === g.home ? g.away : g.home, wx = autoWeather(g);
     if (wx.bad) {
       const legs = [pickIn(lineFor(g, g.home, "rush att"), 0.55, 1.01), pickIn(lineFor(g, g.away, "rush att"), 0.55, 1.01),
-        pickIn(lineFor(g, g.home, "INT"), 0.40, 1.01, "max_p"), pickIn(lineFor(g, g.away, "INT"), 0.40, 1.01, "max_p")].filter(Boolean);
-      if (legs.length >= 2) cands.push({ kind: "weather", game: g, label: `Bad weather (${wx.why}): run more, more INTs`, legs });
+        pickIn(lineFor(g, g.home, "INT"), 0.40, 1.01, "max_p"), pickIn(lineFor(g, g.away, "INT"), 0.40, 1.01, "max_p"),
+        pickIn(lineFor(g, g.home, "pass yds"), 0.55, 1.01, "max_thr", "under"), pickIn(lineFor(g, g.away, "pass yds"), 0.55, 1.01, "max_thr", "under")].filter(Boolean);
+      if (legs.length >= 2) cands.push({ kind: "weather", game: g, label: `Bad weather (${wx.why}): run more, throw for less, more INTs`, legs });
     }
     if (g.total_pts != null && g.total_pts >= 47 && !wx.bad) {
       const q1 = lineFor(g, fav, "pass yds"), w1 = lineFor(g, fav, "rec yds"), q2 = lineFor(g, dog, "pass yds"), w2 = lineFor(g, dog, "rec yds");
-      const legs = [pickIn(q1, 0.30, 0.60, "max_p"), pickIn(w1, 0.30, 0.60, "max_p"), pickIn(q2, 0.45, 0.80, "near"), pickIn(w2, 0.45, 0.80, "near")].filter(Boolean);
-      if (legs.length >= 2) cands.push({ kind: "shootout", game: g, label: `Shootout (${Math.round(g.total_pts)} projected points): QB + top WR ceilings`, legs });
+      const legs = [pickIn(q1, 0.30, 0.60, "max_p"), pickIn(w1, 0.30, 0.60, "max_p"), pickIn(q2, 0.45, 0.80, "near"), pickIn(w2, 0.45, 0.80, "near"),
+        pickIn(lineFor(g, fav, "rush att"), 0.55, 1.01, "max_thr", "under"), pickIn(lineFor(g, dog, "rush att"), 0.55, 1.01, "max_thr", "under")].filter(Boolean);
+      if (legs.length >= 2) cands.push({ kind: "shootout", game: g, label: `Shootout (${Math.round(g.total_pts)} projected points): QB + top WR ceilings, fewer runs`, legs });
     }
     if (g.margin != null && Math.abs(g.margin) >= 6) {
       const legs = [pickIn(lineFor(g, fav, "rush att"), 0.55, 1.01), pickIn(lineFor(g, dog, "pass att"), 0.55, 1.01),
-        pickIn(lineFor(g, dog, "receptions"), 0.55, 1.01)].filter(Boolean);
+        pickIn(lineFor(g, dog, "receptions"), 0.55, 1.01),
+        pickIn(lineFor(g, fav, "pass att"), 0.55, 1.01, "max_thr", "under"), pickIn(lineFor(g, dog, "rush att"), 0.55, 1.01, "max_thr", "under")].filter(Boolean);
       if (legs.length >= 2) cands.push({ kind: "script", game: g, label: `${fav} by ${Math.round(Math.abs(g.margin))}: ${fav} runs it, ${dog} throws`, legs });
     }
   }
@@ -177,4 +200,4 @@ function autoInit() {
   document.addEventListener("click", () => setTimeout(autoRender, 0), true);   // follow the game filter chips
 }
 if (typeof document !== "undefined" && typeof S !== "undefined") autoInit();
-globalThis.__FIQ_AUTO = { autoBuild, autoWeather, AUTO_TIERS, splitLegs, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };
+globalThis.__FIQ_AUTO = { autoBuild, autoWeather, AUTO_TIERS, leanSide, chooseBest, splitLegs, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };

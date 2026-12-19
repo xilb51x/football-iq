@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 18 2026, 9:50 PM ET — Quick slips v1.2: best of Yes or No on every tier and game script
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/quick-slips-yes-no-all PR; #171 merged 4a9cab2 | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none (live dashboard still d674e6e) | TESTS: autoslip_test 54 checks; all dashboard .mjs tests pass | SECRETS_SCAN: clean | CTO_TODO: after merge, football-publish Week 15 + ONE dashboard-site-deploy (confirm=DEPLOY) from new main; trade bot: write status back for the split 1/5-5/5 High chance slips (placed on Kalshi, rows still received) and backfill; ncb_mirror.py chunking over 60 KB | NOTES: page-only pick logic, no model change
+
 ## Dec 18 2026, 9:40 PM ET — Week 15 publish: run.sh copies the build's audit/ folder
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/week15-audit-folder-copy PR; #170 merged b68fb2c | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: test_run_sh_copy + test_gate_log_location pass; fresh job now fails on any FAIL full publish | SECRETS_SCAN: clean | CTO_TODO: update docs/KNOWLEDGE_TRANSFER.md, mirror to NCB, run SOP checks; add chunking for files over 60 KB to ncb_mirror.py | NOTES: b68fb2c alone still stops the publish (IsADirectoryError on week7_build/audit); run football-publish Week 15 only after this merges
 
