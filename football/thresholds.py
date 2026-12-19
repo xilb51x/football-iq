@@ -219,7 +219,7 @@ def _lm_add(game,team,name,cat,line,mode,v0,pred,fl,ce,det,**kw):
 def _lm_pois(game,team,name,cat,line,lam,med,fl,ce,mlx=None):
     """Poisson count line (pass TDs, INTs, team FGs): rate, median, floor rule, ceiling; with the factor layer when it set the numbers."""
     if mlx: _lm_add(game,team,name,cat,line,'ml',round(float(lam),4),int(mlx['pred']),int(mlx['floor']),int(mlx['ceiling']),
-                    _MR.band_detail(cat,float(lam)*float(mlx['mult']),dict(kind='poisson',lam=float(lam)),scale=float(mlx['mult'])),
+                    _MR.band_detail(cat,float(lam)*float(mlx.get('mult_raw',mlx['mult'])),dict(kind='poisson',lam=float(lam)),scale=float(mlx.get('mult_raw',mlx['mult']))),
                     lam=round(float(lam),4),mult=float(mlx['mult']),old_floor=int(fl))
     else: _lm_add(game,team,name,cat,line,'poisson',round(float(lam),4),int(med),int(fl),int(ce),_MR.band_detail(cat,float(med),dict(kind='poisson',lam=float(lam))),lam=round(float(lam),4))
 def _cons_lines(L,i0,game,team=None,rng=None):
@@ -231,7 +231,7 @@ def _cons_lines(L,i0,game,team=None,rng=None):
         if not m: continue
         c=_CLAB[m.group(3)];_v0=int(m.group(2));nm_=m.group(1)
         _mlx=_ml_apply(team,(team if c=='team points' else nm_),c,_v0,game,rng=(rng or {}).get((nm_,c))) if (c in _MLS and (c!='team points' or _RTN.get(nm_)==team)) else None  # R21 metric layer (prediction only)
-        _sc=float(_mlx['mult']) if _mlx else 1.0
+        _sc=float(_mlx.get('mult_raw',_mlx['mult'])) if _mlx else 1.0  # Dec 18 2026: the layer's exact multiplier, so floor/ceiling match the layer's own
         _pr=int(_mlx['pred']) if _mlx else _v0
         _r3=_r23(team,nm_,c,_v0) if c!='team points' else None  # R23 learned model replaces the prediction for its keep stats
         _fl0=_ml_superseded(team,nm_,c,game) if _r3 is not None else None  # P0 Dec 18 2026: factor-layer record this R23 number replaced
