@@ -23,5 +23,5 @@ c.__sl = mk([["s1", 120], ["s2", 60]]);
 assert.equal(vm.runInContext("sendBlocker(__sl)", c), null); n++;
 c.__sl = { ...mk([["s1", 120], ["s2", 60], ["s3", 40]]), mode: "singles" };
 assert.equal(vm.runInContext("sendBlocker(__sl)", c), null, "singles are separate orders, no combo check"); n++;
-assert.equal(vm.runInContext("SLIPS_JS_VERSION", c), "1.2"); n++;
+assert.equal(vm.runInContext("SLIPS_JS_VERSION", c), "1.3"); n++;
 console.log(`combo_send_block_test: ${n} checks passed`);

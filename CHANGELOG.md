@@ -13,6 +13,9 @@
 - `football-writeup-audit.yml` v2.0: also runs on freshness.js, index.html and style.css.
 - Tests: new `dashboard/tests/freshness_test.mjs` (13); `slate_refresh_test.mjs` 14; `autoslip_test.mjs` 72. All dashboard tests pass.
 
+## Dec 20 2026, ~4:00 PM ET (CTO Bot): Slip tab UX v1.3 released (PR #178 merged and deployed, James said go, t1231u)
+- James: "Merge PR #178 onto main and deploy the Slip tab UX updates to Football IQ now." Merged `origin/main` into the branch twice: first 6889018 (Week 15 JAX/MIA QB fixes, dashboard auto-refresh via `/data/slate.json?meta=1`, autoslip 1.6, app.js 1.1), then b903d7e (#183 freshness line: freshness.js, slips.js freshness note). Conflicts were only in this file and `style.css`; both sides were kept. No main change was dropped.
+
 ## Dec 20 2026, ~12:50 PM ET (Claude): the dashboard picks up new projections by itself and re-picks Quick slips
 - James: "The updates for the football iq dashboard and native lists should be automatically updating and then re updating our legs if it changes the football metrics". Before: the box/Actions jobs refreshed and republished the slate on their schedules (football-db crons around every kickoff, post-inactives windows), but an open dashboard loaded the slate once and never looked again, and saved Quick slips kept the legs they were built with.
 - `dashboard/web/app.js` v1.1: checks `/data/slate.json?meta=1` every 2 minutes (small change marker: generated_at, export_version, week, full-dist); on a change it reloads the slate, redraws the board and slips, and shows "New projections loaded (time ET); re-picked N Quick slips".
@@ -39,6 +42,16 @@
 - Cause: of 774 lines with Kalshi strikes, only 93 have any Yes strike at 78%+ and 689 have a No at 78%+. Kalshi's lowest listed strike is above the player's floor on 507 of 774 lines, so a 78% Yes usually isn't listed. 67 lines have both; v1.4 takes the harder of the two there.
 - Tried and dropped: taking the model's favored side first on High (a v1.5 draft) gave 43 Yes / 629 No on the same data, worse, so `autoslip.js` stays v1.4.
 - Tests: new `dashboard/tests/quickslip_split_test.mjs` (3) with fixtures.
+
+## Dec 19 2026, ~5:30 PM ET (CTO Bot): Slip tab UX v1.3 (built on branch `feat/slip-tab-ux-v1.5`, draft PR #178)
+- James (t1226u, t1227u, t1227s5075): deploy held until he says go.
+  1. **Row PAPER <-> LIVE toggle:** the PAPER/LIVE tag on each queued slip row is now its own tap button (about 55x40 px). It switches paper/live without expanding the slip, is disabled while the slip is `sending...`, and stays a read-only label on Sent slips.
+  2. **Row "Add here" -> quick Submit:** each row shows `Submit $0.50` (or `Submit LIVE $0.50` in red) using that slip's stake (default $0.50). It calls the same `submit(id)` as the full Send button: every `sendBlocker` check applies (a refusal shows the reason as a warning toast), and the LIVE confirmation prompt is kept. The active-slip blue highlight and the "Adding picks to" dropdown stay.
+  3. **Top action bar:** an expanded slip now shows **Rename / Duplicate / Copy into... / Merge into... / Delete**, then the Combo/Singles, Paper/Live and Stake controls, ABOVE the legs, so long slips need no scrolling. The full Send button stays at the bottom. Sent slips show Duplicate / Remove from list at the top.
+  4. **Copy into... / Merge into... a whole slip:** the old `Copy` is renamed **Duplicate** (new slip). **Copy into...** copies all legs into a chosen open slip and keeps the source. **Merge into...** does the same and deletes the source after `Merge "A" into "B"? "A" will be deleted.`. Both use the new atomic server op `POST /api/slip-draft/merge` (`opMerge` in `netlify/lib/draft.mjs`): target update + optional source delete in ONE conditional book write. It refuses if either slip is sent or being sent (409), refuses a result over `MAX_LEGS = 200` (422), keeps the target's own leg on a `line_id` clash, keeps the target's mode / paper-live / stake, and returns `{added, skipped, conflicts, deleted}` for the toast. The picker marks a LIVE target with a warning when the source is paper, and asks before copying/merging paper legs into a LIVE slip. Offline / no-passcode devices do the same locally and sync later.
+  5. **Readable slip names at 360 px:** collapsed names wrap to 2 lines instead of being cut to "High chance · all game...".
+- `slips.js` 1.2 -> 1.3 (`combo_send_block_test.mjs` version pin updated). No change to Send, the intake, the trade bot or Quick Slips.
+- Tests: `slip_draft_test.mts` 94 checks (15 new merge checks); new `tests/slip_ux_ui.py` browser test (360 px phone, 32 checks). See `docs/QUEUED-SLIP.md`.
 
 ## Dec 19 2026, ~12:05 PM ET (CTO Bot): Quick slips v1.4: per-player-per-category dedup, no combined-chance/per-game caps, multi-TD (KXNFLTD) YES & NO
 - James (t1221u, t1223u): fixed three Quick Slips issues introduced in v1.3 / missing TD coverage:

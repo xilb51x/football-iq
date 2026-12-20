@@ -8,7 +8,10 @@
 // v1.1 (Dec 18 2026): the Sent section asks /api/slips?ids= for its own sent slips, so a placed slip no longer keeps its
 //   send-time "received" once it falls out of the store's newest 100.
 "use strict";
-const SLIPS_JS_VERSION = "1.2";   // 1.2 (Dec 19 2026): Send refuses a combo Kalshi would refuse (kalshi_combo.js)
+const SLIPS_JS_VERSION = "1.3";   // 1.2 (Dec 19 2026): Send refuses a combo Kalshi would refuse (kalshi_combo.js)
+// 1.3 (Dec 19 2026, branch, not deployed): Slip tab UX. Row PAPER/LIVE tag is a tap toggle; row "Add here" is a quick Submit
+//   (same submit(id), same checks, same LIVE confirm); expanded slips get an action bar at the TOP (Rename, Duplicate, Copy into,
+//   Merge into, Delete + mode / paper-live / stake); Copy into / Merge into whole slips go through the atomic /api/slip-draft/merge.
 
 const LS_BOOK = "fiq.book.v2", LS_SETTLE = "fiq.draft.settle2", LS_PENDING = "fiq.pendingSlip2", LS_OPEN = "fiq.qs.open", LS_PASS = "fiq.slipPasscode";
 const COMBO_MIN = 2;                         // Kalshi combo minimum (KXMVECROSSCATEGORY size_min 2)
@@ -21,7 +24,7 @@ const SHORT_STAT = { "pass att": "pass att", "completions": "cmp", "pass yds": "
 const B = {
   slips: [], rev: 0, active: null, tomb: [],            // tomb = ids deleted here that the server still has to hear about
   open: new Set(), ready: false, pushing: new Set(), again: new Set(), timers: new Map(), sending: new Set(),
-  msgs: new Map(), bot: new Map(), botAt: 0, menu: null, env: null, state: "off", sentOpen: false,
+  msgs: new Map(), bot: new Map(), botAt: 0, menu: null, pick: null, env: null, state: "off", sentOpen: false,
 };
 
 // ---------- small helpers ----------
@@ -206,6 +209,104 @@ function copySlip(sl) {
   const c = createSlip(`${sl.name} copy`, { mode: sl.mode, paper: sl.paper, stake_usd: sl.stake_usd, legs: sl.legs.map(l => ({ ...l })) });
   if (c) toast(`Copied to ${c.name}`);
 }
+const MAX_LEGS_UI = 200;
+const isBusy = sl => sl.status === "submitting" || B.sending.has(sl.id);
+// Row PAPER <-> LIVE toggle (and nothing else changes). Locked while the slip is being sent.
+function togglePaper(sl) {
+  if (sl.status === "sent" || isBusy(sl)) return;
+  sl.paper = !sl.paper; touch(sl);
+  toast(`${sl.name}: ${sl.paper ? "PAPER (practice, no real money)" : "LIVE (real money when sent)"}`, !sl.paper);
+}
+// Quick Submit on a collapsed row: exactly the expanded Send path (submit(id): sendBlocker checks, LIVE confirmation prompt,
+// one server slip_id). A refusal is also shown as a toast, because the in-slip message is hidden while the slip is folded.
+async function quickSubmit(id) {
+  const sl = slipById(id); if (!sl || sl.status === "sent") return;
+  if (isBusy(sl)) { toast(`${sl.name} is being sent already.`, true); return; }
+  const why = sendBlocker(sl);
+  if (why) { toast(`${sl.name}: ${why}`, true); SENT_FLASH(id, why, true); return; }
+  await submit(id);
+  const after = slipById(id), m = B.msgs.get(id);
+  if (after && after.status !== "sent" && m && m.err) toast(`${sl.name}: ${m.text}`, true);
+}
+// What copying `from` into `to` would do (same rules as the server op): target keeps its leg on a line_id clash.
+function mergePreview(from, to) {
+  const have = new Map(to.legs.map(l => [l.line_id, l]));
+  let added = 0, skipped = 0, conflicts = 0;
+  for (const l of from.legs) {
+    const t = have.get(l.line_id);
+    if (t) { skipped++; if (t.side !== l.side || Number(t.threshold) !== Number(l.threshold)) conflicts++; } else { have.set(l.line_id, l); added++; }
+  }
+  return { added, skipped, conflicts, total: to.legs.length + added };
+}
+function mergeCountsText(to, r) {
+  const bits = [`${plural(r.added, "leg")} added to ${to.name}`];
+  if (r.skipped) bits.push(`${r.skipped} skipped (already in ${to.name}${r.conflicts ? `, ${r.conflicts} with a different pick, kept ${to.name}'s` : ""})`);
+  return bits.join(", ");
+}
+// Copy into (keep source) / Merge into (delete source) the whole slip. Online: one atomic server write
+// (POST /api/slip-draft/merge). Offline / no sync: done on this device and saved later like any other edit.
+async function slipInto(fromId, toId, merge) {
+  const from = slipById(fromId), to = slipById(toId);
+  if (!from || !to || from.id === to.id) return;
+  const verb = merge ? "Merge" : "Copy";
+  for (const x of [from, to]) {
+    if (x.status === "sent") { toast(`"${x.name}" was already sent and is read-only.`, true); return; }
+    if (isBusy(x)) { toast(`"${x.name}" is being sent right now.`, true); return; }
+  }
+  const pv = mergePreview(from, to);
+  if (pv.total > MAX_LEGS_UI) { toast(`${to.name} would have ${pv.total} legs (max ${MAX_LEGS_UI}). Remove some first.`, true); return; }
+  const liveWarn = from.paper && !to.paper ? ` Note: "${to.name}" is LIVE, so these legs become part of a LIVE slip.` : "";
+  if (merge && !confirm(`Merge "${from.name}" into "${to.name}"? "${from.name}" will be deleted. ${plural(pv.added, "leg")} will be added.${liveWarn}`)) return;
+  if (!merge && liveWarn && !confirm(`Copy ${plural(from.legs.length, "leg")} from "${from.name}" into "${to.name}"?${liveWarn}`)) return;
+  B.pick = null;
+  if (syncOn()) {
+    for (const x of [from, to]) { clearTimeout(B.timers.get(x.id)); if (x.dirty || x.rev === 0) await pushSlip(x.id); }
+    const f2 = slipById(fromId), t2 = slipById(toId);
+    if (!f2 || !t2) { toast("One of those slips was deleted somewhere else.", true); renderSlip({ board: true, force: true }); return; }
+    if (f2.dirty || t2.dirty || f2.rev === 0 || t2.rev === 0) { toast("Could not save your latest edits first, so nothing was changed. Try again when online.", true); return; }
+    let r;
+    try { r = await draftCall("POST", "/merge", { from: fromId, to: toId, delete_source: !!merge, by: "page" }); }
+    catch { toast("Offline: nothing was changed. Try again when online.", true); return; }
+    if (r.status !== 200) { toast(r.body.error || `${verb} failed.`, true); if (r.body.book) await pullBook(); return; }
+    const server = r.body.book, keep = new Map(B.slips.map(x => [x.id, x]));
+    B.slips = server.slips.map(sv => { const lo = keep.get(sv.id); return lo && lo.rev === sv.rev && lo.status === sv.status ? Object.assign(lo, { updated_at: sv.updated_at }) : fromServer(sv); });
+    const svIds = new Set(server.slips.map(x => x.id));
+    for (const lo of keep.values()) if (lo.rev === 0 && !svIds.has(lo.id)) B.slips.push(lo);   // made here, not saved yet
+    B.rev = server.rev; B.tomb = B.tomb.filter(x => x !== fromId);
+    if (merge) { B.open.delete(fromId); B.msgs.delete(fromId); if (B.active === fromId) B.active = toId; }
+    B.open.add(toId); saveOpen(); bookSave(); renderSlip({ board: true, force: true });
+    const m = r.body.merge || pv;
+    toast(`${merge ? `Merged "${from.name}" into ${to.name} (${from.name} deleted)` : `Copied from "${from.name}"`}: ${mergeCountsText(to, m)}. ${to.name} keeps its ${to.paper ? "paper" : "LIVE"} mode and stake.`, false);
+    return;
+  }
+  to.legs = [...to.legs, ...from.legs.filter(l => !to.legs.some(t => t.line_id === l.line_id)).map(l => ({ ...l }))];
+  touch(to);
+  if (merge) {
+    B.slips = B.slips.filter(s => s.id !== from.id); B.open.delete(from.id); B.msgs.delete(from.id);
+    if (from.rev > 0) B.tomb = [...new Set([...B.tomb, from.id])];
+    if (B.active === from.id) B.active = to.id;
+  }
+  B.open.add(to.id); saveOpen(); bookSave(); renderSlip({ board: true, force: true }); flushTomb();
+  toast(`${merge ? `Merged "${from.name}" into ${to.name} (${from.name} deleted)` : `Copied from "${from.name}"`}: ${mergeCountsText(to, pv)}.`, false);
+}
+// The target picker under the top action bar.
+function intoPicker(sl) {
+  const merge = B.pick.kind === "merge", others = openSlips().filter(s => s.id !== sl.id && !isBusy(s));
+  const box = el("div", { class: "qinto", role: "group", "aria-label": `${merge ? "Merge" : "Copy"} ${sl.name} into` });
+  box.append(el("div", { class: "qinto-h" }, el("b", { text: `${merge ? "Merge" : "Copy"} "${sl.name}" into…` }),
+    el("span", { class: "muted", text: merge ? " copies all its legs there, then deletes this slip" : " copies all its legs there and keeps this slip" }),
+    el("button", { class: "qbtn txt", type: "button", text: "Cancel", onclick: () => { B.pick = null; renderSlip(); } })));
+  if (!others.length) { box.append(el("p", { class: "muted", text: "No other open slip. Make one with + New first." })); return box; }
+  const row = el("div", { class: "qinto-row" });
+  for (const o of others) {
+    const pv = mergePreview(sl, o);
+    row.append(el("button", { class: `qchip into${o.paper ? "" : " live"}`, type: "button",
+      text: `${o.name} · ${plural(o.legs.length, "leg")} · ${o.paper ? "paper" : "LIVE"}${sl.paper && !o.paper ? " ⚠" : ""} · +${pv.added}`,
+      title: `${pv.added} would be added, ${pv.skipped} already there`, onclick: () => slipInto(sl.id, o.id, merge) }));
+  }
+  box.append(row);
+  return box;
+}
 
 // ---------- rendering ----------
 function pickChips(lineId, side, threshold) {           // which open slips already hold this exact pick (for the picker buttons)
@@ -260,17 +361,28 @@ function slipCard(sl) {
     el("span", { class: "qs-name", text: sl.name }),
     el("span", { class: "qs-n", text: plural(sl.legs.length, "leg") }),
     el("b", { class: "qs-p num", text: sl.mode === "combo" ? (st.p == null ? "–" : pct(st.p)) : "per leg" }),
-    el("span", { class: `qs-tag ${sl.paper ? "paper" : "live"}`, text: sl.paper ? "PAPER" : "LIVE" }),
     sending ? el("span", { class: "qs-state sending", text: "sending…" }) : bad ? el("span", { class: "qs-state warn", text: `⚠ ${bad}` }) : sl.updated_by && sl.updated_by.startsWith("loader") ? el("span", { class: "qs-state bot", text: "bot" }) : null);
-  const pick = el("button", { class: `qs-add${active ? " on" : ""}`, type: "button", "aria-pressed": String(active), title: active ? "New legs are added here" : "Add new legs to this slip", text: active ? "Adding here" : "Add here", onclick: () => setActive(sl.id) });
-  card.append(el("div", { class: "qs-sum" }, tog, pick));
+  const tag = el("button", { class: `qs-tag qtag-btn ${sl.paper ? "paper" : "live"}`, type: "button", disabled: sending,
+    "aria-label": `${sl.name} is ${sl.paper ? "paper" : "LIVE"}. Tap to switch to ${sl.paper ? "LIVE" : "paper"}.`, title: `Tap to switch to ${sl.paper ? "LIVE" : "paper"}`,
+    text: sl.paper ? "PAPER" : "LIVE", onclick: e => { e.stopPropagation(); togglePaper(sl); } });
+  const whyQ = sendBlocker(sl);
+  const qsend = el("button", { class: `qs-add qs-qsend${sl.paper ? "" : " live"}`, type: "button", disabled: sending,
+    "aria-label": `Submit ${sl.name} ${sl.paper ? "paper" : "LIVE"} ${money(sl.stake_usd)}`, title: whyQ ? whyQ : `Submit this slip (${sl.paper ? "paper" : "LIVE"}, ${money(sl.stake_usd)})`,
+    text: sending ? "Sending…" : `Submit${sl.paper ? "" : " LIVE"} ${money(sl.stake_usd)}`, onclick: e => { e.stopPropagation(); quickSubmit(sl.id); } });
+  card.append(el("div", { class: "qs-sum" }, tog, tag, qsend));
   if (!open) return card;
   const body = el("div", { class: "qs-body" });
   if (sl.loaded_note && sl.updated_by && sl.updated_by.startsWith("loader")) body.append(el("p", { class: "qs-note-bot", text: `Pre-loaded: ${sl.loaded_note}` }));
-  const ol = el("ol", { class: "qlegs" });
-  for (const leg of sl.legs) ol.append(legRow(sl, leg, false));
-  body.append(sl.legs.length ? ol : el("p", { class: "muted", text: "No legs yet. Tap any pick on the board to add it here." }));
   const lock = sending;
+  body.append(el("div", { class: "qacts qtop" },
+    el("button", { class: "qbtn txt", type: "button", text: "Rename", disabled: lock, onclick: () => renameSlip(sl) }),
+    el("button", { class: "qbtn txt", type: "button", text: "Duplicate", disabled: lock, title: "Make a new slip with these legs", onclick: () => copySlip(sl) }),
+    el("button", { class: `qbtn txt${B.pick && B.pick.slip === sl.id && B.pick.kind === "copy" ? " on" : ""}`, type: "button", text: "Copy into…", disabled: lock || !sl.legs.length, title: "Copy all legs into another slip (this slip stays)",
+      onclick: () => { B.pick = B.pick && B.pick.slip === sl.id && B.pick.kind === "copy" ? null : { slip: sl.id, kind: "copy" }; renderSlip(); } }),
+    el("button", { class: `qbtn txt${B.pick && B.pick.slip === sl.id && B.pick.kind === "merge" ? " on" : ""}`, type: "button", text: "Merge into…", disabled: lock || !sl.legs.length, title: "Copy all legs into another slip, then delete this slip",
+      onclick: () => { B.pick = B.pick && B.pick.slip === sl.id && B.pick.kind === "merge" ? null : { slip: sl.id, kind: "merge" }; renderSlip(); } }),
+    el("button", { class: "qbtn txt danger", type: "button", text: "Delete", disabled: lock, onclick: () => deleteSlip(sl) })));
+  if (B.pick && B.pick.slip === sl.id) body.append(intoPicker(sl));
   body.append(el("div", { class: "qctl" },
     seg("Mode", [["combo", "Combo"], ["singles", "Singles"]], sl.mode, v => { sl.mode = v; touch(sl); }),
     seg("Paper or live", [["paper", "Paper"], ["live", "Live", "livebtn"]], sl.paper ? "paper" : "live", v => { sl.paper = v === "paper"; touch(sl); })));
@@ -280,6 +392,9 @@ function slipCard(sl) {
   for (const v of [0.5, 5, 10, 25]) srow.append(el("button", { class: `qchip${sl.stake_usd === v ? " on" : ""}`, type: "button", text: money(v), onclick: () => { sl.stake_usd = v; touch(sl); } }));
   srow.append(stake);
   body.append(srow);
+  const ol = el("ol", { class: "qlegs" });
+  for (const leg of sl.legs) ol.append(legRow(sl, leg, false));
+  body.append(sl.legs.length ? ol : el("p", { class: "muted", text: "No legs yet. Tap any pick on the board to add it here." }));
   body.append(el("input", { class: "qnote", type: "text", maxlength: "200", placeholder: "note (optional)", value: sl.note || "", "aria-label": "Note",
     oninput: e => { sl.note = e.target.value; sl.dirty = true; sl.edit++; bookSave(); queueSync(sl.id); } }));
   const why = sendBlocker(sl);
@@ -288,10 +403,7 @@ function slipCard(sl) {
   const fresh = slipFreshNote(sl); if (fresh) body.append(fresh);
   const m = B.msgs.get(sl.id); if (m) body.append(el("p", { class: `qmsg ${m.err ? "err" : "ok"}`, role: "status", text: m.text }));
   const send = el("button", { class: `qsend${sl.paper ? "" : " live"}`, type: "button", disabled: !!why || lock, text: lock ? "Sending…" : `Send ${sl.paper ? "paper" : "LIVE"} ${sl.mode}`, onclick: () => submit(sl.id) });
-  body.append(el("div", { class: "qacts" }, send,
-    el("button", { class: "qbtn txt", type: "button", text: "Rename", onclick: () => renameSlip(sl) }),
-    el("button", { class: "qbtn txt", type: "button", text: "Copy", onclick: () => copySlip(sl) }),
-    el("button", { class: "qbtn txt danger", type: "button", text: "Delete", disabled: lock, onclick: () => deleteSlip(sl) })));
+  body.append(el("div", { class: "qacts" }, send));
   card.append(body);
   return card;
 }
@@ -331,11 +443,11 @@ function sentCard(sl) {
       el("span", { class: `qs-state ${/placed|filled|settled/.test(stText) ? "okst" : /reject|review/.test(stText) ? "bad" : "sent"}`, text: stText }))));
   if (!open) return card;
   const body = el("div", { class: "qs-body" });
+  body.append(el("div", { class: "qacts qtop" },
+    el("button", { class: "qbtn txt", type: "button", text: "Duplicate", title: "Make a new open slip with these legs", onclick: () => copySlip(sl) }),
+    el("button", { class: "qbtn txt danger", type: "button", text: "Remove from list", onclick: () => deleteSlip(sl) })));
   body.append(el("p", { class: "qs-sentline", text: `Sent ${clockET(info.at)} ET · ${info.mode || sl.mode} · ${money(info.stake_usd ?? sl.stake_usd)}${bot && bot.message ? " · " + bot.message : ""}` }));
   const ol = el("ol", { class: "qlegs" }); for (const leg of sl.legs) ol.append(legRow(sl, leg, true)); body.append(ol);
-  body.append(el("div", { class: "qacts" },
-    el("button", { class: "qbtn txt", type: "button", text: "Copy to a new slip", onclick: () => copySlip(sl) }),
-    el("button", { class: "qbtn txt danger", type: "button", text: "Remove from list", onclick: () => deleteSlip(sl) })));
   card.append(body);
   return card;
 }

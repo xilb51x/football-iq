@@ -236,6 +236,65 @@ check((await getStore({ name: "trade-slips" }).list()).blobs.length === 1 && (aw
 const unk = await postSlip(slipFor(pd, crypto.randomUUID(), new Date().toISOString()), prodCtx("", { params: {}, deploy: { context: "something-new" } }));
 check(unk.status === 200 && kicks === 1, "an unknown deploy context behaves like production (fail-safe: a real slip is never swallowed)");
 
+
+// ---- atomic Merge into / Copy into a whole slip (Slip tab UX v1.3, Dec 19 2026)
+{
+  const mk = async (id: string, legs: any[], extra: any = {}) => { const x = await call("PUT", "", { id, base_rev: 0, legs, ...common, ...extra }); check(x.status === 200, "setup " + id); return slipOf(x.body.book, id); };
+  const fake = (n: number, pre = "fake") => Array.from({ length: n }, (_, i) => ({ line_id: pre + "-" + i, key: "", side: "over", threshold: 1 + i, tier: "over" }));
+  await mk("mg-a", [leg(L1, "over", 300), leg(L2, "over", 60)]);
+  await mk("mg-b", [leg(L2, "under", 60), leg(L3, "over", 50)], { paper: false, stake_usd: 5 });
+  let revBefore = (await book()).rev;
+  r = await call("POST", "merge", { from: "mg-a", to: "mg-b" });
+  let tb = slipOf(r.body.book, "mg-b");
+  check(r.status === 200 && r.body.merge.added === 1 && r.body.merge.skipped === 1 && r.body.merge.conflicts === 1 && r.body.merge.deleted === null, "copy into: 1 added, 1 skipped, 1 conflict counted");
+  check(tb.legs.length === 3 && tb.legs.find((l: any) => l.line_id === L2.line_id).side === "under", "copy into: the target keeps its own leg on a line_id conflict");
+  check(tb.paper === false && tb.stake_usd === 5 && tb.mode === "combo", "copy into: the target keeps its LIVE mode and stake");
+  check(!!slipOf(r.body.book, "mg-a") && slipOf(r.body.book, "mg-a").legs.length === 2, "copy into: the source is kept");
+  check(r.body.book.rev === revBefore + 1, "copy into: exactly one book write");
+  r = await call("POST", "merge", { from: "mg-a", to: "mg-b" });
+  check(r.status === 200 && r.body.merge.added === 0 && r.body.merge.skipped === 2, "copy into again: nothing added twice");
+
+  await mk("mg-c", [leg(L4, "over", 40), leg(L1, "over", 300)]);
+  r = await call("POST", "merge", { from: "mg-c", to: "mg-b", delete_source: true });
+  tb = slipOf(r.body.book, "mg-b");
+  check(r.status === 200 && r.body.merge.added === 1 && r.body.merge.skipped === 1 && r.body.merge.deleted === "mg-c" && !slipOf(r.body.book, "mg-c") && tb.legs.length === 4, "merge into: legs copied and the source deleted in the same write");
+
+  r = await call("POST", "merge", { from: "mg-a", to: "mg-a" });
+  check(r.status === 400 && r.body.code === "same_slip", "merge into itself -> 400");
+  r = await call("POST", "merge", { from: "mg-a" });
+  check(r.status === 400, "merge without 'to' -> 400");
+  r = await call("POST", "merge", { from: "mg-a", to: "no-such-slip" });
+  check(r.status === 404 && r.body.code === "gone", "merge into a missing slip -> 404");
+  check((await call("POST", "merge", { from: "mg-a", to: "mg-b" }, prodCtx("merge"), {})).status === 401, "merge without passcode -> 401");
+
+  // submitting guard
+  tb = slipOf(await book(), "mg-b");
+  const clm = await call("POST", "claim", { id: "mg-b", rev: tb.rev });
+  check(clm.status === 200, "setup: target claimed (submitting)");
+  r = await call("POST", "merge", { from: "mg-a", to: "mg-b", delete_source: true });
+  check(r.status === 409 && r.body.code === "submitting" && !!slipOf(await book(), "mg-a"), "merge into a slip being sent -> 409 submitting, source kept");
+  r = await call("POST", "merge", { from: "mg-b", to: "mg-a" });
+  check(r.status === 409 && r.body.code === "submitting", "copy from a slip being sent -> 409 submitting");
+  await call("POST", "release", { id: "mg-b", slip_id: clm.body.claim.slip_id });
+
+  // sent guard
+  tb = slipOf(await book(), "mg-b");
+  const cl2 = await call("POST", "claim", { id: "mg-b", rev: tb.rev });
+  await call("POST", "done", { id: "mg-b", slip_id: cl2.body.claim.slip_id, outcome: "received" });
+  r = await call("POST", "merge", { from: "mg-a", to: "mg-b" });
+  check(r.status === 409 && r.body.code === "sent", "copy into a sent slip -> 409 sent");
+
+  // 200-leg cap
+  await mk("mg-big", fake(150, "big"));
+  await mk("mg-src", fake(60, "src"));
+  r = await call("POST", "merge", { from: "mg-src", to: "mg-big", delete_source: true });
+  check(r.status === 422 && r.body.code === "too_many_legs" && slipOf(await book(), "mg-big").legs.length === 150 && !!slipOf(await book(), "mg-src"), "merge past 200 legs -> 422, nothing changed, source kept");
+  await mk("mg-ok", fake(50, "ok"));
+  r = await call("POST", "merge", { from: "mg-ok", to: "mg-big", delete_source: true });
+  check(r.status === 200 && slipOf(r.body.book, "mg-big").legs.length === 200 && !slipOf(r.body.book, "mg-ok"), "merge to exactly 200 legs is allowed");
+  for (const id of ["mg-a", "mg-b", "mg-big", "mg-src"]) await call("POST", "delete", { id });
+}
+
 await server.stop();
 if (errs.length) { console.error(`\n${errs.length} FAILED`); process.exit(1); }
 console.log("\nall slip_draft checks passed");

@@ -99,3 +99,13 @@ Any other context (including an unexpected value) behaves exactly like productio
 
 ## Undo
 Revert the PR. The `slip-draft` blobs are inert without the page code (`current` is never modified); the `-preview` stores only hold test rows.
+
+
+## Slip tab UX v1.3 (Dec 19 2026, PR #178; merged and deployed Dec 20 2026 after James said go, t1231u)
+- **Row tag = PAPER/LIVE toggle.** `.qtag-btn` on each queued row; tap flips `paper` and saves. Does not expand the slip. Disabled while sending. Sent rows keep a plain read-only tag.
+- **Row Submit.** `.qs-qsend` replaces "Add here". Label `Submit $X` / `Submit LIVE $X` (slip stake, default $0.50). Calls `quickSubmit(id)` -> `submit(id)`, so all `sendBlocker` checks, the one server `slip_id` claim and the LIVE confirmation prompt are unchanged. A refusal is repeated as a warning toast (the in-slip message is hidden while folded). Which slip receives board taps is still chosen with "Adding picks to" (`#addToSel`); the active slip keeps its blue border.
+- **Top action bar** (`.qtop`) on an expanded slip: Rename, Duplicate (was Copy: new slip with the same legs), Copy into..., Merge into..., Delete; then mode, Paper/Live, stake; then the legs. Send stays at the bottom.
+- **Copy into... / Merge into...** open a picker of the other open slips (`Name · N legs · paper/LIVE · +added`; a LIVE target is marked when the source is paper). Merge asks `Merge "A" into "B"? "A" will be deleted.` Copying/merging a paper slip into a LIVE slip asks first.
+- **Server:** `POST /api/slip-draft/merge` body `{from, to, delete_source?, by?}` (passcode). `delete_source: true` = merge. One conditional book write. 400 same slip / bad body, 404 missing slip, 409 `sent` / `submitting` if either slip is sent or being sent, 422 `too_many_legs` if the result would pass 200. Target keeps its own leg when both hold the same `line_id`; keeps its mode, paper/live and stake. Response adds `merge: {added, skipped, conflicts, deleted}`. The page saves unsaved edits of both slips first; if that fails (offline) nothing changes.
+- **Names on phones:** at <= 420 px the collapsed slip name wraps to 2 lines.
+- **Tests:** `tests/slip_draft_test.mts` adds 15 merge checks (copy into, conflict kept, target mode/stake kept, source kept/deleted, one write, same slip, missing, passcode, submitting, sent, 200 cap). `tests/slip_ux_ui.py` (needs `tests/queued_slip_harness.mts` on a fresh blobs dir) checks the row toggle, quick Submit (paper sends once; LIVE asks; refusal toast), top bar position, Copy into, Merge into with cancel, long names at 360 px, Sent read-only.

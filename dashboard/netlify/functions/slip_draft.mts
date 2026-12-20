@@ -4,6 +4,7 @@
 //                                       base_rev 0 = a new slip the page made. 409 stale / sent / submitting, 404 gone (deleted elsewhere).
 //   POST /api/slip-draft/create         {name?, from?}  new empty slip, or a copy of slip `from` (a sent slip too)
 //   POST /api/slip-draft/delete         {id}
+//   POST /api/slip-draft/merge        {from, to, delete_source?}  copy ALL legs of from into open slip to in one write; delete_source = merge (source deleted)
 //   POST /api/slip-draft/move           {from, to (slip id or "new"), line_id, copy?}  move or copy one leg between slips
 //   POST /api/slip-draft/load           a bot/script loads legs: {slip?: id-or-name, legs:[{player,stat,side,threshold,team?,game_id?} | {line_id,side,threshold}],
 //                                        mode?, paper?, stake_usd?, note?, replace?, strict?, by?, loaded_note?}
@@ -18,10 +19,10 @@ import { gate, json } from "../lib/auth.mjs";
 import { SLATE_KEY } from "../lib/slips.mjs";
 import { loadFullDist } from "../lib/full_dist.mjs";
 import { storeName, isPreview } from "../lib/env_guard.mjs";
-import { BOOK_KEY, LEGACY_KEY, newBook, migrateLegacy, opPut, opCreate, opDelete, opMove, opLoad, opClaim, opDone, opRelease, resolveLegs, publicBook } from "../lib/draft.mjs";
+import { BOOK_KEY, LEGACY_KEY, newBook, migrateLegacy, opPut, opCreate, opDelete, opMove, opMerge, opLoad, opClaim, opDone, opRelease, resolveLegs, publicBook } from "../lib/draft.mjs";
 
 const MAX_BODY = 64 * 1024;
-const OPS: Record<string, any> = { put: opPut, create: opCreate, delete: opDelete, move: opMove, claim: opClaim, done: opDone, release: opRelease };
+const OPS: Record<string, any> = { put: opPut, create: opCreate, delete: opDelete, move: opMove, merge: opMerge, claim: opClaim, done: opDone, release: opRelease };
 
 // The book, or the migrated v1 single draft, or an empty book. `exists` is false until the book has been written once.
 async function readBook(store: any) {
@@ -76,6 +77,7 @@ export default async (req: Request, context: Context) => {
     if (!w.modified) continue;      // lost a race: re-read and re-apply (a stale rev then comes back as 409)
     if (resolved) out.rejected = resolved.rejected;
     if (res.created) out.created = true;
+    if (res.merge) out.merge = res.merge;
     return reply(out);
   }
   return reply({ error: "the queued slips are busy, try again", code: "busy" }, 409);

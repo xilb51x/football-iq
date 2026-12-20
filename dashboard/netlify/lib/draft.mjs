@@ -193,6 +193,39 @@ export function opMove(cur, body, now = Date.now()) {
   return { book: withBook(b, now, out, b.seq), slip: nTo, from: nFrom };
 }
 
+// Copy ALL legs of one slip into another open slip in ONE book write (atomic). delete_source: true = "Merge into" (the source is
+// deleted in the same write); otherwise "Copy into" (the source is kept). Op-based (no base_rev): never loses to a stale page.
+// Rules: both slips must exist and differ; neither may be sent or being sent (live claim); the target keeps its own leg when both
+// slips hold the same line_id (the source's leg is skipped, even if side/threshold differ); the target keeps its mode, paper/live and
+// stake; the result may not exceed MAX_LEGS. Returns { added, skipped, conflicts, deleted }.
+export function opMerge(cur, body, now = Date.now()) {
+  const book = cur || newBook(now);
+  if (!body || typeof body.from !== "string" || typeof body.to !== "string") return refuse(400, "bad_body", "from and to (slip ids) are required", book);
+  const from = find(book, body.from), to = find(book, body.to);
+  if (!from) return refuse(404, "gone", "the slip to copy from was not found", book);
+  if (!to) return refuse(404, "gone", "the slip to copy into was not found", book);
+  if (from.id === to.id) return refuse(400, "same_slip", "pick a different slip to copy into", book);
+  for (const x of [from, to]) {
+    if (isSent(x)) return refuse(409, "sent", `"${x.name}" was already sent and is read-only`, book);
+    if (claimLive(x, now)) return refuse(409, "submitting", `"${x.name}" is being sent right now`, book);
+  }
+  const have = new Map(to.legs.map(l => [l.line_id, l]));
+  const legs = to.legs.map(l => ({ ...l }));
+  let added = 0, skipped = 0, conflicts = 0;
+  for (const l of from.legs) {
+    const t = have.get(l.line_id);
+    if (t) { skipped++; if (t.side !== l.side || Number(t.threshold) !== Number(l.threshold)) conflicts++; continue; }
+    legs.push({ ...l }); have.set(l.line_id, l); added++;
+  }
+  if (legs.length > MAX_LEGS) return refuse(422, "too_many_legs", `"${to.name}" would have ${legs.length} legs (max ${MAX_LEGS}); remove some first`, book);
+  const del = !!body.delete_source;
+  const nTo = added ? touch({ ...to, legs, status: "open", pending: null }, clip(body.by, 40) || "page", now) : to;
+  let slips = book.slips.map(x => x.id === nTo.id ? nTo : x);
+  if (del) slips = slips.filter(x => x.id !== from.id);
+  const changed = added || del;
+  return { book: changed ? withBook(book, now, slips) : book, slip: nTo, merge: { added, skipped, conflicts, deleted: del ? from.id : null } };
+}
+
 // Find a slate line for a loader leg spec. Returns {line} or {error}.
 export function resolveSpec(spec, slate, dist) {
   if (!spec || typeof spec !== "object") return { error: "not an object" };
