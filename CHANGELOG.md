@@ -1,5 +1,18 @@
 # Changelog (Football IQ)
 
+## Dec 20 2026, ~4:15 PM ET (Claude): the dashboard shows when the projections were last updated, with a stale flag
+- James: "make it available on the dashboard when the last update was run so a user can confirm the latest data is present before placing a slip".
+- New `dashboard/web/freshness.js` v1.0 (pure helpers, display only, never blocks Send, no market data):
+  - Header line: "Projections updated <day time> ET · checked <time> ET · ✓ Up to date", or "⚠ Stale: ..." in red.
+  - Stale means a game that hasn't kicked off is 75 min or less from kickoff without its after-inactives update (that update normally runs ~90 min before kickoff), or the page hasn't reached the server for 6 minutes (it checks every 2).
+  - Each game card: "Updated <time> after inactives", "Published <time>. After-inactives update ~<time>", or the stale text with a red "not updated after inactives" badge.
+  - Each slip card, above Send: "Leg projections updated <time>" (oldest leg game), "Quick slip legs picked <time>", and a red line naming any leg game not updated after inactives.
+- `dashboard/web/app.js` v1.2: `renderFreshness()` on load, after every 2-minute check and every minute; `S.lastCheck` set on each good check.
+- `dashboard/web/autoslip.js` v1.7: stamps `sl.auto_at` when Quick slips build or re-pick a slip.
+- `dashboard/web/slips.js`: `slipFreshNote()` on the slip card. `index.html`: `#freshness` line, loads freshness.js. `style.css`: red stale styles.
+- `football-writeup-audit.yml` v2.0: also runs on freshness.js, index.html and style.css.
+- Tests: new `dashboard/tests/freshness_test.mjs` (13); `slate_refresh_test.mjs` 14; `autoslip_test.mjs` 72. All dashboard tests pass.
+
 ## Dec 20 2026, ~12:50 PM ET (Claude): the dashboard picks up new projections by itself and re-picks Quick slips
 - James: "The updates for the football iq dashboard and native lists should be automatically updating and then re updating our legs if it changes the football metrics". Before: the box/Actions jobs refreshed and republished the slate on their schedules (football-db crons around every kickoff, post-inactives windows), but an open dashboard loaded the slate once and never looked again, and saved Quick slips kept the legs they were built with.
 - `dashboard/web/app.js` v1.1: checks `/data/slate.json?meta=1` every 2 minutes (small change marker: generated_at, export_version, week, full-dist); on a change it reloads the slate, redraws the board and slips, and shows "New projections loaded (time ET); re-picked N Quick slips".

@@ -461,3 +461,10 @@ details.gb-sec[open] > summary.stat::after { content: "▴"; }
 .quick-slips .qs-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .quick-slips .qs-btns { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px; }
 .quick-slips .qs-note { margin: 4px 0 0; opacity: .75; }
+/* Dec 20 2026: freshness line (freshness.js) */
+.fresh { margin-top: 4px; font-weight: 600; }
+.fresh.ok { color: var(--muted, #6b7280); }
+.fresh.stale, .game-fresh.stale, .qfresh.stale b { color: #e5484d; }
+.badge.stale { background: #e5484d; color: #fff; }
+.game-fresh { display: block; width: 100%; font-size: 12px; color: var(--muted, #6b7280); }
+.qfresh { margin: 6px 0; color: var(--muted, #6b7280); }
