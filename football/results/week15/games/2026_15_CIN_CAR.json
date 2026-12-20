@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_15_CIN_CAR",
+ "graded_at_et": "2026-12-20 18:48",
+ "model_version": "published-50433946824",
+ "source": "full",
+ "pred_winner": "CAR",
+ "actual_winner": "CAR",
+ "winner_right": true,
+ "margin_abs_err": 23.2,
+ "total_abs_err": 14.0,
+ "n_lines": 64,
+ "floor_hit": {
+  "rate": 0.9841,
+  "n": 63
+ },
+ "pred_hit": {
+  "rate": 0.6032,
+  "n": 63
+ },
+ "within_range": {
+  "rate": 0.8254,
+  "n": 63
+ },
+ "td_hit": {
+  "rate": 1.0,
+  "n": 1
+ }
+}

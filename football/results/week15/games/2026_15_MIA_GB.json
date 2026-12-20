@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_15_MIA_GB",
+ "graded_at_et": "2026-12-20 18:48",
+ "model_version": "published-50433946824",
+ "source": "full",
+ "pred_winner": "GB",
+ "actual_winner": "GB",
+ "winner_right": true,
+ "margin_abs_err": 14.0,
+ "total_abs_err": 10.0,
+ "n_lines": 54,
+ "floor_hit": {
+  "rate": 0.9149,
+  "n": 47
+ },
+ "pred_hit": {
+  "rate": 0.4681,
+  "n": 47
+ },
+ "within_range": {
+  "rate": 0.8085,
+  "n": 47
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

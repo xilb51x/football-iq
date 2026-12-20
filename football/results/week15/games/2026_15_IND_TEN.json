@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_15_IND_TEN",
+ "graded_at_et": "2026-12-20 18:48",
+ "model_version": "published-50433946824",
+ "source": "full",
+ "pred_winner": "TEN",
+ "actual_winner": "TEN",
+ "winner_right": true,
+ "margin_abs_err": 1.4,
+ "total_abs_err": 10.0,
+ "n_lines": 37,
+ "floor_hit": {
+  "rate": 0.9722,
+  "n": 36
+ },
+ "pred_hit": {
+  "rate": 0.6667,
+  "n": 36
+ },
+ "within_range": {
+  "rate": 0.6944,
+  "n": 36
+ },
+ "td_hit": {
+  "rate": 0.0,
+  "n": 1
+ }
+}

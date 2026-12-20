@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_15_NO_TB",
+ "graded_at_et": "2026-12-20 18:48",
+ "model_version": "published-50433946824",
+ "source": "full",
+ "pred_winner": "TB",
+ "actual_winner": "NO",
+ "winner_right": false,
+ "margin_abs_err": 14.9,
+ "total_abs_err": 7.0,
+ "n_lines": 49,
+ "floor_hit": {
+  "rate": 0.8723,
+  "n": 47
+ },
+ "pred_hit": {
+  "rate": 0.5319,
+  "n": 47
+ },
+ "within_range": {
+  "rate": 0.766,
+  "n": 47
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

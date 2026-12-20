@@ -1,47 +1,97 @@
 {
- "generated_at_et": "2026-12-20 09:03",
+ "generated_at_et": "2026-12-20 18:49",
  "note": "Post-game check: published pre-kickoff numbers vs what happened. Football metrics only.",
  "weeks": [
   {
    "season": 2026,
    "week": 15,
    "graded_game_ids": [
-    "2026_15_CHI_BUF",
-    "2026_15_SEA_PHI",
-    "2026_15_SF_LAC"
-   ],
-   "last_graded_at_et": "2026-12-20 09:02",
-   "winner_right": "3/3",
-   "totals": {
-    "floor_hit": {
-     "rate": 0.9941,
-     "n": 168
-    },
-    "pred_hit": {
-     "rate": 0.6488,
-     "n": 168
-    },
-    "within_range": {
-     "rate": 0.8631,
-     "n": 168
-    }
-   },
-   "pending": [
     "2026_15_ATL_WAS",
     "2026_15_BAL_PIT",
+    "2026_15_CHI_BUF",
     "2026_15_CIN_CAR",
     "2026_15_CLE_NYG",
     "2026_15_IND_TEN",
     "2026_15_JAX_HOU",
     "2026_15_MIA_GB",
     "2026_15_NO_TB",
-    "2026_15_NYJ_ARI",
-    "2026_15_DAL_LA",
-    "2026_15_DEN_LV",
-    "2026_15_DET_MIN",
-    "2026_15_NE_KC"
+    "2026_15_SEA_PHI",
+    "2026_15_SF_LAC"
    ],
+   "last_graded_at_et": "2026-12-20 18:48",
+   "winner_right": "7/11",
+   "totals": {
+    "floor_hit": {
+     "rate": 0.9483,
+     "n": 580
+    },
+    "pred_hit": {
+     "rate": 0.5586,
+     "n": 580
+    },
+    "within_range": {
+     "rate": 0.8155,
+     "n": 580
+    }
+   },
+   "pending": [],
    "games": {
+    "2026_15_ATL_WAS": {
+     "game_id": "2026_15_ATL_WAS",
+     "graded_at_et": "2026-12-20 18:48",
+     "model_version": "published-50433946824",
+     "source": "full",
+     "pred_winner": "WAS",
+     "actual_winner": "ATL",
+     "winner_right": false,
+     "margin_abs_err": 5.4,
+     "total_abs_err": 1.0,
+     "n_lines": 53,
+     "floor_hit": {
+      "rate": 0.9038,
+      "n": 52
+     },
+     "pred_hit": {
+      "rate": 0.5769,
+      "n": 52
+     },
+     "within_range": {
+      "rate": 0.75,
+      "n": 52
+     },
+     "td_hit": {
+      "rate": 0.0,
+      "n": 1
+     }
+    },
+    "2026_15_BAL_PIT": {
+     "game_id": "2026_15_BAL_PIT",
+     "graded_at_et": "2026-12-20 18:48",
+     "model_version": "published-50433946824",
+     "source": "full",
+     "pred_winner": "BAL",
+     "actual_winner": "TIE",
+     "winner_right": false,
+     "margin_abs_err": 0.4,
+     "total_abs_err": 16.0,
+     "n_lines": 65,
+     "floor_hit": {
+      "rate": 0.9385,
+      "n": 65
+     },
+     "pred_hit": {
+      "rate": 0.4615,
+      "n": 65
+     },
+     "within_range": {
+      "rate": 0.8308,
+      "n": 65
+     },
+     "td_hit": {
+      "rate": null,
+      "n": 0
+     }
+    },
     "2026_15_CHI_BUF": {
      "game_id": "2026_15_CHI_BUF",
      "graded_at_et": "2026-12-20 09:02",
@@ -68,6 +118,174 @@
      "td_hit": {
       "rate": 0.0,
       "n": 1
+     }
+    },
+    "2026_15_CIN_CAR": {
+     "game_id": "2026_15_CIN_CAR",
+     "graded_at_et": "2026-12-20 18:48",
+     "model_version": "published-50433946824",
+     "source": "full",
+     "pred_winner": "CAR",
+     "actual_winner": "CAR",
+     "winner_right": true,
+     "margin_abs_err": 23.2,
+     "total_abs_err": 14.0,
+     "n_lines": 64,
+     "floor_hit": {
+      "rate": 0.9841,
+      "n": 63
+     },
+     "pred_hit": {
+      "rate": 0.6032,
+      "n": 63
+     },
+     "within_range": {
+      "rate": 0.8254,
+      "n": 63
+     },
+     "td_hit": {
+      "rate": 1.0,
+      "n": 1
+     }
+    },
+    "2026_15_CLE_NYG": {
+     "game_id": "2026_15_CLE_NYG",
+     "graded_at_et": "2026-12-20 18:48",
+     "model_version": "published-50433946824",
+     "source": "full",
+     "pred_winner": "CLE",
+     "actual_winner": "NYG",
+     "winner_right": false,
+     "margin_abs_err": 8.5,
+     "total_abs_err": 11.0,
+     "n_lines": 49,
+     "floor_hit": {
+      "rate": 0.9375,
+      "n": 48
+     },
+     "pred_hit": {
+      "rate": 0.4167,
+      "n": 48
+     },
+     "within_range": {
+      "rate": 0.8125,
+      "n": 48
+     },
+     "td_hit": {
+      "rate": 1.0,
+      "n": 1
+     }
+    },
+    "2026_15_IND_TEN": {
+     "game_id": "2026_15_IND_TEN",
+     "graded_at_et": "2026-12-20 18:48",
+     "model_version": "published-50433946824",
+     "source": "full",
+     "pred_winner": "TEN",
+     "actual_winner": "TEN",
+     "winner_right": true,
+     "margin_abs_err": 1.4,
+     "total_abs_err": 10.0,
+     "n_lines": 37,
+     "floor_hit": {
+      "rate": 0.9722,
+      "n": 36
+     },
+     "pred_hit": {
+      "rate": 0.6667,
+      "n": 36
+     },
+     "within_range": {
+      "rate": 0.6944,
+      "n": 36
+     },
+     "td_hit": {
+      "rate": 0.0,
+      "n": 1
+     }
+    },
+    "2026_15_JAX_HOU": {
+     "game_id": "2026_15_JAX_HOU",
+     "graded_at_et": "2026-12-20 18:48",
+     "model_version": "published-50433946824",
+     "source": "full",
+     "pred_winner": "JAX",
+     "actual_winner": "JAX",
+     "winner_right": true,
+     "margin_abs_err": 5.4,
+     "total_abs_err": 18.0,
+     "n_lines": 65,
+     "floor_hit": {
+      "rate": 0.9074,
+      "n": 54
+     },
+     "pred_hit": {
+      "rate": 0.4815,
+      "n": 54
+     },
+     "within_range": {
+      "rate": 0.8333,
+      "n": 54
+     },
+     "td_hit": {
+      "rate": null,
+      "n": 0
+     }
+    },
+    "2026_15_MIA_GB": {
+     "game_id": "2026_15_MIA_GB",
+     "graded_at_et": "2026-12-20 18:48",
+     "model_version": "published-50433946824",
+     "source": "full",
+     "pred_winner": "GB",
+     "actual_winner": "GB",
+     "winner_right": true,
+     "margin_abs_err": 14.0,
+     "total_abs_err": 10.0,
+     "n_lines": 54,
+     "floor_hit": {
+      "rate": 0.9149,
+      "n": 47
+     },
+     "pred_hit": {
+      "rate": 0.4681,
+      "n": 47
+     },
+     "within_range": {
+      "rate": 0.8085,
+      "n": 47
+     },
+     "td_hit": {
+      "rate": null,
+      "n": 0
+     }
+    },
+    "2026_15_NO_TB": {
+     "game_id": "2026_15_NO_TB",
+     "graded_at_et": "2026-12-20 18:48",
+     "model_version": "published-50433946824",
+     "source": "full",
+     "pred_winner": "TB",
+     "actual_winner": "NO",
+     "winner_right": false,
+     "margin_abs_err": 14.9,
+     "total_abs_err": 7.0,
+     "n_lines": 49,
+     "floor_hit": {
+      "rate": 0.8723,
+      "n": 47
+     },
+     "pred_hit": {
+      "rate": 0.5319,
+      "n": 47
+     },
+     "within_range": {
+      "rate": 0.766,
+      "n": 47
+     },
+     "td_hit": {
+      "rate": null,
+      "n": 0
      }
     },
     "2026_15_SEA_PHI": {

@@ -1,38 +1,98 @@
 {
- "2026_15_SF_LAC": {
-  "source": "football-publish artifact",
-  "run": 50186086635,
-  "artifact": "football-publish-window-tnf-50186086635",
-  "kind": "post_inactives",
-  "variant": "old",
-  "asof_et": "2026-12-17 18:47",
-  "kickoff_et": "2026-12-17 20:15",
-  "model_version": "published-50186086635_post_inactives",
-  "lines": 63,
-  "sha": "11c7b2b"
- },
- "2026_15_SEA_PHI": {
+ "2026_15_ATL_WAS": {
   "source": "football-publish artifact",
   "run": 50433946824,
   "artifact": "football-publish-full--50433946824",
   "kind": "full",
   "variant": "old",
   "asof_et": "2026-12-18 22:01",
-  "kickoff_et": "2026-12-19 17:00",
+  "kickoff_et": "2026-12-20 13:00",
   "model_version": "published-50433946824",
   "lines": 53,
   "sha": "4bfd656"
  },
- "2026_15_CHI_BUF": {
+ "2026_15_BAL_PIT": {
   "source": "football-publish artifact",
   "run": 50433946824,
   "artifact": "football-publish-full--50433946824",
   "kind": "full",
   "variant": "old",
   "asof_et": "2026-12-18 22:01",
-  "kickoff_et": "2026-12-19 20:20",
+  "kickoff_et": "2026-12-20 13:00",
   "model_version": "published-50433946824",
-  "lines": 56,
+  "lines": 65,
+  "sha": "4bfd656"
+ },
+ "2026_15_CIN_CAR": {
+  "source": "football-publish artifact",
+  "run": 50433946824,
+  "artifact": "football-publish-full--50433946824",
+  "kind": "full",
+  "variant": "old",
+  "asof_et": "2026-12-18 22:01",
+  "kickoff_et": "2026-12-20 13:00",
+  "model_version": "published-50433946824",
+  "lines": 64,
+  "sha": "4bfd656"
+ },
+ "2026_15_CLE_NYG": {
+  "source": "football-publish artifact",
+  "run": 50433946824,
+  "artifact": "football-publish-full--50433946824",
+  "kind": "full",
+  "variant": "old",
+  "asof_et": "2026-12-18 22:01",
+  "kickoff_et": "2026-12-20 13:00",
+  "model_version": "published-50433946824",
+  "lines": 49,
+  "sha": "4bfd656"
+ },
+ "2026_15_IND_TEN": {
+  "source": "football-publish artifact",
+  "run": 50433946824,
+  "artifact": "football-publish-full--50433946824",
+  "kind": "full",
+  "variant": "old",
+  "asof_et": "2026-12-18 22:01",
+  "kickoff_et": "2026-12-20 13:00",
+  "model_version": "published-50433946824",
+  "lines": 37,
+  "sha": "4bfd656"
+ },
+ "2026_15_JAX_HOU": {
+  "source": "football-publish artifact",
+  "run": 50433946824,
+  "artifact": "football-publish-full--50433946824",
+  "kind": "full",
+  "variant": "old",
+  "asof_et": "2026-12-18 22:01",
+  "kickoff_et": "2026-12-20 13:00",
+  "model_version": "published-50433946824",
+  "lines": 65,
+  "sha": "4bfd656"
+ },
+ "2026_15_MIA_GB": {
+  "source": "football-publish artifact",
+  "run": 50433946824,
+  "artifact": "football-publish-full--50433946824",
+  "kind": "full",
+  "variant": "old",
+  "asof_et": "2026-12-18 22:01",
+  "kickoff_et": "2026-12-20 13:00",
+  "model_version": "published-50433946824",
+  "lines": 54,
+  "sha": "4bfd656"
+ },
+ "2026_15_NO_TB": {
+  "source": "football-publish artifact",
+  "run": 50433946824,
+  "artifact": "football-publish-full--50433946824",
+  "kind": "full",
+  "variant": "old",
+  "asof_et": "2026-12-18 22:01",
+  "kickoff_et": "2026-12-20 13:00",
+  "model_version": "published-50433946824",
+  "lines": 49,
   "sha": "4bfd656"
  }
 }

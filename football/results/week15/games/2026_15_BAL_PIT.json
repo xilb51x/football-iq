@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_15_BAL_PIT",
+ "graded_at_et": "2026-12-20 18:48",
+ "model_version": "published-50433946824",
+ "source": "full",
+ "pred_winner": "BAL",
+ "actual_winner": "TIE",
+ "winner_right": false,
+ "margin_abs_err": 0.4,
+ "total_abs_err": 16.0,
+ "n_lines": 65,
+ "floor_hit": {
+  "rate": 0.9385,
+  "n": 65
+ },
+ "pred_hit": {
+  "rate": 0.4615,
+  "n": 65
+ },
+ "within_range": {
+  "rate": 0.8308,
+  "n": 65
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

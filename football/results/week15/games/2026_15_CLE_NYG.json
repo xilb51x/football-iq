@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_15_CLE_NYG",
+ "graded_at_et": "2026-12-20 18:48",
+ "model_version": "published-50433946824",
+ "source": "full",
+ "pred_winner": "CLE",
+ "actual_winner": "NYG",
+ "winner_right": false,
+ "margin_abs_err": 8.5,
+ "total_abs_err": 11.0,
+ "n_lines": 49,
+ "floor_hit": {
+  "rate": 0.9375,
+  "n": 48
+ },
+ "pred_hit": {
+  "rate": 0.4167,
+  "n": 48
+ },
+ "within_range": {
+  "rate": 0.8125,
+  "n": 48
+ },
+ "td_hit": {
+  "rate": 1.0,
+  "n": 1
+ }
+}

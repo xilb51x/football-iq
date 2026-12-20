@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_15_JAX_HOU",
+ "graded_at_et": "2026-12-20 18:48",
+ "model_version": "published-50433946824",
+ "source": "full",
+ "pred_winner": "JAX",
+ "actual_winner": "JAX",
+ "winner_right": true,
+ "margin_abs_err": 5.4,
+ "total_abs_err": 18.0,
+ "n_lines": 65,
+ "floor_hit": {
+  "rate": 0.9074,
+  "n": 54
+ },
+ "pred_hit": {
+  "rate": 0.4815,
+  "n": 54
+ },
+ "within_range": {
+  "rate": 0.8333,
+  "n": 54
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}
