@@ -33,6 +33,8 @@ from qb_reconfirm import E2N, http_json, same_qb, short_name
 ET = ZoneInfo('America/New_York')
 TEAMS_URL = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams'
 DEPTH_URL = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/{id}/depthcharts'
+ROSTER_URL = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/{id}/roster'
+_ROSTER_OUT = ('injuredReserveOrOut', 'suspended', 'practiceSquad')
 INJ_URL = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries'
 ABBR = {**E2N, 'JAC': 'JAX'}
 # Statuses that mean this QB will not start. Questionable and probable stay.
@@ -170,6 +172,21 @@ def qb_block_status(qb, league_rows):
             if blocked:
                 return blocked
     return None
+
+
+def roster_out_names(data):
+    """Names in the ESPN team roster's IR/out, suspended and practice-squad groups (the roster gate's Source A).
+    Dec 20 2026: Malik Willis (MIA, IR since Dec 11) stayed QB1 on ESPN's depth chart and off the weekly injury report,
+    so qb_notes_auto wrote him and the roster gate then stopped the build. An unreadable roster returns an empty set."""
+    out = set()
+    if not isinstance(data, dict) or data.get('_error') or data.get('_404'):
+        return out
+    for g in data.get('athletes') or []:
+        if isinstance(g, dict) and g.get('position') in _ROSTER_OUT:
+            for x in g.get('items') or []:
+                if isinstance(x, dict) and x.get('fullName'):
+                    out.add(x['fullName'])
+    return out
 
 
 def choose_starter(qbs, league_rows=None):
@@ -360,7 +377,13 @@ def run(now=None, opener=None, get=None, notes=None, notes_path=None, week=None,
         if not qbs:
             errors.append(f'{t}: ESPN depth chart has no QB')
             continue
-        starter, skipped = choose_starter(qbs, league.get(t))
+        try:
+            out_names = roster_out_names(fetch(ROSTER_URL.format(id=tid)))
+        except Exception:
+            out_names = set()   # roster unreadable: same behavior as before (depth chart + injury report only)
+        off = [q for q in qbs if any(same_qb(q['full'], n) for n in out_names)]
+        starter, skipped = choose_starter([q for q in qbs if q not in off], league.get(t))
+        skipped = [(q, 'ESPN roster: injured reserve / out') for q in off] + list(skipped)
         if not starter:
             who = ', '.join(q['full'] for q, _ in skipped) or 'none listed'
             errors.append(f'{t}: every depth-chart QB is unavailable ({who})')
