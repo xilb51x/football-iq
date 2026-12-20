@@ -189,6 +189,18 @@ def roster_out_names(data):
     return out
 
 
+def nflverse_reserve_names(team, week, path='gate_src/rw.csv'):
+    """QBs on `team` whose nflverse weekly-roster status this week is reserve/suspended (RES, SUS): the roster gate's
+    Source B, which is what removed MIA Malik Willis on Dec 19-20 2026. Missing file or week = empty set."""
+    try:
+        import pandas as pd
+        rw = pd.read_csv(path, low_memory=False, usecols=['week', 'team', 'status', 'full_name', 'position'])
+    except Exception:
+        return set()
+    rw = rw[(rw.week == week) & (rw.team == team) & (rw.position == 'QB') & rw.status.isin(['RES', 'SUS'])]
+    return set(rw.full_name.dropna().astype(str))
+
+
 def choose_starter(qbs, league_rows=None):
     """(starter, [(qb, status), ...skipped]) or (None, skipped) when nobody is available."""
     skipped = []
@@ -381,9 +393,11 @@ def run(now=None, opener=None, get=None, notes=None, notes_path=None, week=None,
             out_names = roster_out_names(fetch(ROSTER_URL.format(id=tid)))
         except Exception:
             out_names = set()   # roster unreadable: same behavior as before (depth chart + injury report only)
+        if week is not None:
+            out_names |= nflverse_reserve_names(t, week)
         off = [q for q in qbs if any(same_qb(q['full'], n) for n in out_names)]
         starter, skipped = choose_starter([q for q in qbs if q not in off], league.get(t))
-        skipped = [(q, 'ESPN roster: injured reserve / out') for q in off] + list(skipped)
+        skipped = [(q, 'ESPN roster injured reserve/out or nflverse status RES/SUS') for q in off] + list(skipped)
         if not starter:
             who = ', '.join(q['full'] for q, _ in skipped) or 'none listed'
             errors.append(f'{t}: every depth-chart QB is unavailable ({who})')
