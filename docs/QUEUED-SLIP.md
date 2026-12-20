@@ -101,7 +101,7 @@ Any other context (including an unexpected value) behaves exactly like productio
 Revert the PR. The `slip-draft` blobs are inert without the page code (`current` is never modified); the `-preview` stores only hold test rows.
 
 
-## Slip tab UX v1.3 (Dec 19 2026, branch `feat/slip-tab-ux-v1.5`, not deployed)
+## Slip tab UX v1.3 (Dec 19 2026, PR #178; merged and deployed Dec 20 2026 after James said go, t1231u)
 - **Row tag = PAPER/LIVE toggle.** `.qtag-btn` on each queued row; tap flips `paper` and saves. Does not expand the slip. Disabled while sending. Sent rows keep a plain read-only tag.
 - **Row Submit.** `.qs-qsend` replaces "Add here". Label `Submit $X` / `Submit LIVE $X` (slip stake, default $0.50). Calls `quickSubmit(id)` -> `submit(id)`, so all `sendBlocker` checks, the one server `slip_id` claim and the LIVE confirmation prompt are unchanged. A refusal is repeated as a warning toast (the in-slip message is hidden while folded). Which slip receives board taps is still chosen with "Adding picks to" (`#addToSel`); the active slip keeps its blue border.
 - **Top action bar** (`.qtop`) on an expanded slip: Rename, Duplicate (was Copy: new slip with the same legs), Copy into..., Merge into..., Delete; then mode, Paper/Live, stake; then the legs. Send stays at the bottom.
