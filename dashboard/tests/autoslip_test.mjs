@@ -28,7 +28,7 @@ ok(new Set(r.tiers.high.legs.map(x => x.line.line_id)).size === r.tiers.high.leg
 for (const k of ["high", "medium", "low"]) ok(new Set(r.tiers[k].legs.map(x => x.line.line_id)).size === r.tiers[k].legs.length, `${k}: one leg per stat line`);
 ok(r.tiers.high.legs.every(x => x.side === "over" || x.side === "under"), "every leg carries its side");
 // ---- v1.4: all qualifying Kalshi-valid legs, 1 per player+category (NOT 1 per player), no 3-per-game cap, no combined-chance cutoff
-ok(AUTO_VERSION === "1.6", "AUTO_VERSION is 1.6");
+ok(AUTO_VERSION === "1.7", "AUTO_VERSION is 1.7");
 const qual = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78 || pOver(l, "under", t) >= 0.78)).length;
 for (const k of ["high", "medium", "low"]) {
   const t = r.tiers[k];

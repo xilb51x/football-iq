@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 20 2026, 4:15 PM ET — dashboard shows when projections were last updated (freshness.js v1.0, app.js v1.2, autoslip v1.7)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/dashboard-last-update | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none (live 6889018, Netlify 6b2820ab178fab0bd952d89d) | TESTS: freshness 13, slate_refresh 14, autoslip 72, all dashboard mjs pass | SECRETS: gitleaks 0 | NOTE: header "Projections updated … · checked …" + red stale flag (game ≤75 min to kickoff without after-inactives update, or no good check 6 min); per-game update time; slip card leg projection time + Quick slip pick time. Display only. Late window (run 50669910733) published 2:43 PM ET; export said 12 of 15 not frozen, bridge 127 asks Grok to confirm the live frozen flags.
+
 ## Dec 20 2026, 12:30 PM ET — Week 15 1pm window unblocked (JAX QB didNotPlay) + Quick slips v1.5
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/week15-jax-qb-dnp | STATUS: open | DEPLOY_ID: none | TESTS: test_qb_reconfirm 10, autoslip 72 | SECRETS_SCAN: clean | CTO_TODO: after merge rerun football-publish window 1pm (week 15), then one dashboard deploy | NOTES: JAX = Quinn Ewers
 

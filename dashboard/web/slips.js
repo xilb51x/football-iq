@@ -285,6 +285,7 @@ function slipCard(sl) {
   const why = sendBlocker(sl);
   if (sl.mode === "combo" && st.p != null) body.append(el("div", { class: "qsum" }, el("span", { text: st.sameGame ? "Model chance (same-game legs are correlated)" : "Model chance, all legs hit" }), el("b", { class: "num", text: pct(st.p) })));
   if (why && sl.legs.length) body.append(el("p", { class: "qwarn", text: why }));
+  const fresh = slipFreshNote(sl); if (fresh) body.append(fresh);
   const m = B.msgs.get(sl.id); if (m) body.append(el("p", { class: `qmsg ${m.err ? "err" : "ok"}`, role: "status", text: m.text }));
   const send = el("button", { class: `qsend${sl.paper ? "" : " live"}`, type: "button", disabled: !!why || lock, text: lock ? "Sending…" : `Send ${sl.paper ? "paper" : "LIVE"} ${sl.mode}`, onclick: () => submit(sl.id) });
   body.append(el("div", { class: "qacts" }, send,
@@ -293,6 +294,20 @@ function slipCard(sl) {
     el("button", { class: "qbtn txt danger", type: "button", text: "Delete", disabled: lock, onclick: () => deleteSlip(sl) })));
   card.append(body);
   return card;
+}
+// Dec 20 2026 (freshness.js): when the projections behind this slip were last updated, when Quick slips picked its
+// legs, and a warning when a leg's game hasn't had its after-inactives update yet. Display only; Send stays as it is.
+function slipFreshNote(sl) {
+  const F2 = globalThis.__FIQ_FRESH;
+  if (!F2 || !sl.legs.length || typeof S === "undefined" || !S.slate || S.sample) return null;
+  const seen = new Set(), games = [];
+  for (const leg of sl.legs) { const ln = lineOf(leg), g = S.games.get((ln || {}).game_id || leg.game_id); if (g && !seen.has(g.game_id)) { seen.add(g.game_id); games.push(g); } }
+  const f = F2.slipFresh(games, S.slate);
+  const parts = [f.text];
+  if (sl.auto_at) parts.push(`Quick slip legs picked ${F2.clock(Date.parse(sl.auto_at), false)}`);
+  const p = el("p", { class: `qfresh small${f.stale.length ? " stale" : ""}`, text: parts.filter(Boolean).join(" · ") });
+  if (f.stale.length) p.append(el("b", { text: ` \u26a0 Not updated after inactives yet: ${f.stale.join(", ")}` }));
+  return parts.filter(Boolean).length || f.stale.length ? p : null;
 }
 // What the Sent card says. The send-time answer ("received") is only shown until the bot's own status is known.
 function sentStatusText(bot, info) {

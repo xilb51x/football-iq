@@ -6,7 +6,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 // ---- pure parts
 new Function(rd("kalshi_combo.js"))(); new Function(rd("autoslip.js"))();
 const A = globalThis.__FIQ_AUTO;
-ok(A.AUTO_VERSION === "1.6", "autoslip v1.6");
+ok(A.AUTO_VERSION === "1.7", "autoslip v1.7");
 ok(JSON.stringify(A.parseAutoName("High chance · all games (2/5)")) === JSON.stringify({ tier: "high", where: "all games", part: 2, parts: 5 }), "parses a split tier slip");
 ok(A.parseAutoName("Medium · CHI@BUF (2)").tier === "medium" && A.parseAutoName("Medium · CHI@BUF (2)").part === 1, "parses a single-game tier slip with a duplicate-name suffix");
 ok(A.parseAutoName("Stack: Shootout (51 projected points) KC@BUF").stack === "shootout", "parses a stack");
@@ -31,14 +31,17 @@ const document = { hidden: false, getElementById: id => (id === "quickSlips" ? n
   createElement: () => ({ append() {}, setAttribute() {}, classList: { add() {}, remove() {}, toggle() {} }, style: {}, dataset: {} }), createTextNode: t => ({ textContent: t }), addEventListener() {} };
 const c = vm.createContext({ console, crypto: globalThis.crypto, document, localStorage: { getItem: () => "", setItem() {}, removeItem() {} },
   fetch: async url => { calls.push(url); const meta = /meta=1/.test(url); return { ok: true, status: 200, json: async () => (meta ? { generated_at: served.generated_at, export_version: served.export_version, week: served.week } : served) }; } });
-vm.runInContext(rd("kalshi_combo.js") + "\n" + rd("slips.js") + "\n" + rd("app.js").replace(/boot\(\);/g, "") + "\n" + rd("autoslip.js"), c);
+vm.runInContext(rd("freshness.js") + "\n" + rd("kalshi_combo.js") + "\n" + rd("slips.js") + "\n" + rd("app.js").replace(/boot\(\);/g, "") + "\n" + rd("autoslip.js"), c);
 vm.runInContext(`S.slate = __A; applySlateData(S.slate); toast = m => __toasts.push(m); renderBoard = () => {}; renderFilters = () => {}; renderSlip = () => {};
   __FIQ_AUTO.autoRefreshSlips = () => { __refreshed.n++; return 1; };`, Object.assign(c, { __A: slateA, __toasts: [], __refreshed: { n: 0 } }));
-ok(vm.runInContext("APP_JS_VERSION", c) === "1.1", "app.js 1.1");
+ok(vm.runInContext("APP_JS_VERSION", c) === "1.2", "app.js 1.2");
 calls = [];
 ok((await vm.runInContext("checkSlate()", c)) === false && c.__refreshed.n === 0 && calls.filter(u => /slate\.json/.test(u)).length === 1 && /meta=1/.test(calls.find(u => /slate/.test(u))), "same slate: only the small meta check, nothing reloaded");
 served = slateB;
 ok((await vm.runInContext("checkSlate()", c)) === true, "new slate loaded");
 ok(vm.runInContext("S.slate.generated_at", c) === slateB.generated_at && c.__refreshed.n === 1, "slate swapped and Quick slips re-picked");
 ok(/New projections loaded .*re-picked 1 Quick slip/.test(c.__toasts.at(-1) || ""), "tells you it updated");
+ok(typeof vm.runInContext("S.lastCheck", c) === "number", "a good check records the check time");
+const fr = vm.runInContext("renderFreshness()", c);
+ok(fr && /^Projections updated Sun 11:30 AM ET · checked /.test(fr.text) && fr.stale === false, `header freshness line (${fr && fr.text})`);
 console.log(`slate_refresh_test: ${n} checks passed`);
