@@ -1,5 +1,18 @@
 # Changelog (Football IQ)
 
+## Dec 19 2026, ~4:30 PM ET (Claude): Week 15 publish: MIA QB fallback when the auto QB note names a QB on IR
+- The shadow Week 15 build on PR 177 and the real `football-weekly` run 50530094464 (2:30 PM ET) stopped with `GATE FAIL: MIA QB M.Willis not confirmed by roster gate`. `qb_notes_auto.py` wrote Malik Willis from ESPN's depth chart, but he went on injured reserve on Dec 11 (Kyle McCord starts); the roster gate removed him (nflverse RES), and `gen.py` only fell back when a team had no QB note at all.
+- Fix (`football/gen.py`): a QB note written by `qb_notes_auto.py` (ESPN depth chart) may fall back like a missing note; a hand note never does. Fallback order: the nflverse schedule QB if he passes the gate, else the team's most recent passer who passes the gate (new `recent_passer_fallback`). No gate-passing QB still stops the build.
+- `football-writeup-audit.yml` v1.8: also runs on `football/gen.py` and `tools/quickslip_split.mjs`.
+- Tests: new `tests/test_gen_qb_fallback.py` (4).
+
+## Dec 19 2026, ~4:45 PM ET (Claude): why High chance is mostly No, measured on live Week 15 data (no slip logic change)
+- James (12:44 PM ET): "now all our high chance slips are only showing NO under legs". New read-only `tools/quickslip_split.mjs` v1.0 runs the page's own code on a slate.json + /api/kalshi-strikes body and prints each tier's Yes / No split.
+- Live Week 15 (bridge task 124, Grok, data saved 4:01 PM ET, live v1.4 = 6d64730): High chance 672 legs, 73 Yes / 599 No; Medium 572 (184 / 388); Low 555 (282 / 273).
+- Cause: of 774 lines with Kalshi strikes, only 93 have any Yes strike at 78%+ and 689 have a No at 78%+. Kalshi's lowest listed strike is above the player's floor on 507 of 774 lines, so a 78% Yes usually isn't listed. 67 lines have both; v1.4 takes the harder of the two there.
+- Tried and dropped: taking the model's favored side first on High (a v1.5 draft) gave 43 Yes / 629 No on the same data, worse, so `autoslip.js` stays v1.4.
+- Tests: new `dashboard/tests/quickslip_split_test.mjs` (3) with fixtures.
+
 ## Dec 19 2026, ~12:05 PM ET (CTO Bot): Quick slips v1.4: per-player-per-category dedup, no combined-chance/per-game caps, multi-TD (KXNFLTD) YES & NO
 - James (t1221u, t1223u): fixed three Quick Slips issues introduced in v1.3 / missing TD coverage:
   1. **Per-player-per-category dedup (not one leg per player):** `autoslip.js` v1.4 (`sizeTier`) and `kalshi_combo.js` v1.1 now allow multiple legs for the same player across different stat categories (e.g., rush yds + rec yds + anytime TD) while blocking two legs for the same player in the same category (e.g., Over 20 rush yds + Under 100 rush yds, or 1+ TD + 2+ TD). Removed the artificial 3-legs-per-game cap in all-games slips.
