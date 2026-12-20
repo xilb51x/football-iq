@@ -1154,6 +1154,39 @@ async function loadBuildLabel(slate) {
   node.textContent = formatBuildLabel(ver, slate);
 }
 
+// Dec 20 2026 (James: "updates ... should be automatically updating and then re updating our legs if it changes the football
+// metrics"): the page loaded the slate once. Now it checks /data/slate.json?meta=1 every 2 minutes; when the published slate
+// changes (new generated_at / export / full-dist), it reloads the slate, redraws, and re-picks open Quick slips (autoslip.js).
+const APP_JS_VERSION = "1.1";
+const SLATE_POLL_MS = 120000;
+const slateSig = s => (s ? `${s.generated_at || ""}|${s.export_version || ""}|${s.week || ""}` : "");
+function applySlateData(s) {
+  S.games.clear(); S.lines.clear();
+  for (const g of s.games) {
+    S.games.set(g.game_id, g);
+    for (const b of g.bets || []) S.lines.set(b.line_id, { ...b, game_id: g.game_id, kind: "game" });
+  }
+  for (const l of s.lines) if (S.games.has(l.game_id) && !isGameLine(l)) S.lines.set(l.line_id, l);
+  ensureGameBets();
+  $("weekLabel").textContent = `${s.season} · Week ${s.week}`;
+  const gen = new Date(s.generated_at);
+  $("meta").textContent = `${S.lines.size} player lines · ${S.games.size} games · updated ${isNaN(gen) ? s.generated_at : gen.toLocaleString()}`;
+  loadBuildLabel(s);
+}
+async function checkSlate() {
+  if (S.sample || !S.slate || (typeof document !== "undefined" && document.hidden)) return false;
+  let m; try { m = await getJSON("data/slate.json?meta=1"); } catch { return false; }
+  if (!m || slateSig(m) === slateSig(S.slate)) return false;
+  let s; try { s = await getJSON("data/slate.json"); } catch { return false; }
+  if (!s || !Array.isArray(s.lines) || slateSig(s) === slateSig(S.slate)) return false;
+  S.slate = s; applySlateData(s);
+  const n = globalThis.__FIQ_AUTO && globalThis.__FIQ_AUTO.autoRefreshSlips ? globalThis.__FIQ_AUTO.autoRefreshSlips() : 0;
+  try { renderFilters(); renderBoard(); renderSlip({ board: true }); } catch { /* page parts not drawn yet */ }
+  const gen = new Date(s.generated_at);
+  toast(`New projections loaded (${isNaN(gen) ? "now" : gen.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET)${n ? `; re-picked ${n} Quick slip${n > 1 ? "s" : ""}` : ""}.`);
+  return true;
+}
+
 async function boot() {
   try { Object.assign(S.config, await getJSON("config.json")); } catch { /* defaults */ }
   bindBetsUi();
@@ -1175,16 +1208,7 @@ async function boot() {
     catch (e) { $("weekLabel").textContent = "No slate found"; $("board").append(el("div", { class: "empty", text: "No data/slate.json yet. Run export_slate.py on the box." })); return; }
   }
   if (S.sample) { const b = $("banner"); b.hidden = false; b.textContent = "SAMPLE DATA: made-up players for layout only. Not model output; Send is disabled."; }
-  for (const g of S.slate.games) {
-    S.games.set(g.game_id, g);
-    for (const b of g.bets || []) S.lines.set(b.line_id, { ...b, game_id: g.game_id, kind: "game" });
-  }
-  for (const l of S.slate.lines) if (S.games.has(l.game_id) && !isGameLine(l)) S.lines.set(l.line_id, l);
-  ensureGameBets();
-  $("weekLabel").textContent = `${S.slate.season} · Week ${S.slate.week}`;
-  const gen = new Date(S.slate.generated_at);
-  $("meta").textContent = `${S.lines.size} player lines · ${S.games.size} games · updated ${isNaN(gen) ? S.slate.generated_at : gen.toLocaleString()}`;
-  loadBuildLabel(S.slate);
+  applySlateData(S.slate);
   
   renderFilters(); slipsInit();
   window.addEventListener("resize", syncChipOverflow);
@@ -1194,6 +1218,7 @@ async function boot() {
   if ($("fStrongNo")) $("fStrongNo").addEventListener("change", renderBoard);
   $("slipToggle").addEventListener("click", () => { const s = $("slip"); const o = s.classList.toggle("open"); $("slipToggle").setAttribute("aria-expanded", String(o)); });
   loadStatus(); setInterval(loadStatus, 60000);
+  setInterval(checkSlate, SLATE_POLL_MS);
   loadStrikes(); setInterval(loadStrikes, 60000);
   loadMarketFlags(); setInterval(loadMarketFlags, 60000);
   loadGrades(); setInterval(loadGrades, 300000);

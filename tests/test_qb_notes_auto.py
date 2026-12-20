@@ -383,3 +383,33 @@ def test_gate_mode_espn_down_with_nothing_needed_warns_not_fails(monkeypatch):
     monkeypatch.setattr(SQ, 'run', lambda write=False, espn=False: _checked(KC=('P.Mahomes', False)))
     r = A.run(now=NOW, get=scripted({}, teams={'_error': 'down'}), notes={}, week=15, write=False)
     assert r['ok'] and r['wrote'] == [] and 'WARN' in r['message']
+
+
+def test_roster_ir_qb_is_skipped_even_when_depth_chart_lists_him(tmp_path):
+    """Dec 20 2026: MIA Malik Willis (IR since Dec 11) stayed QB1 on ESPN's depth chart and off the injury report."""
+    base = scripted({team_id('MIA'): depth_chart([{'full': 'Malik Willis'}, {'full': 'Kyle McCord'}])})
+    roster = {'athletes': [{'position': 'offense', 'items': [{'fullName': 'Kyle McCord'}]},
+                           {'position': 'injuredReserveOrOut', 'items': [{'fullName': 'Malik Willis'}]}]}
+
+    def get(url):
+        return json.loads(json.dumps(roster)) if url.endswith('/roster') else base(url)
+    R = A.run(now=NOW, get=get, notes={}, notes_path=str(tmp_path / 'week15.json'), week=15, write=False,
+              max_age_h=48, teams=['MIA'], l2_passers={'MIA': 'K.McCord'})
+    assert R['ok'], R['message']
+    assert R['notes']['QB']['MIA'][1] == 'Kyle McCord'
+    assert 'Malik Willis' in R['notes']['QB']['MIA'][2]
+    assert A.roster_out_names({'_error': 'down'}) == set()
+
+
+def test_nflverse_reserve_qb_is_skipped(tmp_path, monkeypatch):
+    """Dec 20 2026: the roster gate removed MIA Malik Willis on nflverse status RES; qb_notes_auto now skips him too."""
+    (tmp_path / 'gate_src').mkdir()
+    (tmp_path / 'gate_src' / 'rw.csv').write_text('week,team,status,full_name,position\n15,MIA,RES,Malik Willis,QB\n15,MIA,ACT,Kyle McCord,QB\n')
+    monkeypatch.chdir(tmp_path)
+    get = scripted({team_id('MIA'): depth_chart([{'full': 'Malik Willis'}, {'full': 'Kyle McCord'}])})
+    R = A.run(now=NOW, get=get, notes={}, notes_path=str(tmp_path / 'week15.json'), week=15, write=False,
+              max_age_h=48, teams=['MIA'], l2_passers={'MIA': 'K.McCord'})
+    assert R['ok'], R['message']
+    assert R['notes']['QB']['MIA'][1] == 'Kyle McCord'
+    assert A.nflverse_reserve_names('MIA', 15) == {'Malik Willis'}
+    assert A.nflverse_reserve_names('MIA', 15, path='missing.csv') == set()
