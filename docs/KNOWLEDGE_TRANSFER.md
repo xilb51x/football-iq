@@ -587,3 +587,6 @@ v1.4 (Dec 19 2026, CTO Bot): replaced one-leg-per-player / 3-per-game / 30%-10%-
 ## Week 15 QB fallback (Dec 19 2026)
 `gen.py` `sched_qb_fallback()` now also runs when the team's QB note came from `qb_notes_auto.py` (`_auto_qb_note()`: source text names the ESPN depth chart and site.api.espn.com), not only when there is no note. Order: nflverse schedule QB if he passes the gate, else `recent_passer_fallback()` (latest-week, most-attempts passer for the team who passes the gate). Hand notes are never overridden; no gate-passing QB still stops the build. Cause: MIA Malik Willis on IR (Dec 11) stayed on ESPN's depth chart; the gate removed him and the publish stopped.
 
+## Dec 20 2026: JAX didNotPlay + High chance Yes
+`qb_reconfirm.decide_team`: when the team has no ESPN starter flag, a QB's game-roster didNotPlay alone no longer makes him inactive; it needs the ESPN injury report (Out/Doubtful/IR) or the manual --file list (Week 15 JAX: Ewers was listed didNotPlay pre-game but started). Quick slips v1.5: High takes Yes whenever a Yes strike clears 78%, No only otherwise (James, Dec 20).
+

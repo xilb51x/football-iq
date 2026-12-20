@@ -34,8 +34,10 @@
 //  * Tiers by our chance for that leg: High >= 78%, Medium 55-78%, Low (upside, toward the ceiling) 30-55%. One strike per player+category; every qualifying Kalshi-valid leg is kept.
 //  * Stacks: game-script combos that tend to happen together (shootout, lopsided game, bad weather). The combined chance shown
 //    multiplies the legs as if independent; stacked legs move together, so the real chance of a stack is usually higher.
+// v1.5 (Dec 20 2026, James: "Yes on 67"): High chance takes the Yes when a line has a Yes strike at 78%+, even when a No
+//   also clears (67 lines on live Week 15 data); No only when no Yes clears. Medium/Low unchanged.
 "use strict";
-const AUTO_VERSION = "1.4";
+const AUTO_VERSION = "1.5";
 const AUTO_SPLIT = { maxLegs: 100, maxBytes: 50 * 1024 };   // /api/slips and /api/slip-draft refuse bodies over 64 KB
 
 const AUTO_TIERS = {
@@ -107,7 +109,10 @@ function leanSide(cands) {
 }
 // best of Yes / No for one line in one tier (v1.2): High = harder leg of either side; Medium/Low = the favored side first
 function chooseBest(cands, tier) {
-  if (tier.pick === "max_thr" || tier.side) return choose(cands, tier);
+  if (tier.side) return choose(cands, tier);
+  // v1.5 (Dec 20 2026, James: "Yes on 67"): High takes Yes on its hardest 78%+ strike whenever the line has one; No only
+  // when no Yes strike clears 78%. Live Week 15: 67 lines had both and v1.4 took the harder side, mostly No.
+  if (tier.pick === "max_thr") return choose(cands, { ...tier, side: "over" }) || choose(cands, { ...tier, side: "under" });
   const lean = leanSide(cands);
   return choose(cands, { ...tier, side: lean }) || choose(cands, { ...tier, side: lean === "over" ? "under" : "over" });
 }

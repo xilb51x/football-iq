@@ -195,3 +195,26 @@ def test_short_name_drops_suffixes():
     assert short_name('Robert Griffin III') == 'R.Griffin'
     assert short_name('C.J. Stroud') == 'C.Stroud'
     assert short_name('Fernando Mendoza') == 'F.Mendoza'
+
+
+def test_dnp_alone_without_starter_flag_does_not_swap_week15_jax():
+    """Dec 20 2026: ESPN listed Quinn Ewers didNotPlay pre-game with no starter flag; he was active and started."""
+    import os, sys
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'football'))
+    import qb_reconfirm as QR
+    room = [dict(full='Trevor Lawrence', short='T.Lawrence', starter=False, didNotPlay=True, event_id='e'),
+            dict(full='Quinn Ewers', short='Q.Ewers', starter=False, didNotPlay=True, event_id='e'),
+            dict(full='Carter Bradley', short='C.Bradley', starter=False, didNotPlay=False, event_id='e')]
+    depth = lambda: [dict(full='Trevor Lawrence', short='T.Lawrence', rank=1, injuries=[]),
+                     dict(full='Quinn Ewers', short='Q.Ewers', rank=2, injuries=[]),
+                     dict(full='Carter Bradley', short='C.Bradley', rank=3, injuries=[])]
+    league = lambda: {'JAX': [dict(full='Trevor Lawrence', status='Out')]}
+    # projected Ewers (not on the injury report): keep him
+    d = QR.decide_team('JAX', dict(full='Quinn Ewers', abbr='Q.Ewers'), room, [], depth, league)
+    assert d['status'] == 'NO_STARTER', d
+    # projected Lawrence (Out): swap to Ewers, not past him to Bradley
+    d = QR.decide_team('JAX', dict(full='Trevor Lawrence', abbr='T.Lawrence'), room, [], depth, league)
+    assert d['status'] == 'SWAP' and d['starter']['full'] == 'Quinn Ewers', d
+    # the manual --file list still makes a QB inactive
+    d = QR.decide_team('JAX', dict(full='Quinn Ewers', abbr='Q.Ewers'), room, ['Quinn Ewers'], depth, league)
+    assert d['status'] == 'SWAP' and d['starter']['full'] == 'Carter Bradley', d

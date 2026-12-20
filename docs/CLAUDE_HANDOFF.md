@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 20 2026, 12:30 PM ET — Week 15 1pm window unblocked (JAX QB didNotPlay) + Quick slips v1.5
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/week15-jax-qb-dnp | STATUS: open | DEPLOY_ID: none | TESTS: test_qb_reconfirm 10, autoslip 72 | SECRETS_SCAN: clean | CTO_TODO: after merge rerun football-publish window 1pm (week 15), then one dashboard deploy | NOTES: JAX = Quinn Ewers
+
 ## Dec 19 2026, 4:30 PM ET — Week 15 publish: MIA QB fallback (auto QB note named Willis, on IR)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/quick-slips-high-yes-no (PR 177) | STATUS: open (needs James's OK) | DEPLOY_ID: none | TESTS: test_gen_qb_fallback 4 | SECRETS_SCAN: clean | CTO_TODO: after merge, rerun football-weekly / the post-inactives publish and check MIA shows Kyle McCord | NOTES: hand QB notes still win
 

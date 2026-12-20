@@ -253,6 +253,17 @@ def decide_team(team, proj, room, extra_inactive, depth_fn, league_fn):
         return dict(status='SWAP', starter=st, reason='flag', skipped=[],
                     inactive_qbs=[q['full'] for q in room if q.get('didNotPlay')],
                     proj_inactive=proj_inactive())
+    if proj and proj_inactive() and not any(_is_inactive(n, list(extra_inactive or [])) for n in proj_names):
+        # Dec 20 2026 (Week 15 JAX): with no ESPN starter flag for the team, ESPN's game-roster didNotPlay alone named
+        # Quinn Ewers inactive at 11:32 ET, but he was active and started (official inactives: Lawrence, McLeod, Regis,
+        # Thomas Jr., Merriweather, Huskey, C.J. Williams). The swap to Carter Bradley then failed the stale-QB check and
+        # stopped the 1pm window. Without a starter flag, didNotPlay alone no longer swaps the starter: it must be backed
+        # by the ESPN injury report (Out/Doubtful/IR) or the manual --file list.
+        import qb_notes_auto as NA
+        lg = league_fn() or {}
+        if not NA.qb_block_status(dict(full=proj.get('full'), short=proj.get('abbr') or proj.get('full'), injuries=[]), lg.get(team)):
+            return dict(status='NO_STARTER', note=(f"{team}: ESPN game roster lists {proj['full']} didNotPlay with no starter "
+                                                  f"flag and no Out/Doubtful/IR on the injury report; projection kept"))
     if proj and proj_inactive():
         qbs = depth_fn()
         if qbs is None:
@@ -264,7 +275,9 @@ def decide_team(team, proj, room, extra_inactive, depth_fn, league_fn):
         skipped = []
         chosen = None
         for qb in qbs:
-            if _is_inactive(qb['full'], dnp):
+            # no starter flag here: ESPN didNotPlay alone is not trusted (Dec 20 2026, JAX Ewers); the injury report check
+            # below still skips Out/Doubtful/IR, and the manual --file list still counts
+            if _is_inactive(qb['full'], list(extra_inactive or [])):
                 skipped.append((qb['full'], 'inactive'))
                 continue
             if room and not any(same_qb(qb['full'], r['full']) for r in room):

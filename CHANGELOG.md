@@ -1,5 +1,11 @@
 # Changelog (Football IQ)
 
+## Dec 20 2026, ~12:30 PM ET (Claude): Week 15 1pm window unblocked (JAX QB) + Quick slips v1.5 (High takes Yes)
+- The 1pm post-inactives publish (run 50650630161, 11:30 AM ET) stopped on JAX: ESPN's game roster listed Quinn Ewers didNotPlay with no starter flag, `qb_reconfirm.py` swapped JAX to Carter Bradley, and the stale-QB check failed (depth chart names Ewers). Ewers was active and started (official inactives: Lawrence, McLeod, Regis, Thomas Jr., Merriweather, Huskey, C.J. Williams). Nothing for the 1pm games was frozen; the previous slate stayed live.
+- Fix (`football/qb_reconfirm.py`): with no ESPN starter flag for the team, didNotPlay alone no longer swaps the starter; it must be backed by the ESPN injury report (Out/Doubtful/IR) or the manual `--file` list. A QB flagged by ESPN as the starter is unchanged.
+- `dashboard/web/autoslip.js` v1.5 (James: "Yes on 67"): High chance takes Yes on its hardest 78%+ strike whenever the line has one; No only when no Yes clears. Saved Week 15 data, 13 games: High 69 Yes / 499 No (v1.4: 60 / 508).
+- Tests: `tests/test_qb_reconfirm.py` +1 (10), `autoslip_test.mjs` 72.
+
 ## Dec 19 2026, ~4:30 PM ET (Claude): Week 15 publish: MIA QB fallback when the auto QB note names a QB on IR
 - The shadow Week 15 build on PR 177 and the real `football-weekly` run 50530094464 (2:30 PM ET) stopped with `GATE FAIL: MIA QB M.Willis not confirmed by roster gate`. `qb_notes_auto.py` wrote Malik Willis from ESPN's depth chart, but he went on injured reserve on Dec 11 (Kyle McCord starts); the roster gate removed him (nflverse RES), and `gen.py` only fell back when a team had no QB note at all.
 - Fix (`football/gen.py`): a QB note written by `qb_notes_auto.py` (ESPN depth chart) may fall back like a missing note; a hand note never does. Fallback order: the nflverse schedule QB if he passes the gate, else the team's most recent passer who passes the gate (new `recent_passer_fallback`). No gate-passing QB still stops the build.
