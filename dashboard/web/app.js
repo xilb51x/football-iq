@@ -458,6 +458,8 @@ function renderBoard() {
     const h = el("header", { class: "game-head" }, el("h3", { text: `${g.away} @ ${g.home}` }));
     if (g.frozen === false && !locked) h.firstChild.append(el("span", { class: "badge",
       title: "Published numbers. The game is frozen 60-90 min before kickoff and the numbers can change then (inactives).", text: "not frozen yet" }));
+    const fr = globalThis.__FIQ_FRESH ? globalThis.__FIQ_FRESH.gameFresh(g, S.slate) : null;
+    if (fr && fr.stale && !S.sample) h.firstChild.append(el("span", { class: "badge stale", title: fr.text, text: "\u26a0 not updated after inactives" }));
     if (live) h.firstChild.append(el("span", { class: "badge live", title: "In progress. Legs can still be added until the game is final.", text: "LIVE" }));
     if (over) h.firstChild.append(el("span", { class: "badge final", text: "FINAL" }));
     const gr = over ? gradeFor(g.game_id) : null;
@@ -467,6 +469,7 @@ function renderBoard() {
     if (inSlip) h.firstChild.append(el("span", { class: "badge inslip", text: "leg in slip" }));
     const winTxt = g.winner ? `Model: ${g.winner} by ${fmtNum(g.margin)} · total ${fmtNum(g.total_pts)}` : "";
     const sub = el("div", { class: "game-sub" }, el("span", { text: over ? "Final" : live ? `Live${statusDetail(g)} · legs open until final` : fmtKick(g) }), el("span", { text: winTxt }));
+    if (fr && !S.sample) sub.append(el("span", { class: `game-fresh${fr.stale ? " stale" : ""}`, text: fr.text }));
     if (g.why && g.why.text) sub.append(el("button", { type: "button", class: "why-btn", text: "Why these numbers",
       onclick: ev => { ev.stopPropagation(); openWhy(g, null, null, []); } }));
     h.append(sub);
@@ -1157,7 +1160,7 @@ async function loadBuildLabel(slate) {
 // Dec 20 2026 (James: "updates ... should be automatically updating and then re updating our legs if it changes the football
 // metrics"): the page loaded the slate once. Now it checks /data/slate.json?meta=1 every 2 minutes; when the published slate
 // changes (new generated_at / export / full-dist), it reloads the slate, redraws, and re-picks open Quick slips (autoslip.js).
-const APP_JS_VERSION = "1.1";
+const APP_JS_VERSION = "1.2";
 const SLATE_POLL_MS = 120000;
 const slateSig = s => (s ? `${s.generated_at || ""}|${s.export_version || ""}|${s.week || ""}` : "");
 function applySlateData(s) {
@@ -1172,11 +1175,25 @@ function applySlateData(s) {
   const gen = new Date(s.generated_at);
   $("meta").textContent = `${S.lines.size} player lines · ${S.games.size} games · updated ${isNaN(gen) ? s.generated_at : gen.toLocaleString()}`;
   loadBuildLabel(s);
+  renderFreshness();
+}
+// v1.2 (Dec 20 2026, James: "make it available on the dashboard when the last update was run so a user can confirm the
+// latest data is present before placing a slip"): header line with the projection update time and the last check, plus a
+// red stale flag (freshness.js). Display only: it never blocks Send.
+function renderFreshness() {
+  const node = $("freshness"), F2 = globalThis.__FIQ_FRESH;
+  if (!node || !F2 || !S.slate || S.sample) return null;
+  const f = F2.slateFresh(S.slate, [...S.games.values()], S.lastCheck);
+  node.textContent = f.stale ? `${f.text} · \u26a0 Stale: ${f.why.join("; ")}` : `${f.text} · \u2713 Up to date`;
+  node.className = `fresh small${f.stale ? " stale" : " ok"}`;
+  node.hidden = false;
+  return f;
 }
 async function checkSlate() {
   if (S.sample || !S.slate || (typeof document !== "undefined" && document.hidden)) return false;
-  let m; try { m = await getJSON("data/slate.json?meta=1"); } catch { return false; }
-  if (!m || slateSig(m) === slateSig(S.slate)) return false;
+  let m; try { m = await getJSON("data/slate.json?meta=1"); } catch { renderFreshness(); return false; }
+  if (m) S.lastCheck = Date.now();
+  if (!m || slateSig(m) === slateSig(S.slate)) { renderFreshness(); return false; }
   let s; try { s = await getJSON("data/slate.json"); } catch { return false; }
   if (!s || !Array.isArray(s.lines) || slateSig(s) === slateSig(S.slate)) return false;
   S.slate = s; applySlateData(s);
@@ -1207,6 +1224,7 @@ async function boot() {
     try { S.slate = await getJSON("sample/slate.sample.json"); S.sample = true; }
     catch (e) { $("weekLabel").textContent = "No slate found"; $("board").append(el("div", { class: "empty", text: "No data/slate.json yet. Run export_slate.py on the box." })); return; }
   }
+  S.lastCheck = Date.now();
   if (S.sample) { const b = $("banner"); b.hidden = false; b.textContent = "SAMPLE DATA: made-up players for layout only. Not model output; Send is disabled."; }
   applySlateData(S.slate);
   
@@ -1224,6 +1242,7 @@ async function boot() {
   loadGrades(); setInterval(loadGrades, 300000);
   let lockSig = lockSignature();
   setInterval(() => { // re-check kickoff locks each minute; redraw only when a game has kicked off
+    renderFreshness();
     const s = lockSignature();
     if (s !== lockSig) { lockSig = s; const why = enforceRules(); renderFilters(); renderSlip({ board: true }); if (why.length) toast(why.join(" · "), true); }
   }, 60000);

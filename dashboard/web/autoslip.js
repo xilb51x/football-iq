@@ -42,7 +42,7 @@
 //   match what Quick slips built), and sent slips never change (they are orders on Kalshi). Same rules as a fresh tap:
 //   no leg limit, Kalshi combo check, High takes Yes when a Yes strike clears 78%.
 "use strict";
-const AUTO_VERSION = "1.6";
+const AUTO_VERSION = "1.7";
 const AUTO_SPLIT = { maxLegs: 100, maxBytes: 50 * 1024 };   // /api/slips and /api/slip-draft refuse bodies over 64 KB
 
 const AUTO_TIERS = {
@@ -222,6 +222,7 @@ function autoRun(kind) {
   const fill = (name, legs, p) => {
     const sl = createSlip(name); if (!sl) return;
     sl.legs = legs.map(autoSnap);
+    sl.auto_at = new Date().toISOString();   // v1.7: when Quick slips picked these legs (shown on the slip card)
     sl.auto_sig = autoLegSig(sl.legs);   // v1.6: what Quick slips built, so a later re-pick skips hand-edited slips
     touch(sl, { board: true }); made.push(`${name} (${legs.length} legs, model ${Math.round(p * 100)}%)`);
   };
@@ -274,7 +275,7 @@ function autoRefreshSlips() {
   for (const { sl, legs } of autoRefreshCore(openSlips(), games, build)) {
     const snaps = legs.map(autoSnap);
     if (autoLegSig(snaps) === sl.auto_sig) continue;
-    sl.legs = snaps; sl.auto_sig = autoLegSig(snaps); touch(sl); n++;
+    sl.legs = snaps; sl.auto_sig = autoLegSig(snaps); sl.auto_at = new Date().toISOString(); touch(sl); n++;
   }
   return n;
 }
