@@ -10,5 +10,29 @@
   "model_version": "published-50186086635_post_inactives",
   "lines": 63,
   "sha": "11c7b2b"
+ },
+ "2026_15_SEA_PHI": {
+  "source": "football-publish artifact",
+  "run": 50433946824,
+  "artifact": "football-publish-full--50433946824",
+  "kind": "full",
+  "variant": "old",
+  "asof_et": "2026-12-18 22:01",
+  "kickoff_et": "2026-12-19 17:00",
+  "model_version": "published-50433946824",
+  "lines": 53,
+  "sha": "4bfd656"
+ },
+ "2026_15_CHI_BUF": {
+  "source": "football-publish artifact",
+  "run": 50433946824,
+  "artifact": "football-publish-full--50433946824",
+  "kind": "full",
+  "variant": "old",
+  "asof_et": "2026-12-18 22:01",
+  "kickoff_et": "2026-12-19 20:20",
+  "model_version": "published-50433946824",
+  "lines": 56,
+  "sha": "4bfd656"
  }
 }

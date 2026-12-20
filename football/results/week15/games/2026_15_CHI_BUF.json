@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_15_CHI_BUF",
+ "graded_at_et": "2026-12-20 09:02",
+ "model_version": "published-50433946824",
+ "source": "full",
+ "pred_winner": "BUF",
+ "actual_winner": "BUF",
+ "winner_right": true,
+ "margin_abs_err": 0.9,
+ "total_abs_err": 8.0,
+ "n_lines": 56,
+ "floor_hit": {
+  "rate": 1.0,
+  "n": 53
+ },
+ "pred_hit": {
+  "rate": 0.7547,
+  "n": 53
+ },
+ "within_range": {
+  "rate": 0.8679,
+  "n": 53
+ },
+ "td_hit": {
+  "rate": 0.0,
+  "n": 1
+ }
+}

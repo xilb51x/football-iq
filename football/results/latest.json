@@ -1,21 +1,137 @@
 {
- "generated_at_et": "2026-12-19 22:07",
+ "generated_at_et": "2026-12-20 09:02",
  "weeks": [
   {
    "season": 2026,
    "week": 15,
-   "generated_at_et": "2026-12-19 22:07",
-   "games_graded": 0,
+   "generated_at_et": "2026-12-20 09:02",
+   "games_graded": 3,
    "pending": [
     {
-     "game_id": "2026_15_SEA_PHI",
-     "reason": "final score in but player stats not loaded yet (player rows 0)",
+     "game_id": "2026_15_ATL_WAS",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_BAL_PIT",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_CIN_CAR",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_CLE_NYG",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_IND_TEN",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_JAX_HOU",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_MIA_GB",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_NO_TB",
+     "reason": "not played yet (kickoff Sun 12-20 13:00 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_NYJ_ARI",
+     "reason": "not played yet (kickoff Sun 12-20 16:05 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_DAL_LA",
+     "reason": "not played yet (kickoff Sun 12-20 16:25 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_DEN_LV",
+     "reason": "not played yet (kickoff Sun 12-20 16:25 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_DET_MIN",
+     "reason": "not played yet (kickoff Sun 12-20 20:20 ET)",
+     "stale": false
+    },
+    {
+     "game_id": "2026_15_NE_KC",
+     "reason": "not played yet (kickoff Mon 12-21 20:15 ET)",
      "stale": false
     }
    ],
    "gaps": [],
-   "rec_yds": {},
-   "baseline_rec_yds": 0.8
+   "rec_yds": {
+    "old": {
+     "n": 33,
+     "floor_hit": 1.0,
+     "ci90": [
+      0.924,
+      1.0
+     ],
+     "verdict": "OK (at or above ~80%)",
+     "games": [
+      "2026_15_CHI_BUF",
+      "2026_15_SEA_PHI",
+      "2026_15_SF_LAC"
+     ]
+    },
+    "A2": {
+     "n": 0,
+     "floor_hit": null,
+     "ci90": [
+      null,
+      null
+     ],
+     "verdict": "NO DATA: no graded game this week was published with the A2 floor",
+     "games": []
+    }
+   },
+   "baseline_rec_yds": 0.8,
+   "graded_game_ids": [
+    "2026_15_CHI_BUF",
+    "2026_15_SEA_PHI",
+    "2026_15_SF_LAC"
+   ],
+   "totals": {
+    "winner_right": "3/3",
+    "margin_mae": 2.4,
+    "total_mae": 3.67,
+    "floor_hit": [
+     0.9940476190476191,
+     168
+    ],
+    "pred_hit": [
+     0.6488095238095238,
+     168
+    ],
+    "within_range": [
+     0.8630952380952381,
+     168
+    ],
+    "above_ceiling": [
+     0.13095238095238096,
+     168
+    ],
+    "td_hit": [
+     0.5,
+     2
+    ]
+   },
+   "rec_yds_flag": "NO DATA: no graded game this week was published with the A2 floor"
   }
  ],
  "gaps": [],
