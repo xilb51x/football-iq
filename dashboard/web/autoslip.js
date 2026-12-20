@@ -36,8 +36,13 @@
 //    multiplies the legs as if independent; stacked legs move together, so the real chance of a stack is usually higher.
 // v1.5 (Dec 20 2026, James: "Yes on 67"): High chance takes the Yes when a line has a Yes strike at 78%+, even when a No
 //   also clears (67 lines on live Week 15 data); No only when no Yes clears. Medium/Low unchanged.
+// v1.6 (Dec 20 2026, James: "re updating our legs if it changes the football metrics"): when the page loads a new slate
+//   (app.js checkSlate), autoRefreshSlips() rebuilds every OPEN Quick slip the page built (tier, game scope and part read
+//   from its name) and swaps in the new legs when they changed. A slip edited by hand is left alone (its legs no longer
+//   match what Quick slips built), and sent slips never change (they are orders on Kalshi). Same rules as a fresh tap:
+//   no leg limit, Kalshi combo check, High takes Yes when a Yes strike clears 78%.
 "use strict";
-const AUTO_VERSION = "1.5";
+const AUTO_VERSION = "1.6";
 const AUTO_SPLIT = { maxLegs: 100, maxBytes: 50 * 1024 };   // /api/slips and /api/slip-draft refuse bodies over 64 KB
 
 const AUTO_TIERS = {
@@ -201,6 +206,13 @@ function autoBuild(o) {
 }
 
 // ---------- page ----------
+function autoSnap(x) {
+  const side = x.side || "over";
+  const tier = x.line.stat === "anytime TD"
+    ? (x.t > 1 ? (side === "over" ? "td_multi" : "td_multi_no") : (side === "over" ? "td_yes" : "td_no"))
+    : side;
+  return snapOf(x.line, side, x.t, tier);
+}
 function autoRun(kind) {
   const r = autoBuild({ lines: [...S.lines.values()].filter(l => !isGameLine(l)), games: [...S.games.values()],
     strikesFor: liveStrikesFor, pFor: legP, gameId: F.game || "", isOver, isLocked, marketsState: S.marketsState });
@@ -209,13 +221,8 @@ function autoRun(kind) {
   const made = [];
   const fill = (name, legs, p) => {
     const sl = createSlip(name); if (!sl) return;
-    sl.legs = legs.map(x => {
-      const side = x.side || "over";
-      const tier = x.line.stat === "anytime TD"
-        ? (x.t > 1 ? (side === "over" ? "td_multi" : "td_multi_no") : (side === "over" ? "td_yes" : "td_no"))
-        : side;
-      return snapOf(x.line, side, x.t, tier);
-    });
+    sl.legs = legs.map(autoSnap);
+    sl.auto_sig = autoLegSig(sl.legs);   // v1.6: what Quick slips built, so a later re-pick skips hand-edited slips
     touch(sl, { board: true }); made.push(`${name} (${legs.length} legs, model ${Math.round(p * 100)}%)`);
   };
   if (kind === "stack") {
@@ -230,6 +237,47 @@ function autoRun(kind) {
   }
   if (made.length) toast(`Made ${made.join("; ")}. Every leg is a listed Kalshi strike.`);
 }
+// ---------- v1.6: re-pick open Quick slips when the slate changes ----------
+const autoLegSig = legs => legs.map(l => `${l.line_id}|${l.side}|${l.threshold}`).sort().join(";");
+// "High chance · all games (2/5)", "Medium · CHI@BUF", "Stack: Shootout (51 projected points) KC@BUF" -> {tier|stack, where, part, parts}
+function parseAutoName(name) {
+  const n = String(name || "").replace(/ \(\d+\)$/, "");          // uniqueLocalName suffix "(2)"
+  const st = /^Stack: (.+) ([A-Z]{2,3})@([A-Z]{2,3})$/.exec(n);
+  if (st) return { stack: /^Shootout/.test(st[1]) ? "shootout" : /^Bad weather/.test(st[1]) ? "weather" : "script", where: `${st[2]}@${st[3]}` };
+  const m = /^(.+?) · (all games|[A-Z]{2,3}@[A-Z]{2,3})(?: \((\d+)\/(\d+)\))?$/.exec(n);
+  if (!m) return null;
+  const tier = Object.keys(AUTO_TIERS).find(k => AUTO_TIERS[k].label === m[1]);
+  return tier ? { tier, where: m[2], part: m[3] ? +m[3] : 1, parts: m[4] ? +m[4] : 1 } : null;
+}
+// pure: which open Quick slips to re-pick and their new picks. build(gameId) -> autoBuild result.
+function autoRefreshCore(slips, games, build) {
+  const gidFor = w => { const g = [...games].find(x => `${x.away}@${x.home}` === w); return g ? g.game_id : null; };
+  const out = [];
+  for (const sl of slips) {
+    if (!sl || sl.status === "sent" || !sl.auto_sig || autoLegSig(sl.legs || []) !== sl.auto_sig) continue;
+    const m = parseAutoName(sl.name); if (!m) continue;
+    const gid = m.where === "all games" ? "" : gidFor(m.where);
+    if (gid === null) continue;
+    const r = build(gid); if (!r || !r.ready || r.note) continue;
+    let legs = null;
+    if (m.stack) { const s = r.stacks.find(x => x.kind === m.stack); legs = s ? s.legs : null; }
+    else { const t = r.tiers[m.tier]; if (t) { const parts = t.parts || [t.legs]; legs = parts.length === 1 && m.parts === 1 ? t.legs : (parts[m.part - 1] || []); } }
+    if (legs) out.push({ sl, legs });
+  }
+  return out;
+}
+function autoRefreshSlips() {
+  if (typeof S === "undefined" || S.marketsState !== "ready") return 0;
+  const lines = [...S.lines.values()].filter(l => !isGameLine(l)), games = [...S.games.values()], cache = new Map();
+  const build = gid => { if (!cache.has(gid)) cache.set(gid, autoBuild({ lines, games, strikesFor: liveStrikesFor, pFor: legP, gameId: gid, isOver, isLocked, marketsState: S.marketsState })); return cache.get(gid); };
+  let n = 0;
+  for (const { sl, legs } of autoRefreshCore(openSlips(), games, build)) {
+    const snaps = legs.map(autoSnap);
+    if (autoLegSig(snaps) === sl.auto_sig) continue;
+    sl.legs = snaps; sl.auto_sig = autoLegSig(snaps); touch(sl); n++;
+  }
+  return n;
+}
 function autoRender() {
   const box = $("quickSlips"); if (!box) return;
   const g = F.game && S.games.get(F.game);
@@ -243,4 +291,4 @@ function autoInit() {
   document.addEventListener("click", () => setTimeout(autoRender, 0), true);   // follow the game filter chips
 }
 if (typeof document !== "undefined" && typeof S !== "undefined") autoInit();
-globalThis.__FIQ_AUTO = { autoBuild, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, leanSide, chooseBest, splitLegs, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };
+globalThis.__FIQ_AUTO = { autoBuild, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, leanSide, chooseBest, splitLegs, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };

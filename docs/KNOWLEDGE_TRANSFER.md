@@ -590,3 +590,6 @@ v1.4 (Dec 19 2026, CTO Bot): replaced one-leg-per-player / 3-per-game / 30%-10%-
 ## Dec 20 2026: JAX didNotPlay + High chance Yes
 `qb_reconfirm.decide_team`: when the team has no ESPN starter flag, a QB's game-roster didNotPlay alone no longer makes him inactive; it needs the ESPN injury report (Out/Doubtful/IR) or the manual --file list (Week 15 JAX: Ewers was listed didNotPlay pre-game but started). Quick slips v1.5: High takes Yes whenever a Yes strike clears 78%, No only otherwise (James, Dec 20).
 
+## Dec 20 2026: live slate refresh + Quick slip re-pick
+`app.js` v1.1 `checkSlate()` runs every `SLATE_POLL_MS` (120 s): GET `/data/slate.json?meta=1` (slate.mts returns generated_at/export_version/week/dist only); if the signature changed, GET the full slate, `applySlateData()`, then `__FIQ_AUTO.autoRefreshSlips()`. autoslip v1.6 stamps `sl.auto_sig` when it builds a slip; `autoRefreshCore()` re-picks only open slips whose legs still equal `auto_sig` and whose name parses (`parseAutoName`: "<tier label> · <all games|AWAY@HOME>[ (i/N)]" or "Stack: <kind...> AWAY@HOME"). Slips synced from another device without `auto_sig` are not re-picked.
+

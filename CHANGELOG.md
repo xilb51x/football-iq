@@ -1,5 +1,12 @@
 # Changelog (Football IQ)
 
+## Dec 20 2026, ~12:50 PM ET (Claude): the dashboard picks up new projections by itself and re-picks Quick slips
+- James: "The updates for the football iq dashboard and native lists should be automatically updating and then re updating our legs if it changes the football metrics". Before: the box/Actions jobs refreshed and republished the slate on their schedules (football-db crons around every kickoff, post-inactives windows), but an open dashboard loaded the slate once and never looked again, and saved Quick slips kept the legs they were built with.
+- `dashboard/web/app.js` v1.1: checks `/data/slate.json?meta=1` every 2 minutes (small change marker: generated_at, export_version, week, full-dist); on a change it reloads the slate, redraws the board and slips, and shows "New projections loaded (time ET); re-picked N Quick slips".
+- `dashboard/netlify/functions/slate.mts`: `?meta=1` returns only the change marker.
+- `dashboard/web/autoslip.js` v1.6: `autoRefreshSlips()` rebuilds every open Quick slip the page built (tier, game and part from its name) with the new numbers and swaps the legs when they changed. Same rules as a fresh tap (no leg limit, Kalshi combo check, High takes Yes). Slips edited by hand and sent slips are never changed.
+- Tests: new `dashboard/tests/slate_refresh_test.mjs` (12); all dashboard tests pass.
+
 ## Dec 20 2026, ~12:30 PM ET (Claude): Week 15 1pm window unblocked (JAX QB) + Quick slips v1.5 (High takes Yes)
 - The 1pm post-inactives publish (run 50650630161, 11:30 AM ET) stopped on JAX: ESPN's game roster listed Quinn Ewers didNotPlay with no starter flag, `qb_reconfirm.py` swapped JAX to Carter Bradley, and the stale-QB check failed (depth chart names Ewers). Ewers was active and started (official inactives: Lawrence, McLeod, Regis, Thomas Jr., Merriweather, Huskey, C.J. Williams). Nothing for the 1pm games was frozen; the previous slate stayed live.
 - Fix (`football/qb_reconfirm.py`): with no ESPN starter flag for the team, didNotPlay alone no longer swaps the starter; it must be backed by the ESPN injury report (Out/Doubtful/IR) or the manual `--file` list. A QB flagged by ESPN as the starter is unchanged.
