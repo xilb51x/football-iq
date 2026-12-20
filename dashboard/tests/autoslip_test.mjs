@@ -28,7 +28,7 @@ ok(new Set(r.tiers.high.legs.map(x => x.line.line_id)).size === r.tiers.high.leg
 for (const k of ["high", "medium", "low"]) ok(new Set(r.tiers[k].legs.map(x => x.line.line_id)).size === r.tiers[k].legs.length, `${k}: one leg per stat line`);
 ok(r.tiers.high.legs.every(x => x.side === "over" || x.side === "under"), "every leg carries its side");
 // ---- v1.4: all qualifying Kalshi-valid legs, 1 per player+category (NOT 1 per player), no 3-per-game cap, no combined-chance cutoff
-ok(AUTO_VERSION === "1.4", "AUTO_VERSION is 1.4");
+ok(AUTO_VERSION === "1.6", "AUTO_VERSION is 1.6");
 const qual = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78 || pOver(l, "under", t) >= 0.78)).length;
 for (const k of ["high", "medium", "low"]) {
   const t = r.tiers[k];
@@ -83,8 +83,10 @@ const rb = yn({ lines: [bigLine, other], strikes: () => [5, 8, 10, 12, 15, 20, 2
 const bigLeg = rb.tiers.high.legs.find(x => x.line === bigLine);
 const overT = Math.max(...[5, 8, 10, 12, 15, 20, 25, 30].filter(t => pOver(bigLine, "over", t) >= 0.78));
 const underT = Math.min(...[5, 8, 10, 12, 15, 20, 25, 30].filter(t => pOver(bigLine, "under", t) >= 0.78));
-const expect = pOver(bigLine, "over", overT) <= pOver(bigLine, "under", underT) ? ["over", overT] : ["under", underT];
-ok(bigLeg && bigLeg.side === expect[0] && bigLeg.t === expect[1], `High takes the harder of Yes ${overT} / No ${underT}`);
+ok(bigLeg && bigLeg.side === "over" && bigLeg.t === overT, `v1.5: both clear 78%, High takes Yes ${overT} (not No ${underT})`);
+const yesCount = r.tiers.high.legs.filter(x => x.side === "over").length;
+const yesLines = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78)).length;
+ok(yesCount === yesLines, `v1.5: every line with a 78%+ Yes strike takes Yes (${yesCount} of ${yesLines})`);
 ok(rb.tiers.high.legs.filter(x => x.line === bigLine).length === 1, "never both Yes and No on one stat line");
 // a Yes-only market (only Over clears): Yes on the highest strike that clears
 const yesOnly = autoBuild({ lines: [bigLine, other], games: [G("g9", "DAL", "NYG")], strikesFor: () => [5, 8, 10, 12, 15, 20, 25, 30],

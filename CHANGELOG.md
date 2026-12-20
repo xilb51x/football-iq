@@ -1,5 +1,19 @@
 # Changelog (Football IQ)
 
+## Dec 20 2026, ~12:50 PM ET (Claude): the dashboard picks up new projections by itself and re-picks Quick slips
+- James: "The updates for the football iq dashboard and native lists should be automatically updating and then re updating our legs if it changes the football metrics". Before: the box/Actions jobs refreshed and republished the slate on their schedules (football-db crons around every kickoff, post-inactives windows), but an open dashboard loaded the slate once and never looked again, and saved Quick slips kept the legs they were built with.
+- `dashboard/web/app.js` v1.1: checks `/data/slate.json?meta=1` every 2 minutes (small change marker: generated_at, export_version, week, full-dist); on a change it reloads the slate, redraws the board and slips, and shows "New projections loaded (time ET); re-picked N Quick slips".
+- `dashboard/netlify/functions/slate.mts`: `?meta=1` returns only the change marker.
+- `dashboard/web/autoslip.js` v1.6: `autoRefreshSlips()` rebuilds every open Quick slip the page built (tier, game and part from its name) with the new numbers and swaps the legs when they changed. Same rules as a fresh tap (no leg limit, Kalshi combo check, High takes Yes). Slips edited by hand and sent slips are never changed.
+- Tests: new `dashboard/tests/slate_refresh_test.mjs` (12); all dashboard tests pass.
+
+## Dec 20 2026, ~12:30 PM ET (Claude): Week 15 1pm window unblocked (JAX QB) + Quick slips v1.5 (High takes Yes)
+- The 1pm post-inactives publish (run 50650630161, 11:30 AM ET) stopped on JAX: ESPN's game roster listed Quinn Ewers didNotPlay with no starter flag, `qb_reconfirm.py` swapped JAX to Carter Bradley, and the stale-QB check failed (depth chart names Ewers). Ewers was active and started (official inactives: Lawrence, McLeod, Regis, Thomas Jr., Merriweather, Huskey, C.J. Williams). Nothing for the 1pm games was frozen; the previous slate stayed live.
+- Also (`football/qb_notes_auto.py`): a QB in the ESPN team roster's injured-reserve/out, suspended or practice-squad group or with nflverse weekly-roster status RES/SUS (the roster gate's own sources) is skipped even when ESPN's depth chart still lists him (MIA Malik Willis, IR since Dec 11, made the shadow full build stop: "projected M.Willis but ESPN game-roster starter flag names Kyle McCord"). Unreadable roster = old behavior. `football-writeup-audit.yml` v1.9 also runs on `qb_reconfirm.py`. Tests: `test_qb_notes_auto.py` +1.
+- Fix (`football/qb_reconfirm.py`): with no ESPN starter flag for the team, didNotPlay alone no longer swaps the starter; it must be backed by the ESPN injury report (Out/Doubtful/IR) or the manual `--file` list. A QB flagged by ESPN as the starter is unchanged.
+- `dashboard/web/autoslip.js` v1.5 (James: "Yes on 67"): High chance takes Yes on its hardest 78%+ strike whenever the line has one; No only when no Yes clears. Saved Week 15 data, 13 games: High 69 Yes / 499 No (v1.4: 60 / 508).
+- Tests: `tests/test_qb_reconfirm.py` +1 (10), `autoslip_test.mjs` 72.
+
 ## Dec 19 2026, ~4:30 PM ET (Claude): Week 15 publish: MIA QB fallback when the auto QB note names a QB on IR
 - The shadow Week 15 build on PR 177 and the real `football-weekly` run 50530094464 (2:30 PM ET) stopped with `GATE FAIL: MIA QB M.Willis not confirmed by roster gate`. `qb_notes_auto.py` wrote Malik Willis from ESPN's depth chart, but he went on injured reserve on Dec 11 (Kyle McCord starts); the roster gate removed him (nflverse RES), and `gen.py` only fell back when a team had no QB note at all.
 - Fix (`football/gen.py`): a QB note written by `qb_notes_auto.py` (ESPN depth chart) may fall back like a missing note; a hand note never does. Fallback order: the nflverse schedule QB if he passes the gate, else the team's most recent passer who passes the gate (new `recent_passer_fallback`). No gate-passing QB still stops the build.

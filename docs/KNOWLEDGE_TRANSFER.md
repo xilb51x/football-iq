@@ -587,3 +587,9 @@ v1.4 (Dec 19 2026, CTO Bot): replaced one-leg-per-player / 3-per-game / 30%-10%-
 ## Week 15 QB fallback (Dec 19 2026)
 `gen.py` `sched_qb_fallback()` now also runs when the team's QB note came from `qb_notes_auto.py` (`_auto_qb_note()`: source text names the ESPN depth chart and site.api.espn.com), not only when there is no note. Order: nflverse schedule QB if he passes the gate, else `recent_passer_fallback()` (latest-week, most-attempts passer for the team who passes the gate). Hand notes are never overridden; no gate-passing QB still stops the build. Cause: MIA Malik Willis on IR (Dec 11) stayed on ESPN's depth chart; the gate removed him and the publish stopped.
 
+## Dec 20 2026: JAX didNotPlay + High chance Yes
+`qb_reconfirm.decide_team`: when the team has no ESPN starter flag, a QB's game-roster didNotPlay alone no longer makes him inactive; it needs the ESPN injury report (Out/Doubtful/IR) or the manual --file list (Week 15 JAX: Ewers was listed didNotPlay pre-game but started). Quick slips v1.5: High takes Yes whenever a Yes strike clears 78%, No only otherwise (James, Dec 20). `qb_notes_auto.py` also skips QBs in the ESPN roster IR/out, suspended or practice-squad groups (`roster_out_names`, ROSTER_URL), so a depth chart that still lists an IR QB (MIA Willis) no longer writes him.
+
+## Dec 20 2026: live slate refresh + Quick slip re-pick
+`app.js` v1.1 `checkSlate()` runs every `SLATE_POLL_MS` (120 s): GET `/data/slate.json?meta=1` (slate.mts returns generated_at/export_version/week/dist only); if the signature changed, GET the full slate, `applySlateData()`, then `__FIQ_AUTO.autoRefreshSlips()`. autoslip v1.6 stamps `sl.auto_sig` when it builds a slip; `autoRefreshCore()` re-picks only open slips whose legs still equal `auto_sig` and whose name parses (`parseAutoName`: "<tier label> · <all games|AWAY@HOME>[ (i/N)]" or "Stack: <kind...> AWAY@HOME"). Slips synced from another device without `auto_sig` are not re-picked.
+
