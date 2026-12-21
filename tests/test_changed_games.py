@@ -25,7 +25,7 @@ def _notes(buf='J.Allen', ne='D.Maye'):
 def test_window_checks_forecast_and_qb_before_cutting_unchanged_games():
     src = open(os.path.join(REPO, 'football', 'postinactives.py')).read()
     runner = open(os.path.join(REPO, 'box', 'publish_runner.sh')).read()
-    assert src.index('qb_reconfirm.py --window') < src.index('wx_fresh.py') < src.index('filter-window') < src.index('for s_ in post')
+    assert src.index('qb_reconfirm.py --window') < src.index('wx_fresh.py') < src.index('filter-window') < src.index("isolate(iso,'gate/gen')")  # Dec 21 2026: post steps run via game_isolate
     assert 'FIQ_CHANGED_ONLY' in runner and 'skip_push' in runner and 'refresh_changed.py' in runner
 
 

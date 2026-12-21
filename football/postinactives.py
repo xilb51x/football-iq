@@ -120,7 +120,35 @@ pre=[];post=[];seen=False
 for s_ in steps:
     (post if seen else pre).append(s_)
     if 'inactives_fetch.py' in s_ or 'test_build=True' in s_: seen=True
-for s_ in pre: sh(s_,cwd=S,env=env)
+# Dec 21 2026 (game_isolate.py v1.0, Week 15 JAX outage): the team-scoped steps (QB re-confirm, stale-QB gate, official
+# inactives) run for the whole window first; if that fails, each game is tried on its own and only the games that fail
+# alone are dropped (previous numbers kept, not frozen, retried on the next window tick). The rest of the window goes on.
+import game_isolate as GI
+TEAM_STEPS=('qb_reconfirm.py','stale_qb_check.py','inactives_fetch.py','test_build=True')
+DROPS=[]
+def _run_rc(cmd):
+    print('$',cmd,flush=True)
+    if A.dry_run: return 0
+    return subprocess.run(cmd,shell=True,cwd=S,env={**os.environ,**env}).returncode
+def isolate(steps_,label):
+    global G
+    try: kept,dropped=GI.run_isolated(steps_,os.path.join(S,'order.json'),_run_rc,label=f'window {A.window} {label}')
+    except GI.IsolationFail as x: sys.exit(f'POST-INACTIVES FAIL ({label}): {x}; nothing frozen')
+    if dropped:
+        kk={tuple(p) for p in kept}
+        for d in dropped:
+            e=next((e for e in G if f"{e['a']}@{e['h']}"==d['game']),None)
+            mins=(ko(e)-dt.datetime.now(ET).replace(tzinfo=None)).total_seconds()/60 if e else 0
+            # An inactive list that is simply not out yet, more than 75 min before kickoff, is the normal wait, not an alarm.
+            d['alert']=not ('inactives_fetch.py' in d['step'] and mins>75)
+            d['why']=f'{mins:.0f} min to kickoff'
+            print(f"{'FOOTBALL ALERT' if d['alert'] else 'WAIT'}: week {WEEK} window {A.window}: {d['game']} dropped at {GI.step_name(d['step'])} ({d['why']}); previous numbers kept, retried next run",flush=True)
+        DROPS.extend(dropped)
+        if not A.dry_run: GI.record_drops(f'week {WEEK} window {A.window}',dropped)
+        G=[e for e in G if (e['a'],e['h']) in kk]
+        if not A.dry_run: GI.cut_last_window(os.path.join(S,'inactives','last_window.json'),kept)
+for s_ in [x for x in pre if not any(t in x for t in TEAM_STEPS)]: sh(s_,cwd=S,env=env)
+isolate([x for x in pre if any(t in x for t in TEAM_STEPS)],'QB/inactives')
 # Weekly schedule (FIQ_CHANGED_ONLY=1): every window game already went through qb_reconfirm.
 # wx_fresh runs on the full window before any cut, so a missing game-time forecast blocks the
 # report even for a game whose inactives did not change. A game is rebuilt when its official
@@ -142,7 +170,11 @@ if os.environ.get('FIQ_CHANGED_ONLY')=='1' and not A.dry_run and not A.test_buil
         print('POST-INACTIVES UNCHANGED: inactives, game-time weather, and the transaction picture match the last freeze; nothing rebuilt or frozen; live slate kept')
         sys.exit(0)
     if r.returncode: sys.exit(f'POST-INACTIVES FAIL at changed-game filter (exit {r.returncode}); nothing frozen')
-for s_ in post: sh(s_,cwd=S,env=env)
+# Same per-game isolation for the build steps that stop on one team (roster gate, gen.py QB checks).
+BUILD_STEPS=('rm -rf build && mkdir -p build','gate.py','gen.py')
+iso=[x for x in post if any(t in x for t in BUILD_STEPS)]
+isolate(iso,'gate/gen')
+for s_ in [x for x in post if x not in iso]: sh(s_,cwd=S,env=env)
 sh(f"grep -rilP '(?<!las )vegas|overUnder|moneyline|spread_line|total_line' {S}/merged && exit 4 || echo 'NO-MARKET WORD CHECK OK'",cwd=S)
 if not A.test_build:
     # CTO review blocker 1: every copy-back step is fatal (OUTP is emptied first, so a failed copy can never leave an older PUBLISHED.json
@@ -205,4 +237,4 @@ if not A.no_freeze:
             shutil.copy(rev_path, os.path.join(OUTP,'revision_notes.json'))
 sh(f'{PY} {DB}/no_market_guard.py {DB}/football.duckdb')
 sh(f'{H}/.venv/bin/python -c "import market_guard as M;M.check()"')
-print(f"POST-INACTIVES {'DRY RUN OK (nothing written)' if A.dry_run else 'TEST BUILD OK (scratch only: '+S+'/merged; nothing copied back or frozen)' if A.test_build else 'OK'}: window {A.window}, {len(G)} games -> {OUTP}{'' if A.no_freeze else ', frozen as '+MV}")
+print(f"POST-INACTIVES v2.0 (game_isolate {GI.VERSION}) {'DRY RUN OK (nothing written)' if A.dry_run else 'TEST BUILD OK (scratch only: '+S+'/merged; nothing copied back or frozen)' if A.test_build else 'OK'}: window {A.window}, {len(G)} games -> {OUTP}{'' if A.no_freeze else ', frozen as '+MV}{'; dropped '+', '.join(d['game'] for d in DROPS)+' (previous numbers kept)' if DROPS else ''}")

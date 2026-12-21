@@ -122,7 +122,32 @@ def main():
         '.venv/bin/python published_sync.py',
         '.venv/bin/python verify.py',
     ]
-    for step in steps:
+    # Dec 21 2026 (game_isolate.py v1.0): one game's stale QB note or roster-gate failure no longer stops every other
+    # changed game. The failing game keeps its published block (MERGE_ORDER=pub), keeps its old fingerprint (so the
+    # next refresh tries it again) and is written to /tmp/out/dropped_games.* for the alert.
+    import game_isolate as GI
+    team_steps = ('qb_notes_auto.py', 'stale_qb_check.py', 'rm -rf build', 'gate.py', 'gen.py')
+    iso = [s_ for s_ in steps if any(t in s_ for t in team_steps)]
+
+    def run_rc(cmd):
+        print('$', cmd, flush=True)
+        return subprocess.run(cmd, shell=True, cwd=scratch, env={**os.environ, **env}).returncode
+
+    for step in steps[:steps.index(iso[0])]:
+        sh(step, cwd=scratch, env=env)
+    try:
+        kept, dropped = GI.run_isolated(iso, os.path.join(scratch, 'order.json'), run_rc, label=f'refresh {args.kind}')
+    except GI.IsolationFail as exc:
+        raise SystemExit(f'REFRESH FAIL: {exc}; published folder not replaced')
+    if dropped:
+        kk = {tuple(p) for p in kept}
+        keep = [p for p in keep if tuple(p) in kk]
+        changed = [k for k in changed if tuple(C._pair(k)) in kk]
+        for d in dropped:
+            print(f"FOOTBALL ALERT: week {wk} refresh {args.kind}: {d['game']} dropped at {GI.step_name(d['step'])}; "
+                  'previous numbers kept, retried next refresh', flush=True)
+        GI.record_drops(f'week {wk} refresh {args.kind}', dropped)
+    for step in steps[steps.index(iso[-1]) + 1:]:
         sh(step, cwd=scratch, env=env)
     teams = sorted({t for pair in keep for t in pair})
     last = {
@@ -171,7 +196,8 @@ def main():
     shutil.copy2(merged_path, os.path.join(pub, 'PUBLISHED.json'))
     updated = C.merge_fingerprint(previous, current, changed, args.kind)
     json.dump(updated, open(args.fingerprint, 'w'), indent=1, sort_keys=True)
-    print(f'REFRESH OK {args.kind}: replaced {len(changed)} game(s); {before_n} games still on the slate')
+    print(f'REFRESH OK v2.0 (game_isolate {GI.VERSION}) {args.kind}: replaced {len(changed)} game(s); {before_n} games still on the slate'
+          + (f"; dropped {', '.join(d['game'] for d in dropped)} (previous numbers kept)" if dropped else ''))
     return 0
 
 
