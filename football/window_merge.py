@@ -1,4 +1,4 @@
-"""PROCESS Oct 20: splice a per-window rebuild into the published slate.
+"""window_merge v1.1 (Dec 21 2026: MERGE_ORDER=pub appends changed games missing from the published slate). PROCESS Oct 20: splice a per-window rebuild into the published slate.
 env NEW (full fresh build dir), PUB (currently published dir, default week7), MERGED (output dir), WINDOW json = inactives/last_window.json.
 Window games: every block comes from NEW. Other not-final games: their blocks are copied byte-for-byte from PUB (header line re-labelled only if the
 day prefix changed because earlier games went Final). Slate files spliced: THRESHOLDS.md, PUBLISHED.json, USER_STATS.md, SLATE_SUMMARY.md, VOLUME_ALL.md.
@@ -17,6 +17,10 @@ if PUB_ORDER:
     missing=[g for g in WG if g not in new_games]
     if missing: raise SystemExit(f'MERGE FAIL: changed games {missing} are not in the new build; published slate not replaced')
     order=[(o['a'],o['h']) for o in JO['order']]
+    # Dec 21 2026 (game_isolate.py v1.1): a game left off the weekly full build (its QB/roster check failed alone) is not
+    # in the published order. When a refresh rebuilds it, append it (new build's order) instead of silently dropping it.
+    added=[(o['a'],o['h']) for o in JN['order'] if (o['a'],o['h']) in WG and (o['a'],o['h']) not in OK]
+    if added: print('MERGE ADD (not on the published slate yet):',added); order=order+added
     if [g for g in order if g not in WG and g not in OK]:
         raise SystemExit('MERGE FAIL: published order is missing its own blocks')
 else:

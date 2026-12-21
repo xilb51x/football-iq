@@ -74,6 +74,9 @@ their previous numbers, are not frozen, and are retried on the next 15-minute wi
 `/tmp/out/dropped_games.txt/.json`; `football-publish` writes a `gh:publish-alert` row for them (run stays green). An inactive
 list that is simply not out yet more than 75 minutes before kickoff is logged as WAIT, not an alert (Christmas and Saturday
 windows hold games hours apart). A failure that only happens with all games together still stops the whole run, as before.
+The Tuesday full build (`run.sh --pub`) does the same through `python game_isolate.py --step ...` (v1.1): a game whose
+stale-QB gate, roster gate or gen fails on its own is left off the slate with an alert, and the next injury refresh rebuilds
+it and appends it (`window_merge.py` v1.1 "MERGE ADD").
 
 Write-up no-market check (Dec 13 2026): `football/explain.py` loads `football-db/no_market_guard.py` once per process
 (`FOOTBALL_DB`, sibling `football-db/`, or `/workspace/football-db`) before writing WHY.json. It used to re-import per value, which hung

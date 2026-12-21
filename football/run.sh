@@ -33,10 +33,15 @@ if [ "$NOFETCH" != 0 ] && [ "${FORCE_WX:-0}" = 1 ]; then python wx.py; fi
 # The gate still fails if those feeds cannot be fetched.
 python injury_fresh.py
 python qb_notes_auto.py
-python stale_qb_check.py --strict
 if [ -z "$WINDOW" ]; then
   export OUT=week7_build; rm -rf $OUT; mkdir -p $OUT
-  python gate.py; python gen.py; python volume.py > /dev/null; python user_stats.py; td13; python thresholds.py; python slate.py; python published_sync.py; python verify.py
+  # Dec 21 2026 (game_isolate.py v1.1): one team's stale QB note or roster-gate failure no longer stops the whole weekly
+  # build. The stale-QB gate, gate.py and gen.py run for every game; if that fails, each game is tried alone and only
+  # the games that fail alone are left off (order.json cut, alert in /tmp/out/dropped_games.*). They are missing from
+  # the input fingerprint, so the next injury refresh (refresh_changed.py) builds them and adds them to the slate.
+  # A failure that only happens with all games together still stops the build (nothing published), as before.
+  python game_isolate.py --label "full $PUB" --step "rm -rf $OUT && mkdir -p $OUT" --step "python stale_qb_check.py --strict" --step "python gate.py" --step "python gen.py"
+  python volume.py > /dev/null; python user_stats.py; td13; python thresholds.py; python slate.py; python published_sync.py; python verify.py
   python input_audit.py || echo "INPUT AUDIT SKIPPED (report only; build unaffected)"   # QA Nov 26 2026: INPUT_AUDIT.md (inputs used / missing / stale, how floors were made)
   # Oct 19: publish slate-level files plus game files of games not yet Final (Final games' published analysis stays as it was; archive in audit_bak/)
   # INJURY-FIRST Oct 22: archive the currently published files before overwriting (was: copied over without an archive)
@@ -60,6 +65,7 @@ PY
   echo "PUBLISHED to $PUB/ (previous files archived in audit_bak/publish_$STAMP/)"; exit 0
 fi
 # ---------------- per-window inactives rebuild
+python stale_qb_check.py --strict   # window mode (legacy run.sh --window): unchanged, stops on any team
 python inactives_fetch.py --window "$WINDOW" ${FILE:+--file "$FILE"} $INCF --min "${INACT_MIN:-3}"
 export OUT=week7_build_$WINDOW; rm -rf $OUT; mkdir -p $OUT
 python gate.py; python gen.py; python volume.py > /dev/null; python user_stats.py; td13; python thresholds.py; python slate.py; python published_sync.py

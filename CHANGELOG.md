@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Dec 21 2026, ~10:30 AM ET (Claude): the weekly full build leaves off only a failing team's game (game_isolate v1.1)
+- Gap left by PR 185: the Tuesday 8 AM full build (`run.sh --pub weekN`, action=full) still stopped on any one team (Week 15: MIA QB Malik Willis on IR stopped the 2:30 PM Dec 19 build).
+- `football/run.sh` full mode: the stale-QB gate, `gate.py` and `gen.py` now run through `python game_isolate.py --label "full $PUB" --step ...`. If they fail, each game is tried alone; only games that fail alone are left off (order.json cut; `FOOTBALL ALERT` + `/tmp/out/dropped_games.*`, so the `football-publish` alert step writes `gh:publish-alert`). Window mode (`run.sh --window`, legacy) keeps the slate-wide stale-QB stop. A failure that only happens with all games together still stops the build.
+- `football/game_isolate.py` v1.1: CLI (`main()`); drop files honor `FIQ_DROP_DIR` (tests).
+- Getting the game back: a left-off game is missing from the input fingerprint, so the next injury refresh (Wed/Thu/Fri 5:30 PM, Sat 10 AM / 2 PM / 6 PM) treats it as changed and rebuilds it. `football/window_merge.py` v1.1 (MERGE_ORDER=pub) now appends a rebuilt game that is not on the published slate yet ("MERGE ADD"), and `football/refresh_changed.py` v2.1 accepts the larger slate only when every added game is one it rebuilt.
+- `football-writeup-audit.yml` v2.2: also runs on `football/window_merge.py`.
+- Tests: `tests/test_game_isolate.py` 11 -> 16 (CLI drop, CLI all-fail stop, run.sh full vs window, merge append, refresh check).
+
 ## Dec 21 2026, ~11:15 AM ET (Claude): "1+ INT" chance fixed (cal v2, export 2026.12.21-cal2)
 - James: "pull our slips from this past week ... look at all the lines we lost on". Week 15 Quick slips (NCB bettingdb.trade_slips): 57 settled, -$24.36; QB "1+ INT" Yes legs won 15 of 32 (47%) while the page said 83.7% for every QB (Kalshi ~50%).
 - Cause: `dashboard/export_slate.py` `calibration()` p_pred pooled lines predicted 0, which always hit (INT: 44 lines at 100%; 69 lines predicted 1 hit 52%).
