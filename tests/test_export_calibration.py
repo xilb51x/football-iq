@@ -49,4 +49,4 @@ def test_yardage_stat_without_zero_predictions_is_unchanged():
 
 
 def test_export_version_bumped():
-    assert E.EXPORT_VERSION.startswith('2026.12.21-cal2')
+    assert E.EXPORT_VERSION.startswith('2026.12.21-chance2')   # chance v2 export keeps cal v2 for lines without chance_at
