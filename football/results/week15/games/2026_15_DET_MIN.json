@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_15_DET_MIN",
+ "graded_at_et": "2026-12-21 12:30",
+ "model_version": "published-50433946824",
+ "source": "full",
+ "pred_winner": "DET",
+ "actual_winner": "DET",
+ "winner_right": true,
+ "margin_abs_err": 0.5,
+ "total_abs_err": 3.0,
+ "n_lines": 53,
+ "floor_hit": {
+  "rate": 0.9615,
+  "n": 52
+ },
+ "pred_hit": {
+  "rate": 0.5385,
+  "n": 52
+ },
+ "within_range": {
+  "rate": 0.8269,
+  "n": 52
+ },
+ "td_hit": {
+  "rate": 1.0,
+  "n": 1
+ }
+}
