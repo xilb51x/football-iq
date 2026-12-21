@@ -16,13 +16,20 @@ v2, football numbers only (no prices, no betting lines):
 Walk-forward (test weeks 12-15, each scored with only earlier weeks): Brier 0.1417 -> 0.1344, better in every week
 (backtest/CHANCE_V2_WALKFORWARD_20261221.md, backtest/chance_v2_walkforward.py).
 
-The export attaches `chance_at` = [[x, P(stat >= x)], ...] to each player line (not anytime TD, which keeps its
-Poisson td_prob). The page reads it in pAtLeast(); a line without it keeps the old curve.
+v2.1 anytime TD (James, Dec 21 2026: "The TD legs were ones that I lost on so this needs to be calculated too"): history
+number = 0.1 x his recent TDs + 0.9 x (recent carries x his position's TDs per carry + recent targets x TDs per target),
+rates from every earlier game of that position; expected TDs = half that + half the model's (from td_prob); P(k or more)
+from a Poisson. The old td_prob gave QBs about 3% (5 of 31 QB legs scored, weeks 13-15). Kalshi TD legs weeks 13-15
+(216): Brier 0.1537 -> 0.1499; graded published TD lines (58): 0.2365 -> 0.2308 (backtest/TD_CHANCE_V21_20261221.md,
+backtest/td_chance_walkforward.py).
+
+The export attaches `chance_at` = [[x, P(stat >= x)], ...] to each player line (anytime TD: x = 1, 2, 3). The page reads
+it in pAtLeast(); a line without it keeps the old curve (TD: td_prob).
 """
 from __future__ import annotations
 import csv, io, math, os, re, sys, unicodedata, urllib.request
 
-CHANCE_VERSION = "2.0"
+CHANCE_VERSION = "2.1"   # 2.1: anytime TD from the player's carries, targets and TDs (Poisson)
 BLEND = 0.5            # weight on the model's prediction; the rest on the player's recent games
 HALF_LIFE = 6.0        # games
 PREV_SEASON_W = 0.5    # last season's games count half
@@ -41,6 +48,18 @@ def norm(s):
     s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
     s = re.sub(r"\b(jr|sr|ii|iii|iv|v)\b\.?", "", s)
     return re.sub(r"[^a-z]", "", s)
+
+
+TD_WEIGHT = 0.1        # weight on his own recent TDs; the rest on carries and targets x his position's TD rates
+TD_POS = ("QB", "RB", "WR", "TE")
+TD_BLEND = 0.5         # final expected TDs = half the model's (from td_prob) + half the history number above
+
+
+def _f(row, c):
+    try:
+        return float(row.get(c) or 0)
+    except (TypeError, ValueError):
+        return 0.0
 
 
 def _val(row, stat):
@@ -102,6 +121,41 @@ def recent(hist, player, stat, season, week):
     return num / den if den else None
 
 
+def td_rates(hist, season, week):
+    """TDs per carry and per target for each position group, from every game before (season, week)."""
+    a = {}
+    for games in hist.values():
+        for s, w, r in games:
+            if (s, w) >= (season, week):
+                continue
+            t = a.setdefault(r.get("position_group") or r.get("position") or "", [0.0, 0.0, 0.0, 0.0])
+            t[0] += _f(r, "rushing_tds"); t[1] += _f(r, "carries"); t[2] += _f(r, "receiving_tds"); t[3] += _f(r, "targets")
+    return {p: (t[0] / t[1] if t[1] else 0.0, t[2] / t[3] if t[3] else 0.0) for p, t in a.items()}
+
+
+def td_lambda(hist, player, season, week, rates):
+    """Expected rushing + receiving TDs this game; None with no earlier games."""
+    h = [(s, w, r) for s, w, r in (hist.get(norm(player)) or []) if (s, w) < (season, week)][-LOOKBACK:]
+    if not h:
+        return None
+    car = tgt = td = den = 0.0
+    for i, (s, w, r) in enumerate(reversed(h)):
+        k = 0.5 ** (i / HALF_LIFE) * (1.0 if s == season else PREV_SEASON_W)
+        car += k * _f(r, "carries"); tgt += k * _f(r, "targets"); td += k * (_f(r, "rushing_tds") + _f(r, "receiving_tds"))
+        den += k
+    pos = h[-1][2].get("position_group") or h[-1][2].get("position") or ""
+    rc, rt = rates.get(pos, (0.0, 0.0))
+    return max(1e-4, TD_WEIGHT * td / den + (1 - TD_WEIGHT) * (rc * car / den + rt * tgt / den))
+
+
+def td_at_least(lam, k):
+    c, t = 0.0, math.exp(-lam)
+    for i in range(k):
+        c += t
+        t *= lam / (i + 1)
+    return min(0.99, max(0.01, 1 - c))
+
+
 def center(pred, rec):
     return float(pred) if rec is None else BLEND * float(pred) + (1 - BLEND) * rec
 
@@ -159,16 +213,27 @@ def attach(lines, graded, hist, season, week, log=print):
         log("CHANCE v2: OFF (no player game history); the page keeps the old curve")
         return 0
     res = residuals(graded, hist)
-    n = 0
+    rates = td_rates(hist, season, week)
+    n = n_td = 0
     for l in lines:
         st = l.get("stat")
+        if st == "anytime TD":
+            lam = td_lambda(hist, l.get("player"), season, week, rates)
+            tdp = l.get("td_prob")
+            if lam is not None and isinstance(tdp, (int, float)) and 0 <= tdp < 1:   # half the model's expected TDs
+                lam = TD_BLEND * -math.log(1 - min(float(tdp), 0.99)) + (1 - TD_BLEND) * lam
+            if lam is not None:
+                l["chance_at"] = [[k, round(td_at_least(lam, k), 4)] for k in (1, 2, 3)]
+                l["chance_center"] = round(lam, 3)
+                n_td += 1
+            continue
         if st not in STATS or l.get("prediction") is None or len(res[st]) < MIN_GRADED:
             continue
         c = center(l["prediction"], recent(hist, l.get("player"), st, season, week))
         l["chance_at"] = ladder(res[st], c, st)
         l["chance_center"] = round(c, 2)
         n += 1
-    log(f"CHANCE v2.{CHANCE_VERSION[2:]}: chance_at on {n}/{len(lines)} lines; graded per stat " +
+    log(f"CHANCE v{CHANCE_VERSION}: chance_at on {n} stat lines + {n_td} anytime TD lines of {len(lines)}; graded per stat " +
         ", ".join(f"{k} {len(v)}" for k, v in res.items()))
     return n
 

@@ -1,5 +1,5 @@
 """dashboard/chance_v2.py (chance v2.0, Dec 21 2026)."""
-import os, sys
+import math, os, sys
 import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "dashboard"))
 import chance_v2 as C  # noqa: E402
@@ -83,3 +83,45 @@ def test_graded_from_db_one_version_per_game():
       ('G3','v1','d','line',false,'P',true,2026,6,'receptions',4,5)""")
     rows = C.graded_from_db(con, 2026, 6)
     assert [(r["prediction"], r["week"]) for r in rows] == [(3, 5)]
+
+
+HDR_TD = "player_display_name,season,week,season_type,position_group,carries,targets,rushing_tds,receiving_tds\n"
+
+
+def test_td_lambda_uses_position_rates_and_his_tds():
+    h = C.load_history([HDR_TD + "\n".join([
+        "Runner One,2026,1,REG,RB,20,2,2,0", "Runner One,2026,2,REG,RB,20,2,0,0",
+        "Pass Man,2026,1,REG,QB,5,0,1,0", "Pass Man,2026,2,REG,QB,3,0,0,0",
+        "Wide Out,2026,1,REG,WR,0,10,0,1", "Wide Out,2026,2,REG,WR,0,10,0,0"]) + "\n"])
+    rates = C.td_rates(h, 2026, 3)
+    assert rates["RB"] == pytest.approx((2 / 40, 0 / 4))
+    assert rates["QB"] == pytest.approx((1 / 8, 0))
+    lam = C.td_lambda(h, "Runner One", 2026, 3, rates)
+    k = 0.5 ** (1 / C.HALF_LIFE)
+    car, td = (20 + 20 * k) / (1 + k), (0 + 2 * k) / (1 + k)
+    assert lam == pytest.approx(C.TD_WEIGHT * td + (1 - C.TD_WEIGHT) * (0.05 * car))
+    assert C.td_lambda(h, "Nobody", 2026, 3, rates) is None
+    assert C.td_lambda(h, "Pass Man", 2026, 3, rates) > 0.2     # a running QB is not ~1%
+
+
+def test_td_at_least_is_poisson_tail():
+    assert C.td_at_least(0.5, 1) == pytest.approx(1 - math.exp(-0.5))
+    assert C.td_at_least(0.5, 2) == pytest.approx(1 - math.exp(-0.5) * 1.5)
+    assert C.td_at_least(1e-6, 1) == 0.01 and C.td_at_least(50, 1) == 0.99
+
+
+def test_attach_gives_anytime_td_a_1_to_3_ladder():
+    h = C.load_history([HDR_TD + "Runner One,2026,1,REG,RB,20,2,2,0\n"])
+    lines = [dict(stat="anytime TD", player="Runner One", td_prob=0.2)]
+    C.attach(lines, [], h, 2026, 2, log=lambda *_: None)
+    lad = lines[0]["chance_at"]
+    assert [x for x, _ in lad] == [1, 2, 3] and lad[0][1] > lad[1][1] > lad[2][1]
+
+
+def test_td_blends_half_with_the_models_td_prob():
+    h = C.load_history([HDR_TD + "Runner One,2026,1,REG,RB,20,2,2,0\n"])
+    a = [dict(stat="anytime TD", player="Runner One")]
+    b = [dict(stat="anytime TD", player="Runner One", td_prob=0.5)]
+    C.attach(a, [], h, 2026, 2, log=lambda *_: None)
+    C.attach(b, [], h, 2026, 2, log=lambda *_: None)
+    assert b[0]["chance_center"] == pytest.approx(0.5 * math.log(2) + 0.5 * a[0]["chance_center"], abs=2e-3)

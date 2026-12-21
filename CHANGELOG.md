@@ -6,6 +6,7 @@
 - New `dashboard/chance_v2.py` v2.0: center = half the prediction, half the player's recent games (nflverse weekly stats); spread from our graded misses of the same stat scaled by sqrt(center). `export_slate.py` and `full_dist.py` attach `chance_at` ladders to each player line (fail-soft, off with `FIQ_CHANCE_V2=0`). `app.js` 1.3 `pAtLeast()` and the slip intake (`netlify/lib/slips.mjs` `chanceAt()`) read it; anytime TD and lines without a ladder keep the old curve. Projections are unchanged.
 - Walk-forward test weeks 12-15: Brier 0.1417 -> 0.1352, better every week and on all 10 stats. `backtest/CHANCE_V2_WALKFORWARD_20261221.md`, `backtest/chance_v2_walkforward.py`.
 - Tests: `tests/test_chance_v2.py` (8), `dashboard/tests/chance_v2_test.mjs` (13). `football-writeup-audit.yml` v2.3.
+- Anytime TD (chance_v2 2.1, James: "The TD legs were ones that I lost on"): expected TDs = half the model's (td_prob) + half a history number (0.1 x recent TDs + 0.9 x recent carries/targets x position TD rates). The old chance gave QBs ~3% and 5 of 31 QB legs scored. TD legs weeks 13-15 (216): Brier 0.1537 -> 0.1499; graded published TD lines (58): 0.2365 -> 0.2308. `backtest/TD_CHANCE_V21_20261221.md`, `backtest/td_chance_walkforward.py`.
 - Open: the trade bot still recomputes a snapped strike with the old curve (bot change via Grok).
 
 ## Dec 21 2026, ~10:30 AM ET (Claude): the weekly full build leaves off only a failing team's game (game_isolate v1.1)

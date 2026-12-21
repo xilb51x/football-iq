@@ -70,7 +70,7 @@ function chanceAt(lad, x) {
 }
 const hasChance = line => Array.isArray(line && line.chance_at) && line.chance_at.length > 0;
 function pAtLeast(line, x) {
-  if (line.stat === "anytime TD") return tdAtLeast(line.td_prob, x);
+  if (line.stat === "anytime TD") return hasChance(line) && x >= 1 && x <= 3 ? chanceAt(line.chance_at, x) : tdAtLeast(line.td_prob, x);  // v1.3: chance v2.1 TD
   if (hasChance(line)) return chanceAt(line.chance_at, x);
   const c = calFor(line.stat);
   const pts = [[0, 1]];
@@ -1176,7 +1176,7 @@ async function loadBuildLabel(slate) {
 // Dec 20 2026 (James: "updates ... should be automatically updating and then re updating our legs if it changes the football
 // metrics"): the page loaded the slate once. Now it checks /data/slate.json?meta=1 every 2 minutes; when the published slate
 // changes (new generated_at / export / full-dist), it reloads the slate, redraws, and re-picks open Quick slips (autoslip.js).
-const APP_JS_VERSION = "1.3";   // v1.3 (Dec 21 2026): chance v2, pAtLeast reads line.chance_at
+const APP_JS_VERSION = "1.3";   // v1.3 (Dec 21 2026): chance v2, pAtLeast reads line.chance_at (anytime TD too, 1-3 TDs)
 const SLATE_POLL_MS = 120000;
 const slateSig = s => (s ? `${s.generated_at || ""}|${s.export_version || ""}|${s.week || ""}` : "");
 function applySlateData(s) {
