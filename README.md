@@ -79,6 +79,10 @@ Write-up no-market check (Dec 13 2026): `football/explain.py` loads `football-db
 (`FOOTBALL_DB`, sibling `football-db/`, or `/workspace/football-db`) before writing WHY.json. It used to re-import per value, which hung
 post-inactives window publishes (see CHANGELOG Dec 13).
 
+Chance at the prediction (Dec 21 2026, cal v2): `export_slate.py` p_pred counts only graded lines predicted above 0
+(a line predicted 0 always "hits"), when there are 30+ of them. This fixed "1+ INT" showing ~84% for every QB. See
+`backtest/CAL_V2_ZERO_PREDICTION_20261221.md`.
+
 After each game, `football-grade` (dispatched by `football-weekly` grade_catchup) checks the numbers published before kickoff against what happened. The dashboard shows it: a "Results check" line at the top and "checked vs actual" on each final game (`/data/grades.json`, display only).
 
 Quick slips (`dashboard/web/autoslip.js` v1.7, Kalshi combo check `dashboard/web/kalshi_combo.js` v1.1): buttons above the board build a new slip from our model's chances, either High (78%+ legs), Medium, Low/upside, or game-script stacks (shootout, lopsided game, bad weather). Each tier slip keeps all qualifying Kalshi-valid legs (at most one leg per player per stat category — different categories for the same player are allowed; no per-game or combined-chance cutoff so you prune what you want), including 1+/2+/3+ anytime TDs (Yes and No from `KXNFLTD`); no slip holds legs Kalshi refuses as duplicated or conflicting (the same check blocks Send on any combo). Every tier and every game-script stack takes the best of Yes (over) or No (under) per stat line (Medium and Low pick the side the model favors on that line; stacks carry the No legs that fit the script); a tier with more than 100 legs or about 50 KB is split into numbered slips (1/N) so each stays under the 64 KB intake limit. They use all upcoming games, or only the selected game chip. Every leg is a strike Kalshi lists (`/api/kalshi-strikes`, threshold availability only, no prices).

@@ -61,7 +61,9 @@ def calibration(con, season, week, min_graded):
                  from versions
                  qualify row_number() over (partition by game_id order by pri desc, created_at_et desc nulls last) = 1
                )
-               select g.stat, count(*) n, avg(g.floor_hit::double) pf, avg(g.pred_hit::double) pp, avg(g.above_ceiling::double) pc
+               select g.stat, count(*) n, avg(g.floor_hit::double) pf, avg(g.pred_hit::double) pp, avg(g.above_ceiling::double) pc,
+                      count(case when g.prediction > 0 then 1 end) n_pos,
+                      avg(case when g.prediction > 0 then g.pred_hit::double end) pp_pos
                from prediction_grades g
                join keep k on k.game_id = g.game_id and k.model_version = g.model_version
                where g.kind = 'line' and not coalesce(g.is_test, false) and g.player is not null
@@ -73,9 +75,17 @@ def calibration(con, season, week, min_graded):
     cal = {}
     for st in PLAYER_STATS:
         cal[st] = dict(DEFAULTS, n=0, source="default")
-    for st, n, pf, pp, pc in rows:
+    for st, n, pf, pp, pc, n_pos, pp_pos in rows:
         if st not in cal or n < min_graded or pf is None:
             continue
+        # Dec 21 2026 (cal v2, Week 15 INT legs): a line whose prediction is 0 always "hits" (actual >= 0), so pooling it
+        # into p_pred inflated the chance at every positive prediction. INT: 44 lines predicted 0 hit 100%, 69 predicted 1
+        # hit 52%, pooled p_pred 0.8367 was used for "1+ INT" on every QB (Kalshi ~50%, Week 15 hit 47%). p_pred now uses
+        # only lines with prediction > 0 when there are min_graded of them. Walk-forward (test weeks 12-15, train on earlier
+        # weeks): INT Brier 0.3366 -> 0.2816, all stats 0.2467 -> 0.2451 (backtest/CAL_V2_ZERO_PREDICTION_20261221.md).
+        # p_floor keeps every line: the same cut on floors scored worse (0.1245 -> 0.1262), so it is not used.
+        if n_pos is not None and n_pos >= min_graded and pp_pos is not None:
+            pp = pp_pos
         # keep anchors ordered and away from 0/1 so the curve stays monotone and finite
         pf = min(max(pf, 0.55), 0.98)
         pp = min(max(pp if pp is not None else 0.5, 0.20), pf - 0.02)
@@ -139,7 +149,7 @@ def add_published(a, now, sched, games, lines):
     return n
 
 
-EXPORT_VERSION = "2026.12.18-p2.1"   # P2 item 6: games[].team_lines (with why) and games[].game_props
+EXPORT_VERSION = "2026.12.21-cal2"   # cal v2: p_pred from lines with prediction > 0 (was 2026.12.18-p2.1)   # P2 item 6: games[].team_lines (with why) and games[].game_props
 TEAM_STATS = ["team points", "team FGs", "team sacks", "team total yards"]
 
 
