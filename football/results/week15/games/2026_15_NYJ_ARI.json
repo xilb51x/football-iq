@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_15_NYJ_ARI",
+ "graded_at_et": "2026-12-20 22:30",
+ "model_version": "published-50669910733_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "ARI",
+ "actual_winner": "NYJ",
+ "winner_right": false,
+ "margin_abs_err": 26.1,
+ "total_abs_err": 6.0,
+ "n_lines": 49,
+ "floor_hit": {
+  "rate": 1.0,
+  "n": 47
+ },
+ "pred_hit": {
+  "rate": 0.7234,
+  "n": 47
+ },
+ "within_range": {
+  "rate": 0.8723,
+  "n": 47
+ },
+ "td_hit": {
+  "rate": 0.0,
+  "n": 2
+ }
+}

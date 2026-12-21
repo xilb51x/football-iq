@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_15_DAL_LA",
+ "graded_at_et": "2026-12-20 22:30",
+ "model_version": "published-50669910733_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "DAL",
+ "actual_winner": "LA",
+ "winner_right": false,
+ "margin_abs_err": 17.3,
+ "total_abs_err": 2.0,
+ "n_lines": 49,
+ "floor_hit": {
+  "rate": 0.9583,
+  "n": 48
+ },
+ "pred_hit": {
+  "rate": 0.5,
+  "n": 48
+ },
+ "within_range": {
+  "rate": 0.8958,
+  "n": 48
+ },
+ "td_hit": {
+  "rate": 0.0,
+  "n": 1
+ }
+}

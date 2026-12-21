@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_15_DEN_LV",
+ "graded_at_et": "2026-12-20 22:30",
+ "model_version": "published-50669910733_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "LV",
+ "actual_winner": "DEN",
+ "winner_right": false,
+ "margin_abs_err": 1.9,
+ "total_abs_err": 11.0,
+ "n_lines": 64,
+ "floor_hit": {
+  "rate": 0.9661,
+  "n": 59
+ },
+ "pred_hit": {
+  "rate": 0.678,
+  "n": 59
+ },
+ "within_range": {
+  "rate": 0.661,
+  "n": 59
+ },
+ "td_hit": {
+  "rate": 1.0,
+  "n": 1
+ }
+}

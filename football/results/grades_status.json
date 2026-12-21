@@ -1,5 +1,5 @@
 {
- "generated_at_et": "2026-12-20 18:49",
+ "generated_at_et": "2026-12-20 22:31",
  "note": "Post-game check: published pre-kickoff numbers vs what happened. Football metrics only.",
  "weeks": [
   {
@@ -11,27 +11,30 @@
     "2026_15_CHI_BUF",
     "2026_15_CIN_CAR",
     "2026_15_CLE_NYG",
+    "2026_15_DAL_LA",
+    "2026_15_DEN_LV",
     "2026_15_IND_TEN",
     "2026_15_JAX_HOU",
     "2026_15_MIA_GB",
     "2026_15_NO_TB",
+    "2026_15_NYJ_ARI",
     "2026_15_SEA_PHI",
     "2026_15_SF_LAC"
    ],
-   "last_graded_at_et": "2026-12-20 18:48",
-   "winner_right": "7/11",
+   "last_graded_at_et": "2026-12-20 22:30",
+   "winner_right": "7/14",
    "totals": {
     "floor_hit": {
-     "rate": 0.9483,
-     "n": 580
+     "rate": 0.9537,
+     "n": 734
     },
     "pred_hit": {
-     "rate": 0.5586,
-     "n": 580
+     "rate": 0.5749,
+     "n": 734
     },
     "within_range": {
-     "rate": 0.8155,
-     "n": 580
+     "rate": 0.812,
+     "n": 734
     }
    },
    "pending": [],
@@ -176,6 +179,62 @@
       "n": 1
      }
     },
+    "2026_15_DAL_LA": {
+     "game_id": "2026_15_DAL_LA",
+     "graded_at_et": "2026-12-20 22:30",
+     "model_version": "published-50669910733_post_inactives",
+     "source": "post_inactives",
+     "pred_winner": "DAL",
+     "actual_winner": "LA",
+     "winner_right": false,
+     "margin_abs_err": 17.3,
+     "total_abs_err": 2.0,
+     "n_lines": 49,
+     "floor_hit": {
+      "rate": 0.9583,
+      "n": 48
+     },
+     "pred_hit": {
+      "rate": 0.5,
+      "n": 48
+     },
+     "within_range": {
+      "rate": 0.8958,
+      "n": 48
+     },
+     "td_hit": {
+      "rate": 0.0,
+      "n": 1
+     }
+    },
+    "2026_15_DEN_LV": {
+     "game_id": "2026_15_DEN_LV",
+     "graded_at_et": "2026-12-20 22:30",
+     "model_version": "published-50669910733_post_inactives",
+     "source": "post_inactives",
+     "pred_winner": "LV",
+     "actual_winner": "DEN",
+     "winner_right": false,
+     "margin_abs_err": 1.9,
+     "total_abs_err": 11.0,
+     "n_lines": 64,
+     "floor_hit": {
+      "rate": 0.9661,
+      "n": 59
+     },
+     "pred_hit": {
+      "rate": 0.678,
+      "n": 59
+     },
+     "within_range": {
+      "rate": 0.661,
+      "n": 59
+     },
+     "td_hit": {
+      "rate": 1.0,
+      "n": 1
+     }
+    },
     "2026_15_IND_TEN": {
      "game_id": "2026_15_IND_TEN",
      "graded_at_et": "2026-12-20 18:48",
@@ -286,6 +345,34 @@
      "td_hit": {
       "rate": null,
       "n": 0
+     }
+    },
+    "2026_15_NYJ_ARI": {
+     "game_id": "2026_15_NYJ_ARI",
+     "graded_at_et": "2026-12-20 22:30",
+     "model_version": "published-50669910733_post_inactives",
+     "source": "post_inactives",
+     "pred_winner": "ARI",
+     "actual_winner": "NYJ",
+     "winner_right": false,
+     "margin_abs_err": 26.1,
+     "total_abs_err": 6.0,
+     "n_lines": 49,
+     "floor_hit": {
+      "rate": 1.0,
+      "n": 47
+     },
+     "pred_hit": {
+      "rate": 0.7234,
+      "n": 47
+     },
+     "within_range": {
+      "rate": 0.8723,
+      "n": 47
+     },
+     "td_hit": {
+      "rate": 0.0,
+      "n": 2
      }
     },
     "2026_15_SEA_PHI": {
