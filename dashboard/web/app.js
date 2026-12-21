@@ -55,8 +55,23 @@ function tdAtLeast(tdProb, x) {
   for (let k = 0; k < x; k++) { cdf += term; term *= lam / (k + 1); }
   return clamp(1 - cdf);
 }
+// v1.3 chance v2 (Dec 21 2026, James: "do better at picking the over under"): when the export attached chance_at
+// ([[x, P(stat >= x)], ...] from dashboard/chance_v2.py: prediction blended with the player's recent games, spread from
+// our graded misses), read it; a line without it keeps the calibration curve below. Same reader as netlify/lib/slips.mjs.
+function chanceAt(lad, x) {
+  if (x <= 0) return 0.99;
+  const [x0, p0] = lad[0];
+  if (x <= x0) return x === x0 ? clamp(p0) : clamp(1 - (1 - p0) * x / x0);
+  for (let i = 1; i < lad.length; i++) {
+    const [xa, pa] = lad[i - 1], [xb, pb] = lad[i];
+    if (x <= xb) return clamp(pa + (pb - pa) * (x - xa) / (xb - xa));
+  }
+  return clamp(lad[lad.length - 1][1]);
+}
+const hasChance = line => Array.isArray(line && line.chance_at) && line.chance_at.length > 0;
 function pAtLeast(line, x) {
   if (line.stat === "anytime TD") return tdAtLeast(line.td_prob, x);
+  if (hasChance(line)) return chanceAt(line.chance_at, x);
   const c = calFor(line.stat);
   const pts = [[0, 1]];
   // p_ceil = share with actual > ceiling = actual >= ceiling + 1 (whole numbers), so it anchors at ceiling + 1 (R20-01b).
@@ -844,7 +859,8 @@ function fallbackStatWhy(l) {
           : `- Floor ${whyN(l.floor)}: the model's 10th percentile. About 1 game in 10 should come in below it.`,
     unpub ? "- Flagged: published lines use the wider 10th and 90th percentile. This line is not on the published list, so its floor is higher and its ceiling lower than a published floor and ceiling would be."
           : `- Ceiling ${whyN(l.ceiling)}: the model's 90th percentile. About 1 game in 10 should come in above it.`);
-  if (cal) L.push(`- The Over/Under percentages on the buttons are not read off that range. They come from graded past weeks (n=${cal.n}): at the floor ${whyPct(cal.p_floor)} of players got there, at the prediction ${whyPct(cal.p_pred)}, at the ceiling ${whyPct(cal.p_ceil)}, joined with straight lines in between. A model floor that really is a 10th percentile would show about 90% at the floor and about 10% at the ceiling; where the graded numbers differ, the range is too narrow or too wide for this stat.`);
+  if (hasChance(l)) L.push(`- The Over/Under percentages on the buttons are not read off that range. They start from ${whyN(l.chance_center)}: half the model's prediction and half his recent games in this stat (newest games count most). How far real results landed from that kind of number on our graded past lines sets the chance at each number (chance model v2).`);
+  else if (cal) L.push(`- The Over/Under percentages on the buttons are not read off that range. They come from graded past weeks (n=${cal.n}): at the floor ${whyPct(cal.p_floor)} of players got there, at the prediction ${whyPct(cal.p_pred)}, at the ceiling ${whyPct(cal.p_ceil)}, joined with straight lines in between. A model floor that really is a 10th percentile would show about 90% at the floor and about 10% at the ceiling; where the graded numbers differ, the range is too narrow or too wide for this stat.`);
   L.push(`- 'Strong Under' tag: shown when the Under side of the prediction button is ${whyPct(STRONG_NO)} or more. It reads the graded-results curve above, not the model range. Only the Under side is ever tagged; there is no 'Strong Over'.`, "",
     "## The arithmetic",
     "This build did not attach this line's step-by-step record (start value, each adjustment with its number, running total), so the numbers above are what the model published and they have not been recomputed here. The next scheduled publish attaches it.", "",
@@ -1160,7 +1176,7 @@ async function loadBuildLabel(slate) {
 // Dec 20 2026 (James: "updates ... should be automatically updating and then re updating our legs if it changes the football
 // metrics"): the page loaded the slate once. Now it checks /data/slate.json?meta=1 every 2 minutes; when the published slate
 // changes (new generated_at / export / full-dist), it reloads the slate, redraws, and re-picks open Quick slips (autoslip.js).
-const APP_JS_VERSION = "1.2";
+const APP_JS_VERSION = "1.3";   // v1.3 (Dec 21 2026): chance v2, pAtLeast reads line.chance_at
 const SLATE_POLL_MS = 120000;
 const slateSig = s => (s ? `${s.generated_at || ""}|${s.export_version || ""}|${s.week || ""}` : "");
 function applySlateData(s) {

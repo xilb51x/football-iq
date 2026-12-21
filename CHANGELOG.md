@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Dec 21 2026, ~5:00 PM ET (Claude): chance model v2 for every Over/Under (export 2026.12.21-chance2, app.js 1.3)
+- James: "do better at picking the over under ... flawed football metric data analysis and producing improper ... probability and prediction models".
+- Found: the model's projection missed by as much as the player's plain season average (rush att 4.24 vs 3.85), yardage ran low (pass yds +13), and the old chance curve (three pooled anchors joined by straight lines) could not fix either.
+- New `dashboard/chance_v2.py` v2.0: center = half the prediction, half the player's recent games (nflverse weekly stats); spread from our graded misses of the same stat scaled by sqrt(center). `export_slate.py` and `full_dist.py` attach `chance_at` ladders to each player line (fail-soft, off with `FIQ_CHANCE_V2=0`). `app.js` 1.3 `pAtLeast()` and the slip intake (`netlify/lib/slips.mjs` `chanceAt()`) read it; anytime TD and lines without a ladder keep the old curve. Projections are unchanged.
+- Walk-forward test weeks 12-15: Brier 0.1417 -> 0.1352, better every week and on all 10 stats. `backtest/CHANCE_V2_WALKFORWARD_20261221.md`, `backtest/chance_v2_walkforward.py`.
+- Tests: `tests/test_chance_v2.py` (8), `dashboard/tests/chance_v2_test.mjs` (13). `football-writeup-audit.yml` v2.3.
+- Open: the trade bot still recomputes a snapped strike with the old curve (bot change via Grok).
+
 ## Dec 21 2026, ~10:30 AM ET (Claude): the weekly full build leaves off only a failing team's game (game_isolate v1.1)
 - Gap left by PR 185: the Tuesday 8 AM full build (`run.sh --pub weekN`, action=full) still stopped on any one team (Week 15: MIA QB Malik Willis on IR stopped the 2:30 PM Dec 19 build).
 - `football/run.sh` full mode: the stale-QB gate, `gate.py` and `gen.py` now run through `python game_isolate.py --label "full $PUB" --step ...`. If they fail, each game is tried alone; only games that fail alone are left off (order.json cut; `FOOTBALL ALERT` + `/tmp/out/dropped_games.*`, so the `football-publish` alert step writes `gh:publish-alert`). Window mode (`run.sh --window`, legacy) keeps the slate-wide stale-QB stop. A failure that only happens with all games together still stops the build.

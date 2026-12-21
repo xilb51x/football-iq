@@ -108,6 +108,19 @@ non-increasing, then `p_ceil * exp(-(x - (ceiling + 1)) / max(1, ceiling + 1 - p
 0.01-0.99. Under = 1 - Over. Anytime TD = `td_prob`. Every leg carries these inputs in `model`, so the trade bot can
 recompute the chance at a nearby whole number with the same curve (`pAtLeast()` in app.js).
 
+## Chance model v2 (Dec 21 2026; replaces the curve above wherever a line has `chance_at`)
+`dashboard/chance_v2.py` (v2.0), called by `export_slate.py` and `full_dist.py` (both fail-soft; off with `FIQ_CHANCE_V2=0`):
+- center = 0.5 x prediction + 0.5 x the player's recent games in that stat (nflverse weekly stats, this season + last;
+  newest game counts most, half weight lost every 6 games, last 24 games, last season's games at half weight).
+- spread = graded past misses of the same stat, `(actual - center) / sqrt(center)`, weighted toward lines with a
+  similar center (kernel 0.25 on log(center + 1)); each whole-number result spread over +-0.5. A stat needs 30 graded lines.
+- Each line gets `chance_at` = `[[x, P(stat >= x)], ...]` (every 1 for counts, every 5 yds) and `chance_center`.
+  `pAtLeast()` in app.js and the slip intake (`chanceAt()` in netlify/lib/slips.mjs) read it with straight lines between
+  steps; anytime TD keeps `td_prob`. The leg's `model` block is unchanged, so the trade bot's own recompute at a snapped
+  strike still uses the old curve (bot change pending).
+- Walk-forward test weeks 12-15: Brier 0.1417 -> 0.1352, log loss 0.4428 -> 0.4219, better every week and on all 10
+  stats (`backtest/CHANCE_V2_WALKFORWARD_20261221.md`).
+
 ## Intake contract (trade bot side)
 - `POST /api/slips` body = slip JSON. Checked against `slip.schema.json` and the current slate; each leg's `model` and
   `model_p` are replaced with the slate's numbers. Same `slip_id` twice = the stored row (`duplicate: true`).

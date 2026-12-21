@@ -149,7 +149,7 @@ def add_published(a, now, sched, games, lines):
     return n
 
 
-EXPORT_VERSION = "2026.12.21-cal2"   # cal v2: p_pred from lines with prediction > 0 (was 2026.12.18-p2.1)   # P2 item 6: games[].team_lines (with why) and games[].game_props
+EXPORT_VERSION = "2026.12.21-chance2"   # chance v2: per-line chance_at (dashboard/chance_v2.py); was 2026.12.21-cal2 (cal v2: p_pred from lines with prediction > 0 (was 2026.12.18-p2.1)   # P2 item 6: games[].team_lines (with why) and games[].game_props
 TEAM_STATS = ["team points", "team FGs", "team sacks", "team total yards"]
 
 
@@ -408,6 +408,18 @@ def main():
     except Exception as e:
         print(f"WARN game-line write-ups: {e}", file=sys.stderr)
 
+    # Chance v2 (Dec 21 2026): per-line Over/Under chances from the prediction blended with the player's recent games and
+    # our graded misses (dashboard/chance_v2.py). Fail-soft: without it the page keeps the calibration curve below.
+    # Off switch: FIQ_CHANCE_V2=0.
+    n_chance = 0
+    if os.environ.get("FIQ_CHANCE_V2", "1") != "0":
+        try:
+            import chance_v2 as _CV
+            hist = _CV.fetch_history(a.season, cache_dir=os.environ.get("FIQ_NFL_CACHE"))
+            n_chance = _CV.attach(lines, _CV.graded_from_db(con, a.season, a.week), hist, a.season, a.week)
+        except Exception as e:
+            print(f"WARN chance v2 (page keeps the old curve): {e}", file=sys.stderr)
+
     out = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "export_version": EXPORT_VERSION,
@@ -416,6 +428,7 @@ def main():
         "rule": "Football metrics only. Probabilities come from our graded history, never from prices.",
         "total_sd": total_sd, "total_sd_n": n_tot,
         "calibration": calibration(con, a.season, a.week, a.min_graded),
+        "chance_model": f"v2 on {n_chance} lines" if n_chance else "calibration curve",
         "games": sorted(games.values(), key=lambda g: (g["kickoff_et"] or "", g["game_id"])),
         "lines": lines,
     }
