@@ -180,6 +180,19 @@ jobs:
         run: |
           K="$IN_REQUEST_KEY"; [ -n "$K" ] || K="${IN_SEASON}w${IN_WEEK}:${IN_ACTION}"
           python3 ncb/mark_publish_done.py "$K" "gh-run-$GITHUB_RUN_ID"
+      - name: Alert games not refreshed (rest of the slate published)
+        # Dec 21 2026 (football/game_isolate.py v1.0): a game whose QB note, inactive list or roster gate failed on its
+        # own is dropped from the run and keeps its previous numbers; the other games are published. The run stays green
+        # (so the input fingerprint is saved for the games that were refreshed) and this step writes the alert.
+        if: ${{ success() && steps.publish.outcome == 'success' }}
+        env:
+          NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
+          NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
+        run: |
+          f=/tmp/out/dropped_games.txt
+          [ -s "$f" ] || { echo "no game needs an alert in this run"; exit 0; }
+          while IFS= read -r l; do echo "::warning title=Game not refreshed::$l"; done < "$f"
+          IN_ALERT="football-publish action=$IN_ACTION week=$IN_WEEK window=$IN_WINDOW: $(head -c 400 "$f" | tr '\n' ' ')" python3 ncb/alert_publish.py
       - name: Full-dist export -> Netlify Blobs (weekly full; no site deploy)
         id: fulldist
         # Re-export the model's full distribution for the week just built and put it at football/full_dist.json

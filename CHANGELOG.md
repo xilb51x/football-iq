@@ -1,5 +1,16 @@
 # Changelog (Football IQ)
 
+## Dec 21 2026, ~11:00 AM ET (Claude): one game's bad QB note or inactive list no longer stops the whole refresh
+- James (via task "Get Football IQ ready for Week 16"): Week 15's 11:30 AM 1 PM-window run (50650630161) stopped on JAX (qb_reconfirm swapped Quinn Ewers out, stale-QB check failed), and `postinactives.py` exits on the first failed step, so none of the 1 PM games got their after-inactives numbers before kickoff.
+- New `football/game_isolate.py` v1.0: run a group of team-scoped steps for all games; on failure, try each game alone (order.json cut to it), drop only the games that fail alone, rerun the group for the rest. Raises (old behavior: whole run stops, nothing frozen) when the failure only happens with all games together, every game fails, it is the only game, or the passing games still fail together.
+- `football/postinactives.py` v2.0: isolation on [qb_reconfirm, stale_qb_check --strict, inactives_fetch] and on [build reset, gate.py, gen.py]. Dropped games are removed from the freeze list and from `inactives/last_window.json` (so the fingerprint does not mark them refreshed and the next tick retries them). Inactive list not out yet and more than 75 min to kickoff = WAIT line, not an alert. Final line: `POST-INACTIVES v2.0 (game_isolate 1.0) ... ; dropped A@B (previous numbers kept)`.
+- `football/refresh_changed.py` v2.0 (Wed-Sat injury/final refreshes): isolation on [qb_notes_auto, stale_qb_check, build reset, gate, gen]; dropped games keep their published block and old fingerprint.
+- `box/publish_runner.sh`: clears the drop files per request, prints `::warning::` + `FOOTBALL ALERT:` lines, `PUBLISH OK ... (some games not refreshed ...)`.
+- `.github/workflows/football-publish.yml`: new step "Alert games not refreshed (rest of the slate published)" writes `gh:publish-alert` via `ncb/alert_publish.py` when `/tmp/out/dropped_games.txt` has lines. The run stays green so the input fingerprint is saved for the refreshed games.
+- `football-writeup-audit.yml` v2.1: also runs on the files above (pytest runs there).
+- Week 16 check: Christmas (Fri Dec 25) has GB@CHI 1:00, BUF@DEN 4:30 and LA@SEA 8:15 PM ET in one window (`fri`). Before this change the 11:20 AM run would stop on the two later games' unreleased inactive lists every tick until 1 PM, so GB@CHI and BUF@DEN would never get their after-inactives update. Now each game goes as its list posts. Thu Dec 24 HOU@PHI (tnf), Sun 1 PM (8 games), 4:05/4:25, SNF JAX@DAL and MNF NYG@DET are all inside the 15-minute `football-weekly` crons from ~100 min out.
+- Tests: new `tests/test_game_isolate.py` (11).
+
 ## Dec 20 2026, ~4:15 PM ET (Claude): the dashboard shows when the projections were last updated, with a stale flag
 - James: "make it available on the dashboard when the last update was run so a user can confirm the latest data is present before placing a slip".
 - New `dashboard/web/freshness.js` v1.0 (pure helpers, display only, never blocks Send, no market data):
