@@ -1,5 +1,12 @@
 # Changelog (Football IQ)
 
+## Dec 21 2026, ~11:15 AM ET (Claude): "1+ INT" chance fixed (cal v2, export 2026.12.21-cal2)
+- James: "pull our slips from this past week ... look at all the lines we lost on". Week 15 Quick slips (NCB bettingdb.trade_slips): 57 settled, -$24.36; QB "1+ INT" Yes legs won 15 of 32 (47%) while the page said 83.7% for every QB (Kalshi ~50%).
+- Cause: `dashboard/export_slate.py` `calibration()` p_pred pooled lines predicted 0, which always hit (INT: 44 lines at 100%; 69 lines predicted 1 hit 52%).
+- Fix: p_pred uses only graded lines with prediction > 0 when there are >= min_graded (30); else the old pooled share. p_floor / p_ceil unchanged. Projections unchanged.
+- Walk-forward (test weeks 12-15, earlier weeks only): INT Brier .3366 -> .2816, all stats .2467 -> .2451; the same cut on p_floor scored worse (.1245 -> .1262) and is not used. Full table: `backtest/CAL_V2_ZERO_PREDICTION_20261221.md`; SQL: `backtest/cal_v2_walkforward_sql.py`.
+- Tests: new `tests/test_export_calibration.py` (4, needs duckdb; runs in football-writeup-audit).
+
 ## Dec 20 2026, ~4:15 PM ET (Claude): the dashboard shows when the projections were last updated, with a stale flag
 - James: "make it available on the dashboard when the last update was run so a user can confirm the latest data is present before placing a slip".
 - New `dashboard/web/freshness.js` v1.0 (pure helpers, display only, never blocks Send, no market data):

@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 21 2026, 11:15 AM ET — "1+ INT" chance fixed (cal v2) + per-game refresh isolation (PR 185)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/int-chance-calibration + PR 185 claude/week16-per-game-refresh | STATUS: open (drafts, need James's OK) | DEPLOY_ID: none | TESTS: test_game_isolate 11 pass; test_export_calibration 4 (CI, duckdb) | SECRETS_SCAN: gitleaks in CI | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - p_pred ignores lines predicted 0 (INT Brier .337 -> .282 walk-forward). - One game's QB/inactives/gate failure drops only that game (gh:publish-alert). - Week 15 slips: -$24.36 on 57 settled; 0 of 35 slips with 11+ legs won.
+
 ## Dec 20 2026, 4:15 PM ET — dashboard shows when projections were last updated (freshness.js v1.0, app.js v1.2, autoslip v1.7)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/dashboard-last-update | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none (live 6889018, Netlify 6b2820ab178fab0bd952d89d) | TESTS: freshness 13, slate_refresh 14, autoslip 72, all dashboard mjs pass | SECRETS: gitleaks 0 | NOTE: header "Projections updated … · checked …" + red stale flag (game ≤75 min to kickoff without after-inactives update, or no good check 6 min); per-game update time; slip card leg projection time + Quick slip pick time. Display only. Late window (run 50669910733) published 2:43 PM ET; export said 12 of 15 not frozen, bridge 127 asks Grok to confirm the live frozen flags.
 
