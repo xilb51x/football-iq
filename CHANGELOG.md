@@ -1,5 +1,11 @@
 # Changelog (Football IQ)
 
+## Dec 21 2026, ~3:45 PM ET (Claude): Quick slips review, weeks 13-15 (docs only, no code change)
+- James: "the football iq quick slips needs to be analyzed for better performance asap". 73 settled slips (NCB bettingdb.trade_slips), $77.87 in, -$63.66; 5 wins, 4 of them 1-8 legs.
+- The trade bot (v2.3+, "Lift all rules except the cash/400") records but does not enforce its combo test (model P(all) vs quote, design value 1.05). Enforcing it would have cut weeks 13-15 to 19 slips, -$11.09.
+- Legs the model priced below Kalshi's ask: 429 of 708 graded legs, -5 cents a leg, negative every week. Quick slips never see prices.
+- Full tables: `backtest/QUICK_SLIPS_REVIEW_20261221.md`; SQL: `backtest/quick_slips_review_sql.py`. Fixes wait on James's pick.
+
 ## Dec 21 2026, ~10:30 AM ET (Claude): the weekly full build leaves off only a failing team's game (game_isolate v1.1)
 - Gap left by PR 185: the Tuesday 8 AM full build (`run.sh --pub weekN`, action=full) still stopped on any one team (Week 15: MIA QB Malik Willis on IR stopped the 2:30 PM Dec 19 build).
 - `football/run.sh` full mode: the stale-QB gate, `gate.py` and `gen.py` now run through `python game_isolate.py --label "full $PUB" --step ...`. If they fail, each game is tried alone; only games that fail alone are left off (order.json cut; `FOOTBALL ALERT` + `/tmp/out/dropped_games.*`, so the `football-publish` alert step writes `gh:publish-alert`). Window mode (`run.sh --window`, legacy) keeps the slate-wide stale-QB stop. A failure that only happens with all games together still stops the build.

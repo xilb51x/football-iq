@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 21 2026, 3:45 PM ET — Quick slips review, weeks 13-15 (docs only)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/quick-slips-review PR | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: n/a (docs + SQL printer) | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - Bot (box-data-mirror notte/football-trade-bot, origin trading-system kalshi_slip_bot_netlify.py) records combo_test but does not enforce COMBO_TEST_MIN 1.05 since v2.3; manual slips skip the leg edge gate. - Enforcing 1.05 on weeks 13-15: 19 slips -$11.09 vs 73 slips -$63.66. - Model<ask legs: 429, -$22.02 per contract, negative all 3 weeks. - Any bot change re-adds a rule James lifted on Nov 22; ask him first.
+
 ## Dec 21 2026, 10:30 AM ET — weekly full build leaves off only a failing team's game (game_isolate v1.1)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/full-build-per-game | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: test_game_isolate 16 pass | SECRETS_SCAN: gitleaks in CI | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - run.sh full mode isolates stale-QB/gate/gen per game. - Left-off game comes back on the next injury refresh (window_merge MERGE ADD). - PRs 185 and 186 merged Dec 21 (9587463, 3659bca).
 
