@@ -67,6 +67,14 @@ Wrappers: `box/nightly_fallback.sh [WEEK]` (update -> guard -> grade -> game_scr
 `box/refreeze_post_inactives.sh WINDOW [WEEK]` (R19: runs `postinactives.py --window`; `MANUAL=<csv>`; never `--force-late`). Both take `FOOTBALL_ROOT`,
 `FOOTBALL_DB_DIR`, `FDB`, `PY`, and `DRY=1`.
 
+One game's bad input no longer stops the rest (Dec 21 2026, `football/game_isolate.py` v1.0): `postinactives.py` v2.0 and
+`refresh_changed.py` v2.0 run the team-scoped steps (QB re-confirm, stale-QB gate, official inactives, roster gate, gen) for
+all games first; if that fails, each game is tried alone and only the games that fail alone are dropped. Dropped games keep
+their previous numbers, are not frozen, and are retried on the next 15-minute window tick. Drops go to
+`/tmp/out/dropped_games.txt/.json`; `football-publish` writes a `gh:publish-alert` row for them (run stays green). An inactive
+list that is simply not out yet more than 75 minutes before kickoff is logged as WAIT, not an alert (Christmas and Saturday
+windows hold games hours apart). A failure that only happens with all games together still stops the whole run, as before.
+
 Write-up no-market check (Dec 13 2026): `football/explain.py` loads `football-db/no_market_guard.py` once per process
 (`FOOTBALL_DB`, sibling `football-db/`, or `/workspace/football-db`) before writing WHY.json. It used to re-import per value, which hung
 post-inactives window publishes (see CHANGELOG Dec 13).

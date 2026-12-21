@@ -15,6 +15,8 @@ run() { echo "+ $*"; [ -n "${DRY:-}" ] || "$@"; }
 # NCB sync failure marker (refreeze_post_inactives.sh writes it; checked after the slate push). Start each request clean.
 NCB_FAIL_MARK=${NCB_FAIL_MARK:-/tmp/out/ncb_sync_failed}; export NCB_FAIL_MARK
 mkdir -p "$(dirname "$NCB_FAIL_MARK")" && : > "$NCB_FAIL_MARK"
+# Dropped-game list (football/game_isolate.py) is per request too: a retry must not repeat an earlier try's drops.
+[ -n "${DRY:-}" ] || rm -f /tmp/out/dropped_games.txt /tmp/out/dropped_games.json
 # Nov 26 2026 (Week 12 outage): the Actions runner restores week.json from the inputs bundle, which was still week 11 on Wed 9 PM and
 # Thu 11:30 AM, so every full/window request failed "week 12 requested, week.json is 11" and nothing reached the dashboard. Advance week.json
 # from the schedule (week_check.py --fix, same rule run.sh uses) and pull fresh nflverse data BEFORE the week check. NO_DATA_REFRESH=1 skips the pull.
@@ -121,10 +123,14 @@ case "$ACT" in
   push) echo "push only: export the current slate and push it (frozen-game protection keeps every live-frozen game)" ;;   # 103b live-path check
   *) echo "unknown action $ACT"; exit 2 ;;
 esac
-if [ -f /tmp/out/skip_push ]; then echo "UNCHANGED: previous published slate kept (no push)"; echo "PUBLISH OK $ACT week $CUR (unchanged)"; exit 0; fi
+# Dec 21 2026 (game_isolate.py v1.0): games dropped from this run (one game's QB note, inactive list or roster gate
+# failed on its own) keep their previous numbers. The rest of the slate is pushed; the workflow's alert step reads this file.
+report_drops() { if [ -s /tmp/out/dropped_games.txt ]; then while IFS= read -r l; do echo "::warning title=Game not refreshed::$l"; echo "FOOTBALL ALERT: $l"; done < /tmp/out/dropped_games.txt; fi; }
+if [ -f /tmp/out/skip_push ]; then report_drops; echo "UNCHANGED: previous published slate kept (no push)"; echo "PUBLISH OK $ACT week $CUR (unchanged)"; exit 0; fi
 run /usr/bin/python3 /workspace/football-db/no_market_guard.py /workspace/football-db/football.duckdb || exit 1
 [ -n "${NO_PUSH:-}" ] || run python3 "$PUSH" --force || { echo "FAIL slate push"; exit 1; }
 if [ -s "${NCB_FAIL_MARK:-/tmp/out/ncb_sync_failed}" ]; then
   echo "FAIL NCB sync (slate pushed; NCB copy incomplete): $(cat "${NCB_FAIL_MARK:-/tmp/out/ncb_sync_failed}")"; exit 1
 fi
-echo "PUBLISH OK $ACT week $CUR"
+report_drops
+echo "PUBLISH OK $ACT week $CUR$([ -s /tmp/out/dropped_games.txt ] && echo " (some games not refreshed; see FOOTBALL ALERT lines)")"
