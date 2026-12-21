@@ -172,7 +172,11 @@ def main():
     got = [(o['a'], o['h']) for o in merged.get('order') or []]
     got_set = set(got)
     before_set = {(o['a'], o['h']) for o in before.get('order') or []}
-    if len(got) != before_n or got_set != before_set:
+    # Games left off the weekly full build (game_isolate) come back here as changed games and are appended.
+    added = got_set - before_set
+    if added and not added <= {tuple(p) for p in keep}:
+        raise SystemExit(f'FAIL merged slate gained games that were not rebuilt: {sorted(added - {tuple(p) for p in keep})}; previous slate kept')
+    if len(got) != before_n + len(added) or not before_set <= got_set:
         raise SystemExit(f'FAIL merged games {sorted(got_set)} != published {sorted(before_set)}; previous slate kept')
     sh(f"grep -rilP '(?<!las )vegas|overUnder|moneyline|spread_line|total_line' {scratch}/merged && exit 4 || echo 'NO-MARKET WORD CHECK OK'", cwd=scratch)
     # Copy slate files, then per-game files for the changed games only. PUBLISHED.json last.
@@ -196,7 +200,8 @@ def main():
     shutil.copy2(merged_path, os.path.join(pub, 'PUBLISHED.json'))
     updated = C.merge_fingerprint(previous, current, changed, args.kind)
     json.dump(updated, open(args.fingerprint, 'w'), indent=1, sort_keys=True)
-    print(f'REFRESH OK v2.0 (game_isolate {GI.VERSION}) {args.kind}: replaced {len(changed)} game(s); {before_n} games still on the slate'
+    print(f'REFRESH OK v2.1 (game_isolate {GI.VERSION}) {args.kind}: replaced {len(changed)} game(s); {before_n} games still on the slate'
+          + (f'; added {len(added)} game(s) missing from the slate' if added else '')
           + (f"; dropped {', '.join(d['game'] for d in dropped)} (previous numbers kept)" if dropped else ''))
     return 0
 

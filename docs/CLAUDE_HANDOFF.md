@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 21 2026, 10:30 AM ET — weekly full build leaves off only a failing team's game (game_isolate v1.1)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/full-build-per-game | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: test_game_isolate 16 pass | SECRETS_SCAN: gitleaks in CI | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - run.sh full mode isolates stale-QB/gate/gen per game. - Left-off game comes back on the next injury refresh (window_merge MERGE ADD). - PRs 185 and 186 merged Dec 21 (9587463, 3659bca).
+
 ## Dec 21 2026, 11:15 AM ET — "1+ INT" chance fixed (cal v2) + per-game refresh isolation (PR 185)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/int-chance-calibration + PR 185 claude/week16-per-game-refresh | STATUS: open (drafts, need James's OK) | DEPLOY_ID: none | TESTS: test_game_isolate 11 pass; test_export_calibration 4 (CI, duckdb) | SECRETS_SCAN: gitleaks in CI | CTO_TODO: update KT docs, mirror to NCB, run SOP checks | NOTES: - p_pred ignores lines predicted 0 (INT Brier .337 -> .282 walk-forward). - One game's QB/inactives/gate failure drops only that game (gh:publish-alert). - Week 15 slips: -$24.36 on 57 settled; 0 of 35 slips with 11+ legs won.
 

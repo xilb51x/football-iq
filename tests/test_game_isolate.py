@@ -113,7 +113,7 @@ def test_postinactives_and_refresh_use_isolation():
     assert 'GI.run_isolated' in src and "isolate([x for x in pre if any(t in x for t in TEAM_STEPS)],'QB/inactives')" in src
     assert "isolate(iso,'gate/gen')" in src and 'POST-INACTIVES v2.0' in src
     src = open(os.path.join(REPO, 'football', 'refresh_changed.py')).read()
-    assert 'GI.run_isolated(iso' in src and 'REFRESH OK v2.0' in src
+    assert 'GI.run_isolated(iso' in src and 'REFRESH OK v2.1' in src
     wf = open(os.path.join(REPO, '.github', 'workflows', 'football-publish.yml')).read()
     assert 'Alert games not refreshed (rest of the slate published)' in wf
 
@@ -127,3 +127,74 @@ def test_cut_last_window_keeps_only_refreshed_games(tmp_path):
     assert d['games'] == [['GB', 'CHI']] and d['teams'] == ['CHI', 'GB'] and set(d['sources']) == {'GB', 'CHI'}
     assert d['window'] == 'fri'
     assert not GI.cut_last_window(str(tmp_path / 'missing.json'), [])
+
+
+# ---- v1.1: weekly full build (run.sh) + refresh adds games that were left off ----
+FAIL_IF = ("python3 -c \"import json,sys; t={x for e in json.load(open('order.json'))['events'] for x in (e['a'],e['h'])}; "
+           "sys.exit(1 if t & set(sys.argv[1].split(',')) else 0)\" ")
+
+
+def test_cli_full_build_drops_only_the_failing_team(tmp_path):
+    import subprocess
+    order(tmp_path, [('LAC', 'MIA'), ('TB', 'ATL'), ('CLE', 'BAL')])
+    env = dict(os.environ, FIQ_DROP_DIR=str(tmp_path / 'out'))
+    r = subprocess.run([sys.executable, os.path.join(REPO, 'football', 'game_isolate.py'), '--label', 'full week16',
+                        '--step', 'true', '--step', FAIL_IF + 'MIA', '--step', 'true'],
+                       cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert 'FOOTBALL ALERT: full week16: LAC@MIA dropped' in r.stdout and 'GAME-ISOLATE v1.1 OK' in r.stdout
+    assert [(e['a'], e['h']) for e in json.load(open(tmp_path / 'order.json'))['events']] == [('TB', 'ATL'), ('CLE', 'BAL')]
+    assert 'LAC@MIA not refreshed' in open(tmp_path / 'out' / 'dropped_games.txt').read()
+
+
+def test_cli_full_build_stops_when_every_game_fails(tmp_path):
+    import subprocess
+    order(tmp_path, [('LAC', 'MIA'), ('TB', 'ATL')])
+    env = dict(os.environ, FIQ_DROP_DIR=str(tmp_path / 'out'))
+    r = subprocess.run([sys.executable, os.path.join(REPO, 'football', 'game_isolate.py'), '--label', 'full week16',
+                        '--step', FAIL_IF + 'MIA,TB'], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert r.returncode == 1 and 'GAME-ISOLATE FAIL' in r.stdout
+    assert len(json.load(open(tmp_path / 'order.json'))['events']) == 2
+
+
+def test_run_sh_full_mode_isolates_and_window_mode_is_unchanged():
+    src = open(os.path.join(REPO, 'football', 'run.sh')).read()
+    full, window = src.split('# ---------------- per-window inactives rebuild')
+    assert 'python game_isolate.py --label "full $PUB"' in full
+    for s in ('--step "python stale_qb_check.py --strict"', '--step "python gate.py"', '--step "python gen.py"'):
+        assert s in full
+    assert '\npython stale_qb_check.py --strict\nif [ -z "$WINDOW" ]' not in src   # no slate-wide stop before the full build
+    assert 'python stale_qb_check.py --strict' in window
+
+
+def test_merge_pub_order_appends_a_game_left_off_the_full_build(tmp_path):
+    import subprocess
+    from test_changed_games import _slate
+    _slate(tmp_path / 'new', {'BUF': 1, 'KC': 205})
+    new = json.load(open(tmp_path / 'new' / 'PUBLISHED.json'))
+    new['order'], new['items'] = [new['order'][1]], [new['items'][1]]   # refresh rebuilt only KC@DAL
+    json.dump(new, open(tmp_path / 'new' / 'PUBLISHED.json', 'w'))
+    for fn in ('THRESHOLDS.md', 'USER_STATS.md', 'SLATE_SUMMARY.md'):
+        open(tmp_path / 'new' / fn, 'w').write('# t\n\n## Sun 4:25 PM: KC at DAL\n- added\n')
+    open(tmp_path / 'new' / 'VOLUME_ALL.md', 'w').write('# v\n## KC @ DAL x\n- added\n')
+    _slate(tmp_path / 'pub', {'BUF': 180, 'KC': 0})
+    pub = json.load(open(tmp_path / 'pub' / 'PUBLISHED.json'))
+    pub['order'], pub['items'] = [pub['order'][0]], [pub['items'][0]]   # KC@DAL was left off Tuesday's full build
+    json.dump(pub, open(tmp_path / 'pub' / 'PUBLISHED.json', 'w'))
+    for fn in ('THRESHOLDS.md', 'USER_STATS.md', 'SLATE_SUMMARY.md'):
+        open(tmp_path / 'pub' / fn, 'w').write('# t\n\n## Sun 1:00 PM: BUF at NE\n- line\n')
+    open(tmp_path / 'pub' / 'VOLUME_ALL.md', 'w').write('# v\n## BUF @ NE x\n- v\n')
+    json.dump({'window': 'refresh_injury', 'pulled': 't', 'games': [['KC', 'DAL']]}, open(tmp_path / 'w.json', 'w'))
+    env = dict(os.environ, NEW=str(tmp_path / 'new'), PUB=str(tmp_path / 'pub'), MERGED=str(tmp_path / 'm'),
+               WINDOW=str(tmp_path / 'w.json'), MERGE_ORDER='pub')
+    r = subprocess.run([sys.executable, os.path.join(REPO, 'football', 'window_merge.py')], env=env, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr + r.stdout
+    out = json.load(open(tmp_path / 'm' / 'PUBLISHED.json'))
+    assert [(o['a'], o['h']) for o in out['order']] == [('BUF', 'NE'), ('KC', 'DAL')]
+    assert {(it['a'], it['floor']) for it in out['items']} == {('BUF', 180), ('KC', 205)}
+    assert 'MERGE ADD' in r.stdout and '- added' in open(tmp_path / 'm' / 'THRESHOLDS.md').read()
+
+
+def test_refresh_accepts_only_added_games_it_rebuilt():
+    src = open(os.path.join(REPO, 'football', 'refresh_changed.py')).read()
+    assert 'added = got_set - before_set' in src and 'gained games that were not rebuilt' in src and 'REFRESH OK v2.1' in src
