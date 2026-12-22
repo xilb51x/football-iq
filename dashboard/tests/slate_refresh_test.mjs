@@ -34,7 +34,7 @@ const c = vm.createContext({ console, crypto: globalThis.crypto, document, local
 vm.runInContext(rd("freshness.js") + "\n" + rd("kalshi_combo.js") + "\n" + rd("slips.js") + "\n" + rd("app.js").replace(/boot\(\);/g, "") + "\n" + rd("autoslip.js"), c);
 vm.runInContext(`S.slate = __A; applySlateData(S.slate); toast = m => __toasts.push(m); renderBoard = () => {}; renderFilters = () => {}; renderSlip = () => {};
   __FIQ_AUTO.autoRefreshSlips = () => { __refreshed.n++; return 1; };`, Object.assign(c, { __A: slateA, __toasts: [], __refreshed: { n: 0 } }));
-ok(vm.runInContext("APP_JS_VERSION", c) === "1.2", "app.js 1.2");
+ok(vm.runInContext("APP_JS_VERSION", c) === "1.3", "app.js 1.3");
 calls = [];
 ok((await vm.runInContext("checkSlate()", c)) === false && c.__refreshed.n === 0 && calls.filter(u => /slate\.json/.test(u)).length === 1 && /meta=1/.test(calls.find(u => /slate/.test(u))), "same slate: only the small meta check, nothing reloaded");
 served = slateB;

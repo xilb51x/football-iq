@@ -549,6 +549,23 @@ def merge_full_dist(slate, dist):
     return slate
 
 
+def attach_chance_v2(dist, season, week, db):
+    """Dec 21 2026: same per-line chance_at as the slate export (dashboard/chance_v2.py). Fail-soft, off with FIQ_CHANCE_V2=0."""
+    if os.environ.get("FIQ_CHANCE_V2", "1") == "0" or not db or not os.path.exists(db):
+        print("CHANCE v2: skipped for full_dist (off or no football db); the page keeps the old curve")
+        return 0
+    try:
+        import duckdb
+        sys.path.insert(0, _HERE)
+        import chance_v2 as CV
+        con = duckdb.connect(db, read_only=True)
+        hist = CV.fetch_history(season, cache_dir=os.environ.get("FIQ_NFL_CACHE"))
+        return CV.attach(dist.get("lines") or [], CV.graded_from_db(con, season, week), hist, season, week)
+    except Exception as e:
+        print(f"WARN chance v2 for full_dist (page keeps the old curve): {e}", file=sys.stderr)
+        return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Export the model's full prediction distribution for the dashboard.")
     ap.add_argument("--season", type=int, default=2026)
@@ -556,9 +573,12 @@ def main(argv=None):
     ap.add_argument("--football-root", default=os.environ.get("FOOTBALL_ROOT", "/workspace/football"))
     ap.add_argument("--postinact-root", default=os.environ.get("FOOTBALL_POSTINACT", "/workspace/football_postinact"))
     ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "full_dist.json"))
+    ap.add_argument("--db", default=os.environ.get("FDB", "/workspace/football-db/football.duckdb"),
+                    help="football db with prediction_grades, for chance v2 (skipped when missing)")
     ap.add_argument("--total-sd", type=float, default=None, help="game-total SD for the anytime-TD range (default: graded SD from the football db, else 13.7)")
     a = ap.parse_args(argv)
     dist = build_full_dist(a.season, a.week, a.football_root, a.postinact_root, total_sd=a.total_sd)
+    attach_chance_v2(dist, a.season, a.week, a.db)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)) or ".", exist_ok=True)
     with open(a.out, "w") as f:
         json.dump(dist, f, indent=1)

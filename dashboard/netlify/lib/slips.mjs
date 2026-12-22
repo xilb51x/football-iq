@@ -196,6 +196,20 @@ export function pAtLeast(m, stat, x) {
   return clampP(pl * Math.exp(-(x - xl) / scale));
 }
 
+// Chance v2 (Dec 21 2026): the slate line's chance_at ladder [[x, P(stat >= x)], ...] (dashboard/chance_v2.py), read the
+// same way as app.js chanceAt(). Lines without it keep pAtLeast() above.
+export function chanceAt(lad, x) {
+  if (x <= 0) return 0.99;
+  const [x0, p0] = lad[0];
+  if (x <= x0) return x === x0 ? clampP(p0) : clampP(1 - (1 - p0) * x / x0);
+  for (let i = 1; i < lad.length; i++) {
+    const [xa, pa] = lad[i - 1], [xb, pb] = lad[i];
+    if (x <= xb) return clampP(pa + (pb - pa) * (x - xa) / (xb - xa));
+  }
+  return clampP(lad[lad.length - 1][1]);
+}
+const ladderOk = lad => Array.isArray(lad) && lad.length > 0 && lad.every(r => Array.isArray(r) && r.length === 2 && Number.isFinite(+r[0]) && Number.isFinite(+r[1]));
+
 // Overwrites each leg's model + model_p with the slate's numbers (call after validateAgainstSlate). Mutates and returns the slip.
 export function applySlateModel(slip, slate, dist = null) {
   const lines = new Map(allSlateLines(slate).map(l => [l.line_id, l]));
@@ -230,7 +244,8 @@ export function applySlateModel(slip, slate, dist = null) {
     l.model = { model_version: g.model_version ?? sl.model_version ?? null, floor: sl.floor ?? null, prediction: sl.prediction ?? null,
       ceiling: sl.ceiling ?? null, td_prob: sl.td_prob ?? null, p_floor: c.p_floor, p_pred: c.p_pred, p_ceil: c.p_ceil, calibration_n: c.n ?? 0 };
     if (g.kickoff_et) l.kickoff_et = g.kickoff_et;
-    const p = pAtLeast(l.model, l.stat, l.threshold);
+    const tdOk = l.stat !== "anytime TD" || (l.threshold >= 1 && l.threshold <= 3);   // chance v2.1: TD ladder covers 1-3 TDs
+    const p = tdOk && ladderOk(sl.chance_at) ? chanceAt(sl.chance_at, l.threshold) : pAtLeast(l.model, l.stat, l.threshold);
     if (p === null) {
       if (ex) throw new Error(`leg ${l.line_id} has no model probability on the export`);
     } else {
