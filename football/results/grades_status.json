@@ -1,5 +1,5 @@
 {
- "generated_at_et": "2026-12-21 12:33",
+ "generated_at_et": "2026-12-22 13:41",
  "note": "Post-game check: published pre-kickoff numbers vs what happened. Football metrics only.",
  "weeks": [
   {
@@ -17,30 +17,29 @@
     "2026_15_IND_TEN",
     "2026_15_JAX_HOU",
     "2026_15_MIA_GB",
+    "2026_15_NE_KC",
     "2026_15_NO_TB",
     "2026_15_NYJ_ARI",
     "2026_15_SEA_PHI",
     "2026_15_SF_LAC"
    ],
-   "last_graded_at_et": "2026-12-21 12:30",
-   "winner_right": "8/15",
+   "last_graded_at_et": "2026-12-22 13:40",
+   "winner_right": "8/16",
    "totals": {
     "floor_hit": {
-     "rate": 0.9542,
-     "n": 786
+     "rate": 0.9529,
+     "n": 849
     },
     "pred_hit": {
-     "rate": 0.5725,
-     "n": 786
+     "rate": 0.5666,
+     "n": 849
     },
     "within_range": {
-     "rate": 0.813,
-     "n": 786
+     "rate": 0.8162,
+     "n": 849
     }
    },
-   "pending": [
-    "2026_15_NE_KC"
-   ],
+   "pending": [],
    "games": {
     "2026_15_ATL_WAS": {
      "game_id": "2026_15_ATL_WAS",
@@ -348,6 +347,34 @@
      "td_hit": {
       "rate": null,
       "n": 0
+     }
+    },
+    "2026_15_NE_KC": {
+     "game_id": "2026_15_NE_KC",
+     "graded_at_et": "2026-12-22 13:40",
+     "model_version": "published-50928289487_post_inactives",
+     "source": "post_inactives",
+     "pred_winner": "KC",
+     "actual_winner": "NE",
+     "winner_right": false,
+     "margin_abs_err": 3.4,
+     "total_abs_err": 3.0,
+     "n_lines": 66,
+     "floor_hit": {
+      "rate": 0.9365,
+      "n": 63
+     },
+     "pred_hit": {
+      "rate": 0.4921,
+      "n": 63
+     },
+     "within_range": {
+      "rate": 0.8571,
+      "n": 63
+     },
+     "td_hit": {
+      "rate": 1.0,
+      "n": 1
      }
     },
     "2026_15_NO_TB": {
