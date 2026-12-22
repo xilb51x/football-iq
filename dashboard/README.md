@@ -118,10 +118,10 @@ recompute the chance at a nearby whole number with the same curve (`pAtLeast()` 
   `pAtLeast()` in app.js and the slip intake (`chanceAt()` in netlify/lib/slips.mjs) read it with straight lines between
   steps (anytime TD for 1-3 TDs; `td_prob` past that or with no ladder). The leg's `model` block is unchanged, so the trade bot's own recompute at a snapped
   strike still uses the old curve (bot change pending).
-- Anytime TD (v2.1): expected TDs = 0.5 x the model's (from `td_prob`) + 0.5 x (0.1 x recent TDs + 0.9 x recent
+- Anytime TD (v2.1): expected TDs = 0.5 x the model's (from `td_prob`) + 0.5 x (0.2 x recent TDs + 0.8 x recent
   carries and targets x the position's TDs per carry / per target); `chance_at` holds 1, 2 and 3+ TDs (Poisson).
-  TD legs weeks 13-15: Brier 0.1537 -> 0.1499 (`backtest/TD_CHANCE_V21_20261221.md`).
-- Walk-forward test weeks 12-15: Brier 0.1417 -> 0.1352, log loss 0.4428 -> 0.4219, better every week and on all 10
+  TD legs weeks 13-15: Brier 0.1537 -> 0.1483; 39,796 games 2019-2026 calibrated every season (`backtest/TD_CHANCE_V21_20261221.md`).
+- Walk-forward on every graded week (10-15): Brier 0.1419 -> 0.1351, log loss 0.4433 -> 0.4214, better in 5 of 6 weeks and on all 10
   stats (`backtest/CHANCE_V2_WALKFORWARD_20261221.md`).
 
 ## Intake contract (trade bot side)

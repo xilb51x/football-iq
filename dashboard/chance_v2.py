@@ -13,14 +13,15 @@ v2, football numbers only (no prices, no betting lines):
            sqrt(center), weighted toward lines whose center was close to this one.
   P(stat >= x) = share of those graded misses that would put this player at x or more (each whole-number result
                  spread over +-0.5).
-Walk-forward (test weeks 12-15, each scored with only earlier weeks): Brier 0.1417 -> 0.1344, better in every week
-(backtest/CHANCE_V2_WALKFORWARD_20261221.md, backtest/chance_v2_walkforward.py).
+Walk-forward on every graded week (test weeks 10-15, 3,543 lines, each scored with only earlier weeks): Brier 0.1419 ->
+0.1351, better in 5 of 6 weeks and on all 10 stats (backtest/CHANCE_V2_WALKFORWARD_20261221.md).
 
 v2.1 anytime TD (James, Dec 21 2026: "The TD legs were ones that I lost on so this needs to be calculated too"): history
-number = 0.1 x his recent TDs + 0.9 x (recent carries x his position's TDs per carry + recent targets x TDs per target),
+number = 0.2 x his recent TDs + 0.8 x (recent carries x his position's TDs per carry + recent targets x TDs per target),
 rates from every earlier game of that position; expected TDs = half that + half the model's (from td_prob); P(k or more)
 from a Poisson. The old td_prob gave QBs about 3% (5 of 31 QB legs scored, weeks 13-15). Kalshi TD legs weeks 13-15
-(216): Brier 0.1537 -> 0.1499; graded published TD lines (58): 0.2365 -> 0.2308 (backtest/TD_CHANCE_V21_20261221.md,
+(216): Brier 0.1537 -> 0.1483; every published TD line weeks 8-14 (77): 0.2299 -> 0.2275; history number calibrated on
+every QB/RB/WR/TE game 2019-2026 (39,796) (backtest/TD_CHANCE_V21_20261221.md,
 backtest/td_chance_walkforward.py).
 
 The export attaches `chance_at` = [[x, P(stat >= x)], ...] to each player line (anytime TD: x = 1, 2, 3). The page reads
@@ -50,7 +51,7 @@ def norm(s):
     return re.sub(r"[^a-z]", "", s)
 
 
-TD_WEIGHT = 0.1        # weight on his own recent TDs; the rest on carries and targets x his position's TD rates
+TD_WEIGHT = 0.2        # weight on his own recent TDs (best of 0-0.5 on every 2019-2026 game); the rest on carries and targets x his position's TD rates
 TD_POS = ("QB", "RB", "WR", "TE")
 TD_BLEND = 0.5         # final expected TDs = half the model's (from td_prob) + half the history number above
 
