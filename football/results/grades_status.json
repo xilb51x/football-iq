@@ -1,5 +1,5 @@
 {
- "generated_at_et": "2026-12-22 13:41",
+ "generated_at_et": "2026-12-22 15:40",
  "note": "Post-game check: published pre-kickoff numbers vs what happened. Football metrics only.",
  "weeks": [
   {
@@ -23,7 +23,7 @@
     "2026_15_SEA_PHI",
     "2026_15_SF_LAC"
    ],
-   "last_graded_at_et": "2026-12-22 13:40",
+   "last_graded_at_et": "2026-12-22 15:38",
    "winner_right": "8/16",
    "totals": {
     "floor_hit": {
@@ -43,7 +43,7 @@
    "games": {
     "2026_15_ATL_WAS": {
      "game_id": "2026_15_ATL_WAS",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50433946824",
      "source": "full",
      "pred_winner": "WAS",
@@ -71,7 +71,7 @@
     },
     "2026_15_BAL_PIT": {
      "game_id": "2026_15_BAL_PIT",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50433946824",
      "source": "full",
      "pred_winner": "BAL",
@@ -99,7 +99,7 @@
     },
     "2026_15_CHI_BUF": {
      "game_id": "2026_15_CHI_BUF",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50433946824",
      "source": "full",
      "pred_winner": "BUF",
@@ -127,7 +127,7 @@
     },
     "2026_15_CIN_CAR": {
      "game_id": "2026_15_CIN_CAR",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50433946824",
      "source": "full",
      "pred_winner": "CAR",
@@ -155,7 +155,7 @@
     },
     "2026_15_CLE_NYG": {
      "game_id": "2026_15_CLE_NYG",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50433946824",
      "source": "full",
      "pred_winner": "CLE",
@@ -183,7 +183,7 @@
     },
     "2026_15_DAL_LA": {
      "game_id": "2026_15_DAL_LA",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50669910733_post_inactives",
      "source": "post_inactives",
      "pred_winner": "DAL",
@@ -211,7 +211,7 @@
     },
     "2026_15_DEN_LV": {
      "game_id": "2026_15_DEN_LV",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50669910733_post_inactives",
      "source": "post_inactives",
      "pred_winner": "LV",
@@ -239,7 +239,7 @@
     },
     "2026_15_DET_MIN": {
      "game_id": "2026_15_DET_MIN",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50433946824",
      "source": "full",
      "pred_winner": "DET",
@@ -267,7 +267,7 @@
     },
     "2026_15_IND_TEN": {
      "game_id": "2026_15_IND_TEN",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50433946824",
      "source": "full",
      "pred_winner": "TEN",
@@ -295,7 +295,7 @@
     },
     "2026_15_JAX_HOU": {
      "game_id": "2026_15_JAX_HOU",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50433946824",
      "source": "full",
      "pred_winner": "JAX",
@@ -323,7 +323,7 @@
     },
     "2026_15_MIA_GB": {
      "game_id": "2026_15_MIA_GB",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50433946824",
      "source": "full",
      "pred_winner": "GB",
@@ -351,7 +351,7 @@
     },
     "2026_15_NE_KC": {
      "game_id": "2026_15_NE_KC",
-     "graded_at_et": "2026-12-22 13:40",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50928289487_post_inactives",
      "source": "post_inactives",
      "pred_winner": "KC",
@@ -379,7 +379,7 @@
     },
     "2026_15_NO_TB": {
      "game_id": "2026_15_NO_TB",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50433946824",
      "source": "full",
      "pred_winner": "TB",
@@ -407,7 +407,7 @@
     },
     "2026_15_NYJ_ARI": {
      "game_id": "2026_15_NYJ_ARI",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50669910733_post_inactives",
      "source": "post_inactives",
      "pred_winner": "ARI",
@@ -435,7 +435,7 @@
     },
     "2026_15_SEA_PHI": {
      "game_id": "2026_15_SEA_PHI",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50433946824",
      "source": "full",
      "pred_winner": "SEA",
@@ -463,7 +463,7 @@
     },
     "2026_15_SF_LAC": {
      "game_id": "2026_15_SF_LAC",
-     "graded_at_et": "2026-12-21 12:30",
+     "graded_at_et": "2026-12-22 15:38",
      "model_version": "published-50186086635_post_inactives",
      "source": "post_inactives",
      "pred_winner": "SF",

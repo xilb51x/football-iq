@@ -1,21 +1,36 @@
 {
  "season": 2026,
  "week": 15,
- "generated_at_et": "2026-12-22 13:40",
- "games_graded": 1,
+ "generated_at_et": "2026-12-22 15:38",
+ "games_graded": 16,
  "pending": [],
  "gaps": [],
  "rec_yds": {
   "old": {
-   "n": 13,
-   "floor_hit": 0.9231,
+   "n": 175,
+   "floor_hit": 0.9543,
    "ci90": [
-    0.718,
-    0.983
+    0.921,
+    0.974
    ],
-   "verdict": "OK so far (n=13 < 30, watch)",
+   "verdict": "OK (at or above ~80%)",
    "games": [
-    "2026_15_NE_KC"
+    "2026_15_ATL_WAS",
+    "2026_15_BAL_PIT",
+    "2026_15_CHI_BUF",
+    "2026_15_CIN_CAR",
+    "2026_15_CLE_NYG",
+    "2026_15_DAL_LA",
+    "2026_15_DEN_LV",
+    "2026_15_DET_MIN",
+    "2026_15_IND_TEN",
+    "2026_15_JAX_HOU",
+    "2026_15_MIA_GB",
+    "2026_15_NE_KC",
+    "2026_15_NO_TB",
+    "2026_15_NYJ_ARI",
+    "2026_15_SEA_PHI",
+    "2026_15_SF_LAC"
    ]
   },
   "A2": {
@@ -49,28 +64,28 @@
   "2026_15_SF_LAC"
  ],
  "totals": {
-  "winner_right": "0/1",
-  "margin_mae": 3.4,
-  "total_mae": 3.0,
+  "winner_right": "8/16",
+  "margin_mae": 8.1,
+  "total_mae": 7.69,
   "floor_hit": [
-   0.9365079365079365,
-   63
+   0.9528857479387515,
+   849
   ],
   "pred_hit": [
-   0.49206349206349204,
-   63
+   0.5665488810365136,
+   849
   ],
   "within_range": [
-   0.8571428571428571,
-   63
+   0.8162544169611308,
+   849
   ],
   "above_ceiling": [
-   0.07936507936507936,
-   63
+   0.13663133097762073,
+   849
   ],
   "td_hit": [
-   1.0,
-   1
+   0.5,
+   12
   ]
  },
  "rec_yds_flag": "NO DATA: no graded game this week was published with the A2 floor",
