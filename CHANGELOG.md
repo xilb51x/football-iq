@@ -1,5 +1,10 @@
 # Changelog (Football IQ)
 
+## Dec 23 2026, ~1:45 PM ET (Claude): one team's failure no longer stops the Week 16 build (game_isolate v1.2)
+- Found in the PR 195 CI shadow build: ATL's QB failed the stale-QB gate (nflverse has Andy Dalton active, ESPN's depth chart names Daniel Jones). The full build then tried each game alone, and every game failed at gen.py ("GAME LIST FAIL: order.json has 1 games, schedule week 16 has 16"), so the whole Week 16 publish would have stopped.
+- `football/game_isolate.py` v1.2: when it runs part of the slate (one game alone, or the kept games) it sets GAME_COUNT_RELAX=1, the same switch postinactives.py and refresh_changed.py use. The full slate keeps the count guard. Week 16 then publishes 15 games and leaves TB@ATL off until the QB sources agree (alert, retried on the next refresh).
+- Tests: `tests/test_game_isolate.py` 16 -> 18 (both new tests fail on v1.1).
+
 ## Dec 21 2026, ~5:00 PM ET (Claude): chance model v2 for every Over/Under (export 2026.12.21-chance2, app.js 1.3)
 - James: "do better at picking the over under ... flawed football metric data analysis and producing improper ... probability and prediction models".
 - Found: the model's projection missed by as much as the player's plain season average (rush att 4.24 vs 3.85), yardage ran low (pass yds +13), and the old chance curve (three pooled anchors joined by straight lines) could not fix either.

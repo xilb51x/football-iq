@@ -4,6 +4,10 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 23 2026, ~1:45 PM ET: game_isolate v1.2 (claude/isolate-count-relax, PR 196)
+
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: PR 196 claude/isolate-count-relax | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: test_game_isolate 18 pass (2 new fail on v1.1) | SECRETS_SCAN: clean | CTO_TODO: merge before the Week 16 publish; ATL QB conflict (nflverse Dalton ACT, ESPN depth chart Daniel Jones) needs a dated notes/week16.json ATL entry or waits for the sources to agree | NOTES: without this, any one failing team stopped the whole full build because gen.py's game-count guard failed every single-game run.
+
 ## Dec 21 2026, 5:00 PM ET — chance model v2 (export 2026.12.21-chance2, app.js 1.3)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/chance-v2 PR | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: tests/test_chance_v2.py 7 pass 1 skip (duckdb, runs in CI); dashboard/tests/chance_v2_test.mjs 13 pass; all dashboard mjs tests pass | SECRETS_SCAN: clean | CTO_TODO: update KT docs, mirror to NCB, run SOP checks; trade bot p_at_least should read leg chance or the slate's chance_at at snapped strikes | NOTES: - Over/Under chances now from dashboard/chance_v2.py (prediction blended 50/50 with player's recent games; spread from graded misses / sqrt(center)). - Walk-forward wk12-15 Brier .1417 -> .1352, every week and every stat better. - Needs network to nflverse at export; without it the page keeps the old curve. - Off switch FIQ_CHANCE_V2=0. - v2.1 adds anytime TD: half td_prob + half carries/targets history; TD legs wk13-15 Brier .1537 -> .1483; QBs were ~3% and 5 of 31 scored. - All-weeks rerun (James): yards wk10-15 .1419 -> .1351; TD history number calibrated on 39,796 games 2019-2026, TD_WEIGHT 0.2.
 
