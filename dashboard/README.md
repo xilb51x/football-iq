@@ -124,6 +124,12 @@ recompute the chance at a nearby whole number with the same curve (`pAtLeast()` 
 - Walk-forward on every graded week (10-15): Brier 0.1419 -> 0.1351, log loss 0.4433 -> 0.4214, better in 5 of 6 weeks and on all 10
   stats (`backtest/CHANCE_V2_WALKFORWARD_20261221.md`).
 
+
+**Legs carry their chance to the trade bot (slips.mjs 1.1, Dec 22 2026).** The intake copies the slate line's `chance_at` points
+from threshold - 6 to threshold + 6 (plus one point each side; anytime TD 1-3) into `leg.model.chance_at`, so the bot can price
+a snapped strike (snap cap 5) with the same chance the page showed. Bot side: `docs/grok/BOT_CHANCE_AT_PATCH_20261222.md`.
+To grade every leg of a week's slips (a combo settles on its first lost leg, so the bot records few leg results), run
+`backtest/slip_leg_review.py` on an export of trade_slips legs (never commit the export).
 ## Intake contract (trade bot side)
 - `POST /api/slips` body = slip JSON. Checked against `slip.schema.json` and the current slate; each leg's `model` and
   `model_p` are replaced with the slate's numbers. Same `slip_id` twice = the stored row (`duplicate: true`).

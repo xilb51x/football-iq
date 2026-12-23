@@ -5,6 +5,8 @@
 // tests/max_combo_price_test.mjs.
 // Football metrics only: nothing here reads prices.
 
+export const SLIPS_LIB_VERSION = "1.1";   // 1.1 (Dec 22 2026): leg.model.chance_at carries the chance v2 points around the threshold
+
 import { isDistLineId, isPublishedPlayer, findExportLine, distExportReady, playerKey } from "./full_dist.mjs";
 
 export const SLATE_KEY = "slate.json";
@@ -17,7 +19,12 @@ const LEG_REQ = LEG_KEYS;
 const SLIP_KEYS = ["schema_version", "slip_id", "created_at", "season", "week", "slate_generated_at", "mode", "paper", "stake_usd",
   "model_p_combined", "same_game_legs", "note", "max_combo_price", "legs"];
 const SLIP_REQ = ["schema_version", "slip_id", "created_at", "season", "week", "mode", "paper", "stake_usd", "legs"];
-const MODEL_KEYS = ["model_version", "floor", "prediction", "ceiling", "td_prob", "p_floor", "p_pred", "p_ceil", "calibration_n"];
+const MODEL_KEYS = ["model_version", "floor", "prediction", "ceiling", "td_prob", "p_floor", "p_pred", "p_ceil", "calibration_n", "chance_at"];
+// Leg chance window (Dec 22 2026): the server copies the slate line's chance_at points from threshold - CHANCE_WINDOW to
+// threshold + CHANCE_WINDOW (plus one point either side) into leg.model.chance_at, so the trade bot can price a snapped strike
+// (snap cap 5) with the same chance the page used instead of the old pooled curve. CHANCE_AT_MAX caps the points per leg.
+export const CHANCE_WINDOW = 6;
+export const CHANCE_AT_MAX = 40;
 
 const isNum = v => typeof v === "number" && Number.isFinite(v);
 const isNumOrNull = v => v === null || isNum(v);
@@ -73,6 +80,7 @@ export function validateShape(b) {
     for (const k of ["p_floor", "p_pred", "p_ceil"]) if (k in m && !isNum(m[k])) return `${p} model.${k} must be a number`;
     if ("calibration_n" in m && !Number.isInteger(m.calibration_n)) return `${p} model.calibration_n must be an integer`;
     if ("model_version" in m && typeof m.model_version !== "string") return `${p} model.model_version must be a string`;
+    if ("chance_at" in m && !(ladderOk(m.chance_at) && m.chance_at.length <= CHANCE_AT_MAX)) return `${p} model.chance_at must be up to ${CHANCE_AT_MAX} [x, p] pairs`;
   }
   return null;
 }
@@ -208,7 +216,22 @@ export function chanceAt(lad, x) {
   }
   return clampP(lad[lad.length - 1][1]);
 }
-const ladderOk = lad => Array.isArray(lad) && lad.length > 0 && lad.every(r => Array.isArray(r) && r.length === 2 && Number.isFinite(+r[0]) && Number.isFinite(+r[1]));
+// The ladder points a leg needs (see CHANCE_WINDOW): every point within the window, plus the nearest point outside it on each
+// side so a strike at the window's edge still interpolates. Points are [x, P(stat >= x)] numbers, oldest ladder order kept.
+export function chanceWindow(lad, x) {
+  const pts = lad.map(r => [+r[0], +r[1]]);
+  let lo = 0, hi = pts.length - 1;
+  while (lo < pts.length - 1 && pts[lo + 1][0] <= x - CHANCE_WINDOW) lo++;
+  while (hi > 0 && pts[hi - 1][0] >= x + CHANCE_WINDOW) hi--;
+  let out = pts.slice(lo, hi + 1);
+  if (out.length > CHANCE_AT_MAX) {   // keep the points nearest the leg's own threshold
+    const i = out.findIndex(r => r[0] >= x), mid = i < 0 ? out.length - 1 : i, half = Math.floor(CHANCE_AT_MAX / 2);
+    const a = Math.max(0, Math.min(mid - half, out.length - CHANCE_AT_MAX));
+    out = out.slice(a, a + CHANCE_AT_MAX);
+  }
+  return out;
+}
+export const ladderOk = lad => Array.isArray(lad) && lad.length > 0 && lad.every(r => Array.isArray(r) && r.length === 2 && Number.isFinite(+r[0]) && Number.isFinite(+r[1]));
 
 // Overwrites each leg's model + model_p with the slate's numbers (call after validateAgainstSlate). Mutates and returns the slip.
 export function applySlateModel(slip, slate, dist = null) {
@@ -245,7 +268,9 @@ export function applySlateModel(slip, slate, dist = null) {
       ceiling: sl.ceiling ?? null, td_prob: sl.td_prob ?? null, p_floor: c.p_floor, p_pred: c.p_pred, p_ceil: c.p_ceil, calibration_n: c.n ?? 0 };
     if (g.kickoff_et) l.kickoff_et = g.kickoff_et;
     const tdOk = l.stat !== "anytime TD" || (l.threshold >= 1 && l.threshold <= 3);   // chance v2.1: TD ladder covers 1-3 TDs
-    const p = tdOk && ladderOk(sl.chance_at) ? chanceAt(sl.chance_at, l.threshold) : pAtLeast(l.model, l.stat, l.threshold);
+    const useLad = tdOk && ladderOk(sl.chance_at);
+    const p = useLad ? chanceAt(sl.chance_at, l.threshold) : pAtLeast(l.model, l.stat, l.threshold);
+    if (useLad) l.model.chance_at = chanceWindow(sl.chance_at, l.threshold);
     if (p === null) {
       if (ex) throw new Error(`leg ${l.line_id} has no model probability on the export`);
     } else {

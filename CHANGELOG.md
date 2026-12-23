@@ -1,5 +1,14 @@
 # Changelog (Football IQ)
 
+## Dec 22 2026, ~8:30 PM ET (Claude): Week 15 High chance leg review; the trade bot gets the page's chance (slips.mjs 1.1)
+- James: "we didn't win on a single slip even 'high probability' slips lost review the losses and find out why they failed" and "QA Notte scripts and code to make sure we are Actually using the data to make a predictive analysis on legs".
+- Graded all 662 distinct Week 15 High chance legs from nflverse (the bot had results for only 305; a combo settles on its first lost leg). Hit 81.1%; the page said 86.8%; chance v2 (walk-forward) says 83.7%, Brier .1526 -> .1452. Biggest misses: "1+ INT" Yes 38.9% vs 83.7% (fixed by #186), anytime TD No 84.2% vs 89.8% (fixed by #189, not deployed yet), rec yds Under 76.6% vs 85.6%.
+- Slips: High slips averaged 40 legs. 40 legs at 85% each all hit 0.15% of the time. 2-5 leg High slips won 3 of 7 (page expected 3.9, v2 3.0); none of the 35 longer ones won.
+- Checked v2 on every graded week (10-15): calibrated within about 1 point in every band from 50% to 99%; the High pick rule hit 83.4% vs 83.3% said. A per-stat Platt layer scored worse (Brier .1340 -> .1356), so no model change.
+- QA finding: the Notte trade bot's `leg_model_p()` replaced every leg's model_p with the old pooled curve (its last line returns the recomputed number either way). `dashboard/netlify/lib/slips.mjs` 1.1 (`SLIPS_LIB_VERSION`): each player leg now carries `model.chance_at`, the chance v2 points from threshold - 6 to + 6 plus one point each side (`chanceWindow()`, max 40 points); `slip.schema.json` allows it. Bot change for Grok: `docs/grok/BOT_CHANCE_AT_PATCH_20261222.md` (bot 2.7.0, with its test).
+- New `backtest/slip_leg_review.py` v1.0 (grades every slip leg from nflverse and re-scores with v2; the slip export is never committed) and `backtest/HIGH_CHANCE_LEG_REVIEW_20261222.md`.
+- Tests: `dashboard/tests/chance_v2_test.mjs` 17 -> 25 checks.
+
 ## Dec 21 2026, ~5:00 PM ET (Claude): chance model v2 for every Over/Under (export 2026.12.21-chance2, app.js 1.3)
 - James: "do better at picking the over under ... flawed football metric data analysis and producing improper ... probability and prediction models".
 - Found: the model's projection missed by as much as the player's plain season average (rush att 4.24 vs 3.85), yardage ran low (pass yds +13), and the old chance curve (three pooled anchors joined by straight lines) could not fix either.

@@ -38,7 +38,7 @@
      "model_p": {"type": "number", "minimum": 0, "maximum": 1, "description": "Model probability this leg wins, from our graded history"},
      "model": {
       "type": "object",
-      "description": "Inputs behind model_p, so the trade bot can recompute it at a nearby threshold with the same curve (README: probability curve).",
+      "description": "Inputs behind model_p, so the trade bot can recompute it at a nearby threshold with the same chance (chance_at when present, else the README probability curve).",
       "additionalProperties": false,
       "properties": {
        "model_version": {"type": "string"},
@@ -49,7 +49,9 @@
        "p_floor": {"type": "number"},
        "p_pred": {"type": "number"},
        "p_ceil": {"type": "number"},
-       "calibration_n": {"type": "integer"}
+       "calibration_n": {"type": "integer"},
+       "chance_at": {"type": "array", "maxItems": 40, "description": "Chance v2 points [x, P(stat >= x)] around the leg's threshold (threshold +/- 6, plus one point each side), set by the server from the slate line (Dec 22 2026). The trade bot prices a snapped strike from these when present.",
+        "items": {"type": "array", "minItems": 2, "maxItems": 2, "items": {"type": "number"}}}
       }
      }
     }
