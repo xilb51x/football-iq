@@ -149,7 +149,7 @@ def add_published(a, now, sched, games, lines):
     return n
 
 
-EXPORT_VERSION = "2026.12.21-chance2"   # chance v2: per-line chance_at (dashboard/chance_v2.py); was 2026.12.21-cal2 (cal v2: p_pred from lines with prediction > 0 (was 2026.12.18-p2.1)   # P2 item 6: games[].team_lines (with why) and games[].game_props
+EXPORT_VERSION = "2026.12.22-chance22"   # chance v2.2: spread from R23 every-week history; chance v2: per-line chance_at (dashboard/chance_v2.py); was 2026.12.21-cal2 (cal v2: p_pred from lines with prediction > 0 (was 2026.12.18-p2.1)   # P2 item 6: games[].team_lines (with why) and games[].game_props
 TEAM_STATS = ["team points", "team FGs", "team sacks", "team total yards"]
 
 
@@ -416,7 +416,7 @@ def main():
         try:
             import chance_v2 as _CV
             hist = _CV.fetch_history(a.season, cache_dir=os.environ.get("FIQ_NFL_CACHE"))
-            n_chance = _CV.attach(lines, _CV.graded_from_db(con, a.season, a.week), hist, a.season, a.week)
+            n_chance = _CV.attach(lines, _CV.graded_from_db(con, a.season, a.week), hist, a.season, a.week, r23=_CV.load_r23_residuals())
         except Exception as e:
             print(f"WARN chance v2 (page keeps the old curve): {e}", file=sys.stderr)
 

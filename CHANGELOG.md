@@ -1,5 +1,12 @@
 # Changelog (Football IQ)
 
+## Dec 22 2026, ~10:00 PM ET (Claude): chances learn from every week (chance_v2 2.2, export 2026.12.22-chance22)
+- James: "we are missing entire weeks of data ... fix it" / "Rebuild everything and backdate all data and re run analysis".
+- Saved graded projections cover only 2026 weeks 7, 8, part of 10, 12-15 (week 11 never graded in the database; weeks 1-6 and 9 never saved). R23 rebuilt every regular-season week of 2022-2026 walk-forward (35,669 lines).
+- Spread table from that history beat the live one in every test week: published 2026 lines weeks 10-15 Brier .1369 -> .1332 (6 of 6 weeks better); R23 lines .1338 -> .1270. `backtest/CHANCE_V22_EVERY_WEEK_20261222.md`, `backtest/chance_v22_every_week.py`.
+- `football/r23_model.py --history` (history(), residual_table()) writes r23_history.json + r23_residuals.json; `football-r23-refit.yml` pushes both to football-metrics. `dashboard/chance_v2.py` 2.2 load_r23_residuals(), r23_table(), attach(r23=); export_slate.py / full_dist.py pass it. Off: without the file it is 2.1.
+- Tests: `tests/test_chance_v2.py` +2, `tests/test_export_calibration.py` expects 2026.12.22-chance22.
+
 ## Dec 21 2026, ~5:00 PM ET (Claude): chance model v2 for every Over/Under (export 2026.12.21-chance2, app.js 1.3)
 - James: "do better at picking the over under ... flawed football metric data analysis and producing improper ... probability and prediction models".
 - Found: the model's projection missed by as much as the player's plain season average (rush att 4.24 vs 3.85), yardage ran low (pass yds +13), and the old chance curve (three pooled anchors joined by straight lines) could not fix either.

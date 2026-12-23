@@ -192,6 +192,58 @@ def main(argv):
         top = sorted((r for r in rows if st in r["stats"]), key=lambda r: -r["stats"][st])[:6]
         print(f"r23 sample {st}: " + "; ".join(f"{r['name']} ({r['team']}) {r['stats'][st]}" for r in top))
     print(f"r23: season {up[0]} week {up[1]}: {len(rows)} players, {sum(len(r['stats']) for r in rows)} predictions, {time.time()-t0:.0f}s")
+    if "--history" in argv:   # Dec 22 2026: every completed week of the last HIST_SEASONS seasons -> r23_history.json + r23_residuals.json
+        done = SCH[(SCH.game_type == "REG") & SCH.result.notna()]
+        k = int((done.season * 100 + done.week)[(done.season * 100 + done.week) < up[0] * 100 + up[1]].max())
+        through = (k // 100, k % 100)   # the last completed week before the one being predicted
+        Xh, fh = build(P, S, PL, SCH)
+        hrows = history(Xh, fh, names, through)
+        texts = [_get(f"{REL}/stats_player/stats_player_week_{y}.csv").decode("utf-8") for y in range(through[0] - HIST_SEASONS, through[0] + 1)]
+        table = residual_table(hrows, texts)
+        meta = dict(version="r23-hist-1", built=state["built"], through=list(through), seasons=HIST_SEASONS,
+                    rule="walk-forward: each week predicted by a model fit only on earlier games")
+        json.dump(dict(meta, rows=hrows), open(os.path.join(out, "r23_history.json"), "w"))
+        json.dump(dict(meta, table=table, n={k: len(v) for k, v in table.items()}), open(os.path.join(out, "r23_residuals.json"), "w"))
+        print(f"r23 history: {len(hrows)} predictions through {through}; residual table " + ", ".join(f"{k} {len(v)}" for k, v in table.items()))
+
+
+# ---------------- every-week history (Dec 22 2026, James: "Rebuild everything and backdate all data") ----------------
+HIST_SEASONS = 5   # the current season and the 4 before it
+
+
+def history(X, feats, names, through, seasons=HIST_SEASONS):
+    """R23 walk-forward predictions for every regular-season week of the last `seasons` seasons up to `through` (season, week)
+    inclusive: each block is predicted by a model fit only on games before it (refit every week this season, every 4 weeks
+    before). Rows: [season, week, game_id, team, name, stat, prediction, actual]."""
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    s_end, w_end = through
+    out = []
+    for season in range(s_end - seasons + 1, s_end + 1):
+        wks = sorted(int(w) for w in X[(X.season == season) & ~X.upcoming].week.unique() if (season, int(w)) <= (s_end, w_end))
+        step = 1 if season == s_end else 4
+        for i in range(0, len(wks), step):
+            block = wks[i:i + step]; keys = [season * 100 + w for w in block]
+            for st, c in STATS.items():
+                m = selection(X, st) & ~X.upcoming
+                tr = X[m & (X.gkey < keys[0]) & X["y_" + c].notna()]; te = X[m & X.gkey.isin(keys) & X["y_" + c].notna()]
+                if te.empty or len(tr) < 500:
+                    continue
+                mdl = HistGradientBoostingRegressor(loss="absolute_error", max_iter=300, learning_rate=0.05, max_leaf_nodes=31,
+                                                    min_samples_leaf=40, random_state=0)
+                mdl.fit(tr[feats], tr["y_" + c])
+                for (_, r), v in zip(te.iterrows(), mdl.predict(te[feats])):
+                    out.append([int(r.season), int(r.week), r.game_id, r.team, names.get(r.gsis) or r.player, st,
+                                round(float(max(v, 0)), 2), float(r["y_" + c])])
+    return out
+
+
+def residual_table(rows, hist_csv_texts):
+    """chance_v2 spread table {stat: [[u, half, center], ...]} from history() rows and nflverse weekly stats of the same seasons."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "dashboard"))
+    import chance_v2 as CV
+    hist = CV.load_history(hist_csv_texts)
+    g = [dict(season=r[0], week=r[1], player=r[4], stat=r[5], prediction=r[6], actual=r[7]) for r in rows]
+    return {st: [[round(u, 5), round(h, 5), round(c, 3)] for u, h, c in v] for st, v in CV.residuals(g, hist).items()}
 
 
 # ---------------- live lookup (thresholds.py) ----------------

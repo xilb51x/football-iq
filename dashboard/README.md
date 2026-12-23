@@ -124,6 +124,11 @@ recompute the chance at a nearby whole number with the same curve (`pAtLeast()` 
 - Walk-forward on every graded week (10-15): Brier 0.1419 -> 0.1351, log loss 0.4433 -> 0.4214, better in 5 of 6 weeks and on all 10
   stats (`backtest/CHANCE_V2_WALKFORWARD_20261221.md`).
 
+
+**Spread from every week (chance v2.2, Dec 22 2026).** The spread table comes from R23's walk-forward predictions on every
+regular-season week of the last 5 seasons (`football/r23_model.py --history` -> football-metrics `r23_residuals.json`), used
+only when its history ends before the week being priced; a stat without 30 rows there keeps our graded lines. Test:
+`backtest/CHANCE_V22_EVERY_WEEK_20261222.md`.
 ## Intake contract (trade bot side)
 - `POST /api/slips` body = slip JSON. Checked against `slip.schema.json` and the current slate; each leg's `model` and
   `model_p` are replaced with the slate's numbers. Same `slip_id` twice = the stored row (`duplicate: true`).
