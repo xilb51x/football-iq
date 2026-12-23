@@ -19,7 +19,7 @@ Football inputs only. No betting data."""
 import json
 import os
 
-VERSION = '1.1'
+VERSION = '1.2'
 DROP_DIR = os.environ.get('FIQ_DROP_DIR', '/tmp/out')   # tests point this at a temp folder
 DROP_TXT = os.path.join(DROP_DIR, 'dropped_games.txt')
 DROP_JSON = os.path.join(DROP_DIR, 'dropped_games.json')
@@ -56,8 +56,19 @@ def run_isolated(steps, order_path, run, label='', log=print):
     games = [pair(e) for e in base.get('events') or []]
     tag = f'GAME-ISOLATE v{VERSION}' + (f' {label}' if label else '')
 
+    prior = os.environ.get('GAME_COUNT_RELAX')
+
     def group(gs):
         write_order(order_path, base, gs)
+        # v1.2 (Dec 23 2026): a part of the slate (one game alone, or the kept games) must pass gen.py's full-slate game-count
+        # guard, as in postinactives/refresh_changed. Without this every Week 16 game "failed on its own" at gen.py
+        # (GAME LIST FAIL: order.json has 1 games) once one team (ATL's QB note) failed, and the whole build stopped.
+        if len(gs) < len(games):
+            os.environ['GAME_COUNT_RELAX'] = '1'
+        elif prior is None:
+            os.environ.pop('GAME_COUNT_RELAX', None)
+        else:
+            os.environ['GAME_COUNT_RELAX'] = prior
         for s in steps:
             rc = run(s)
             if rc:

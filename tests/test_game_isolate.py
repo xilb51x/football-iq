@@ -142,7 +142,7 @@ def test_cli_full_build_drops_only_the_failing_team(tmp_path):
                         '--step', 'true', '--step', FAIL_IF + 'MIA', '--step', 'true'],
                        cwd=tmp_path, env=env, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert 'FOOTBALL ALERT: full week16: LAC@MIA dropped' in r.stdout and 'GAME-ISOLATE v1.1 OK' in r.stdout
+    assert 'FOOTBALL ALERT: full week16: LAC@MIA dropped' in r.stdout and 'GAME-ISOLATE v1.2 OK' in r.stdout
     assert [(e['a'], e['h']) for e in json.load(open(tmp_path / 'order.json'))['events']] == [('TB', 'ATL'), ('CLE', 'BAL')]
     assert 'LAC@MIA not refreshed' in open(tmp_path / 'out' / 'dropped_games.txt').read()
 
@@ -198,3 +198,38 @@ def test_merge_pub_order_appends_a_game_left_off_the_full_build(tmp_path):
 def test_refresh_accepts_only_added_games_it_rebuilt():
     src = open(os.path.join(REPO, 'football', 'refresh_changed.py')).read()
     assert 'added = got_set - before_set' in src and 'gained games that were not rebuilt' in src and 'REFRESH OK v2.1' in src
+
+
+def test_part_of_the_slate_relaxes_gen_game_count(tmp_path, monkeypatch):
+    """Week 16 (Dec 23 2026): ATL's QB note failed, then every game failed alone at gen.py's full-slate count guard."""
+    monkeypatch.delenv('GAME_COUNT_RELAX', raising=False)
+    p = order(tmp_path, W15_1PM)
+    seen = []
+
+    def run(cmd):
+        games = json.load(open(p))['events']
+        relax = os.environ.get('GAME_COUNT_RELAX') == '1'
+        seen.append((len(games), relax))
+        if 'stale_qb' in cmd and any('NO' in (e['a'], e['h']) for e in games):
+            return 1
+        if 'gen.py' in cmd and len(games) < len(W15_1PM) and not relax:
+            return 1   # the real gen.py: GAME LIST FAIL unless relaxed
+        return 0
+    kept, dropped = GI.run_isolated(['python stale_qb_check.py --strict', 'python gen.py'], p, run, log=lambda *_: None)
+    assert [d['game'] for d in dropped] == ['NO@TB']
+    assert len(kept) == len(W15_1PM) - 1
+    assert (len(W15_1PM), False) in seen            # the full slate keeps the guard
+    assert all(relax for n, relax in seen if n < len(W15_1PM))
+
+
+def test_cli_passes_count_relax_to_the_steps(tmp_path):
+    import subprocess
+    order(tmp_path, [('LAC', 'MIA'), ('TB', 'ATL'), ('CLE', 'BAL')])
+    env = {k: v for k, v in os.environ.items() if k != 'GAME_COUNT_RELAX'}
+    env['FIQ_DROP_DIR'] = str(tmp_path / 'out')
+    gen_like = ('python3 -c "import json,os,sys; n=len(json.load(open(\'order.json\'))[\'events\']); '
+                'sys.exit(0 if n==3 or os.environ.get(\'GAME_COUNT_RELAX\')==\'1\' else 1)"')
+    r = subprocess.run([sys.executable, os.path.join(REPO, 'football', 'game_isolate.py'), '--label', 'full week16',
+                        '--step', FAIL_IF + 'ATL', '--step', gen_like], cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert 'dropped TB@ATL' in r.stdout
