@@ -19,12 +19,15 @@
  "r23": {
   "enabled": true,
   "stats": [
+   "pass att",
+   "completions",
+   "pass yds",
    "rush att",
    "rush yds",
    "receptions",
    "rec yds",
    "rush+rec yds"
   ],
-  "_note": "R23 learned model (Dec 16 2026, James 'B WIRE IT NOW'): replaces the prediction for these stats when r23_state.json (football-metrics branch, football-r23-refit.yml) matches the build week. Backtest: backtest/r23/R23_RESULTS.md. OFF SWITCH: set enabled to false and merge to main."
+  "_note": "R23 learned model (Dec 16 2026, James 'B WIRE IT NOW'; QB pass att / completions / pass yds added Dec 22 2026, backtest/r23/R23_VS_PUBLISHED_20261222.md): replaces the prediction for these stats when r23_state.json (football-metrics branch, football-r23-refit.yml) matches the build week. Backtest: backtest/r23/R23_RESULTS.md. OFF SWITCH: set enabled to false and merge to main."
  }
 }

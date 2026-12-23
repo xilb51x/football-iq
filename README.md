@@ -94,7 +94,7 @@ Freshness (`dashboard/web/freshness.js` v1.0, `app.js` v1.2): the header shows "
 
 Player floors/ceilings are the model's own 10th/90th percentile (`football/model_range.py`). Since Dec 16 2026, receiving-yards ranges use the textbook small-sample interval (t with n-1 df x sqrt(1+1/n), n = the player's games this season). That is the only stat that beat the current ranges on every season in the R22 walk-forward backtest (`backtest/r22/`, workflow `football-backtest-r22`). Other stats stay on the normal 1.2816 multiplier (`SMALL_N_STATS`).
 
-Learned model (R23, live Dec 16 2026): rush att, rush yds, receptions, rec yds and rush+rec yds predictions come from `football/r23_model.py`, a gradient-boosted model on about 90 football inputs. `football-r23-refit.yml` refits it 5 times a week and writes `r23_state.json` to the football-metrics branch. Off switch: `football/rules/flags_override.json` `r23.enabled`. Backtest: `backtest/r23/R23_RESULTS.md`.
+Learned model (R23, live Dec 16 2026; QB pass att, completions and pass yds added Dec 22 2026, r23-2): pass att, completions, pass yds, rush att, rush yds, receptions, rec yds and rush+rec yds predictions come from `football/r23_model.py`, a gradient-boosted model on about 90 football inputs. `football-r23-refit.yml` refits it 5 times a week and writes `r23_state.json` to the football-metrics branch. Off switch: `football/rules/flags_override.json` `r23.enabled`. Backtest: `backtest/r23/R23_RESULTS.md`; against the published numbers on every graded 2026 week: `backtest/r23/R23_VS_PUBLISHED_20261222.md`.
 
 ## What lives where
 - **Git:** code, config, docs, knowledge, backtest methods and reports.

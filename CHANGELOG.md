@@ -1,5 +1,11 @@
 # Changelog (Football IQ)
 
+## Dec 22 2026, ~9:15 PM ET (Claude): QB lines move to the R23 learned model (r23-2)
+- James: "are we actually looking at the football metrics to determine predictions ... It looks like we are just taking the players avg and making up a number".
+- Checked on every graded 2026 week (8, 10-15, same lines, walk-forward): the old path (player's own game log x opponent-allowed and script multipliers, then the R21 metric layer) lost to a plain season average in 4 of 7 weeks and on 5 of 8 stats, and ran low (pass yds 12.8 under the actual on average). R23, the learned model on about 90 pre-game football features, beat the published number on all 8 stats and all 7 weeks (scaled MAE 0.531 -> 0.508; season average 0.521). QB pass yds: 62.38 -> 57.86 MAE, bias +12.8 -> -0.5.
+- `football/r23_model.py` r23-2: KEEP_STATS adds pass att, completions, pass yds; `football/rules/flags_override.json` r23.stats the same. Pass TD and INT keep their Poisson rules. The next football-r23-refit run writes the QB predictions; off switch = remove the three stats from r23.stats.
+- New `backtest/r23/r23_vs_published.py` v1.0 and `backtest/r23/R23_VS_PUBLISHED_20261222.md`. Tests: `tests/test_r23_live.py` 5 -> 6.
+
 ## Dec 21 2026, ~5:00 PM ET (Claude): chance model v2 for every Over/Under (export 2026.12.21-chance2, app.js 1.3)
 - James: "do better at picking the over under ... flawed football metric data analysis and producing improper ... probability and prediction models".
 - Found: the model's projection missed by as much as the player's plain season average (rush att 4.24 vs 3.85), yardage ran low (pass yds +13), and the old chance curve (three pooled anchors joined by straight lines) could not fix either.
