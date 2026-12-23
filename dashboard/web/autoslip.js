@@ -36,13 +36,18 @@
 //    multiplies the legs as if independent; stacked legs move together, so the real chance of a stack is usually higher.
 // v1.5 (Dec 20 2026, James: "Yes on 67"): High chance takes the Yes when a line has a Yes strike at 78%+, even when a No
 //   also clears (67 lines on live Week 15 data); No only when no Yes clears. Medium/Low unchanged.
+// v1.8 (Dec 22 2026, James: "a receiver for KC had No over 25 yards and YES for 2 receptions ... in the same slip ... that doesn't
+//   make any sense"): a player's legs in one slip must agree about his game. A No below his projection (betting on a bad game)
+//   never sits with a Yes on him, and a Yes above his projection (a big game) never with a No. A receiver's / back's yardage,
+//   volume and TD legs are checked together; a QB's passing legs together and his rushing legs together; INT is free. The
+//   higher-chance leg wins. Not a leg limit: every leg that agrees stays.
 // v1.6 (Dec 20 2026, James: "re updating our legs if it changes the football metrics"): when the page loads a new slate
 //   (app.js checkSlate), autoRefreshSlips() rebuilds every OPEN Quick slip the page built (tier, game scope and part read
 //   from its name) and swaps in the new legs when they changed. A slip edited by hand is left alone (its legs no longer
 //   match what Quick slips built), and sent slips never change (they are orders on Kalshi). Same rules as a fresh tap:
 //   no leg limit, Kalshi combo check, High takes Yes when a Yes strike clears 78%.
 "use strict";
-const AUTO_VERSION = "1.7";
+const AUTO_VERSION = "1.8";
 const AUTO_SPLIT = { maxLegs: 100, maxBytes: 50 * 1024 };   // /api/slips and /api/slip-draft refuse bodies over 64 KB
 
 const AUTO_TIERS = {
@@ -55,9 +60,47 @@ const autoCombo = () => globalThis.__FIQ_COMBO;       // kalshi_combo.js (loaded
 const autoPlayerStat = x => `${x.line.game_id}|${x.line.team}|${String(x.line.player || "").toLowerCase()}|${x.line.stat}`;
 // v1.4: best legs first, at most one leg per player+stat category (different categories for the same player allowed),
 // no per-game cap, no combined-chance cutoff, and drop only legs Kalshi would refuse with the legs already in.
+// v1.8: which legs of one player must point the same way (null = free, e.g. INT)
+const AUTO_PASS = new Set(["pass att", "completions", "pass yds", "pass TD"]);
+const autoPlayerKey = x => `${x.line.game_id}|${x.line.team}|${String(x.line.player || "").toLowerCase()}`;
+function autoDirGroup(x, qbs) {
+  const st = x.line.stat;
+  if (st === "INT") return null;
+  if (!qbs.has(autoPlayerKey(x))) return `${autoPlayerKey(x)}|all`;
+  if (AUTO_PASS.has(st)) return `${autoPlayerKey(x)}|pass`;
+  if (st === "rush att" || st === "rush yds") return `${autoPlayerKey(x)}|rush`;
+  return null;   // a QB's anytime TD (rushing / receiving TDs) is free
+}
+// v1.8 (James Dec 22 2026): what a leg bets about the player's game, against his projection:
+//   "floor" = Yes at or below the projection (no bad game), "cap" = No above it (no huge game),
+//   "down" = No at or below it (a bad game), "up" = Yes above it (a big game).
+// A bad-game leg never shares a slip with a Yes leg on the same player, and a big-game leg never with a No leg.
+// Floor + cap agree (a normal game), so "Yes 25+ rush yds" and "No 3+ TDs" stay together.
+function autoStance(x) {
+  const l = x.line, s = x.side || "over";
+  let proj = Number(l.prediction);
+  if (l.stat === "anytime TD" && typeof l.td_prob === "number" && l.td_prob >= 0 && l.td_prob < 1) proj = -Math.log(1 - l.td_prob);
+  if (!isFinite(proj)) return null;
+  if (s === "over") return x.t <= proj ? "floor" : "up";
+  return x.t > proj ? "cap" : "down";
+}
+const AUTO_CLASH = { floor: ["down"], cap: ["up"], down: ["floor", "up"], up: ["down", "cap"] };
+// keep each player's legs highest chance first; leave out a leg that bets against one already kept
+function oneDirection(picks) {
+  const qbs = new Set(picks.filter(x => AUTO_PASS.has(x.line.stat)).map(autoPlayerKey));
+  const kept = new Map(), out = [];
+  for (const x of picks) {   // picks are highest chance first
+    const g = autoDirGroup(x, qbs), st = g === null ? null : autoStance(x);
+    if (st === null) { out.push(x); continue; }
+    const have = kept.get(g) || new Set();
+    if ([...have].some(h => AUTO_CLASH[st].includes(h))) continue;
+    have.add(st); kept.set(g, have); out.push(x);
+  }
+  return out;
+}
 function sizeTier(picks) {
   const deduped = [], seen = new Set();
-  for (const x of picks) {
+  for (const x of oneDirection(picks)) {
     const k = autoPlayerStat(x);
     if (seen.has(k)) continue;
     seen.add(k);
@@ -292,4 +335,4 @@ function autoInit() {
   document.addEventListener("click", () => setTimeout(autoRender, 0), true);   // follow the game filter chips
 }
 if (typeof document !== "undefined" && typeof S !== "undefined") autoInit();
-globalThis.__FIQ_AUTO = { autoBuild, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, leanSide, chooseBest, splitLegs, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };
+globalThis.__FIQ_AUTO = { autoBuild, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, oneDirection, leanSide, chooseBest, splitLegs, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };

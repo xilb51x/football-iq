@@ -3,7 +3,7 @@ import fs from "node:fs"; import assert from "node:assert/strict";
 new Function(fs.readFileSync(new URL("../web/kalshi_combo.js", import.meta.url), "utf8"))();
 const src = fs.readFileSync(new URL("../web/autoslip.js", import.meta.url), "utf8");
 new Function(src)();
-const { autoBuild, autoWeather, splitLegs, autoLegBytes, AUTO_VERSION, leanSide, sizeTier } = globalThis.__FIQ_AUTO;
+const { autoBuild, autoWeather, splitLegs, autoLegBytes, AUTO_VERSION, leanSide, sizeTier, oneDirection } = globalThis.__FIQ_AUTO;
 const pYes = (l, t) => { const z = (t - 0.5 - l.prediction) / (l.sd || l.prediction * 0.4 + 1); return 1 - 0.5 * (1 + Math.tanh(z * 0.8)); };
 const pOver = (l, side, t) => (side === "over" ? pYes(l, t) : 1 - pYes(l, t));   // like app.js legP: under = 1 - over
 const G = (id, home, away, extra = {}) => ({ game_id: id, home, away, winner: home, margin: 3, total_pts: 44, why: { text: "55°F, light wind, almost no chance of precipitation." }, ...extra });
@@ -28,7 +28,7 @@ ok(new Set(r.tiers.high.legs.map(x => x.line.line_id)).size === r.tiers.high.leg
 for (const k of ["high", "medium", "low"]) ok(new Set(r.tiers[k].legs.map(x => x.line.line_id)).size === r.tiers[k].legs.length, `${k}: one leg per stat line`);
 ok(r.tiers.high.legs.every(x => x.side === "over" || x.side === "under"), "every leg carries its side");
 // ---- v1.4: all qualifying Kalshi-valid legs, 1 per player+category (NOT 1 per player), no 3-per-game cap, no combined-chance cutoff
-ok(AUTO_VERSION === "1.7", "AUTO_VERSION is 1.7");
+ok(AUTO_VERSION === "1.8", "AUTO_VERSION is 1.8");
 const qual = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78 || pOver(l, "under", t) >= 0.78)).length;
 for (const k of ["high", "medium", "low"]) {
   const t = r.tiers[k];
@@ -51,6 +51,37 @@ const dupSameCat = sizeTier([
 ]);
 ok(dupSameCat.length === 2 && dupSameCat.filter(x => x.line.stat === "rush yds").length === 1 && dupSameCat.some(x => x.line.stat === "rec yds"),
   "same player + same category (O20 + U100 rush yds) deduped to 1 while different category (rec yds) is kept");
+// ---- v1.8 (James Dec 22 2026): one direction per player. KC WR: No 25+ rec yds and Yes 2+ receptions never share a slip.
+const kcWr = sizeTier([
+  { line: L("g1", "KC", "KC WR3", "receptions", 3.2), side: "over", t: 2, p: 0.86 },
+  { line: L("g1", "KC", "KC WR3", "rec yds", 30), side: "under", t: 25, p: 0.81 },
+  { line: L("g1", "KC", "KC WR3", "anytime TD", 0.2), side: "under", t: 1, p: 0.84 },
+  { line: L("g1", "KC", "KC WR4", "rec yds", 12), side: "under", t: 25, p: 0.83 },
+  { line: L("g1", "KC", "KC WR4", "receptions", 1.5), side: "under", t: 3, p: 0.80 },
+]);
+ok(kcWr.some(x => x.line.player === "KC WR3" && x.line.stat === "receptions") && !kcWr.some(x => x.line.player === "KC WR3" && x.line.stat === "rec yds"),
+  "KC WR3: Yes 2+ receptions (higher chance) kept; No 25 rec yds (below his 30 projection, a bad game) left out");
+ok(kcWr.some(x => x.line.player === "KC WR3" && x.line.stat === "anytime TD"), "KC WR3: No TD (above his 0.2 expected TDs) agrees and stays");
+ok(kcWr.filter(x => x.line.player === "KC WR4").length === 2, "KC WR4: two No legs agree, both kept");
+const qbMix = oneDirection([
+  { line: L("g1", "KC", "KC QB", "pass yds", 250), side: "over", t: 200, p: 0.85 },
+  { line: L("g1", "KC", "KC QB", "pass att", 34), side: "under", t: 30, p: 0.83 },
+  { line: L("g1", "KC", "KC QB", "completions", 22), side: "under", t: 30, p: 0.82 },
+  { line: L("g1", "KC", "KC QB", "rush yds", 20), side: "under", t: 15, p: 0.81 },
+  { line: L("g1", "KC", "KC QB", "INT", 0.8), side: "over", t: 1, p: 0.80 },
+]);
+ok(qbMix.length === 4 && !qbMix.some(x => x.line.stat === "pass att"),
+  "QB: Over 200 pass yds kept, No 30 pass att (bad game) out, No 30 completions (no huge game) kept; rushing and INT checked apart");
+const rbOk = oneDirection([
+  { line: { ...L("g1", "BUF", "BUF RB1", "anytime TD", 1), td_prob: 0.6 }, side: "under", t: 3, p: 0.95 },
+  { line: L("g1", "BUF", "BUF RB1", "rush yds", 75), side: "over", t: 25, p: 0.9 },
+]);
+ok(rbOk.length === 2, "RB: No 3+ TDs and Yes 25+ rush yds agree (normal game), both kept");
+const clash = (legs) => { const by = new Map(); for (const x of legs) { if (x.line.stat === "INT") continue; const k = x.line.game_id + x.line.player; const st = (() => {
+  const pr = x.line.stat === "anytime TD" && typeof x.line.td_prob === "number" ? -Math.log(1 - x.line.td_prob) : x.line.prediction;
+  return x.side === "over" ? (x.t <= pr ? "floor" : "up") : (x.t > pr ? "cap" : "down"); })(); (by.get(k) || by.set(k, new Set()).get(k)).add(st); }
+  return [...by.values()].some(s => (s.has("down") && (s.has("floor") || s.has("up"))) || (s.has("up") && s.has("cap"))); };
+for (const k of ["high", "medium", "low"]) ok(!clash(r.tiers[k].legs.filter(x => !/QB/.test(x.line.player))), `${k}: no receiver or back has legs betting against each other`);
 const kinds = r.stacks.map(s => s.kind).sort();
 ok(kinds.includes("weather") && kinds.includes("shootout") && kinds.includes("script"), "weather, shootout and script stacks");
 ok(r.stacks.find(s => s.kind === "weather").legs.some(x => x.line.stat === "INT"), "weather stack has an INT leg");
