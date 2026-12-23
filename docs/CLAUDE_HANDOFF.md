@@ -4,6 +4,10 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 23 2026, ~1:30 PM ET: R23 learns from more football metrics (claude/r23-extra-metrics)
+
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/r23-extra-metrics PR | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: test_r23_extra 6, test_r23_live, test_chance_v2 pass | SECRETS_SCAN: clean | CTO_TODO: after merge the Thu 8:17 AM ET football-r23-refit cron picks it up (no deploy from Claude; James: deploys go through Grok); check the log shows "r23 extra: r23-extra-1.0" not SKIPPED; update KT docs, mirror to NCB | NOTES: runner stats only (rush att -4.1%, rush yds -2.8%, rush+rec -2.1% MAE 2026, 12 of 12 weeks; 2025 -1.5/-0.8/-0.9%); receivers flat, QBs mixed; leak in first test fixed (as-of join); routes run for 2026 not available.
+
 ## Dec 22 2026, ~10:00 PM ET: chances learn from every week (claude/chance-every-week)
 
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/chance-every-week PR | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: test_chance_v2 13 pass 1 skip; test_export_calibration (CI); local end-to-end r23_model --history | SECRETS_SCAN: clean | CTO_TODO: after merge dispatch football-r23-refit (writes r23_history.json + r23_residuals.json to football-metrics), then the next publish uses chance 2.2; update KT docs, mirror to NCB | NOTES: saved graded weeks only 7, 8, part 10, 12-15; R23 rebuilt 2022-2026 every week (35,669 lines); published-line Brier .1369 -> .1332, 6 of 6 weeks better.
