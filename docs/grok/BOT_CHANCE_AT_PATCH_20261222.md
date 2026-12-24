@@ -1,4 +1,6 @@
-# Trade bot: price legs with the page's chance (v1.0, Dec 22 2026, Claude -> Grok)
+# Trade bot: price legs with the page's chance (v1.1, Dec 24 2026, Claude -> Grok)
+
+v1.1: live as bot 2.7.0 (Notte v20261224_200549, rollback v20261219_221202). Notte refuses `lambda`, so `clamp` is a nested def.
 
 For: the Notte football slip bot (live 2.6.6; newest GitHub copy box-data-mirror notte/football-trade-bot/cloud/slip_bot_cloud_live.py
 2.6.2). Bump to **2.7.0**. No change to orders, sizing, combo rules or the cash/400 rule. Football metrics only.
@@ -25,7 +27,8 @@ def chance_at_p(lad, x):
         return None
     if not pts:
         return None
-    clamp = lambda p: min(0.99, max(0.01, p))
+    def clamp(p):   # Notte rejects lambda ("Forbidden AST node: Lambda", Dec 24 2026), so a nested def
+        return min(0.99, max(0.01, p))
     if x < pts[0][0] - 1e-9:
         return None
     for (x0, p0), (x1, p1) in zip(pts, pts[1:]):
