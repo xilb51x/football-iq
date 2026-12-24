@@ -560,7 +560,7 @@ def attach_chance_v2(dist, season, week, db):
         import chance_v2 as CV
         con = duckdb.connect(db, read_only=True)
         hist = CV.fetch_history(season, cache_dir=os.environ.get("FIQ_NFL_CACHE"))
-        return CV.attach(dist.get("lines") or [], CV.graded_from_db(con, season, week), hist, season, week)
+        return CV.attach(dist.get("lines") or [], CV.graded_from_db(con, season, week), hist, season, week, r23=CV.load_r23_residuals())
     except Exception as e:
         print(f"WARN chance v2 for full_dist (page keeps the old curve): {e}", file=sys.stderr)
         return 0

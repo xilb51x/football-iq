@@ -125,3 +125,27 @@ def test_td_blends_half_with_the_models_td_prob():
     C.attach(a, [], h, 2026, 2, log=lambda *_: None)
     C.attach(b, [], h, 2026, 2, log=lambda *_: None)
     assert b[0]["chance_center"] == pytest.approx(0.5 * math.log(2) + 0.5 * a[0]["chance_center"], abs=2e-3)
+
+
+# ---- 2.2 (Dec 22 2026): spread from R23 every-week history
+def test_r23_table_only_when_strictly_before_this_week():
+    r23 = {"through": [2026, 15], "table": {"rec yds": [[0.1, 0.2, 30.0]], "bogus": [[1, 1, 1]]}}
+    assert C.r23_table(r23, 2026, 16) == {"rec yds": [(0.1, 0.2, 30.0)]}
+    assert C.r23_table(r23, 2026, 15) is None          # history must end before the week being priced (no look-ahead)
+    assert C.r23_table(None, 2026, 16) is None and C.r23_table({"through": [2026, 1]}, 2026, 16) is None
+
+
+def test_attach_uses_r23_table_and_falls_back_per_stat():
+    h = hist(["A Player,2026,1,REG,5,50,0,0", "A Player,2026,2,REG,5,50,0,0"])
+    wide = [[u / 10.0, 0.05, 50.0] for u in range(-30, 31)]        # wide misses -> lower chance at 60
+    r23 = {"through": [2026, 2], "table": {"rec yds": wide, "receptions": wide[:5]}}   # receptions too thin -> our graded lines
+    tight = [dict(season=2026, week=1, player="A Player", stat=s, prediction=p, actual=p) for s, p in (("rec yds", 50), ("receptions", 5)) for _ in range(40)]
+    a = [dict(player="A Player", stat="rec yds", prediction=50), dict(player="A Player", stat="receptions", prediction=5)]
+    b = [dict(x) for x in a]
+    logs = []
+    C.attach(a, tight, h, 2026, 3, log=logs.append)
+    C.attach(b, tight, h, 2026, 3, log=lambda *_: None, r23=r23)
+    p = lambda l, x: dict(l["chance_at"])[x]
+    assert p(b[0], 60) != p(a[0], 60)                                    # rec yds spread came from the R23 table
+    assert b[1]["chance_at"] == a[1]["chance_at"]                          # receptions kept our graded lines
+    assert any("graded lines" in str(m) for m in logs)

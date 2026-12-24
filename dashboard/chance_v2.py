@@ -28,9 +28,9 @@ The export attaches `chance_at` = [[x, P(stat >= x)], ...] to each player line (
 it in pAtLeast(); a line without it keeps the old curve (TD: td_prob).
 """
 from __future__ import annotations
-import csv, io, math, os, re, sys, unicodedata, urllib.request
+import csv, io, json, math, os, re, sys, unicodedata, urllib.request
 
-CHANCE_VERSION = "2.1"   # 2.1: anytime TD from the player's carries, targets and TDs (Poisson)
+CHANCE_VERSION = "2.2"   # 2.2: spread from R23 walk-forward misses on every week of 5 seasons; 2.1: anytime TD from carries, targets, TDs (Poisson)
 BLEND = 0.5            # weight on the model's prediction; the rest on the player's recent games
 HALF_LIFE = 6.0        # games
 PREV_SEASON_W = 0.5    # last season's games count half
@@ -208,12 +208,50 @@ def ladder(table, c, stat):
     return out
 
 
-def attach(lines, graded, hist, season, week, log=print):
-    """Add chance_at (+ chance_center) to each player line with a prediction. Returns how many lines got one."""
+def load_r23_residuals(git_dir=None, timeout=30):
+    """2.2 (Dec 22 2026): the spread table built from R23's walk-forward predictions on every week of the last 5 seasons
+    (football/r23_model.py --history, football-r23-refit.yml -> football-metrics branch r23_residuals.json). None if missing."""
+    p = os.environ.get("R23_RESIDUALS", "r23_residuals.json")
+    try:
+        if os.path.exists(p):
+            return json.load(open(p))
+        gd = git_dir or os.environ.get("GITHUB_WORKSPACE")
+        if not gd or not os.path.isdir(gd):
+            return None
+        import subprocess
+        subprocess.run(["git", "-C", gd, "fetch", "-q", "--depth=1", "origin", "football-metrics:refs/remotes/origin/football-metrics"],
+                       timeout=timeout, check=True, capture_output=True)
+        o = subprocess.run(["git", "-C", gd, "show", "origin/football-metrics:r23_residuals.json"], timeout=timeout, check=True, capture_output=True)
+        return json.loads(o.stdout)
+    except Exception as e:  # pragma: no cover - fail-soft
+        print("CHANCE v2: no r23_residuals.json:", str(e)[:160])
+        return None
+
+
+def r23_table(r23, season, week):
+    """{stat: [(u, half, center)]} from load_r23_residuals(), or None when it is missing or not strictly before (season, week)."""
+    if not r23 or not isinstance(r23.get("table"), dict):
+        return None
+    th = r23.get("through") or []
+    if len(th) != 2 or tuple(th) >= (season, week):
+        return None
+    return {st: [tuple(x) for x in v] for st, v in r23["table"].items() if st in STATS}
+
+
+def attach(lines, graded, hist, season, week, log=print, r23=None):
+    """Add chance_at (+ chance_center) to each player line with a prediction. Returns how many lines got one.
+    r23: load_r23_residuals() output; per stat its table is used when it has MIN_GRADED rows (2.2), else our graded lines."""
     if not hist:
         log("CHANCE v2: OFF (no player game history); the page keeps the old curve")
         return 0
     res = residuals(graded, hist)
+    rt = r23_table(r23, season, week)
+    src = {st: "graded" for st in STATS}
+    if rt:
+        for st in STATS:
+            if len(rt.get(st) or []) >= MIN_GRADED:
+                res[st] = rt[st]; src[st] = "r23"
+    log(f"CHANCE v{CHANCE_VERSION}: spread source " + ("R23 every-week history through " + str((r23 or {}).get("through")) if rt else "our graded lines (no R23 history)"))
     rates = td_rates(hist, season, week)
     n = n_td = 0
     for l in lines:

@@ -9,6 +9,12 @@
 - Checked on every graded 2026 week (8, 10-15, same lines, walk-forward): the old path (player's own game log x opponent-allowed and script multipliers, then the R21 metric layer) lost to a plain season average in 4 of 7 weeks and on 5 of 8 stats, and ran low (pass yds 12.8 under the actual on average). R23, the learned model on about 90 pre-game football features, beat the published number on all 8 stats and all 7 weeks (scaled MAE 0.531 -> 0.508; season average 0.521). QB pass yds: 62.38 -> 57.86 MAE, bias +12.8 -> -0.5.
 - `football/r23_model.py` r23-2: KEEP_STATS adds pass att, completions, pass yds; `football/rules/flags_override.json` r23.stats the same. Pass TD and INT keep their Poisson rules. The next football-r23-refit run writes the QB predictions; off switch = remove the three stats from r23.stats.
 - New `backtest/r23/r23_vs_published.py` v1.0 and `backtest/r23/R23_VS_PUBLISHED_20261222.md`. Tests: `tests/test_r23_live.py` 5 -> 6.
+## Dec 22 2026, ~10:00 PM ET (Claude): chances learn from every week (chance_v2 2.2, export 2026.12.22-chance22)
+- James: "we are missing entire weeks of data ... fix it" / "Rebuild everything and backdate all data and re run analysis".
+- Saved graded projections cover only 2026 weeks 7, 8, part of 10, 12-15 (week 11 never graded in the database; weeks 1-6 and 9 never saved). R23 rebuilt every regular-season week of 2022-2026 walk-forward (35,669 lines).
+- Spread table from that history beat the live one in every test week: published 2026 lines weeks 10-15 Brier .1369 -> .1332 (6 of 6 weeks better); R23 lines .1338 -> .1270. `backtest/CHANCE_V22_EVERY_WEEK_20261222.md`, `backtest/chance_v22_every_week.py`.
+- `football/r23_model.py --history` (history(), residual_table()) writes r23_history.json + r23_residuals.json; `football-r23-refit.yml` pushes both to football-metrics. `dashboard/chance_v2.py` 2.2 load_r23_residuals(), r23_table(), attach(r23=); export_slate.py / full_dist.py pass it. Off: without the file it is 2.1.
+- Tests: `tests/test_chance_v2.py` +2, `tests/test_export_calibration.py` expects 2026.12.22-chance22.
 
 ## Dec 21 2026, ~5:00 PM ET (Claude): chance model v2 for every Over/Under (export 2026.12.21-chance2, app.js 1.3)
 - James: "do better at picking the over under ... flawed football metric data analysis and producing improper ... probability and prediction models".
