@@ -13,7 +13,10 @@ import pandas as pd
 
 REL = "https://github.com/nflverse/nflverse-data/releases/download"
 BAN = re.compile(r"spread|total_line|odds|moneyline|vegas|_line$|over_under|implied", re.I)
-KEEP_STATS = ["rush att", "rush yds", "receptions", "rec yds", "rush+rec yds"]   # passed the every-season rule in R23
+KEEP_STATS = ["pass att", "completions", "pass yds", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds"]
+# r23-2 (Dec 22 2026, James: "are we actually looking at the football metrics"): QB pass att / completions / pass yds added.
+# Walk-forward on every graded 2026 week (8, 10-15): R23 beat the published QB lines (pass yds MAE 62.38 -> 57.86, bias +12.8 -> -0.5)
+# and every other stat; backtest/r23/R23_VS_PUBLISHED_20261222.md. The first five passed the every-season rule in R23 (Dec 16).
 STATS = {"pass att": "pass_att", "completions": "completions", "pass yds": "pass_yds", "rush att": "rush_att", "rush yds": "rush_yds",
          "receptions": "receptions", "rec yds": "rec_yds", "rush+rec yds": "rush_rec_yds"}
 PC = ["season", "week", "season_type", "game_id", "posteam", "defteam", "home_team", "pass_attempt", "sack", "complete_pass", "passing_yards",
@@ -184,7 +187,7 @@ def main(argv):
     names = dict(zip(PL.gsis_id, PL.display_name))
     for r in rows:
         r["name"] = names.get(r["gsis"]) or r["player"]
-    state = dict(version="r23-1", built=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), season=up[0], week=up[1], stats=KEEP_STATS,
+    state = dict(version="r23-2", built=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), season=up[0], week=up[1], stats=KEEP_STATS,
                  feats=len(feats), rows=rows, rule="median from HistGradientBoosting refit on all completed games; features use earlier games only",
                  backtest="backtest/r23/R23_RESULTS.md (run 49705926508)")
     json.dump(state, open(os.path.join(out, "r23_state.json"), "w"), indent=0)
