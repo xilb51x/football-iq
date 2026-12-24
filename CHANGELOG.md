@@ -31,6 +31,10 @@
 - QA finding: the Notte trade bot's `leg_model_p()` replaced every leg's model_p with the old pooled curve (its last line returns the recomputed number either way). `dashboard/netlify/lib/slips.mjs` 1.1 (`SLIPS_LIB_VERSION`): each player leg now carries `model.chance_at`, the chance v2 points from threshold - 6 to + 6 plus one point each side (`chanceWindow()`, max 40 points); `slip.schema.json` allows it. Bot change for Grok: `docs/grok/BOT_CHANCE_AT_PATCH_20261222.md` (bot 2.7.0, with its test).
 - New `backtest/slip_leg_review.py` v1.0 (grades every slip leg from nflverse and re-scores with v2; the slip export is never committed) and `backtest/HIGH_CHANCE_LEG_REVIEW_20261222.md`.
 - Tests: `dashboard/tests/chance_v2_test.mjs` 17 -> 25 checks.
+## Dec 22 2026, ~9:30 PM ET (Claude): Quick slips stop mixing opposite bets on one player (autoslip 1.8)
+- James: "a receiver for KC had No over 25 yards and YES for 2 receptions ... In the same slip ... that doesn't make any sense".
+- `dashboard/web/autoslip.js` 1.8 `oneDirection()`: each leg's stance against the player's projection (Yes at or below it = no bad game, No above it = no huge game, No at or below it = a bad game, Yes above it = a big game). A bad-game leg never shares a slip with a Yes on the same player, and a big-game leg never with a No; the higher-chance leg wins. A receiver's / back's yardage, volume and TD legs are checked together; a QB's passing legs together and his rushing legs together; INT is free. No leg limit: every leg that agrees stays.
+- Tests: `dashboard/tests/autoslip_test.mjs` 72 -> 80 checks (KC case, QB case, normal-game pair kept, no tier has a player betting against himself). `slate_refresh_test.mjs` expects 1.8.
 
 ## Dec 21 2026, ~5:00 PM ET (Claude): chance model v2 for every Over/Under (export 2026.12.21-chance2, app.js 1.3)
 - James: "do better at picking the over under ... flawed football metric data analysis and producing improper ... probability and prediction models".
