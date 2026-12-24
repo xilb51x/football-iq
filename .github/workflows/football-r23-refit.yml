@@ -12,7 +12,7 @@ on:
     - cron: "17 12 * * 0"   # Sun 7:17 AM ET
   push:
     branches: ['claude/r23-live']
-    paths: ['football/r23_model.py', '.github/workflows/football-r23-refit.yml']
+    paths: ['football/r23_model.py', 'football/r23_extra.py', '.github/workflows/football-r23-refit.yml']
   workflow_dispatch:
     inputs:
       season: {description: "season (blank = current)", required: false, default: ""}
@@ -37,6 +37,7 @@ jobs:
           case "$IN_SEASON$IN_WEEK" in *[!0-9]*) echo "season/week must be digits"; exit 1;; esac
           python football/r23_model.py /tmp/r23 $A --history 2>&1 | tee /tmp/r23_log.txt; test -s /tmp/r23/r23_state.json; test -s /tmp/r23/r23_residuals.json
           python -c "import json;s=json.load(open('/tmp/r23/r23_state.json'));n=sum(len(r['stats']) for r in s['rows']);print('week',s['week'],'predictions',n);assert n>=100,'too few predictions'"
+          grep -q "r23 extra: SKIPPED" /tmp/r23_log.txt && echo "::warning::r23 extra metrics skipped (a source failed to download); base features used" || true
       - uses: actions/upload-artifact@v4
         with: {name: r23-state, path: /tmp/r23/}
   publish:

@@ -9,6 +9,14 @@
 - Checked on every graded 2026 week (8, 10-15, same lines, walk-forward): the old path (player's own game log x opponent-allowed and script multipliers, then the R21 metric layer) lost to a plain season average in 4 of 7 weeks and on 5 of 8 stats, and ran low (pass yds 12.8 under the actual on average). R23, the learned model on about 90 pre-game football features, beat the published number on all 8 stats and all 7 weeks (scaled MAE 0.531 -> 0.508; season average 0.521). QB pass yds: 62.38 -> 57.86 MAE, bias +12.8 -> -0.5.
 - `football/r23_model.py` r23-2: KEEP_STATS adds pass att, completions, pass yds; `football/rules/flags_override.json` r23.stats the same. Pass TD and INT keep their Poisson rules. The next football-r23-refit run writes the QB predictions; off switch = remove the three stats from r23.stats.
 - New `backtest/r23/r23_vs_published.py` v1.0 and `backtest/r23/R23_VS_PUBLISHED_20261222.md`. Tests: `tests/test_r23_live.py` 5 -> 6.
+## Dec 23 2026, ~1:30 PM ET (Claude): R23 learns from more football metrics (r23-extra 1.0, r23-3)
+- James: "What data is missing and what other football metrics are we missing? And can you go and find this data or more data to analyze."
+- New `football/r23_extra.py`: injury report (teammates out, own status), defense vs position, opponent offense, FTN charting, Next Gen Stats, PFR advanced (60 inputs, nflverse, all known before kickoff).
+- Walk-forward 2025 and 2026: rush att -4.1%, rush yds -2.8%, rush+rec yds -2.1% MAE in 2026 (12 of 12 weeks better), -1.5/-0.8/-0.9% in 2025. Receivers flat, QB stats mixed, so only the three runner stats use it (`EXTRA_STATS`). First test had a leak (player rows joined on the game itself); fixed with an as-of join. `backtest/r23/R23_EXTRA_20261223.md`, `backtest/r23/r23_extra_wf.py`.
+- `football/r23_model.py`: loads play_id, qb_hit, qb_dropback; `feats_for()`; `--no-extra`; a failed download falls back to base features (warning in `football-r23-refit.yml`). State version r23-3, history r23-hist-2.
+- Still missing: routes run for 2026 (nflverse participation stops at 2025).
+- Tests: `tests/test_r23_extra.py` (6).
+
 ## Dec 22 2026, ~10:00 PM ET (Claude): chances learn from every week (chance_v2 2.2, export 2026.12.22-chance22)
 - James: "we are missing entire weeks of data ... fix it" / "Rebuild everything and backdate all data and re run analysis".
 - Saved graded projections cover only 2026 weeks 7, 8, part of 10, 12-15 (week 11 never graded in the database; weeks 1-6 and 9 never saved). R23 rebuilt every regular-season week of 2022-2026 walk-forward (35,669 lines).
