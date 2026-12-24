@@ -3,7 +3,7 @@ import fs from "node:fs"; import assert from "node:assert/strict";
 new Function(fs.readFileSync(new URL("../web/kalshi_combo.js", import.meta.url), "utf8"))();
 const src = fs.readFileSync(new URL("../web/autoslip.js", import.meta.url), "utf8");
 new Function(src)();
-const { autoBuild, autoWeather, splitLegs, autoLegBytes, AUTO_VERSION, leanSide, sizeTier, oneDirection } = globalThis.__FIQ_AUTO;
+const { autoBuild, autoWeather, splitLegs, autoLegBytes, AUTO_VERSION, leanSide, sizeTier, oneDirection, balanceLegs, autoSubmittable, AUTO_BALANCE, AUTO_MAX_SLIPS } = globalThis.__FIQ_AUTO;
 const pYes = (l, t) => { const z = (t - 0.5 - l.prediction) / (l.sd || l.prediction * 0.4 + 1); return 1 - 0.5 * (1 + Math.tanh(z * 0.8)); };
 const pOver = (l, side, t) => (side === "over" ? pYes(l, t) : 1 - pYes(l, t));   // like app.js legP: under = 1 - over
 const G = (id, home, away, extra = {}) => ({ game_id: id, home, away, winner: home, margin: 3, total_pts: 44, why: { text: "55°F, light wind, almost no chance of precipitation." }, ...extra });
@@ -28,7 +28,7 @@ ok(new Set(r.tiers.high.legs.map(x => x.line.line_id)).size === r.tiers.high.leg
 for (const k of ["high", "medium", "low"]) ok(new Set(r.tiers[k].legs.map(x => x.line.line_id)).size === r.tiers[k].legs.length, `${k}: one leg per stat line`);
 ok(r.tiers.high.legs.every(x => x.side === "over" || x.side === "under"), "every leg carries its side");
 // ---- v1.4: all qualifying Kalshi-valid legs, 1 per player+category (NOT 1 per player), no 3-per-game cap, no combined-chance cutoff
-ok(AUTO_VERSION === "1.8", "AUTO_VERSION is 1.8");
+ok(AUTO_VERSION === "1.9", "AUTO_VERSION is 1.9");
 const qual = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78 || pOver(l, "under", t) >= 0.78)).length;
 for (const k of ["high", "medium", "low"]) {
   const t = r.tiers[k];
@@ -182,7 +182,23 @@ ok(splitLegs(many.slice(0, 40)).length === 1, "a small slip is not split");
 ok(autoLegBytes(many[0]) > 250, "leg size estimate follows the sent leg shape");
 const big = autoBuild({ lines: many.map(x => x.line), games: [...new Set(many.map(x => x.line.game_id))].map(id => G(id, "KC", "BUF")),
   strikesFor: () => [10, 25, 50, 75, 100, 125, 150, 200], pFor: pOver });
-ok(Object.values(big.tiers).every(t => t.parts.flat().length === t.legs.length && t.parts.every(x => x.length <= 100)), "autoBuild tiers carry their split parts");
+ok(Object.values(big.tiers).every(t => t.parts.length <= AUTO_MAX_SLIPS && t.parts.every(x => x.length >= 2 && x.length <= 100)), "autoBuild tiers carry up to 5 balanced slips");
+// ---- v1.9 (Dec 24 2026, James): balance legs against chance: safer legs -> more legs a slip, riskier -> fewer
+const mk = (n, p) => Array.from({ length: n }, (_, i) => ({ line: { line_id: `b${p}_${i}` }, p, t: 1 }));
+const hb = balanceLegs(mk(40, 0.9), AUTO_BALANCE.high), mb = balanceLegs(mk(40, 0.66), AUTO_BALANCE.medium), lb = balanceLegs(mk(40, 0.45), AUTO_BALANCE.low);
+const prod = s => s.reduce((a, x) => a * x.p, 1);
+ok(hb.length === AUTO_MAX_SLIPS && mb.length === AUTO_MAX_SLIPS && lb.length === AUTO_MAX_SLIPS, "each tier makes up to 5 slips");
+ok(hb[0].length === 4 && mb[0].length === 2 && lb[0].length === 2, `90% legs -> 4 a slip, 66% -> 2, 45% -> 2 (got ${hb[0].length}, ${mb[0].length}, ${lb[0].length})`);
+ok(hb.every(s => prod(s) >= AUTO_BALANCE.high) && mb.every(s => prod(s) >= AUTO_BALANCE.medium), "no slip under its tier's floor (when 2+ legs fit)");
+ok(balanceLegs(mk(30, 0.95), AUTO_BALANCE.high)[0].length === 9, "95% legs -> 9 legs a slip (0.95^9 = 63%)");
+ok(balanceLegs(mk(1, 0.9), AUTO_BALANCE.high).length === 0, "a single leg makes no slip");
+ok(balanceLegs(mk(5, 0.9), AUTO_BALANCE.high).flat().length === 4, "short pool: a leftover single leg is not a slip");
+const legsBig = balanceLegs([...mk(3, 0.97), ...mk(10, 0.8)], AUTO_BALANCE.high);
+ok(legsBig[0].length === 4 && legsBig[0].slice(0, 3).every(x => x.p === 0.97), "best legs fill the first slip");
+ok(Object.values(r.tiers).every(t => t.parts.every(s => s.length >= 2)), "built tiers: every slip has 2+ legs");
+const fakeSlips = [{ name: "High chance · all games (1/3)", status: "draft", auto_sig: "x", legs: [{}, {}] }, { name: "High chance · all games (2/3)", status: "sent", auto_sig: "x", legs: [{}, {}] },
+  { name: "My own slip", status: "draft", auto_sig: null, legs: [{}, {}] }, { name: "Medium · KC@BUF", status: "draft", auto_sig: "y", legs: [{}] }];
+ok(autoSubmittable(fakeSlips).length === 1 && autoSubmittable(fakeSlips)[0].name.endsWith("(1/3)"), "Submit all: open Quick slips only (not sent, not hand-made, 2+ legs)");
 // ---- v1.4: Multi-TD (1+, 2+, 3+ TDs, YES and NO) populate across tiers
 const tdAtLeast = (tdProb, x) => {
   if (tdProb == null) return null;

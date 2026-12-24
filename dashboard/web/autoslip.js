@@ -46,8 +46,18 @@
 //   from its name) and swaps in the new legs when they changed. A slip edited by hand is left alone (its legs no longer
 //   match what Quick slips built), and sent slips never change (they are orders on Kalshi). Same rules as a fresh tap:
 //   no leg limit, Kalshi combo check, High takes Yes when a Yes strike clears 78%.
+// v1.9 (Dec 24 2026, James: "Low probability slips should have less legs because the payout should be more. Higher probability
+//   legs should have more because the payout is less ... find a balance ... the user can spend as little time in the dashboard
+//   as possible"): each tap now makes up to AUTO_MAX_SLIPS balanced slips instead of one giant slip. Legs (best chance first,
+//   same filters as before) are added to a slip until one more would take its combined chance under the tier's floor, then the
+//   next slip starts. High legs (~88%) make ~5-leg slips that win about 60%; Medium (~66%) ~3 legs, ~35%; Low (~45%) 2 legs,
+//   ~20% with the biggest payout. Week 15 slip legs, rebuilt this way: High 22 of 36 slips won (model said 22.9), Medium 13 of 40
+//   (16.7), Low 5 of 16 (3.9); the old High slips won 0 of 35 with 11+ legs (backtest/QUICK_SLIPS_BALANCE_20261224.md).
+//   "Submit all" sends every open Quick slip in one tap, each through the same checks and LIVE confirmation as Submit.
 "use strict";
-const AUTO_VERSION = "1.8";
+const AUTO_VERSION = "1.9";
+const AUTO_BALANCE = { high: 0.60, medium: 0.35, low: 0.20 };   // v1.9: lowest combined model chance one slip of the tier may have
+const AUTO_MAX_SLIPS = 5;                                        // v1.9: slips per tap (the best legs first)
 const AUTO_SPLIT = { maxLegs: 100, maxBytes: 50 * 1024 };   // /api/slips and /api/slip-draft refuse bodies over 64 KB
 
 const AUTO_TIERS = {
@@ -173,6 +183,19 @@ function autoLegBytes(x) {
     floor: l.floor ?? 0, prediction: l.prediction ?? 0, ceiling: l.ceiling ?? 0, td_prob: l.td_prob ?? null, p_floor: 0.1234, p_pred: 0.1234,
     p_ceil: 0.1234, calibration_n: 1234 } }).length + 1;
 }
+// v1.9: legs are highest chance first; fill a slip until one more leg would take its combined chance under `floor`
+// (at least 2 legs a slip), then start the next. At most `max` slips; a slip left with 1 leg is dropped. Each slip also keeps
+// to the intake's size limits (splitLegs).
+function balanceLegs(legs, floor, max = AUTO_MAX_SLIPS) {
+  const out = []; let cur = [], p = 1;
+  for (const x of legs) {
+    if (out.length >= max) break;
+    if (cur.length >= 2 && p * x.p < floor) { out.push(cur); cur = []; p = 1; if (out.length >= max) break; }
+    cur.push(x); p *= x.p;
+  }
+  if (cur.length >= 2 && out.length < max) out.push(cur);
+  return out.flatMap(s => splitLegs(s));
+}
 // legs are already highest chance first; cut into parts of at most maxLegs legs and maxBytes bytes, in that order
 function splitLegs(legs, o = {}) {
   const maxLegs = o.maxLegs || AUTO_SPLIT.maxLegs, maxBytes = o.maxBytes || AUTO_SPLIT.maxBytes, size = o.sizeOf || autoLegBytes;
@@ -211,7 +234,9 @@ function autoBuild(o) {
     for (const [, c] of byLine) { const x = chooseBest(c, tier); if (x) picks.push(x); }
     picks.sort((a, b) => b.p - a.p || b.t - a.t);
     const legs = sizeTier(picks);   // v1.4: all qualifying Kalshi-valid legs, 1 per player+category, no per-game/chance cutoff
-    if (legs.length >= 2) res.tiers[name] = { label: tier.label, legs, p: legs.reduce((a, x) => a * x.p, 1), parts: splitLegs(legs), pool: picks };
+    const parts = balanceLegs(legs, AUTO_BALANCE[name] ?? 0);   // v1.9: balanced slips, not one slip of every leg
+    if (parts.length) res.tiers[name] = { label: tier.label, legs, p: legs.reduce((a, x) => a * x.p, 1), parts, pool: picks,
+      slip_p: parts.map(s => s.reduce((a, x) => a * x.p, 1)) };
   }
   // ---- stacks (per game, football logic)
   const lineFor = (g, team, stat, rank = 0) => [...byLine.keys()].filter(l => l.game_id === g.game_id && l.team === team && l.stat === stat)
@@ -276,7 +301,7 @@ function autoRun(kind) {
     const t = r.tiers[kind];
     if (!t) { toast(`Not enough ${AUTO_TIERS[kind].label.toLowerCase()} legs with Kalshi markets in ${where}.`, true); return; }
     const parts = t.parts || [t.legs];
-    if (parts.length === 1) fill(`${t.label} · ${where}`, t.legs, t.p);
+    if (parts.length === 1) fill(`${t.label} · ${where}`, parts[0], parts[0].reduce((a, x) => a * x.p, 1));
     else parts.forEach((legs, i) => { if (legs.length) fill(`${t.label} · ${where} (${i + 1}/${parts.length})`, legs, legs.reduce((a, x) => a * x.p, 1)); });
   }
   if (made.length) toast(`Made ${made.join("; ")}. Every leg is a listed Kalshi strike.`);
@@ -305,7 +330,7 @@ function autoRefreshCore(slips, games, build) {
     const r = build(gid); if (!r || !r.ready || r.note) continue;
     let legs = null;
     if (m.stack) { const s = r.stacks.find(x => x.kind === m.stack); legs = s ? s.legs : null; }
-    else { const t = r.tiers[m.tier]; if (t) { const parts = t.parts || [t.legs]; legs = parts.length === 1 && m.parts === 1 ? t.legs : (parts[m.part - 1] || []); } }
+    else { const t = r.tiers[m.tier]; if (t) { const parts = t.parts || [t.legs]; legs = parts[m.part - 1] || []; } }
     if (legs) out.push({ sl, legs });
   }
   return out;
@@ -322,6 +347,18 @@ function autoRefreshSlips() {
   }
   return n;
 }
+// v1.9: one tap sends every open Quick slip (built by Quick slips and not edited by hand), one at a time through quickSubmit
+// (same send checks and LIVE confirmation as each slip's own Submit). Pure part: which slips.
+function autoSubmittable(slips) {
+  return (slips || []).filter(sl => sl && sl.status !== "sent" && sl.auto_sig && (sl.legs || []).length >= 2 && parseAutoName(sl.name));
+}
+async function autoSubmitAll() {
+  const list = autoSubmittable(openSlips());
+  if (!list.length) { toast("No open Quick slips to submit. Tap a Quick slip button first.", true); return; }
+  for (const sl of list) await quickSubmit(sl.id);
+  const sent = list.filter(sl => (slipById(sl.id) || {}).status === "sent").length;
+  toast(`Submitted ${sent} of ${list.length} Quick slips.`, sent < list.length);
+}
 function autoRender() {
   const box = $("quickSlips"); if (!box) return;
   const g = F.game && S.games.get(F.game);
@@ -331,8 +368,9 @@ function autoRender() {
 function autoInit() {
   const box = $("quickSlips"); if (!box) return;
   for (const b of box.querySelectorAll("button[data-auto]")) b.addEventListener("click", () => { autoRender(); autoRun(b.dataset.auto); });
+  const all = box.querySelector("button[data-auto-submit]"); if (all) all.addEventListener("click", () => autoSubmitAll());
   autoRender();
   document.addEventListener("click", () => setTimeout(autoRender, 0), true);   // follow the game filter chips
 }
 if (typeof document !== "undefined" && typeof S !== "undefined") autoInit();
-globalThis.__FIQ_AUTO = { autoBuild, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, oneDirection, leanSide, chooseBest, splitLegs, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };
+globalThis.__FIQ_AUTO = { autoBuild, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, oneDirection, leanSide, chooseBest, splitLegs, balanceLegs, autoSubmittable, AUTO_BALANCE, AUTO_MAX_SLIPS, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };

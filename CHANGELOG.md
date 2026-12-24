@@ -1,5 +1,11 @@
 # Changelog (Football IQ)
 
+## Dec 24 2026, ~10:30 AM ET (Claude): Quick slips balance legs against chance (autoslip 1.9)
+- James: "Low probability slips should have less legs because the payout should be more. Higher probability legs should have more because the payout is less ... find a balance ... spend as little time in the dashboard as possible".
+- `dashboard/web/autoslip.js` 1.9: `balanceLegs()` fills each slip until one more leg would take its combined chance under the tier floor (High 60%, Medium 35%, Low 20%); up to 5 slips a tap. "Submit all" button (`autoSubmitAll`, `autoSubmittable`) sends every open Quick slip through quickSubmit (same checks, LIVE confirmation). Replaces the Dec 19 "no combined-chance cutoff" rule per James's new instruction.
+- Week 15 slip legs rebuilt this way: High 22 of 36 slips won (model 22.9), Medium 13 of 40 (16.7), Low 5 of 16 (3.9); the real 11+ leg High slips won 0 of 35. `backtest/QUICK_SLIPS_BALANCE_20261224.md`.
+- Tests: `dashboard/tests/autoslip_test.mjs` 89 checks; slate_refresh_test expects 1.9; all dashboard mjs tests pass.
+
 ## Dec 22 2026, ~9:30 PM ET (Claude): Quick slips stop mixing opposite bets on one player (autoslip 1.8)
 - James: "a receiver for KC had No over 25 yards and YES for 2 receptions ... In the same slip ... that doesn't make any sense".
 - `dashboard/web/autoslip.js` 1.8 `oneDirection()`: each leg's stance against the player's projection (Yes at or below it = no bad game, No above it = no huge game, No at or below it = a bad game, Yes above it = a big game). A bad-game leg never shares a slip with a Yes on the same player, and a big-game leg never with a No; the higher-chance leg wins. A receiver's / back's yardage, volume and TD legs are checked together; a QB's passing legs together and his rushing legs together; INT is free. No leg limit: every leg that agrees stays.

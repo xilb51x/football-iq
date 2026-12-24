@@ -4,6 +4,10 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 24 2026, ~10:30 AM ET: Quick slips balance (claude/balanced-quick-slips)
+
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/balanced-quick-slips PR (based on #193) | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: autoslip 89, all dashboard mjs pass | SECRETS_SCAN: clean | CTO_TODO: after merge, one dashboard-site-deploy (confirm=DEPLOY); check AUTO_VERSION 1.9 and the Submit all button | NOTES: slips sized to a combined chance floor per tier (60/35/20%), up to 5 a tap; Week 15 High 22 of 36 balanced slips won vs 0 of 35 long slips.
+
 ## Dec 22 2026, ~9:30 PM ET: Quick slips one stance per player (claude/one-direction-per-player)
 
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/one-direction-per-player PR | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: autoslip_test 80 pass; all dashboard mjs pass | SECRETS_SCAN: clean | CTO_TODO: one dashboard-site-deploy after merge | NOTES: page-only slip logic; no model change; no leg limit.

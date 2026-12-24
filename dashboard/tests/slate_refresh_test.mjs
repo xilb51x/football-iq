@@ -6,7 +6,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 // ---- pure parts
 new Function(rd("kalshi_combo.js"))(); new Function(rd("autoslip.js"))();
 const A = globalThis.__FIQ_AUTO;
-ok(A.AUTO_VERSION === "1.8", "autoslip v1.8");
+ok(A.AUTO_VERSION === "1.9", "autoslip v1.9");
 ok(JSON.stringify(A.parseAutoName("High chance · all games (2/5)")) === JSON.stringify({ tier: "high", where: "all games", part: 2, parts: 5 }), "parses a split tier slip");
 ok(A.parseAutoName("Medium · CHI@BUF (2)").tier === "medium" && A.parseAutoName("Medium · CHI@BUF (2)").part === 1, "parses a single-game tier slip with a duplicate-name suffix");
 ok(A.parseAutoName("Stack: Shootout (51 projected points) KC@BUF").stack === "shootout", "parses a stack");
