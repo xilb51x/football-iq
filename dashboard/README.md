@@ -129,6 +129,11 @@ recompute the chance at a nearby whole number with the same curve (`pAtLeast()` 
 regular-season week of the last 5 seasons (`football/r23_model.py --history` -> football-metrics `r23_residuals.json`), used
 only when its history ends before the week being priced; a stat without 30 rows there keeps our graded lines. Test:
 `backtest/CHANCE_V22_EVERY_WEEK_20261222.md`.
+**Legs carry their chance to the trade bot (slips.mjs 1.1, Dec 22 2026).** The intake copies the slate line's `chance_at` points
+from threshold - 6 to threshold + 6 (plus one point each side; anytime TD 1-3) into `leg.model.chance_at`, so the bot can price
+a snapped strike (snap cap 5) with the same chance the page showed. Bot side: `docs/grok/BOT_CHANCE_AT_PATCH_20261222.md`.
+To grade every leg of a week's slips (a combo settles on its first lost leg, so the bot records few leg results), run
+`backtest/slip_leg_review.py` on an export of trade_slips legs (never commit the export).
 ## Intake contract (trade bot side)
 - `POST /api/slips` body = slip JSON. Checked against `slip.schema.json` and the current slate; each leg's `model` and
   `model_p` are replaced with the slate's numbers. Same `slip_id` twice = the stored row (`duplicate: true`).

@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { chanceAt as serverChanceAt, applySlateModel } from "../netlify/lib/slips.mjs";
+import { chanceAt as serverChanceAt, applySlateModel, chanceWindow, validateShape, CHANCE_AT_MAX } from "../netlify/lib/slips.mjs";
 
 const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../web/app.js"), "utf8");
 const grab = (re, label) => { const m = src.match(re); if (!m) throw new Error("could not extract " + label); return m[0]; };
@@ -51,5 +51,25 @@ t(near(slip.legs[3].model_p, 0.69), "intake: anytime TD No = 1 - 31% from its la
 t(near(slip.legs[0].model_p, 0.4), "intake: Over 20 = 40% from chance_at");
 t(near(slip.legs[1].model_p, 0.2), "intake: Under 10 = 1 - 80%");
 t(near(slip.legs[2].model_p, 0.5), "intake: line without chance_at keeps the old curve");
-t(!("chance_at" in slip.legs[0].model), "intake: the leg's model block has no new keys (schema additionalProperties false)");
+// Dec 22 2026: the leg carries the ladder points around its threshold so the trade bot prices a snapped strike the same way
+t(JSON.stringify(slip.legs[0].model.chance_at) === JSON.stringify([[10, 0.8], [15, 0.6], [20, 0.4], [25, 0.2], [30, 0.01]]),
+  "intake: Over 20 leg carries chance_at from 14 to 26 plus one point each side");
+t(JSON.stringify(slip.legs[1].model.chance_at) === JSON.stringify([[0 + 5, 0.95], [10, 0.8], [15, 0.6], [20, 0.4]]),
+  "intake: Under 10 leg carries chance_at 4 to 16 plus one point each side");
+t(JSON.stringify(slip.legs[3].model.chance_at) === JSON.stringify(tdLad), "intake: anytime TD leg carries its 1-3 TD ladder");
+t(!("chance_at" in slip.legs[2].model), "intake: line without chance_at adds none");
+let match = true;
+for (const l of slip.legs.slice(0, 2)) for (const x of [l.threshold - 5, l.threshold, l.threshold + 5])
+  match = match && near(serverChanceAt(l.model.chance_at, x), serverChanceAt(lad, x));
+t(match, "the leg's window reads the same chance as the full ladder at a snap of up to 5");
+const longLad = Array.from({ length: 60 }, (_, i) => [i + 1, Math.max(0.01, 1 - i / 60)]);
+const w = chanceWindow(longLad, 30);
+t(w.length === 13 && w[0][0] === 24 && w[12][0] === 36, "count stat: window keeps 24..36 for threshold 30");
+const wide = chanceWindow(longLad.map(([x, p]) => [x / 10, p]), 3);
+t(wide.length === CHANCE_AT_MAX && wide.some(r => r[0] === 3), "window capped at CHANCE_AT_MAX points around the threshold");
+const shaped = { schema_version: 1, slip_id: "abcdefgh-1234", created_at: "2030-01-01T00:00:00Z", season: 2030, week: 1, mode: "combo",
+  paper: true, stake_usd: 1, legs: [{ ...slip.legs[0], kickoff_et: "2030-01-01T13:00:00", model: { ...slip.legs[0].model, model_version: "mv" } }] };
+t(validateShape(shaped) === null, "a stored leg with model.chance_at passes the intake schema check");
+t(/chance_at/.test(validateShape({ ...shaped, legs: [{ ...shaped.legs[0], model: { ...shaped.legs[0].model, chance_at: [[1, "x", 3]] } }] }) || ""),
+  "a bad chance_at is refused");
 process.exit(fails ? 1 : 0);
