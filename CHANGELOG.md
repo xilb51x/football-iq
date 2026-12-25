@@ -1,5 +1,9 @@
 # Changelog (Football IQ)
 
+## Dec 24 2026, ~3:20 PM ET (Claude): Week 16 live; bot patch doc matches the deployed 2.7.0
+- James merged #191-#197 (main 38df7d9). Grok (bridge 143): football-r23-refit run 51654220762 (r23-3, r23-extra-1.0, 593 Week 16 predictions); football-publish run 51655871337 (15 games, TB@ATL left off until ATL's QB Daniel Jones is active in nflverse; chance 2.2 on 670 stat + 211 TD lines); dashboard deploy 6b2d73b07925881bff0175d2 serves autoslip 1.9; slip bot 2.7.0 live (Notte v20261224_200549, rollback v20261219_221202).
+- `docs/grok/BOT_CHANCE_AT_PATCH_20261222.md` v1.1: `clamp` is a nested def (Notte refused `lambda`), as deployed.
+
 ## Dec 23 2026, ~1:45 PM ET (Claude): one team's failure no longer stops the Week 16 build (game_isolate v1.2)
 - Found in the PR 195 CI shadow build: ATL's QB failed the stale-QB gate (nflverse has Andy Dalton active, ESPN's depth chart names Daniel Jones). The full build then tried each game alone, and every game failed at gen.py ("GAME LIST FAIL: order.json has 1 games, schedule week 16 has 16"), so the whole Week 16 publish would have stopped.
 - `football/game_isolate.py` v1.2: when it runs part of the slate (one game alone, or the kept games) it sets GAME_COUNT_RELAX=1, the same switch postinactives.py and refresh_changed.py use. The full slate keeps the count guard. Week 16 then publishes 15 games and leaves TB@ATL off until the QB sources agree (alert, retried on the next refresh).
