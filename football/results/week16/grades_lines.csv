@@ -1,0 +1,57 @@
+game_id,team,player,stat,floor,prediction,ceiling,actual,status,floor_hit,pred_hit,within_range,above_ceiling,td_hit,wide_miss,tags,cause_summary,variant,model_version
+2026_16_HOU_PHI,HOU,C.J. Stroud,pass att,25.0,35.0,45.0,28.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,C.J. Stroud,completions,18.0,25.0,31.0,16.0,ok,False,False,False,False,,False,volume,no football cause flagged (variance / projection level),old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,C.J. Stroud,pass yds,185.0,256.0,475.0,114.0,ok,False,False,False,False,,True,efficiency,no football cause flagged (variance / projection level),old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,C.J. Stroud,pass TD,0.0,1.0,2.0,2.0,ok,True,True,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,C.J. Stroud,INT,0.0,1.0,2.0,0.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Woody Marks,rush att,6.0,10.0,15.0,17.0,ok,True,True,False,True,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Woody Marks,rush yds,10.0,37.0,65.0,68.0,ok,True,True,False,True,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Woody Marks,receptions,1.0,2.0,4.0,2.0,ok,True,True,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Woody Marks,rec yds,0.0,14.0,25.0,11.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Woody Marks,rush+rec yds,15.0,68.0,125.0,79.0,ok,True,True,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Emari Demercado,rush att,3.0,6.0,9.0,14.0,ok,True,True,False,True,,True,volume,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Emari Demercado,rush yds,10.0,20.0,30.0,54.0,ok,True,True,False,True,,True,efficiency,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Emari Demercado,receptions,0.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Emari Demercado,rec yds,0.0,10.0,25.0,8.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Emari Demercado,rush+rec yds,10.0,30.0,50.0,62.0,ok,True,True,False,True,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Nico Collins,receptions,2.0,4.0,7.0,3.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Nico Collins,rec yds,15.0,62.0,105.0,8.0,ok,False,False,False,False,,True,volume,no football cause flagged (variance / projection level),old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Nico Collins,rush+rec yds,15.0,50.0,105.0,13.0,ok,False,False,False,False,,False,randomness,no football cause flagged (variance / projection level),old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Xavier Hutchinson,receptions,1.0,3.0,5.0,3.0,ok,True,True,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Xavier Hutchinson,rec yds,10.0,39.0,70.0,5.0,ok,False,False,False,False,,True,efficiency,no football cause flagged (variance / projection level),old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Xavier Hutchinson,rush+rec yds,10.0,30.0,70.0,5.0,ok,False,False,False,False,,True,randomness,no football cause flagged (variance / projection level),old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Marvin Harrison Jr.,receptions,1.0,3.0,5.0,6.0,ok,True,True,False,True,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Marvin Harrison Jr.,rec yds,5.0,32.0,55.0,66.0,ok,True,True,False,True,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Marvin Harrison Jr.,rush+rec yds,10.0,30.0,55.0,66.0,ok,True,True,False,True,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Dalton Schultz,receptions,0.0,3.0,6.0,0.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Dalton Schultz,rec yds,0.0,25.0,60.0,0.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,Dalton Schultz,rush+rec yds,0.0,25.0,60.0,0.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,,team points,6.0,16.0,26.0,17.0,ok,True,True,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,,team FGs,1.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,,team sacks,1.0,4.0,6.0,3.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,HOU,,team total yards,190.0,255.0,320.0,256.0,ok,True,True,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Tanner McKee,pass att,20.0,28.0,35.0,26.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Tanner McKee,completions,12.0,17.0,22.0,14.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Tanner McKee,pass yds,150.0,181.0,275.0,119.0,ok,False,False,False,False,,False,efficiency,no football cause flagged (variance / projection level),old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Tanner McKee,pass TD,0.0,1.0,2.0,0.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Tanner McKee,INT,0.0,1.0,2.0,0.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Tank Bigsby,rush att,18.0,26.0,33.0,12.0,ok,False,False,False,False,,False,volume,no football cause flagged (variance / projection level),old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Tank Bigsby,rush yds,5.0,90.0,175.0,69.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Tank Bigsby,receptions,0.0,1.0,2.0,2.0,ok,True,True,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Tank Bigsby,rec yds,0.0,5.0,10.0,-12.0,ok,False,False,False,False,,False,efficiency,no football cause flagged (variance / projection level),old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Tank Bigsby,rush+rec yds,10.0,90.0,175.0,57.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,DeVonta Smith,receptions,1.0,4.0,8.0,3.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,DeVonta Smith,rec yds,0.0,64.0,130.0,44.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,DeVonta Smith,rush+rec yds,5.0,50.0,130.0,44.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Makai Lemon,receptions,1.0,4.0,6.0,4.0,ok,True,True,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Makai Lemon,rec yds,5.0,32.0,60.0,34.0,ok,True,True,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Makai Lemon,rush+rec yds,5.0,25.0,60.0,34.0,ok,True,True,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Eli Stowers,receptions,0.0,2.0,4.0,0.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Zach Ertz,receptions,0.0,2.0,4.0,,dnp_or_unmatched,,,,,,False,missed_inactive|volume,did not play / no stat row,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Zach Ertz,rec yds,0.0,10.0,20.0,,dnp_or_unmatched,,,,,,False,missed_inactive,did not play / no stat row,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Zach Ertz,rush+rec yds,0.0,10.0,20.0,,dnp_or_unmatched,,,,,,False,missed_inactive,did not play / no stat row,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,,team points,6.0,17.0,28.0,13.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,,team FGs,0.0,1.0,3.0,2.0,ok,True,True,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,,team sacks,1.0,3.0,5.0,0.0,ok,False,False,False,False,,True,randomness,no football cause flagged (variance / projection level),old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,,team total yards,170.0,255.0,340.0,217.0,ok,True,False,True,False,,False,,,old,published-51688608644_post_inactives
+2026_16_HOU_PHI,PHI,Tank Bigsby,anytime TD,,1.0,,1.0,ok,,,,,True,False,,,old,published-51688608644_post_inactives

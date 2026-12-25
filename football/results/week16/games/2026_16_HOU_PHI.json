@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_16_HOU_PHI",
+ "graded_at_et": "2026-12-25 10:29",
+ "model_version": "published-51688608644_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "PHI",
+ "actual_winner": "HOU",
+ "winner_right": false,
+ "margin_abs_err": 4.4,
+ "total_abs_err": 6.0,
+ "n_lines": 56,
+ "floor_hit": {
+  "rate": 0.8077,
+  "n": 52
+ },
+ "pred_hit": {
+  "rate": 0.3654,
+  "n": 52
+ },
+ "within_range": {
+  "rate": 0.6538,
+  "n": 52
+ },
+ "td_hit": {
+  "rate": 1.0,
+  "n": 1
+ }
+}

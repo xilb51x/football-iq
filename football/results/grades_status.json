@@ -1,7 +1,77 @@
 {
- "generated_at_et": "2026-12-23 15:31",
+ "generated_at_et": "2026-12-25 10:30",
  "note": "Post-game check: published pre-kickoff numbers vs what happened. Football metrics only.",
  "weeks": [
+  {
+   "season": 2026,
+   "week": 16,
+   "graded_game_ids": [
+    "2026_16_HOU_PHI"
+   ],
+   "last_graded_at_et": "2026-12-25 10:29",
+   "winner_right": "0/1",
+   "totals": {
+    "floor_hit": {
+     "rate": 0.8077,
+     "n": 52
+    },
+    "pred_hit": {
+     "rate": 0.3654,
+     "n": 52
+    },
+    "within_range": {
+     "rate": 0.6538,
+     "n": 52
+    }
+   },
+   "pending": [
+    "2026_16_GB_CHI",
+    "2026_16_BUF_DEN",
+    "2026_16_LA_SEA",
+    "2026_16_CIN_IND",
+    "2026_16_WAS_MIN",
+    "2026_16_ARI_NO",
+    "2026_16_CAR_PIT",
+    "2026_16_CLE_BAL",
+    "2026_16_LAC_MIA",
+    "2026_16_NE_NYJ",
+    "2026_16_TB_ATL",
+    "2026_16_TEN_LV",
+    "2026_16_SF_KC",
+    "2026_16_JAX_DAL",
+    "2026_16_NYG_DET"
+   ],
+   "games": {
+    "2026_16_HOU_PHI": {
+     "game_id": "2026_16_HOU_PHI",
+     "graded_at_et": "2026-12-25 10:29",
+     "model_version": "published-51688608644_post_inactives",
+     "source": "post_inactives",
+     "pred_winner": "PHI",
+     "actual_winner": "HOU",
+     "winner_right": false,
+     "margin_abs_err": 4.4,
+     "total_abs_err": 6.0,
+     "n_lines": 56,
+     "floor_hit": {
+      "rate": 0.8077,
+      "n": 52
+     },
+     "pred_hit": {
+      "rate": 0.3654,
+      "n": 52
+     },
+     "within_range": {
+      "rate": 0.6538,
+      "n": 52
+     },
+     "td_hit": {
+      "rate": 1.0,
+      "n": 1
+     }
+    }
+   }
+  },
   {
    "season": 2026,
    "week": 15,
@@ -950,44 +1020,6 @@
      }
     }
    }
-  },
-  {
-   "season": 2026,
-   "week": 13,
-   "graded_game_ids": [
-    "2026_13_BUF_NE",
-    "2026_13_CAR_MIN",
-    "2026_13_CIN_CLE",
-    "2026_13_DAL_SEA",
-    "2026_13_DET_ATL",
-    "2026_13_GB_NO",
-    "2026_13_HOU_PIT",
-    "2026_13_JAX_CHI",
-    "2026_13_KC_LA",
-    "2026_13_LAC_TB",
-    "2026_13_MIA_DEN",
-    "2026_13_PHI_ARI",
-    "2026_13_SF_NYG",
-    "2026_13_WAS_TEN"
-   ],
-   "last_graded_at_et": "2026-12-10 00:29",
-   "winner_right": null,
-   "totals": {
-    "floor_hit": {
-     "rate": null,
-     "n": 0
-    },
-    "pred_hit": {
-     "rate": null,
-     "n": 0
-    },
-    "within_range": {
-     "rate": null,
-     "n": 0
-    }
-   },
-   "pending": [],
-   "games": {}
   }
  ]
 }

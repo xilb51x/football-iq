@@ -1,0 +1,2 @@
+game_id,model_version,variant,pred_winner,actual_winner,winner_right,pred_home_margin,actual_home_margin,margin_abs_err,pred_total,actual_total,total_abs_err,cause_summary
+2026_16_HOU_PHI,published-51688608644_post_inactives,old,PHI,HOU,False,0.4,-4.0,4.4,36.0,30.0,6.0,winner wrong in a close projected game
