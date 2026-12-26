@@ -33,6 +33,7 @@ from qb_reconfirm import E2N, http_json, same_qb, short_name
 ET = ZoneInfo('America/New_York')
 TEAMS_URL = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams'
 DEPTH_URL = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/{id}/depthcharts'
+VERSION = '1.1'   # 1.1 (Dec 26 2026): practice-squad depth-chart QB1 kept as the starter (gameday elevation)
 ROSTER_URL = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/{id}/roster'
 _ROSTER_OUT = ('injuredReserveOrOut', 'suspended', 'practiceSquad')
 INJ_URL = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/injuries'
@@ -187,6 +188,29 @@ def roster_out_names(data):
                 if isinstance(x, dict) and x.get('fullName'):
                     out.add(x['fullName'])
     return out
+
+
+def roster_ps_names(data):
+    """Names in the ESPN team roster's practice-squad group (v1.1, Dec 26 2026)."""
+    out = set()
+    if not isinstance(data, dict) or data.get('_error') or data.get('_404'):
+        return out
+    for g in data.get('athletes') or []:
+        if isinstance(g, dict) and g.get('position') == 'practiceSquad':
+            for x in g.get('items') or []:
+                if isinstance(x, dict) and x.get('fullName'):
+                    out.add(x['fullName'])
+    return out
+
+
+def ps_qb1(qbs, ps_names):
+    """v1.1 (Dec 26 2026): the depth-chart QB1 when he is on the practice squad = a starter the team named who gets a
+    gameday elevation (Week 16 ATL Daniel Jones, named starter Dec 22 while still on the practice squad). Only QB1 counts:
+    a practice-squad QB2/QB3 stays skipped. Returns his full name or None."""
+    if not qbs or not ps_names:
+        return None
+    q = qbs[0].get('full')
+    return q if q and any(same_qb(q, n) for n in ps_names) else None
 
 
 def nflverse_reserve_names(team, week, path='gate_src/rw.csv'):
@@ -390,7 +414,11 @@ def run(now=None, opener=None, get=None, notes=None, notes_path=None, week=None,
             errors.append(f'{t}: ESPN depth chart has no QB')
             continue
         try:
-            out_names = roster_out_names(fetch(ROSTER_URL.format(id=tid)))
+            _roster = fetch(ROSTER_URL.format(id=tid))
+            out_names = roster_out_names(_roster)
+            _ps1 = ps_qb1(qbs, roster_ps_names(_roster))
+            if _ps1:   # v1.1: named starter on the practice squad (elevated on gameday) is not 'out'
+                out_names = {n for n in out_names if not same_qb(_ps1, n)}
         except Exception:
             out_names = set()   # roster unreadable: same behavior as before (depth chart + injury report only)
         if week is not None:

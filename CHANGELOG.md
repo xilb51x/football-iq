@@ -1,5 +1,14 @@
 # Changelog (Football IQ)
 
+## Dec 26 2026, ~5:30 AM ET (Claude): TB@ATL back on the slate (practice-squad QB1 Daniel Jones)
+- Why: TB@ATL was dropped from every Week 16 publish since Dec 24. ATL named Daniel Jones the starter (team site, NFL.com, Dec 22) while he is on the practice squad (gameday elevation). qb_notes_auto skipped him (ESPN roster group practiceSquad) and wrote A.Dalton; stale_qb_check's ESPN reconcile named Jones; real-starter conflict -> FAIL; game_isolate dropped the game. The roster gate also removed any practice-squad player, and gen.py qbstats() only read the QB's plays for his current team (Jones has 0 ATL snaps; IND weeks 1-11).
+- `football/qb_notes_auto.py` v1.1: `roster_ps_names`, `ps_qb1`; a practice-squad QB who is the ESPN depth-chart QB1 is not treated as out. QB2/QB3 on the practice squad and IR/RES QBs are still skipped.
+- `football/gate.py` v1.1 (`GATE_VERSION`): `PSQB1` per team from the ESPN depth chart (fail-soft; off switch `model_flags.json ps_qb1.enabled=false`). That QB passes with flag "PRACTICE-SQUAD QB1" when nflverse has him on the same team as ACT or DEV; his practice-squad signing is not an unresolved negative transaction; he is gate-checked as an arrival.
+- `football/gen.py` `qbstats()`: a QB with no 2026 passes for this team uses his 2026 passes for any team (team context stays this team's). Own-team QBs unchanged.
+- `football/explain.py` `R23_STATS` now also lists pass att / completions / pass yds, matching `r23_model.KEEP_STATS` since r23-2 (PR 192). The PR's fresh shadow build (the first since 192 that produced lines) failed 52 QB lines on the write-up math check because the write-up looked for R23 records on runner and receiver stats only. Write-up only; published numbers unchanged.
+- Not a model change (no projection formula changed; walk-forward n/a). Tests: 5 new pass (`tests/test_qb_notes_auto.py` +3, `tests/test_gen_qbstats_newteam.py` 2); full suite 538 pass / 15 fail, the same 15 fail on main (network / environment).
+- Not live end-to-end: the shell cannot reach ESPN, so the first real run is the next publish after merge. If anything still fails, game_isolate drops only TB@ATL again, as now.
+
 ## Dec 24 2026, ~3:20 PM ET (Claude): Week 16 live; bot patch doc matches the deployed 2.7.0
 - James merged #191-#197 (main 38df7d9). Grok (bridge 143): football-r23-refit run 51654220762 (r23-3, r23-extra-1.0, 593 Week 16 predictions); football-publish run 51655871337 (15 games, TB@ATL left off until ATL's QB Daniel Jones is active in nflverse; chance 2.2 on 670 stat + 211 TD lines); dashboard deploy 6b2d73b07925881bff0175d2 serves autoslip 1.9; slip bot 2.7.0 live (Notte v20261224_200549, rollback v20261219_221202).
 - `docs/grok/BOT_CHANCE_AT_PATCH_20261222.md` v1.1: `clamp` is a nested def (Notte refused `lambda`), as deployed.

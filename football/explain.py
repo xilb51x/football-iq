@@ -609,7 +609,9 @@ def load_metric_layer(path):
         return None
 
 
-R23_STATS = ("rush att", "rush yds", "receptions", "rec yds", "rush+rec yds")
+# Dec 26 2026: QB pass att / completions / pass yds added to match r23_model.KEEP_STATS (r23-2, PR 192); without them the
+# write-up matched no R23 record for QB lines and the fresh math check failed 52 QB lines (pub = R23, write-up = factor layer).
+R23_STATS = ("pass att", "completions", "pass yds", "rush att", "rush yds", "receptions", "rec yds", "rush+rec yds")
 _MED_R23 = re.compile(r"^- (?P<game>.+) \| (?P<line>[^|]+?) \| model (?P<v0>\d+) (?P<stat>[^|(]+?) \(R23 learned-model prediction (?P<pr>\d+)\)")  # game header itself holds " | "
 
 

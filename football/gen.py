@@ -54,13 +54,17 @@ def qbname(team):
     if team in QB: return QB[team][0]
     q=P[(P.posteam==team)&(P.pass_attempt==1)].groupby('passer_player_name').size();return q.idxmax()
 def qbstats(team,name):
-    q=c[(c.posteam==team)&(c.passer_player_name==name)|((c.posteam==team)&(c.rusher_player_name==name)&(c.qb_dropback==1))]
-    q=c[(c.posteam==team)&((c.passer_player_name==name)|(c.rusher_player_name==name))]
+    # Dec 26 2026 (gate v1.1 PS-QB1): a named starter with no 2026 snaps for this team (Week 16 ATL Daniel Jones, elevated from the
+    # practice squad) uses his 2026 dropbacks for any team; otherwise every number came out empty/NaN. Team context stays this team's.
+    _own=bool(((P.posteam==team)&(P.passer_player_name==name)).any())
+    def on(df): return (df.posteam==team) if _own else (df.posteam==df.posteam)
+    q=c[on(c)&(c.passer_player_name==name)|(on(c)&(c.rusher_player_name==name)&(c.qb_dropback==1))]
+    q=c[on(c)&((c.passer_player_name==name)|(c.rusher_player_name==name))]
     db=q[q.qb_dropback==1]
     wk=sorted(db.week.unique())
-    full=P[(P.posteam==team)&(P.passer_player_name==name)&(P.pass_attempt==1)&(P.sack!=1)]  # AUDIT FIX: nflverse codes sacks as pass_attempt=1
+    full=P[on(P)&(P.passer_player_name==name)&(P.pass_attempt==1)&(P.sack!=1)]  # AUDIT FIX: nflverse codes sacks as pass_attempt=1
     gl=full.groupby('week').agg(comp=('complete_pass','sum'),att=('pass_attempt','sum'),yds=('passing_yards','sum'),td=('pass_touchdown','sum'),ints=('interception','sum'))
-    sk=P[(P.posteam==team)&(P.passer_player_name==name)].groupby('week').sack.sum()
+    sk=P[on(P)&(P.passer_player_name==name)].groupby('week').sack.sum()
     gl['sacks']=sk.reindex(gl.index).fillna(0)
     gl=gl[gl.att>=10]
     epa_g=db.groupby('week').epa.mean().reindex(gl.index)
@@ -69,7 +73,7 @@ def qbstats(team,name):
       sack=db.sack.mean(),hit=((db.qb_hit==1)|(db.sack==1)).mean(),int=db[db.pass_attempt==1].interception.mean(),
       epa_hit=hit.epa.mean(),n_hit=len(hit),epa_clean=db[(db.qb_hit!=1)&(db.sack!=1)].epa.mean(),
       cpoe=db.cpoe.mean(),ypa=full.passing_yards.fillna(0).sum()/max(1,full.shape[0]),
-      scr=db.qb_scramble.mean(),rush_ypg=P[(P.posteam==team)&(P.rusher_player_name==name)].rushing_yards.sum()/max(1,len(gl)),
+      scr=db.qb_scramble.mean(),rush_ypg=P[on(P)&(P.rusher_player_name==name)].rushing_yards.sum()/max(1,len(gl)),
       gl=gl,sack3=(gl.sacks.tail(3)>=3).sum())
     # ypa season and l2
     r['ypa_l2']=gl.tail(2).yds.sum()/max(1,gl.tail(2).att.sum());r['ypa_s']=gl.yds.sum()/max(1,gl.att.sum());r['att_s']=gl.att.mean();r['att_l2']=gl.tail(2).att.mean()
