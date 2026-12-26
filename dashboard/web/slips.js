@@ -8,7 +8,8 @@
 // v1.1 (Dec 18 2026): the Sent section asks /api/slips?ids= for its own sent slips, so a placed slip no longer keeps its
 //   send-time "received" once it falls out of the store's newest 100.
 "use strict";
-const SLIPS_JS_VERSION = "1.3";   // 1.2 (Dec 19 2026): Send refuses a combo Kalshi would refuse (kalshi_combo.js)
+const SLIPS_JS_VERSION = "1.4";   // 1.4 (Dec 26 2026, James): Submit all sends every ready slip with no LIVE pop-up per slip; one tap = the OK.
+// 1.3:   // 1.2 (Dec 19 2026): Send refuses a combo Kalshi would refuse (kalshi_combo.js)
 // 1.3 (Dec 19 2026, branch, not deployed): Slip tab UX. Row PAPER/LIVE tag is a tap toggle; row "Add here" is a quick Submit
 //   (same submit(id), same checks, same LIVE confirm); expanded slips get an action bar at the TOP (Rename, Duplicate, Copy into,
 //   Merge into, Delete + mode / paper-live / stake); Copy into / Merge into whole slips go through the atomic /api/slip-draft/merge.
@@ -219,14 +220,27 @@ function togglePaper(sl) {
 }
 // Quick Submit on a collapsed row: exactly the expanded Send path (submit(id): sendBlocker checks, LIVE confirmation prompt,
 // one server slip_id). A refusal is also shown as a toast, because the in-slip message is hidden while the slip is folded.
-async function quickSubmit(id) {
+async function quickSubmit(id, opts) {
   const sl = slipById(id); if (!sl || sl.status === "sent") return;
   if (isBusy(sl)) { toast(`${sl.name} is being sent already.`, true); return; }
   const why = sendBlocker(sl);
   if (why) { toast(`${sl.name}: ${why}`, true); SENT_FLASH(id, why, true); return; }
-  await submit(id);
+  await submit(id, opts);
   const after = slipById(id), m = B.msgs.get(id);
   if (after && after.status !== "sent" && m && m.err) toast(`${sl.name}: ${m.text}`, true);
+}
+// v1.4 (James Dec 26 2026: "a submit all button and no more pop up warnings"): every open slip that Send would accept,
+// one at a time, with no LIVE pop-up per slip. A slip Send would refuse (sendBlocker) is skipped and named.
+function sendAllReady(slips) {
+  return (slips || []).filter(sl => sl && sl.status !== "sent" && !sendBlocker(sl));
+}
+async function submitAllOpen() {
+  const open = openSlips(), list = sendAllReady(open), skipped = open.length - list.length;
+  if (!list.length) { toast(open.length ? `None of ${plural(open.length, "open slip")} can be sent yet (open each one to see why).` : "No open slips to send.", true); return; }
+  for (const sl of list) await quickSubmit(sl.id, { noConfirm: true });
+  const sent = list.filter(sl => (slipById(sl.id) || {}).status === "sent");
+  const usd = sent.reduce((a, sl) => a + (Number(sl.stake_usd) || 0), 0);
+  toast(`Sent ${sent.length} of ${list.length} slips ($${usd.toFixed(2)})` + (skipped ? `; ${plural(skipped, "slip")} not ready, left in the queue.` : "."), sent.length < list.length);
 }
 // What copying `from` into `to` would do (same rules as the server op): target keeps its leg on a line_id clash.
 function mergePreview(from, to) {
@@ -682,7 +696,8 @@ function markSentLocally(sl, slip, outcome) {     // offline / no-sync path: the
   sl.status = "sent"; sl.pending = null; sl.sent = { slip_id: slip.slip_id, at: new Date().toISOString(), legs: sl.legs.length, mode: sl.mode, paper: sl.paper, stake_usd: sl.stake_usd, outcome };
   sl.dirty = false; bookSave();
 }
-async function submit(id) {
+async function submit(id, opts) {
+  const noConfirm = !!(opts && opts.noConfirm);   // v1.4: Submit all is the OK for every slip it sends
   const sl = slipById(id); if (!sl || B.sending.has(id) || sl.status === "sent") return;
   let slip;
   try { slip = buildSlip(sl); } catch (e) { SENT_FLASH(id, e.message, true); return; }
@@ -690,7 +705,7 @@ async function submit(id) {
   const sig = slipSignature(slip), pendAll = load(LS_PENDING, {}), pending = pendAll[id];
   const retry = !!(pending && pending.sig === sig && pending.paper === slip.paper && pending.stake_usd === slip.stake_usd);
   if (retry) { slip.slip_id = pending.slip_id; slip.created_at = pending.created_at; }
-  if (!slip.paper && !retry && !confirm(slip.mode === "combo"
+  if (!slip.paper && !retry && !noConfirm && !confirm(slip.mode === "combo"
       ? `Send a LIVE combo "${sl.name}": ${slip.legs.length} legs, $${slip.stake_usd}? The trade bot asks Kalshi for a combo quote and buys if one comes back (limited only by the cash in the account).`
       : `Send LIVE singles "${sl.name}": ${slip.legs.length} leg(s), $${slip.stake_usd} total? The trade bot will place real orders if its own live switch is on.`)) return;
   B.sending.add(id); renderSlip({ force: true });
@@ -770,6 +785,7 @@ function slipsInit() {
   }
   B.open = new Set(load(LS_OPEN, [])); if (!B.open.size && B.slips.length) { const a = activeSlip(); if (a) B.open.add(a.id); }
   B.state = syncOn() ? "saving" : "off";
+  { const sa = $("qsSendAll"); if (sa) sa.addEventListener("click", () => submitAllOpen()); }
   $("qsNew").addEventListener("click", () => { const s = createSlip(""); if (s) toast(`Created ${s.name}. New legs are added there.`); });
   $("addToNew").addEventListener("click", () => { const s = createSlip(""); if (s) toast(`Created ${s.name}. New legs are added there.`); });
   $("addToSel").addEventListener("change", e => setActive(e.target.value));

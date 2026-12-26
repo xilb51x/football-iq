@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 26 2026, ~11:30 AM ET: Submit all, no pop-ups (claude/submit-all-no-popups)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/submit-all-no-popups (draft PR) | STATUS: draft | DEPLOY_ID: none (one dashboard-site-deploy after merge) | TESTS: all dashboard mjs pass (new slip_send_all 6) | SECRETS_SCAN: clean | CTO_TODO: after merge, one dashboard-site-deploy (confirm=DEPLOY); check SLIPS_JS_VERSION 1.4, AUTO_VERSION 2.0, "Submit all" in Queued slips | NOTES: one tap sends all ready slips live with no pop-up per slip (James's ask).
+
 ## Dec 23 2026, ~1:45 PM ET: game_isolate v1.2 (claude/isolate-count-relax, PR 196)
 
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: PR 196 claude/isolate-count-relax | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: test_game_isolate 18 pass (2 new fail on v1.1) | SECRETS_SCAN: clean | CTO_TODO: merge before the Week 16 publish; ATL QB conflict (nflverse Dalton ACT, ESPN depth chart Daniel Jones) needs a dated notes/week16.json ATL entry or waits for the sources to agree | NOTES: without this, any one failing team stopped the whole full build because gen.py's game-count guard failed every single-game run.

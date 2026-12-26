@@ -1,5 +1,12 @@
 # Changelog (Football IQ)
 
+## Dec 26 2026, ~11:30 AM ET (Claude): Submit all with no pop-ups (slips.js 1.4, autoslip 2.0)
+- James: "a submit all button and no more pop up warnings ... when we submit all its not needed or auto approved".
+- `dashboard/web/slips.js` 1.4: new Submit all button in Queued slips (`qsSendAll`) sends every open slip that Send would accept (`sendAllReady` = not sent and no `sendBlocker`), one at a time, with no LIVE pop-up per slip; skipped slips stay in the queue and the toast says how many and the total sent. A single slip's Send still asks.
+- `dashboard/web/autoslip.js` 2.0: the Quick slips Submit all also sends with no pop-up per slip.
+- Tests: new `dashboard/tests/slip_send_all_test.mjs` 6 checks; version asserts updated (autoslip 89, combo_send_block 5, slate_refresh 14, quickslip_split 3).
+- Week 16 BUF@DEN review (aggregates): 44 placed legs, model expected 33.0 hits, 37 hit; 80%+ legs 18 of 19. 7 lost legs: 2 landed exactly on the line, 3 were ~53% legs, 2 were "No TD" legs on players in a slip that also bet the QB to throw a TD (slip correlation). No model change from one game; a same-game QB-TD vs receiver-No-TD clash rule is the next candidate, to be walk-forward tested first.
+
 ## Dec 24 2026, ~3:20 PM ET (Claude): Week 16 live; bot patch doc matches the deployed 2.7.0
 - James merged #191-#197 (main 38df7d9). Grok (bridge 143): football-r23-refit run 51654220762 (r23-3, r23-extra-1.0, 593 Week 16 predictions); football-publish run 51655871337 (15 games, TB@ATL left off until ATL's QB Daniel Jones is active in nflverse; chance 2.2 on 670 stat + 211 TD lines); dashboard deploy 6b2d73b07925881bff0175d2 serves autoslip 1.9; slip bot 2.7.0 live (Notte v20261224_200549, rollback v20261219_221202).
 - `docs/grok/BOT_CHANCE_AT_PATCH_20261222.md` v1.1: `clamp` is a nested def (Notte refused `lambda`), as deployed.

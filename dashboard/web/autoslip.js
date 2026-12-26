@@ -55,7 +55,7 @@
 //   (16.7), Low 5 of 16 (3.9); the old High slips won 0 of 35 with 11+ legs (backtest/QUICK_SLIPS_BALANCE_20261224.md).
 //   "Submit all" sends every open Quick slip in one tap, each through the same checks and LIVE confirmation as Submit.
 "use strict";
-const AUTO_VERSION = "1.9";
+const AUTO_VERSION = "2.0";   // 2.0 (Dec 26 2026, James): Quick slips Submit all sends with no LIVE pop-up per slip
 const AUTO_BALANCE = { high: 0.60, medium: 0.35, low: 0.20 };   // v1.9: lowest combined model chance one slip of the tier may have
 const AUTO_MAX_SLIPS = 5;                                        // v1.9: slips per tap (the best legs first)
 const AUTO_SPLIT = { maxLegs: 100, maxBytes: 50 * 1024 };   // /api/slips and /api/slip-draft refuse bodies over 64 KB
@@ -355,7 +355,7 @@ function autoSubmittable(slips) {
 async function autoSubmitAll() {
   const list = autoSubmittable(openSlips());
   if (!list.length) { toast("No open Quick slips to submit. Tap a Quick slip button first.", true); return; }
-  for (const sl of list) await quickSubmit(sl.id);
+  for (const sl of list) await quickSubmit(sl.id, { noConfirm: true });
   const sent = list.filter(sl => (slipById(sl.id) || {}).status === "sent").length;
   toast(`Submitted ${sent} of ${list.length} Quick slips.`, sent < list.length);
 }
