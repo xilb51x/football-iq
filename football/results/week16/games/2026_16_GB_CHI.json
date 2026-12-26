@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_16_GB_CHI",
+ "graded_at_et": "2026-12-26 09:49",
+ "model_version": "published-51655871337",
+ "source": "full",
+ "pred_winner": "CHI",
+ "actual_winner": "CHI",
+ "winner_right": true,
+ "margin_abs_err": 0.2,
+ "total_abs_err": 11.0,
+ "n_lines": 60,
+ "floor_hit": {
+  "rate": 0.9286,
+  "n": 56
+ },
+ "pred_hit": {
+  "rate": 0.375,
+  "n": 56
+ },
+ "within_range": {
+  "rate": 0.8929,
+  "n": 56
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

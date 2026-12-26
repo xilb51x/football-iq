@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_16_LA_SEA",
+ "graded_at_et": "2026-12-26 09:49",
+ "model_version": "published-51655871337",
+ "source": "full",
+ "pred_winner": "SEA",
+ "actual_winner": "SEA",
+ "winner_right": true,
+ "margin_abs_err": 3.4,
+ "total_abs_err": 12.0,
+ "n_lines": 49,
+ "floor_hit": {
+  "rate": 0.9388,
+  "n": 49
+ },
+ "pred_hit": {
+  "rate": 0.5306,
+  "n": 49
+ },
+ "within_range": {
+  "rate": 0.8571,
+  "n": 49
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

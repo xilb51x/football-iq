@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_16_BUF_DEN",
+ "graded_at_et": "2026-12-26 09:49",
+ "model_version": "published-51655871337",
+ "source": "full",
+ "pred_winner": "BUF",
+ "actual_winner": "BUF",
+ "winner_right": true,
+ "margin_abs_err": 0.0,
+ "total_abs_err": 8.0,
+ "n_lines": 61,
+ "floor_hit": {
+  "rate": 0.9828,
+  "n": 58
+ },
+ "pred_hit": {
+  "rate": 0.6207,
+  "n": 58
+ },
+ "within_range": {
+  "rate": 0.8103,
+  "n": 58
+ },
+ "td_hit": {
+  "rate": 0.0,
+  "n": 1
+ }
+}
