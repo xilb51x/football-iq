@@ -413,3 +413,41 @@ def test_nflverse_reserve_qb_is_skipped(tmp_path, monkeypatch):
     assert R['notes']['QB']['MIA'][1] == 'Kyle McCord'
     assert A.nflverse_reserve_names('MIA', 15) == {'Malik Willis'}
     assert A.nflverse_reserve_names('MIA', 15, path='missing.csv') == set()
+
+
+def test_practice_squad_qb1_is_kept_as_the_named_starter(tmp_path):
+    """Dec 26 2026 (v1.1): ATL named Daniel Jones the Week 16 starter while he was still on the practice squad.
+    He was skipped, the note said A.Dalton, the ESPN check said Jones, and TB@ATL dropped off the slate."""
+    base = scripted({team_id('ATL'): depth_chart([{'full': 'Daniel Jones'}, {'full': 'Andy Dalton'}])})
+    roster = {'athletes': [{'position': 'offense', 'items': [{'fullName': 'Andy Dalton'}]},
+                           {'position': 'practiceSquad', 'items': [{'fullName': 'Daniel Jones'}]}]}
+
+    def get(url):
+        return json.loads(json.dumps(roster)) if url.endswith('/roster') else base(url)
+    R = A.run(now=NOW, get=get, notes={}, notes_path=str(tmp_path / 'week16.json'), week=16, write=False,
+              max_age_h=48, teams=['ATL'], l2_passers={'ATL': 'A.Dalton'})
+    assert R['ok'], R['message']
+    assert R['notes']['QB']['ATL'][1] == 'Daniel Jones'
+
+
+def test_practice_squad_qb2_stays_skipped(tmp_path):
+    """Only the depth-chart QB1 counts: a practice-squad QB listed first behind nobody else is QB1, one listed second is not."""
+    assert A.ps_qb1([{'full': 'Andy Dalton'}, {'full': 'Daniel Jones'}], {'Daniel Jones'}) is None
+    assert A.ps_qb1([{'full': 'Daniel Jones'}, {'full': 'Andy Dalton'}], {'Daniel Jones'}) == 'Daniel Jones'
+    assert A.ps_qb1([], {'Daniel Jones'}) is None
+    assert A.roster_ps_names({'_error': 'down'}) == set()
+    assert A.VERSION == '1.1'
+
+
+def test_ir_qb1_is_still_skipped_when_a_practice_squad_qb_is_listed(tmp_path):
+    """The practice-squad exception must not bring back an IR QB1 (Dec 20 Malik Willis case)."""
+    base = scripted({team_id('MIA'): depth_chart([{'full': 'Malik Willis'}, {'full': 'Kyle McCord'}])})
+    roster = {'athletes': [{'position': 'offense', 'items': [{'fullName': 'Kyle McCord'}]},
+                           {'position': 'injuredReserveOrOut', 'items': [{'fullName': 'Malik Willis'}]},
+                           {'position': 'practiceSquad', 'items': [{'fullName': 'Some Rookie'}]}]}
+
+    def get(url):
+        return json.loads(json.dumps(roster)) if url.endswith('/roster') else base(url)
+    R = A.run(now=NOW, get=get, notes={}, notes_path=str(tmp_path / 'week15.json'), week=15, write=False,
+              max_age_h=48, teams=['MIA'], l2_passers={'MIA': 'K.McCord'})
+    assert R['notes']['QB']['MIA'][1] == 'Kyle McCord'
