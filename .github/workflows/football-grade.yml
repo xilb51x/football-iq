@@ -24,7 +24,7 @@ on:
     - cron: "0 15 * * 3"     # Wed 10:00 ET: final catch-up
   push:
     branches: ['dryrun/football-grade']     # test hook (same pattern as backtest/r20): pushes to this PR branch run a dry grade; NCB is dry unless scheduled
-    paths: ['tools/football_grade.py', 'tests/test_football_grade.py', '.github/workflows/football-grade.yml']
+    paths: ['tools/football_grade.py', 'tools/miss_review.py', 'tests/test_football_grade.py', 'tests/test_miss_review.py', '.github/workflows/football-grade.yml']
   workflow_dispatch:
     inputs:
       week: {description: "NFL week(s), e.g. 12 or '11 12' (empty = newest kicked-off week + previous week while recent)", required: false, default: ""}
@@ -78,7 +78,7 @@ jobs:
           mkdir -p /workspace/analysis_env/bin /workspace/r10venv/bin && ln -sf "$PYB" /workspace/analysis_env/bin/python && ln -sf "$PYB" /workspace/r10venv/bin/python
       - name: "Self-test (pure functions)"
         if: env.OFFSEASON == ''
-        run: python3 -m pytest -q tests/test_football_grade.py
+        run: python3 -m pytest -q tests/test_football_grade.py tests/test_miss_review.py
       - name: "Refresh nflverse play-by-play (team stats need pbp; tolerant: team lines just stay pending)"
         if: env.OFFSEASON == ''
         run: cd /workspace/football && python3 data_refresh.py || echo "WARN data_refresh failed; team lines may stay pending"
@@ -131,6 +131,9 @@ jobs:
           mkdir -p football && cp -rf /tmp/grade_out/football/. football/
           # keep every graded game in weekNN/summary.json (grade_catchup reads it) + results/grades_status.json for the dashboard
           python3 "$GITHUB_WORKSPACE/tools/football_grade.py" merge-status --out football/results || echo "::warning::merge-status failed"
+          # Dec 26 2026 (James: "why didn't our model predict the things that did happen"): plain-code miss review, no AI.
+          # Writes weekNN/MISS_REVIEW.md + miss_review.json and adds a "miss_review" summary to grades_status.json for the dashboard.
+          python3 "$GITHUB_WORKSPACE/tools/miss_review.py" --results football/results || echo "::warning::miss_review failed"
           cp -f football/results/grades_status.json "$RUNNER_TEMP/grades_status.json" 2>/dev/null || true
           git add -A
           if git diff --cached --quiet; then echo "no change to commit"; else

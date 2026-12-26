@@ -4,6 +4,8 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 26 2026, ~12:30 PM ET: miss review (claude/miss-review)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/miss-review (draft PR) | STATUS: draft | DEPLOY_ID: none (football-grade runs it on its schedule; one dashboard-site-deploy after merge for the panel) | TESTS: test_miss_review 5, miss_panel 6, all dashboard mjs pass | SECRETS_SCAN: clean | CTO_TODO: after merge, dashboard-site-deploy; next football-grade run should print "miss_review 1.0" and grades.json gets miss_review | NOTES: plain code, no AI; slip-leg buckets need an NCB bettingdb legs export (optional --legs).
 ## Dec 26 2026, ~11:30 AM ET: Submit all, no pop-ups (claude/submit-all-no-popups)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/submit-all-no-popups (draft PR) | STATUS: draft | DEPLOY_ID: none (one dashboard-site-deploy after merge) | TESTS: all dashboard mjs pass (new slip_send_all 6) | SECRETS_SCAN: clean | CTO_TODO: after merge, one dashboard-site-deploy (confirm=DEPLOY); check SLIPS_JS_VERSION 1.4, AUTO_VERSION 2.0, "Submit all" in Queued slips | NOTES: one tap sends all ready slips live with no pop-up per slip (James's ask).
 ## Dec 26 2026, ~5:30 AM ET: practice-squad QB1 passes (claude/atl-ps-qb1)

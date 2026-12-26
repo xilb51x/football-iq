@@ -1,5 +1,12 @@
 # Changelog (Football IQ)
 
+## Dec 26 2026, ~12:30 PM ET (Claude): weekly "Why we missed" review, plain code, no AI (miss_review 1.0, app.js 1.4)
+- James: "why didn't our model predict the things that did happen" and "How can we offload that from Ai models to our tools or a free tool?"
+- New `tools/miss_review.py` 1.0, run by football-grade (free: public-repo GitHub Actions) right after merge-status. From every `football/results/weekNN/grades_lines.csv` it writes `weekNN/MISS_REVIEW.md` + `miss_review.json`: % under the floor / over the ceiling by stat (target about 10% each), repeat patterns (a stat, or a team's passing / rushing / receiving / team lines, missing the same way in 3 of the last 4 weeks), and the biggest misses with the grader's football cause tags. Optional `--legs` (slip legs exported from NCB bettingdb, never committed) adds hit vs expected by High / Medium / Low bucket. A short summary goes into `grades_status.json["miss_review"]`, which the workflow already pushes to the dashboard as grades.json.
+- Dashboard `app.js` 1.4: "Why we missed" panel under the results check (`missLines`, `renderMiss`). Display only.
+- First run on weeks 12-15 (football-results branch): repeat patterns "rush yds 23% over the ceiling" and "rec yds 22% over the ceiling" in weeks 13, 14, 15 (big games under-ranged). Next: walk-forward test of wider yardage ceilings before any model change.
+- Also checked (no change): anytime TD with inside-20 carries/targets added, walk-forward weeks 6-16, 2,804 player-games: Brier .1563 -> .1567, better 2 of 11 weeks, so not shipped. Short passing vs DEN at home: 47% of passes at 5 air yards or less vs 52% league (2026 weeks 1-15), so no "underneath" boost.
+- Tests: `tests/test_miss_review.py` 5 pass; `dashboard/tests/miss_panel_test.mjs` 6; slate_refresh app.js 1.4.
 ## Dec 26 2026, ~11:30 AM ET (Claude): Submit all with no pop-ups (slips.js 1.4, autoslip 2.0)
 - James: "a submit all button and no more pop up warnings ... when we submit all its not needed or auto approved".
 - `dashboard/web/slips.js` 1.4: new Submit all button in Queued slips (`qsSendAll`) sends every open slip that Send would accept (`sendAllReady` = not sent and no `sendBlocker`), one at a time, with no LIVE pop-up per slip; skipped slips stay in the queue and the toast says how many and the total sent. A single slip's Send still asks.
