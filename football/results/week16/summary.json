@@ -1,11 +1,16 @@
 {
  "season": 2026,
  "week": 16,
- "generated_at_et": "2026-12-25 18:10",
+ "generated_at_et": "2026-12-25 20:34",
  "games_graded": 0,
  "pending": [
   {
    "game_id": "2026_16_GB_CHI",
+   "reason": "final score in but player stats not loaded yet (player rows 0)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_16_BUF_DEN",
    "reason": "final score in but player stats not loaded yet (player rows 0)",
    "stale": false
   }
