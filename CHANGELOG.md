@@ -1,5 +1,11 @@
 # Changelog (Football IQ)
 
+## Dec 26 2026, ~11:30 AM ET (Claude): Submit all with no pop-ups (slips.js 1.4, autoslip 2.0)
+- James: "a submit all button and no more pop up warnings ... when we submit all its not needed or auto approved".
+- `dashboard/web/slips.js` 1.4: new Submit all button in Queued slips (`qsSendAll`) sends every open slip that Send would accept (`sendAllReady` = not sent and no `sendBlocker`), one at a time, with no LIVE pop-up per slip; skipped slips stay in the queue and the toast says how many and the total sent. A single slip's Send still asks.
+- `dashboard/web/autoslip.js` 2.0: the Quick slips Submit all also sends with no pop-up per slip.
+- Tests: new `dashboard/tests/slip_send_all_test.mjs` 6 checks; version asserts updated (autoslip 89, combo_send_block 5, slate_refresh 14, quickslip_split 3).
+- Week 16 BUF@DEN review (aggregates): 44 placed legs, model expected 33.0 hits, 37 hit; 80%+ legs 18 of 19. 7 lost legs: 2 landed exactly on the line, 3 were ~53% legs, 2 were "No TD" legs on players in a slip that also bet the QB to throw a TD (slip correlation). No model change from one game; a same-game QB-TD vs receiver-No-TD clash rule is the next candidate, to be walk-forward tested first.
 ## Dec 26 2026, ~5:30 AM ET (Claude): TB@ATL back on the slate (practice-squad QB1 Daniel Jones)
 - Why: TB@ATL was dropped from every Week 16 publish since Dec 24. ATL named Daniel Jones the starter (team site, NFL.com, Dec 22) while he is on the practice squad (gameday elevation). qb_notes_auto skipped him (ESPN roster group practiceSquad) and wrote A.Dalton; stale_qb_check's ESPN reconcile named Jones; real-starter conflict -> FAIL; game_isolate dropped the game. The roster gate also removed any practice-squad player, and gen.py qbstats() only read the QB's plays for his current team (Jones has 0 ATL snaps; IND weeks 1-11).
 - `football/qb_notes_auto.py` v1.1: `roster_ps_names`, `ps_qb1`; a practice-squad QB who is the ESPN depth-chart QB1 is not treated as out. QB2/QB3 on the practice squad and IR/RES QBs are still skipped.
