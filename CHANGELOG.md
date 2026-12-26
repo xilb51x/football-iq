@@ -5,6 +5,7 @@
 - `football/qb_notes_auto.py` v1.1: `roster_ps_names`, `ps_qb1`; a practice-squad QB who is the ESPN depth-chart QB1 is not treated as out. QB2/QB3 on the practice squad and IR/RES QBs are still skipped.
 - `football/gate.py` v1.1 (`GATE_VERSION`): `PSQB1` per team from the ESPN depth chart (fail-soft; off switch `model_flags.json ps_qb1.enabled=false`). That QB passes with flag "PRACTICE-SQUAD QB1" when nflverse has him on the same team as ACT or DEV; his practice-squad signing is not an unresolved negative transaction; he is gate-checked as an arrival.
 - `football/gen.py` `qbstats()`: a QB with no 2026 passes for this team uses his 2026 passes for any team (team context stays this team's). Own-team QBs unchanged.
+- `football/explain.py` `R23_STATS` now also lists pass att / completions / pass yds, matching `r23_model.KEEP_STATS` since r23-2 (PR 192). The PR's fresh shadow build (the first since 192 that produced lines) failed 52 QB lines on the write-up math check because the write-up looked for R23 records on runner and receiver stats only. Write-up only; published numbers unchanged.
 - Not a model change (no projection formula changed; walk-forward n/a). Tests: 5 new pass (`tests/test_qb_notes_auto.py` +3, `tests/test_gen_qbstats_newteam.py` 2); full suite 538 pass / 15 fail, the same 15 fail on main (network / environment).
 - Not live end-to-end: the shell cannot reach ESPN, so the first real run is the next publish after merge. If anything still fails, game_isolate drops only TB@ATL again, as now.
 
