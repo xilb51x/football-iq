@@ -1,5 +1,5 @@
 {
- "version": "1.0",
+ "version": "1.1",
  "leakage": {
   "test": "hid 2025 weeks 17-18 scores; week-17 pre-kickoff margins must be unchanged",
   "week17_games": 16,
@@ -24,204 +24,60 @@
    "hit": 0.611
   }
  },
- "market": {
-  "games": 3875,
-  "elo_hit": 0.645,
-  "market_fav_hit": 0.666,
-  "agree": 0.852,
-  "when_disagree": {
-   "n": 574,
-   "elo_hit": 0.429
-  },
-  "brier_elo": 0.2206,
-  "brier_market": 0.211,
-  "by_season_60plus": {
-   "2012": {
-    "n": 145,
-    "elo_hit": 0.697,
-    "market_said": 0.71,
-    "elo_said": 0.702,
-    "roi_single": -0.059
-   },
-   "2013": {
-    "n": 134,
-    "elo_hit": 0.739,
-    "market_said": 0.723,
-    "elo_said": 0.705,
-    "roi_single": -0.01
-   },
-   "2014": {
-    "n": 153,
-    "elo_hit": 0.752,
-    "market_said": 0.716,
-    "elo_said": 0.704,
-    "roi_single": 0.027
-   },
-   "2015": {
-    "n": 155,
-    "elo_hit": 0.703,
-    "market_said": 0.694,
-    "elo_said": 0.693,
-    "roi_single": -0.001
-   },
-   "2016": {
-    "n": 134,
-    "elo_hit": 0.672,
-    "market_said": 0.69,
-    "elo_said": 0.686,
-    "roi_single": -0.064
-   },
-   "2017": {
-    "n": 141,
-    "elo_hit": 0.745,
-    "market_said": 0.707,
-    "elo_said": 0.691,
-    "roi_single": 0.025
-   },
-   "2018": {
-    "n": 147,
-    "elo_hit": 0.721,
-    "market_said": 0.707,
-    "elo_said": 0.686,
-    "roi_single": -0.001
-   },
-   "2019": {
-    "n": 149,
-    "elo_hit": 0.698,
-    "market_said": 0.707,
-    "elo_said": 0.704,
-    "roi_single": -0.046
-   },
-   "2020": {
-    "n": 131,
-    "elo_hit": 0.733,
-    "market_said": 0.715,
-    "elo_said": 0.694,
-    "roi_single": -0.011
-   },
-   "2021": {
-    "n": 149,
-    "elo_hit": 0.705,
-    "market_said": 0.718,
-    "elo_said": 0.699,
-    "roi_single": -0.038
-   },
-   "2022": {
-    "n": 137,
-    "elo_hit": 0.679,
-    "market_said": 0.691,
-    "elo_said": 0.673,
-    "roi_single": -0.057
-   },
-   "2023": {
-    "n": 127,
-    "elo_hit": 0.724,
-    "market_said": 0.712,
-    "elo_said": 0.692,
-    "roi_single": -0.018
-   },
-   "2024": {
-    "n": 145,
-    "elo_hit": 0.731,
-    "market_said": 0.683,
-    "elo_said": 0.694,
-    "roi_single": 0.032
-   },
-   "2025": {
-    "n": 152,
-    "elo_hit": 0.691,
-    "market_said": 0.723,
-    "elo_said": 0.7,
-    "roi_single": -0.102
-   },
-   "2026": {
-    "n": 137,
-    "elo_hit": 0.701,
-    "market_said": 0.696,
-    "elo_said": 0.686,
-    "roi_single": -0.046
-   }
-  },
-  "all_60plus": {
-   "n": 2136,
-   "hit": 0.713,
-   "elo_said": 0.694,
-   "market_said": 0.706,
-   "roi_single": -0.024
-  }
- },
  "calibration_5pt": [
   {
    "bucket": "50-55%",
    "n": 886,
    "hit": 0.525,
-   "elo_said": 0.525,
-   "market_said": 0.53,
-   "roi_single": -0.035
+   "elo_said": 0.525
   },
   {
    "bucket": "55-60%",
    "n": 853,
    "hit": 0.601,
-   "elo_said": 0.575,
-   "market_said": 0.583,
-   "roi_single": 0.006
+   "elo_said": 0.575
   },
   {
    "bucket": "60-65%",
    "n": 714,
    "hit": 0.651,
-   "elo_said": 0.623,
-   "market_said": 0.635,
-   "roi_single": -0.011
+   "elo_said": 0.623
   },
   {
    "bucket": "65-70%",
    "n": 557,
    "hit": 0.693,
-   "elo_said": 0.674,
-   "market_said": 0.698,
-   "roi_single": -0.037
+   "elo_said": 0.674
   },
   {
    "bucket": "70-75%",
-   "n": 408,
+   "n": 409,
    "hit": 0.733,
-   "elo_said": 0.724,
-   "market_said": 0.738,
-   "roi_single": -0.035
+   "elo_said": 0.724
   },
   {
    "bucket": "75-80%",
    "n": 255,
    "hit": 0.788,
-   "elo_said": 0.773,
-   "market_said": 0.78,
-   "roi_single": -0.022
+   "elo_said": 0.773
   },
   {
    "bucket": "80-85%",
    "n": 145,
    "hit": 0.821,
-   "elo_said": 0.824,
-   "market_said": 0.81,
-   "roi_single": -0.037
+   "elo_said": 0.824
   },
   {
    "bucket": "85-90%",
    "n": 46,
    "hit": 0.913,
-   "elo_said": 0.877,
-   "market_said": 0.856,
-   "roi_single": 0.045
+   "elo_said": 0.877
   },
   {
    "bucket": "90-100%",
    "n": 11,
    "hit": 0.909,
-   "elo_said": 0.913,
-   "market_said": 0.907,
-   "roi_single": -0.028
+   "elo_said": 0.913
   }
  ],
  "calibration_3": [
@@ -229,25 +85,19 @@
    "bucket": "60-65%",
    "n": 714,
    "hit": 0.651,
-   "elo_said": 0.623,
-   "market_said": 0.635,
-   "roi_single": -0.011
+   "elo_said": 0.623
   },
   {
    "bucket": "65-70%",
    "n": 557,
    "hit": 0.693,
-   "elo_said": 0.674,
-   "market_said": 0.698,
-   "roi_single": -0.037
+   "elo_said": 0.674
   },
   {
    "bucket": "70-100%",
-   "n": 865,
+   "n": 866,
    "hit": 0.776,
-   "elo_said": 0.765,
-   "market_said": 0.771,
-   "roi_single": -0.027
+   "elo_said": 0.765
   }
  ],
  "slips": [
@@ -257,9 +107,7 @@
    "avg_legs": 3.0,
    "won": 133,
    "won_pct": 0.514,
-   "elo_said": 0.441,
-   "market_said": 0.453,
-   "roi_market_price": 0.029
+   "elo_said": 0.441
   },
   {
    "legs": 4,
@@ -267,9 +115,7 @@
    "avg_legs": 4.0,
    "won": 91,
    "won_pct": 0.354,
-   "elo_said": 0.311,
-   "market_said": 0.327,
-   "roi_market_price": -0.044
+   "elo_said": 0.311
   },
   {
    "legs": 5,
@@ -277,9 +123,7 @@
    "avg_legs": 5.0,
    "won": 59,
    "won_pct": 0.233,
-   "elo_said": 0.213,
-   "market_said": 0.23,
-   "roi_market_price": -0.119
+   "elo_said": 0.213
   },
   {
    "legs": 6,
@@ -287,9 +131,7 @@
    "avg_legs": 6.0,
    "won": 38,
    "won_pct": 0.16,
-   "elo_said": 0.143,
-   "market_said": 0.156,
-   "roi_market_price": -0.162
+   "elo_said": 0.143
   },
   {
    "legs": 7,
@@ -297,9 +139,7 @@
    "avg_legs": 7.0,
    "won": 26,
    "won_pct": 0.12,
-   "elo_said": 0.095,
-   "market_said": 0.106,
-   "roi_market_price": 0.058
+   "elo_said": 0.095
   },
   {
    "legs": 8,
@@ -307,25 +147,15 @@
    "avg_legs": 8.0,
    "won": 14,
    "won_pct": 0.082,
-   "elo_said": 0.065,
-   "market_said": 0.072,
-   "roi_market_price": 0.025
+   "elo_said": 0.065
   },
   {
    "legs": "all60",
    "weeks": 259,
-   "avg_legs": 8.2,
+   "avg_legs": 8.3,
    "won": 23,
    "won_pct": 0.089,
-   "elo_said": 0.063,
-   "market_said": 0.073,
-   "roi_market_price": 0.088
+   "elo_said": 0.063
   }
- ],
- "published": {
-  "games": 58,
-  "model_hit": 0.621,
-  "market_fav_hit": 0.638,
-  "agree": 0.672
- }
+ ]
 }
