@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 26 2026, ~5:30 AM ET: practice-squad QB1 passes (claude/atl-ps-qb1)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: branch claude/atl-ps-qb1 (draft PR) | STATUS: draft, not merged | DEPLOY_ID: none (next football-publish run after merge) | TESTS: 538 pass / 15 fail (same 15 fail on main) + 5 new pass | SECRETS_SCAN: clean | CTO_TODO: after James merges, run football-publish action=full week=16 before Sun Dec 27 11:30 AM ET and confirm TB@ATL is on the slate with D.Jones | NOTES: - qb_notes_auto v1.1, gate v1.1, gen qbstats new-team fallback. - Fixes TB@ATL dropped since Dec 24 (ATL starter Daniel Jones on the practice squad).
+
 ## Dec 23 2026, ~1:45 PM ET: game_isolate v1.2 (claude/isolate-count-relax, PR 196)
 
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: PR 196 claude/isolate-count-relax | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: test_game_isolate 18 pass (2 new fail on v1.1) | SECRETS_SCAN: clean | CTO_TODO: merge before the Week 16 publish; ATL QB conflict (nflverse Dalton ACT, ESPN depth chart Daniel Jones) needs a dated notes/week16.json ATL entry or waits for the sources to agree | NOTES: without this, any one failing team stopped the whole full build because gen.py's game-count guard failed every single-game run.

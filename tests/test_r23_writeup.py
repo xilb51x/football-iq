@@ -114,3 +114,14 @@ def test_build_records_r23_line_is_clean_and_plain():
     assert "publishes as 11" not in rec["text"]
     assert PW.find_leaks(rec["text"]) == [], PW.find_leaks(rec["text"])
     json.dumps(rec)
+
+
+def test_r23_stats_cover_every_stat_the_model_keeps():
+    """Dec 26 2026: QB stats were added to r23_model.KEEP_STATS (r23-2) but not to explain.R23_STATS, so the fresh
+    write-up check failed 52 QB lines. The two lists must name the same stats."""
+    import ast, pathlib
+    src = (pathlib.Path(__file__).resolve().parents[1] / 'football' / 'r23_model.py').read_text()
+    keep = next(ast.literal_eval(n.value) for n in ast.parse(src).body
+                if isinstance(n, ast.Assign) and any(getattr(t, 'id', None) == 'KEEP_STATS' for t in n.targets))
+    import explain as _E
+    assert set(_E.R23_STATS) == set(keep)
