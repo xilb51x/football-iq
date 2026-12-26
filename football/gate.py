@@ -40,6 +40,26 @@ for t in TEAMS:
     for g in j['athletes']:
         for x in g['items']:
             A[str(x['id'])]=dict(team=t,name=x['fullName'],group=g['position'],status=x.get('status',{}).get('name'),pos=x.get('position',{}).get('abbreviation'),inj=[i.get('status') for i in x.get('injuries',[])])
+# v1.1 (Dec 26 2026, Week 16 ATL Daniel Jones): a practice-squad QB who is his team's ESPN depth-chart QB1 is a starter the
+# team named; he plays on a gameday elevation, so he passes with a flag (needs nflverse team = this team, status ACT or DEV).
+# Fail-soft: any depth-chart fetch problem leaves PSQB1 empty for that team (old behaviour). Off switch: model_flags.json ps_qb1.enabled=false.
+GATE_VERSION='1.1'
+PSQB1={}
+try:
+    import qb_notes_auto as _QNA
+    _PSON=(json.load(open('model_flags.json')).get('ps_qb1') or {}).get('enabled',True)
+except Exception as _e:
+    _QNA=None;_PSON=False;print('PS-QB1: skipped (%s)'%type(_e).__name__)
+if _PSON and _QNA:
+    for t in TEAMS:
+        _ps={x['name'] for x in A.values() if x['team']==t and x['group']=='practiceSquad' and x.get('pos')=='QB'}
+        if not _ps: continue
+        try:
+            _q=_QNA.parse_depth_qbs(json.load(urllib.request.urlopen(urllib.request.Request(_QNA.DEPTH_URL.format(id=tid[t]),headers={'User-Agent':'Mozilla/5.0'}),timeout=30)))
+        except Exception as _e:
+            print(f'PS-QB1 {t}: depth chart unreadable ({type(_e).__name__}); practice-squad QBs stay removed');continue
+        _n=_QNA.ps_qb1(_q or [],_ps)
+        if _n: PSQB1[t]=_n;print(f'PS-QB1 {t}: {_n} is ESPN depth-chart QB1 on the practice squad -> passes as an expected gameday elevation')
 src['A']=f'ESPN team roster API (site.api.espn.com .../teams/{{id}}/roster), pulled {tA}'
 # ---- Source B: nflverse weekly roster wk6
 rw=pd.read_csv('gate_src/rw.csv',low_memory=False);wk=json.load(open('week.json'))['week'];rw=rw[rw.week==wk]  # WEEK SETUP: week.json week (was latest week in file)
@@ -123,9 +143,10 @@ def check(t,gid,name):
         # ESPN id not on any of the 26 pulled rosters
         return False,f'Source A (ESPN roster): not on {t} roster (not found on any pulled roster)' + (f'; Source B: {b["team"]} {b["status"]}' if b else '; Source B: not found'),[]
     if a['team']!=t: return False,f'Source A: on {a["team"]} roster, not {t} (traded/claimed); former-team stats context only',[]
-    if a['group'] in ('injuredReserveOrOut','suspended','practiceSquad'): return False,f'Source A: ESPN group {a["group"]}',[]
+    _ps1=a['group']=='practiceSquad' and PSQB1.get(t)==a['name']
+    if a['group'] in ('injuredReserveOrOut','suspended','practiceSquad') and not _ps1: return False,f'Source A: ESPN group {a["group"]}',[]
     if b is None: return False,f'Source B (nflverse weekly roster wk{wk}): not found -> cannot confirm',[]
-    if b['team']!=t or b['status']!='ACT': return False,f'Source B: {b["team"]} status {b["status"]} (not ACT on {t})',[]
+    if b['team']!=t or b['status']!=('ACT' if not _ps1 or b['status']=='ACT' else 'DEV'): return False,f'Source B: {b["team"]} status {b["status"]} (not ACT on {t})',[]
     st=nfl[(nfl.team==t)&(nfl.name==a['name'])].game_status.dropna()
     nst=st.iat[0] if len(st) else None
     ei=[i for i in a['inj'] if i]
@@ -146,6 +167,10 @@ def check(t,gid,name):
     # ESPN's transaction feed often omits the 'activated from IR' line, so these starters were removed (Week 14 Jordan Addison,
     # Week 15 Jordan Addison, Isiah Pacheco, RJ Harvey). Releases, waivers, trades and suspensions still fail. Injury report Out/Doubtful
     # was already checked above. Off switch: model_flags.json ir_return_resolve.enabled=false.
+    if _ps1 and tr and tr[0]=='NEG':  # v1.1: the practice-squad signing itself is not a negative for a named starter
+        _c=[c for c in re.split(r'(?<=\.)\s|;',tr[2]) if a['name'].split()[-1] in c] or [tr[2]]
+        if re.search(r'practice squad',_c[0],re.I) and not re.search(r'releas|waiv|trad|injured reserve|suspend|terminat|reserve/|non-football|PUP',_c[0],re.I):
+            tr=('POS',tr[1],'practice-squad signing, named starter (PS-QB1): '+_c[0][:100])
     if tr and tr[0]=='NEG' and _IRR and _ir_ok(tr[2],tr[1],a['name'],_BPULL):
         tr=('POS',tr[1],f'IR move resolved: ESPN roster active + nflverse week {wk} ACT after "{tr[2][:100]}"')
     if tr and tr[0]=='NEG': return False,f'Transaction {tr[1]}: "{tr[2][:140]}" (both rosters active but transaction unresolved -> cannot confirm)',[]
@@ -161,6 +186,7 @@ def check(t,gid,name):
         fl.append(('was PENDING (DNP all week) -> ACTIVE (not on official inactive list)') if t in INACT_RELEASED else ('PENDING DNP-ALL-WEEK: '+PEND[(t,a['name'])]))
     sc=S.get(e)
     if sc and SL2N.get(sc[0],sc[0])!=t: fl.append(f'Sleeper lists {sc[0]} (context; A+B agree on {t})')
+    if _ps1: fl.append('PRACTICE-SQUAD QB1: ESPN depth chart names him the starter; expected gameday elevation (gate v1.1)')
     return True,'A active + B ACT'+(f'; last transaction {tr[1]} {tr[0]}' if tr else ''),fl
 G=dict(built=dt.datetime.now().isoformat(),sources=src,teams={})
 for t in TEAMS:
@@ -169,7 +195,7 @@ for t in TEAMS:
     for c_i,c_n in (('passer_player_id','passer_player_name'),('rusher_player_id','rusher_player_name'),('receiver_player_id','receiver_player_name')):
         for i,n in x[[c_i,c_n]].dropna().drop_duplicates().values: ids[i]=n
     # also current ESPN offensive skill players without stats for this team (arrivals) -> checked, context only
-    arr=[(gid,a) for gid,e in g2e.items() for a in [A.get(e)] if a and a['team']==t and a['group']=='offense' and a['pos'] in ('QB','RB','WR','TE','FB') and gid not in ids]
+    arr=[(gid,a) for gid,e in g2e.items() for a in [A.get(e)] if a and a['team']==t and (a['group']=='offense' or PSQB1.get(t)==a['name']) and a['pos'] in ('QB','RB','WR','TE','FB') and gid not in ids]
     passed={};removed={};flags={}
     for gid,abbr in ids.items():
         nm=(A.get(g2e.get(gid,''),{}) or {}).get('name') or B.get(gid,{}).get('name') or abbr
