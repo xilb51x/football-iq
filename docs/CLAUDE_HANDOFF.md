@@ -4,6 +4,9 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 26 2026, ~12:30 PM ET: miss review (claude/miss-review)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/miss-review (draft PR) | STATUS: draft | DEPLOY_ID: none (football-grade runs it on its schedule; one dashboard-site-deploy after merge for the panel) | TESTS: test_miss_review 5, miss_panel 6, all dashboard mjs pass | SECRETS_SCAN: clean | CTO_TODO: after merge, dashboard-site-deploy; next football-grade run should print "miss_review 1.0" and grades.json gets miss_review | NOTES: plain code, no AI; slip-leg buckets need an NCB bettingdb legs export (optional --legs).
+
 ## Dec 23 2026, ~1:45 PM ET: game_isolate v1.2 (claude/isolate-count-relax, PR 196)
 
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: PR 196 claude/isolate-count-relax | STATUS: open (draft, needs James's OK) | DEPLOY_ID: none | TESTS: test_game_isolate 18 pass (2 new fail on v1.1) | SECRETS_SCAN: clean | CTO_TODO: merge before the Week 16 publish; ATL QB conflict (nflverse Dalton ACT, ESPN depth chart Daniel Jones) needs a dated notes/week16.json ATL entry or waits for the sources to agree | NOTES: without this, any one failing team stopped the whole full build because gen.py's game-count guard failed every single-game run.

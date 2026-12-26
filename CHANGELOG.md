@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Dec 26 2026, ~12:30 PM ET (Claude): weekly "Why we missed" review, plain code, no AI (miss_review 1.0, app.js 1.4)
+- James: "why didn't our model predict the things that did happen" and "How can we offload that from Ai models to our tools or a free tool?"
+- New `tools/miss_review.py` 1.0, run by football-grade (free: public-repo GitHub Actions) right after merge-status. From every `football/results/weekNN/grades_lines.csv` it writes `weekNN/MISS_REVIEW.md` + `miss_review.json`: % under the floor / over the ceiling by stat (target about 10% each), repeat patterns (a stat, or a team's passing / rushing / receiving / team lines, missing the same way in 3 of the last 4 weeks), and the biggest misses with the grader's football cause tags. Optional `--legs` (slip legs exported from NCB bettingdb, never committed) adds hit vs expected by High / Medium / Low bucket. A short summary goes into `grades_status.json["miss_review"]`, which the workflow already pushes to the dashboard as grades.json.
+- Dashboard `app.js` 1.4: "Why we missed" panel under the results check (`missLines`, `renderMiss`). Display only.
+- First run on weeks 12-15 (football-results branch): repeat patterns "rush yds 23% over the ceiling" and "rec yds 22% over the ceiling" in weeks 13, 14, 15 (big games under-ranged). Next: walk-forward test of wider yardage ceilings before any model change.
+- Also checked (no change): anytime TD with inside-20 carries/targets added, walk-forward weeks 6-16, 2,804 player-games: Brier .1563 -> .1567, better 2 of 11 weeks, so not shipped. Short passing vs DEN at home: 47% of passes at 5 air yards or less vs 52% league (2026 weeks 1-15), so no "underneath" boost.
+- Tests: `tests/test_miss_review.py` 5 pass; `dashboard/tests/miss_panel_test.mjs` 6; slate_refresh app.js 1.4.
+
 ## Dec 24 2026, ~3:20 PM ET (Claude): Week 16 live; bot patch doc matches the deployed 2.7.0
 - James merged #191-#197 (main 38df7d9). Grok (bridge 143): football-r23-refit run 51654220762 (r23-3, r23-extra-1.0, 593 Week 16 predictions); football-publish run 51655871337 (15 games, TB@ATL left off until ATL's QB Daniel Jones is active in nflverse; chance 2.2 on 670 stat + 211 TD lines); dashboard deploy 6b2d73b07925881bff0175d2 serves autoslip 1.9; slip bot 2.7.0 live (Notte v20261224_200549, rollback v20261219_221202).
 - `docs/grok/BOT_CHANCE_AT_PATCH_20261222.md` v1.1: `clamp` is a nested def (Notte refused `lambda`), as deployed.

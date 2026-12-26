@@ -1176,7 +1176,8 @@ async function loadBuildLabel(slate) {
 // Dec 20 2026 (James: "updates ... should be automatically updating and then re updating our legs if it changes the football
 // metrics"): the page loaded the slate once. Now it checks /data/slate.json?meta=1 every 2 minutes; when the published slate
 // changes (new generated_at / export / full-dist), it reloads the slate, redraws, and re-picks open Quick slips (autoslip.js).
-const APP_JS_VERSION = "1.3";   // v1.3 (Dec 21 2026): chance v2, pAtLeast reads line.chance_at (anytime TD too, 1-3 TDs)
+const APP_JS_VERSION = "1.4";   // v1.4 (Dec 26 2026): "Why we missed" panel from grades.json miss_review (tools/miss_review.py, plain code)
+// v1.3:   // v1.3 (Dec 21 2026): chance v2, pAtLeast reads line.chance_at (anytime TD too, 1-3 TDs)
 const SLATE_POLL_MS = 120000;
 const slateSig = s => (s ? `${s.generated_at || ""}|${s.export_version || ""}|${s.week || ""}` : "");
 function applySlateData(s) {
@@ -1304,13 +1305,31 @@ function renderGradeMeta() {
   m.textContent = `Results check: ${done} of ${finals.length} finished games checked vs actual \u00b7 last ${gradeTime(w.last_graded_at_et)}`
     + (w.winner_right ? ` \u00b7 winners ${w.winner_right}` : "") + (w.totals && w.totals.floor_hit ? ` \u00b7 floors reached ${gradePct(w.totals.floor_hit)} lines` : "");
 }
+// v1.4: weekly miss review from tools/miss_review.py (football-grade). Display only; football metrics only.
+function missLines(mr) {
+  if (!mr || !mr.n) return [];
+  const p = x => `${Math.round((x || 0) * 100)}%`, out = [];
+  out.push(`Week ${mr.week}: ${mr.n} lines checked. ${p(mr.below)} finished under the floor and ${p(mr.above)} over the ceiling (we aim for about 10% each).`);
+  for (const t of mr.patterns || []) out.push(`Repeat: ${t}`);
+  for (const w of mr.worst_stats || []) out.push(`${w.stat}: ${p(w.below)} under, ${p(w.above)} over (${w.n} lines)`);
+  for (const b of mr.biggest || []) out.push(`Big miss: ${b}`);
+  const L = mr.legs || {};
+  for (const k of ["High", "Medium", "Low"]) if (L[k] && L[k].n) out.push(`${k} slip legs: ${L[k].hit} of ${L[k].n} hit (model expected ${L[k].expected})`);
+  return out;
+}
+function renderMiss() {
+  const box = $("missBox"), body = $("missBody"); if (!box || !body) return;
+  const lines = missLines(S.grades && S.grades.miss_review);
+  box.hidden = !lines.length; body.textContent = "";
+  for (const t of lines) body.append(el("div", { text: t }));
+}
 async function loadGrades() {
   if (S.sample || !S.slate) return;
   try {
     const next = await getJSON("data/grades.json");
     const changed = JSON.stringify(next) !== JSON.stringify(S.grades);
     S.grades = next;
-    if (changed) { renderGradeMeta(); renderBoard(); }
+    if (changed) { renderGradeMeta(); renderMiss(); renderBoard(); }
   } catch { renderGradeMeta(); /* keep the last good check; 404 = none yet */ }
 }
 
