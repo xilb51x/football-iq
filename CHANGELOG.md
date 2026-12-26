@@ -1,5 +1,12 @@
 # Changelog (Football IQ)
 
+## Dec 26 2026, ~5:15 PM ET (Claude): Game winners Quick slip (autoslip 2.1, slips.js 1.5)
+- James: "add a quick slip for picking game winners and put them all on one slip ... go back and look at data winners to determine the rules for this".
+- Backtest first: `backtest/game_winners_bt.py` 1.0, report `backtest/GAME_WINNERS_BT_20261226.md`, numbers `backtest/game_winners_bt_20261226.json`. Walk-forward Elo, 3,876 regular-season games 2012-2026 wk15, plus 58 published picks (weeks 12-15). Football data only.
+- Rules from the data: picks under 60% left off (50-55% won 52.5%, n 886); every 60%+ pick on one slip, best first (legs won 71.3%; slip won 8.9% of 259 weeks vs 6.3% expected); 60-65% marked "weak leg" (65.1%). Home/road, rest and division showed no steady effect, so no rule. A slip of every game won 1 week in 259.
+- `dashboard/web/autoslip.js` 2.1: `autoWinners`, "Game winners" button, re-pick on slate change (works without the Kalshi player list, since game-winner markets are KXNFLGAME). `slips.js` 1.5: "weak leg" flag on a game-winner leg under 65%. Bot already sends KXNFLGAME legs with the 2.7.1 no-quote retry.
+- Tests: new `dashboard/tests/game_winners_test.mjs` 13; version asserts updated (autoslip, slate_refresh, combo_send_block, slip_send_all). All dashboard mjs pass.
+
 ## Dec 26 2026, ~12:30 PM ET (Claude): weekly "Why we missed" review, plain code, no AI (miss_review 1.0, app.js 1.4)
 - James: "why didn't our model predict the things that did happen" and "How can we offload that from Ai models to our tools or a free tool?"
 - New `tools/miss_review.py` 1.0, run by football-grade (free: public-repo GitHub Actions) right after merge-status. From every `football/results/weekNN/grades_lines.csv` it writes `weekNN/MISS_REVIEW.md` + `miss_review.json`: % under the floor / over the ceiling by stat (target about 10% each), repeat patterns (a stat, or a team's passing / rushing / receiving / team lines, missing the same way in 3 of the last 4 weeks), and the biggest misses with the grader's football cause tags. Optional `--legs` (slip legs exported from NCB bettingdb, never committed) adds hit vs expected by High / Medium / Low bucket. A short summary goes into `grades_status.json["miss_review"]`, which the workflow already pushes to the dashboard as grades.json.

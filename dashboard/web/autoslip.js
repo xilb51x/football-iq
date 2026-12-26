@@ -54,8 +54,19 @@
 //   ~20% with the biggest payout. Week 15 slip legs, rebuilt this way: High 22 of 36 slips won (model said 22.9), Medium 13 of 40
 //   (16.7), Low 5 of 16 (3.9); the old High slips won 0 of 35 with 11+ legs (backtest/QUICK_SLIPS_BALANCE_20261224.md).
 //   "Submit all" sends every open Quick slip in one tap, each through the same checks and LIVE confirmation as Submit.
+// v2.1 (Dec 26 2026, James: "add a quick slip for picking game winners and put them all on one slip ... go back and look at
+//   data winners to determine the rules for this"): Game winners puts the model's pick in every upcoming game on ONE slip,
+//   by these rules from backtest/GAME_WINNERS_BT_20261226.md (walk-forward Elo, 3,876 regular-season games 2012-2026, plus
+//   58 published Football IQ picks, weeks 12-15):
+//   * picks under 60% stay off: 50-55% picks won 52.5% (886 games), 55-60% won 60.1% (853), a coin flip that halves the slip;
+//   * every pick at 60%+ goes on, best chance first: those won 71.3% as legs; the slip of all of them (about 8 legs) won
+//     8.9% of 259 weeks vs 6.3% expected. A slip of every game won 1 week in 259;
+//   * picks at 60-65% are marked "weak leg" (won 65.1%, the softest legs left on);
+//   * home vs road, rest days and division games moved hit rates 1-5 points with no steady direction, so no extra rule.
+//   The win chance is the model's own (Phi(margin / 13.5)); Kalshi prices are never read.
 "use strict";
-const AUTO_VERSION = "2.0";   // 2.0 (Dec 26 2026, James): Quick slips Submit all sends with no LIVE pop-up per slip
+const AUTO_VERSION = "2.1";   // 2.1 (Dec 26 2026, James): Game winners Quick slip (60%+ picks on one slip). 2.0: Submit all, no pop-ups
+const AUTO_WIN = { min: 0.60, weak: 0.65, label: "Game winners" };   // v2.1 rules (backtest/GAME_WINNERS_BT_20261226.md)
 const AUTO_BALANCE = { high: 0.60, medium: 0.35, low: 0.20 };   // v1.9: lowest combined model chance one slip of the tier may have
 const AUTO_MAX_SLIPS = 5;                                        // v1.9: slips per tap (the best legs first)
 const AUTO_SPLIT = { maxLegs: 100, maxBytes: 50 * 1024 };   // /api/slips and /api/slip-draft refuse bodies over 64 KB
@@ -273,6 +284,31 @@ function autoBuild(o) {
   return res;
 }
 
+// v2.1: the model's winner pick in every game in scope; 60%+ picks on the slip (best first), the rest listed as left off.
+// gameLines = "game winner" lines (both teams per game); pFor(line, "over", 1) = that team's model win chance.
+function autoWinners(o) {
+  const { gameLines = [], games, pFor, gameId = "", isOver = () => false, isLocked = () => false } = o;
+  const scope = [...games].filter(g => g && (gameId ? g.game_id === gameId && !isOver(g) : !isLocked(g) && !isOver(g)));
+  const res = { legs: [], left: [], weak: [], games: scope.length, p: 1, note: "" };
+  if (!scope.length) { res.note = gameId ? "That game is over." : "No upcoming games."; return res; }
+  for (const g of scope) {
+    let best = null;
+    for (const l of gameLines) {
+      if (l.game_id !== g.game_id || l.stat !== "game winner" || l.sendable === false) continue;
+      const p = pFor(l, "over", 1);
+      if (p == null || !isFinite(p)) continue;
+      if (!best || p > best.p) best = { line: l, side: "over", t: 1, p, team: l.team, game: g };
+    }
+    if (!best) continue;
+    if (best.p >= AUTO_WIN.min) res.legs.push(best); else res.left.push(best);
+  }
+  res.legs.sort((a, b) => b.p - a.p); res.left.sort((a, b) => b.p - a.p);
+  res.weak = res.legs.filter(x => x.p < AUTO_WIN.weak);
+  res.p = res.legs.reduce((a, x) => a * x.p, 1);
+  if (!res.legs.length) res.note = res.left.length ? "Every game is under a 60% pick, so there's no game-winner slip to make." : "No game-winner chances on the slate yet.";
+  return res;
+}
+
 // ---------- page ----------
 function autoSnap(x) {
   const side = x.side || "over";
@@ -281,7 +317,23 @@ function autoSnap(x) {
     : side;
   return snapOf(x.line, side, x.t, tier);
 }
+const autoGameLines = () => [...S.lines.values()].filter(l => isGameLine(l) && l.stat === "game winner");
+function autoRunWinners() {
+  const w = autoWinners({ gameLines: autoGameLines(), games: [...S.games.values()], pFor: legP, gameId: F.game || "", isOver, isLocked });
+  if (w.note) { toast(w.note, true); return; }
+  const where = F.game ? (() => { const g = S.games.get(F.game); return g ? `${g.away}@${g.home}` : "this game"; })() : "all games";
+  const name = `${AUTO_WIN.label} · ${where}`;
+  const sl = createSlip(name); if (!sl) return;
+  sl.legs = w.legs.map(autoSnap); sl.auto_at = new Date().toISOString(); sl.auto_sig = autoLegSig(sl.legs);
+  touch(sl, { board: true });
+  const pc = x => `${x.team} ${Math.round(x.p * 100)}%`;
+  let msg = `Made ${name} (${w.legs.length} picks, model ${(w.p * 100).toFixed(1)}% to hit all).`;
+  if (w.weak.length) msg += ` Weak legs (60-65%): ${w.weak.map(pc).join(", ")}.`;
+  if (w.left.length) msg += ` Left off as coin flips (under 60%): ${w.left.map(pc).join(", ")}.`;
+  toast(msg);
+}
 function autoRun(kind) {
+  if (kind === "winners") return autoRunWinners();
   const r = autoBuild({ lines: [...S.lines.values()].filter(l => !isGameLine(l)), games: [...S.games.values()],
     strikesFor: liveStrikesFor, pFor: legP, gameId: F.game || "", isOver, isLocked, marketsState: S.marketsState });
   if (!r.ready || r.note) { toast(r.note || "Nothing to build.", true); return; }
@@ -311,6 +363,8 @@ const autoLegSig = legs => legs.map(l => `${l.line_id}|${l.side}|${l.threshold}`
 // "High chance · all games (2/5)", "Medium · CHI@BUF", "Stack: Shootout (51 projected points) KC@BUF" -> {tier|stack, where, part, parts}
 function parseAutoName(name) {
   const n = String(name || "").replace(/ \(\d+\)$/, "");          // uniqueLocalName suffix "(2)"
+  const gw = /^Game winners · (all games|[A-Z]{2,3}@[A-Z]{2,3})$/.exec(n);   // v2.1
+  if (gw) return { winners: true, where: gw[1] };
   const st = /^Stack: (.+) ([A-Z]{2,3})@([A-Z]{2,3})$/.exec(n);
   if (st) return { stack: /^Shootout/.test(st[1]) ? "shootout" : /^Bad weather/.test(st[1]) ? "weather" : "script", where: `${st[2]}@${st[3]}` };
   const m = /^(.+?) · (all games|[A-Z]{2,3}@[A-Z]{2,3})(?: \((\d+)\/(\d+)\))?$/.exec(n);
@@ -327,7 +381,9 @@ function autoRefreshCore(slips, games, build) {
     const m = parseAutoName(sl.name); if (!m) continue;
     const gid = m.where === "all games" ? "" : gidFor(m.where);
     if (gid === null) continue;
-    const r = build(gid); if (!r || !r.ready || r.note) continue;
+    const r = build(gid); if (!r) continue;
+    if (m.winners) { const w = r.winners; if (w && !w.note) out.push({ sl, legs: w.legs }); continue; }   // v2.1
+    if (!r.ready || r.note) continue;
     let legs = null;
     if (m.stack) { const s = r.stacks.find(x => x.kind === m.stack); legs = s ? s.legs : null; }
     else { const t = r.tiers[m.tier]; if (t) { const parts = t.parts || [t.legs]; legs = parts[m.part - 1] || []; } }
@@ -338,7 +394,9 @@ function autoRefreshCore(slips, games, build) {
 function autoRefreshSlips() {
   if (typeof S === "undefined" || S.marketsState !== "ready") return 0;
   const lines = [...S.lines.values()].filter(l => !isGameLine(l)), games = [...S.games.values()], cache = new Map();
-  const build = gid => { if (!cache.has(gid)) cache.set(gid, autoBuild({ lines, games, strikesFor: liveStrikesFor, pFor: legP, gameId: gid, isOver, isLocked, marketsState: S.marketsState })); return cache.get(gid); };
+  const gl = autoGameLines();
+  const build = gid => { if (!cache.has(gid)) cache.set(gid, { ...autoBuild({ lines, games, strikesFor: liveStrikesFor, pFor: legP, gameId: gid, isOver, isLocked, marketsState: S.marketsState }),
+    winners: autoWinners({ gameLines: gl, games, pFor: legP, gameId: gid, isOver, isLocked }) }); return cache.get(gid); };
   let n = 0;
   for (const { sl, legs } of autoRefreshCore(openSlips(), games, build)) {
     const snaps = legs.map(autoSnap);
@@ -373,4 +431,4 @@ function autoInit() {
   document.addEventListener("click", () => setTimeout(autoRender, 0), true);   // follow the game filter chips
 }
 if (typeof document !== "undefined" && typeof S !== "undefined") autoInit();
-globalThis.__FIQ_AUTO = { autoBuild, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, oneDirection, leanSide, chooseBest, splitLegs, balanceLegs, autoSubmittable, AUTO_BALANCE, AUTO_MAX_SLIPS, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };
+globalThis.__FIQ_AUTO = { autoBuild, autoWinners, AUTO_WIN, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, oneDirection, leanSide, chooseBest, splitLegs, balanceLegs, autoSubmittable, AUTO_BALANCE, AUTO_MAX_SLIPS, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };

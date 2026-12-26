@@ -29,5 +29,5 @@ vm.runInContext(`(() => { const s = B.slips.find(x => x.id === "s1"); s.status =
 await run(undefined); assert.equal(confirms, 1, "single Send: pop-up kept"); n++;
 assert.match(rd("autoslip.js"), /quickSubmit\(sl\.id, \{ noConfirm: true \}\)/); n++;
 assert.match(rd("index.html"), /id="qsSendAll"/); n++;
-assert.equal(vm.runInContext("SLIPS_JS_VERSION", c), "1.4"); n++;
+assert.equal(vm.runInContext("SLIPS_JS_VERSION", c), "1.5"); n++;
 console.log(`slip_send_all_test: ${n} checks passed`);
