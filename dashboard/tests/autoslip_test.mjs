@@ -28,7 +28,7 @@ ok(new Set(r.tiers.high.legs.map(x => x.line.line_id)).size === r.tiers.high.leg
 for (const k of ["high", "medium", "low"]) ok(new Set(r.tiers[k].legs.map(x => x.line.line_id)).size === r.tiers[k].legs.length, `${k}: one leg per stat line`);
 ok(r.tiers.high.legs.every(x => x.side === "over" || x.side === "under"), "every leg carries its side");
 // ---- v1.4: all qualifying Kalshi-valid legs, 1 per player+category (NOT 1 per player), no 3-per-game cap, no combined-chance cutoff
-ok(AUTO_VERSION === "1.9", "AUTO_VERSION is 1.9");
+ok(AUTO_VERSION === "2.0", "AUTO_VERSION is 2.0");
 const qual = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78 || pOver(l, "under", t) >= 0.78)).length;
 for (const k of ["high", "medium", "low"]) {
   const t = r.tiers[k];
@@ -98,7 +98,7 @@ ok(autoWeather({ why: { text: "47°F, light wind, 68-83% chance of light rain." 
 const r4 = autoBuild({ lines, games, strikesFor: ladder, pFor: pOver, isLocked: g => g.game_id === "g2" });
 ok(Object.values(r4.tiers).every(t => t.legs.every(x => x.line.game_id === "g1")), "kicked-off games left out of all-games mode");
 // ---- v1.1: Yes (over) and No (under)
-ok(/^1\.[1-9]$/.test(AUTO_VERSION), "autoslip v1.1+");
+ok(Number(AUTO_VERSION) >= 1.1, "autoslip v1.1+");
 const yn = (o) => autoBuild({ lines: o.lines, games: [G("g9", "DAL", "NYG")], strikesFor: o.strikes, pFor: pOver });
 // floor 0-1, Kalshi's lowest strike is 2: High takes No (under) on the lowest strike that clears, not a weak Over
 const lowLine = { ...L("g9", "DAL", "DAL WR3", "receptions", 0.8), floor: 0, ceiling: 2 };
@@ -124,7 +124,7 @@ const yesOnly = autoBuild({ lines: [bigLine, other], games: [G("g9", "DAL", "NYG
   pFor: (l, side, t) => (side === "over" ? pYes(l, t) : Math.min(0.5, 1 - pYes(l, t))) });
 ok(yesOnly.tiers.high.legs.find(x => x.line === bigLine).side === "over" && yesOnly.tiers.high.legs.find(x => x.line === bigLine).t === overT, "Yes (over) leg when only Over clears");
 // ---- v1.2: best of Yes / No on every tier and every game script
-ok(/^1\.[2-9]$/.test(AUTO_VERSION), "autoslip v1.2+");
+ok(Number(AUTO_VERSION) >= 1.2, "autoslip v1.2+");
 const sideOf = (st, side) => r.stacks.find(s => s.kind === st).legs.filter(x => x.side === side);
 ok(sideOf("weather", "under").some(x => x.line.stat === "pass yds"), "bad weather stack: No on QB pass yds");
 ok(sideOf("weather", "over").some(x => x.line.stat === "rush att"), "bad weather stack: Yes on rush att");
