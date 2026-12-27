@@ -1176,7 +1176,7 @@ async function loadBuildLabel(slate) {
 // Dec 20 2026 (James: "updates ... should be automatically updating and then re updating our legs if it changes the football
 // metrics"): the page loaded the slate once. Now it checks /data/slate.json?meta=1 every 2 minutes; when the published slate
 // changes (new generated_at / export / full-dist), it reloads the slate, redraws, and re-picks open Quick slips (autoslip.js).
-const APP_JS_VERSION = "1.4";   // v1.4 (Dec 26 2026): "Why we missed" panel from grades.json miss_review (tools/miss_review.py, plain code)
+const APP_JS_VERSION = "1.5";   // v1.5 (Dec 27 2026): "Why we missed" panel adds slip results by bucket from /api/slip-grades (plain code). v1.4 v1.4 (Dec 26 2026): "Why we missed" panel from grades.json miss_review (tools/miss_review.py, plain code)
 // v1.3:   // v1.3 (Dec 21 2026): chance v2, pAtLeast reads line.chance_at (anytime TD too, 1-3 TDs)
 const SLATE_POLL_MS = 120000;
 const slateSig = s => (s ? `${s.generated_at || ""}|${s.export_version || ""}|${s.week || ""}` : "");
@@ -1257,6 +1257,7 @@ async function boot() {
   loadStrikes(); setInterval(loadStrikes, 60000);
   loadMarketFlags(); setInterval(loadMarketFlags, 60000);
   loadGrades(); setInterval(loadGrades, 300000);
+  loadSlipGrades(); setInterval(loadSlipGrades, 300000);   // v1.5
   let lockSig = lockSignature();
   setInterval(() => { // re-check kickoff locks each minute; redraw only when a game has kicked off
     renderFreshness();
@@ -1317,9 +1318,33 @@ function missLines(mr) {
   for (const k of ["High", "Medium", "Low"]) if (L[k] && L[k].n) out.push(`${k} slip legs: ${L[k].hit} of ${L[k].n} hit (model expected ${L[k].expected})`);
   return out;
 }
+// v1.5: slip results by bucket + missed legs and why (netlify/lib/slip_grades.mjs, same text as slipGradeLines there)
+function slipLines(rep) {
+  if (!rep || !rep.totals || !rep.totals.slips) return [];
+  const money = x => `${x < 0 ? "-" : "+"}$${Math.abs(x).toFixed(2)}`, out = [];
+  out.push(`Week ${rep.week} slips: ${rep.totals.won} of ${rep.totals.slips} won, ${money(rep.totals.pnl)} on $${rep.totals.cost.toFixed(2)}`);
+  for (const k of ["High", "Medium", "Low", "Game winners", "Stack", "Other"]) {
+    const b = rep.buckets && rep.buckets[k]; if (!b || !b.slips) continue;
+    out.push(`${k}: ${b.won} of ${b.slips} won${b.open ? ` (${b.open} open)` : ""}, ${money(b.pnl)}; legs ${b.legs_hit} of ${b.legs_graded} hit (model expected ${b.legs_expected} of ${b.legs})`);
+  }
+  if (rep.repeats && rep.repeats.slips) out.push(`Sent twice: ${rep.repeats.slips} slips repeated an earlier slip's legs (${money(rep.repeats.pnl)})`);
+  for (const p of rep.patterns || []) out.push(`Keeps missing: ${p.side === "under" ? "No/under" : "Yes/over"} ${p.stat} hit ${p.hit} of ${p.n} (model expected ${p.expected})`);
+  for (const l of (rep.lost_legs || []).slice(0, 8)) out.push(`Missed: ${l.why}`);
+  return out;
+}
+async function loadSlipGrades() {
+  if (S.sample || !S.slate) return;
+  let code = ""; try { code = localStorage.getItem(LS_PASS) || ""; } catch { /* private mode */ }
+  if (!code) return;
+  try {
+    const r = await fetch("/api/slip-grades", { cache: "no-store", credentials: "same-origin", headers: { "X-Slip-Passcode": code } });
+    if (!r.ok) return;
+    S.slipGrades = await r.json(); renderMiss();
+  } catch { /* keep the last report */ }
+}
 function renderMiss() {
   const box = $("missBox"), body = $("missBody"); if (!box || !body) return;
-  const lines = missLines(S.grades && S.grades.miss_review);
+  const lines = [...slipLines(S.slipGrades), ...missLines(S.grades && S.grades.miss_review)];
   box.hidden = !lines.length; body.textContent = "";
   for (const t of lines) body.append(el("div", { text: t }));
 }

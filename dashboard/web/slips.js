@@ -8,7 +8,7 @@
 // v1.1 (Dec 18 2026): the Sent section asks /api/slips?ids= for its own sent slips, so a placed slip no longer keeps its
 //   send-time "received" once it falls out of the store's newest 100.
 "use strict";
-const SLIPS_JS_VERSION = "1.5";   // 1.5 (Dec 26 2026, James): a game-winner leg under 65% shows "weak leg" (backtest/GAME_WINNERS_BT_20261226.md).
+const SLIPS_JS_VERSION = "1.6";   // 1.6 (Dec 27 2026): Quick slips send their bucket as note "quick:<tier>" for the slip grader. 1.5 1.5 (Dec 26 2026, James): a game-winner leg under 65% shows "weak leg" (backtest/GAME_WINNERS_BT_20261226.md).
 // 1.4 (Dec 26 2026, James): Submit all sends every ready slip with no LIVE pop-up per slip; one tap = the OK.
 // 1.3:   // 1.2 (Dec 19 2026): Send refuses a combo Kalshi would refuse (kalshi_combo.js)
 // 1.3 (Dec 19 2026, branch, not deployed): Slip tab UX. Row PAPER/LIVE tag is a tap toggle; row "Add here" is a quick Submit
@@ -666,7 +666,15 @@ function buildSlip(sl) {
     model_p_combined: +(st.p ?? 0).toFixed(4), same_game_legs: st.sameGame, legs,
   };
   const note = (sl.note || "").trim(); if (note) slip.note = note;
+  else { const t = quickTag(sl.name); if (t) slip.note = t; }   // v1.6: the slip grader buckets by this tag
   return slip;
+}
+// v1.6 (Dec 27 2026): a Quick slip carries its bucket in the note ("quick:high" ... "quick:winners", "quick:stack") so the
+// slip grader (netlify/lib/slip_grades.mjs) grades it in the right bucket. A note the user typed is kept as it is.
+function quickTag(name) {
+  const a = globalThis.__FIQ_AUTO && globalThis.__FIQ_AUTO.parseAutoName ? globalThis.__FIQ_AUTO.parseAutoName(name) : null;
+  if (!a) return "";
+  return a.tier ? `quick:${a.tier}` : a.winners ? "quick:winners" : a.stack ? "quick:stack" : "";
 }
 function slipSignature(slip) {           // same key as netlify/lib/slips.mjs slipSignature()
   const legs = slip.legs.map(l => [String(l.line_id), String(l.side), String(l.threshold)]);
