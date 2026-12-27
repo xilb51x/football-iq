@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Dec 27 2026, ~10:30 AM ET (Claude): slip grader runs on its own (slip_grades 1.0, app.js 1.5, slips.js 1.6)
+- James: "Grade again this should be automatically running correct". It was not: slips were only graded by hand.
+- New `dashboard/netlify/lib/slip_grades.mjs` 1.0 (pure), `lib/slip_grades_io.mjs`, scheduled `functions/slip_grades_job.mts` (every 20 min) and `GET /api/slip-grades` (passcode; `?week=`, `?refresh=1`). Grades this week and last week: by bucket slips won/open, legs hit vs expected, cost, P&L from the bot's settle, slips sent twice, leg kinds that keep missing (4+ legs, 2+ under expected), each lost leg vs our published range with the grader's cause tags. Report in private Blobs store `slip-grades`; nothing betting-related goes to the repo or the public results branch.
+- `web/slips.js` 1.6: a Quick slip sends its bucket as note `quick:<tier>` (a typed note is kept). `web/app.js` 1.5: panel "Slip results & why we missed" shows the slip report above the miss review. Bot side: box-data-mirror bot 2.7.2 puts the settled leg's `won` in the public result.
+- This repo is public, so no slip results, stakes or P&L are written here; they stay in the private Blobs report and NCB.
+- football-grade's Sun 3 AM ET cron did not fire; dispatched by hand (run 52121704240).
+- Tests: new `dashboard/tests/slip_grades_test.mjs` 30, `tests/slip_grades_fn_test.mts` 11 (local Blobs, fetch stubbed); version asserts updated (miss_panel, slate_refresh, combo_send_block, slip_send_all). All dashboard mjs pass; netlify_functions_test 116 ok.
+
 ## Dec 26 2026, ~5:15 PM ET (Claude): Game winners Quick slip (autoslip 2.1, slips.js 1.5)
 - James: "add a quick slip for picking game winners and put them all on one slip ... go back and look at data winners to determine the rules for this".
 - Backtest first: `backtest/game_winners_bt.py` 1.0, report `backtest/GAME_WINNERS_BT_20261226.md`, numbers `backtest/game_winners_bt_20261226.json`. Walk-forward Elo, 3,876 regular-season games 2012-2026 wk15, plus 58 published picks (weeks 12-15). Football data only.

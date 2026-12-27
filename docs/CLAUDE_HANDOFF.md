@@ -4,6 +4,8 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 27 2026, ~10:30 AM ET: slip grader (claude/slip-grader)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/slip-grader (draft PR) | STATUS: draft | DEPLOY_ID: none (one dashboard-site-deploy after merge) | TESTS: slip_grades 30, slip_grades_fn 11, all dashboard mjs pass, netlify_functions 116 ok | SECRETS_SCAN: clean | CTO_TODO: after merge, one dashboard-site-deploy (confirm=DEPLOY); check Netlify lists scheduled function slip_grades_job; GET /api/slip-grades?refresh=1 with the slip passcode returns week 16; deploy box-data-mirror bot 2.7.2 so settled legs carry "won" | NOTES: plain code, no AI; report lives in private Blobs store slip-grades.
 ## Dec 26 2026, ~5:15 PM ET: Game winners Quick slip (claude/game-winner-slip)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/game-winner-slip (draft PR) | STATUS: draft | DEPLOY_ID: none (one dashboard-site-deploy after merge) | TESTS: game_winners 13, all dashboard mjs pass | SECRETS_SCAN: clean | CTO_TODO: after merge, one dashboard-site-deploy (confirm=DEPLOY); check AUTO_VERSION 2.1, SLIPS_JS_VERSION 1.5, "Game winners" button in Quick slips | NOTES: rules from backtest/GAME_WINNERS_BT_20261226.md (60%+ picks on one slip, 60-65% weak, under 60% left off).
 ## Dec 26 2026, ~12:30 PM ET: miss review (claude/miss-review)
