@@ -1,5 +1,5 @@
 {
- "generated_at_et": "2026-12-26 09:50",
+ "generated_at_et": "2026-12-26 21:15",
  "note": "Post-game check: published pre-kickoff numbers vs what happened. Football metrics only.",
  "weeks": [
   {
@@ -11,7 +11,7 @@
     "2026_16_HOU_PHI",
     "2026_16_LA_SEA"
    ],
-   "last_graded_at_et": "2026-12-26 09:49",
+   "last_graded_at_et": "2026-12-26 21:15",
    "winner_right": "3/4",
    "totals": {
     "floor_hit": {
@@ -28,18 +28,7 @@
     }
    },
    "pending": [
-    "2026_16_CIN_IND",
-    "2026_16_WAS_MIN",
-    "2026_16_ARI_NO",
-    "2026_16_CAR_PIT",
-    "2026_16_CLE_BAL",
-    "2026_16_LAC_MIA",
-    "2026_16_NE_NYJ",
-    "2026_16_TB_ATL",
-    "2026_16_TEN_LV",
-    "2026_16_SF_KC",
-    "2026_16_JAX_DAL",
-    "2026_16_NYG_DET"
+    "2026_16_CIN_IND"
    ],
    "games": {
     "2026_16_BUF_DEN": {
@@ -1105,5 +1094,45 @@
     }
    }
   }
- ]
+ ],
+ "miss_review": {
+  "version": "1.0",
+  "week": 16,
+  "generated_at": "2026-12-26 21:15",
+  "n": 215,
+  "below": 0.084,
+  "above": 0.112,
+  "at_pred": 0.474,
+  "patterns": [
+   "rush yds: 23% over the ceiling in weeks 13, 14, 15, 16 (target about 10%)"
+  ],
+  "worst_stats": [
+   {
+    "stat": "pass yds",
+    "n": 8,
+    "below": 0.5,
+    "above": 0.0
+   },
+   {
+    "stat": "team sacks",
+    "n": 8,
+    "below": 0.375,
+    "above": 0.0
+   },
+   {
+    "stat": "rush att",
+    "n": 12,
+    "below": 0.083,
+    "above": 0.25
+   }
+  ],
+  "biggest": [
+   "HOU Emari Demercado rush yds: 54 vs 10-30",
+   "PHI Tank Bigsby rec yds: -12 vs 0-10",
+   "GB Savion Williams rec yds: 105 vs 0-50",
+   "BUF James Cook receptions: 4 vs 0-2",
+   "HOU Emari Demercado rush att: 14 vs 3-9"
+  ],
+  "legs": null
+ }
 }

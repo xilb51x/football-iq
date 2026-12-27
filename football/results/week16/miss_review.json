@@ -1,0 +1,271 @@
+{
+ "version": "1.0",
+ "week": 16,
+ "generated_at": "2026-12-26 21:15",
+ "n_lines": 215,
+ "overall": {
+  "n": 215,
+  "below": 0.084,
+  "above": 0.112,
+  "at_pred": 0.474
+ },
+ "by_stat": {
+  "pass att": {
+   "n": 8,
+   "below": 0.0,
+   "above": 0.125,
+   "at_pred": 0.5
+  },
+  "completions": {
+   "n": 8,
+   "below": 0.125,
+   "above": 0.125,
+   "at_pred": 0.375
+  },
+  "pass yds": {
+   "n": 8,
+   "below": 0.5,
+   "above": 0.0,
+   "at_pred": 0.25
+  },
+  "pass TD": {
+   "n": 8,
+   "below": 0.0,
+   "above": 0.0,
+   "at_pred": 0.5
+  },
+  "INT": {
+   "n": 8,
+   "below": 0.0,
+   "above": 0.0,
+   "at_pred": 0.25
+  },
+  "rush att": {
+   "n": 12,
+   "below": 0.083,
+   "above": 0.25,
+   "at_pred": 0.667
+  },
+  "rush yds": {
+   "n": 12,
+   "below": 0.083,
+   "above": 0.25,
+   "at_pred": 0.417
+  },
+  "receptions": {
+   "n": 49,
+   "below": 0.0,
+   "above": 0.122,
+   "at_pred": 0.612
+  },
+  "rec yds": {
+   "n": 42,
+   "below": 0.095,
+   "above": 0.143,
+   "at_pred": 0.452
+  },
+  "rush+rec yds": {
+   "n": 28,
+   "below": 0.107,
+   "above": 0.107,
+   "at_pred": 0.464
+  },
+  "team points": {
+   "n": 8,
+   "below": 0.0,
+   "above": 0.0,
+   "at_pred": 0.125
+  },
+  "team FGs": {
+   "n": 8,
+   "below": 0.0,
+   "above": 0.125,
+   "at_pred": 0.625
+  },
+  "team sacks": {
+   "n": 8,
+   "below": 0.375,
+   "above": 0.0,
+   "at_pred": 0.375
+  },
+  "team total yards": {
+   "n": 8,
+   "below": 0.125,
+   "above": 0.0,
+   "at_pred": 0.375
+  }
+ },
+ "patterns": [
+  {
+   "kind": "stat",
+   "name": "rush yds",
+   "side": "above",
+   "weeks": [
+    13,
+    14,
+    15,
+    16
+   ],
+   "rate": 0.228,
+   "text": "rush yds: 23% over the ceiling in weeks 13, 14, 15, 16 (target about 10%)"
+  }
+ ],
+ "biggest": [
+  {
+   "game_id": "2026_16_HOU_PHI",
+   "team": "HOU",
+   "player": "Emari Demercado",
+   "stat": "rush yds",
+   "floor": 10.0,
+   "prediction": 20.0,
+   "ceiling": 30.0,
+   "actual": 54.0,
+   "side": "above",
+   "tags": "efficiency",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_HOU_PHI",
+   "team": "PHI",
+   "player": "Tank Bigsby",
+   "stat": "rec yds",
+   "floor": 0.0,
+   "prediction": 5.0,
+   "ceiling": 10.0,
+   "actual": -12.0,
+   "side": "below",
+   "tags": "efficiency",
+   "cause": "no football cause flagged (variance / projection level)"
+  },
+  {
+   "game_id": "2026_16_GB_CHI",
+   "team": "GB",
+   "player": "Savion Williams",
+   "stat": "rec yds",
+   "floor": 0.0,
+   "prediction": 25.0,
+   "ceiling": 50.0,
+   "actual": 105.0,
+   "side": "above",
+   "tags": "efficiency",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_BUF_DEN",
+   "team": "BUF",
+   "player": "James Cook",
+   "stat": "receptions",
+   "floor": 0.0,
+   "prediction": 1.0,
+   "ceiling": 2.0,
+   "actual": 4.0,
+   "side": "above",
+   "tags": "volume",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_HOU_PHI",
+   "team": "HOU",
+   "player": "Emari Demercado",
+   "stat": "rush att",
+   "floor": 3.0,
+   "prediction": 6.0,
+   "ceiling": 9.0,
+   "actual": 14.0,
+   "side": "above",
+   "tags": "volume",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_LA_SEA",
+   "team": "SEA",
+   "player": "Emanuel Wilson",
+   "stat": "rush yds",
+   "floor": 25.0,
+   "prediction": 48.0,
+   "ceiling": 75.0,
+   "actual": 113.0,
+   "side": "above",
+   "tags": "efficiency",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_BUF_DEN",
+   "team": "BUF",
+   "player": "James Cook",
+   "stat": "rec yds",
+   "floor": 0.0,
+   "prediction": 10.0,
+   "ceiling": 25.0,
+   "actual": 40.0,
+   "side": "above",
+   "tags": "efficiency",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_BUF_DEN",
+   "team": "BUF",
+   "player": "Dalton Kincaid",
+   "stat": "receptions",
+   "floor": 1.0,
+   "prediction": 3.0,
+   "ceiling": 5.0,
+   "actual": 7.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_LA_SEA",
+   "team": "LA",
+   "player": "Kyren Williams",
+   "stat": "receptions",
+   "floor": 0.0,
+   "prediction": 2.0,
+   "ceiling": 4.0,
+   "actual": 6.0,
+   "side": "above",
+   "tags": "volume",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_BUF_DEN",
+   "team": "DEN",
+   "player": "Bo Nix",
+   "stat": "pass att",
+   "floor": 27.0,
+   "prediction": 33.0,
+   "ceiling": 40.0,
+   "actual": 46.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_BUF_DEN",
+   "team": "DEN",
+   "player": "Pat Bryant",
+   "stat": "receptions",
+   "floor": 0.0,
+   "prediction": 4.0,
+   "ceiling": 7.0,
+   "actual": 10.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_GB_CHI",
+   "team": "CHI",
+   "player": "Caleb Williams",
+   "stat": "pass yds",
+   "floor": 205.0,
+   "prediction": 256.0,
+   "ceiling": 405.0,
+   "actual": 120.0,
+   "side": "below",
+   "tags": "efficiency",
+   "cause": "no football cause flagged (variance / projection level)"
+  }
+ ]
+}
