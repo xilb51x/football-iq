@@ -1,98 +1,98 @@
 {
  "version": "1.0",
  "week": 16,
- "generated_at": "2026-12-26 21:15",
- "n_lines": 215,
+ "generated_at": "2026-12-27 09:22",
+ "n_lines": 330,
  "overall": {
-  "n": 215,
-  "below": 0.084,
-  "above": 0.112,
-  "at_pred": 0.474
+  "n": 330,
+  "below": 0.073,
+  "above": 0.127,
+  "at_pred": 0.524
  },
  "by_stat": {
   "pass att": {
-   "n": 8,
+   "n": 12,
    "below": 0.0,
-   "above": 0.125,
+   "above": 0.167,
    "at_pred": 0.5
   },
   "completions": {
-   "n": 8,
-   "below": 0.125,
-   "above": 0.125,
-   "at_pred": 0.375
-  },
-  "pass yds": {
-   "n": 8,
-   "below": 0.5,
-   "above": 0.0,
-   "at_pred": 0.25
-  },
-  "pass TD": {
-   "n": 8,
-   "below": 0.0,
-   "above": 0.0,
-   "at_pred": 0.5
-  },
-  "INT": {
-   "n": 8,
-   "below": 0.0,
-   "above": 0.0,
-   "at_pred": 0.25
-  },
-  "rush att": {
    "n": 12,
    "below": 0.083,
-   "above": 0.25,
-   "at_pred": 0.667
-  },
-  "rush yds": {
-   "n": 12,
-   "below": 0.083,
-   "above": 0.25,
+   "above": 0.083,
    "at_pred": 0.417
   },
-  "receptions": {
-   "n": 49,
+  "pass yds": {
+   "n": 12,
+   "below": 0.417,
+   "above": 0.0,
+   "at_pred": 0.333
+  },
+  "pass TD": {
+   "n": 12,
    "below": 0.0,
-   "above": 0.122,
-   "at_pred": 0.612
+   "above": 0.0,
+   "at_pred": 0.583
+  },
+  "INT": {
+   "n": 12,
+   "below": 0.0,
+   "above": 0.083,
+   "at_pred": 0.417
+  },
+  "rush att": {
+   "n": 20,
+   "below": 0.05,
+   "above": 0.25,
+   "at_pred": 0.65
+  },
+  "rush yds": {
+   "n": 20,
+   "below": 0.1,
+   "above": 0.35,
+   "at_pred": 0.5
+  },
+  "receptions": {
+   "n": 73,
+   "below": 0.0,
+   "above": 0.082,
+   "at_pred": 0.644
   },
   "rec yds": {
-   "n": 42,
-   "below": 0.095,
-   "above": 0.143,
-   "at_pred": 0.452
+   "n": 64,
+   "below": 0.094,
+   "above": 0.156,
+   "at_pred": 0.5
   },
   "rush+rec yds": {
-   "n": 28,
-   "below": 0.107,
-   "above": 0.107,
-   "at_pred": 0.464
+   "n": 45,
+   "below": 0.111,
+   "above": 0.156,
+   "at_pred": 0.533
   },
   "team points": {
-   "n": 8,
+   "n": 12,
    "below": 0.0,
-   "above": 0.0,
-   "at_pred": 0.125
+   "above": 0.083,
+   "at_pred": 0.25
   },
   "team FGs": {
-   "n": 8,
+   "n": 12,
    "below": 0.0,
-   "above": 0.125,
-   "at_pred": 0.625
+   "above": 0.083,
+   "at_pred": 0.5
   },
   "team sacks": {
-   "n": 8,
-   "below": 0.375,
-   "above": 0.0,
-   "at_pred": 0.375
+   "n": 12,
+   "below": 0.25,
+   "above": 0.083,
+   "at_pred": 0.417
   },
   "team total yards": {
-   "n": 8,
-   "below": 0.125,
+   "n": 12,
+   "below": 0.083,
    "above": 0.0,
-   "at_pred": 0.375
+   "at_pred": 0.5
   }
  },
  "patterns": [
@@ -106,11 +106,37 @@
     15,
     16
    ],
-   "rate": 0.228,
-   "text": "rush yds: 23% over the ceiling in weeks 13, 14, 15, 16 (target about 10%)"
+   "rate": 0.243,
+   "text": "rush yds: 24% over the ceiling in weeks 13, 14, 15, 16 (target about 10%)"
   }
  ],
  "biggest": [
+  {
+   "game_id": "2026_16_CIN_IND",
+   "team": "IND",
+   "player": "Seth McGowan",
+   "stat": "rec yds",
+   "floor": 0.0,
+   "prediction": 0.0,
+   "ceiling": 0.0,
+   "actual": 10.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_CIN_IND",
+   "team": "CIN",
+   "player": "Samaje Perine",
+   "stat": "rush yds",
+   "floor": 0.0,
+   "prediction": 20.0,
+   "ceiling": 45.0,
+   "actual": 137.0,
+   "side": "above",
+   "tags": "efficiency",
+   "cause": ""
+  },
   {
    "game_id": "2026_16_HOU_PHI",
    "team": "HOU",
@@ -151,6 +177,19 @@
    "cause": ""
   },
   {
+   "game_id": "2026_16_CIN_IND",
+   "team": "CIN",
+   "player": "Samaje Perine",
+   "stat": "rush+rec yds",
+   "floor": 0.0,
+   "prediction": 30.0,
+   "ceiling": 80.0,
+   "actual": 166.0,
+   "side": "above",
+   "tags": "randomness",
+   "cause": ""
+  },
+  {
    "game_id": "2026_16_BUF_DEN",
    "team": "BUF",
    "player": "James Cook",
@@ -161,6 +200,45 @@
    "actual": 4.0,
    "side": "above",
    "tags": "volume",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_CIN_IND",
+   "team": "CIN",
+   "player": "Samaje Perine",
+   "stat": "rush att",
+   "floor": 0.0,
+   "prediction": 5.0,
+   "ceiling": 10.0,
+   "actual": 20.0,
+   "side": "above",
+   "tags": "volume",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_CIN_IND",
+   "team": "IND",
+   "player": "Anthony Richardson Sr.",
+   "stat": "INT",
+   "floor": 0.0,
+   "prediction": 1.0,
+   "ceiling": 2.0,
+   "actual": 4.0,
+   "side": "above",
+   "tags": "randomness",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_16_WAS_MIN",
+   "team": "MIN",
+   "player": "",
+   "stat": "team sacks",
+   "floor": 0.0,
+   "prediction": 1.0,
+   "ceiling": 2.0,
+   "actual": 4.0,
+   "side": "above",
+   "tags": "randomness",
    "cause": ""
   },
   {
@@ -188,84 +266,6 @@
    "side": "above",
    "tags": "efficiency",
    "cause": ""
-  },
-  {
-   "game_id": "2026_16_BUF_DEN",
-   "team": "BUF",
-   "player": "James Cook",
-   "stat": "rec yds",
-   "floor": 0.0,
-   "prediction": 10.0,
-   "ceiling": 25.0,
-   "actual": 40.0,
-   "side": "above",
-   "tags": "efficiency",
-   "cause": ""
-  },
-  {
-   "game_id": "2026_16_BUF_DEN",
-   "team": "BUF",
-   "player": "Dalton Kincaid",
-   "stat": "receptions",
-   "floor": 1.0,
-   "prediction": 3.0,
-   "ceiling": 5.0,
-   "actual": 7.0,
-   "side": "above",
-   "tags": "",
-   "cause": ""
-  },
-  {
-   "game_id": "2026_16_LA_SEA",
-   "team": "LA",
-   "player": "Kyren Williams",
-   "stat": "receptions",
-   "floor": 0.0,
-   "prediction": 2.0,
-   "ceiling": 4.0,
-   "actual": 6.0,
-   "side": "above",
-   "tags": "volume",
-   "cause": ""
-  },
-  {
-   "game_id": "2026_16_BUF_DEN",
-   "team": "DEN",
-   "player": "Bo Nix",
-   "stat": "pass att",
-   "floor": 27.0,
-   "prediction": 33.0,
-   "ceiling": 40.0,
-   "actual": 46.0,
-   "side": "above",
-   "tags": "",
-   "cause": ""
-  },
-  {
-   "game_id": "2026_16_BUF_DEN",
-   "team": "DEN",
-   "player": "Pat Bryant",
-   "stat": "receptions",
-   "floor": 0.0,
-   "prediction": 4.0,
-   "ceiling": 7.0,
-   "actual": 10.0,
-   "side": "above",
-   "tags": "",
-   "cause": ""
-  },
-  {
-   "game_id": "2026_16_GB_CHI",
-   "team": "CHI",
-   "player": "Caleb Williams",
-   "stat": "pass yds",
-   "floor": 205.0,
-   "prediction": 256.0,
-   "ceiling": 405.0,
-   "actual": 120.0,
-   "side": "below",
-   "tags": "efficiency",
-   "cause": "no football cause flagged (variance / projection level)"
   }
  ]
 }

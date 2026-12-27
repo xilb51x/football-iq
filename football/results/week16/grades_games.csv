@@ -3,3 +3,5 @@ game_id,model_version,variant,pred_winner,actual_winner,winner_right,pred_home_m
 2026_16_GB_CHI,published-51655871337,old,CHI,CHI,True,2.2,2.0,0.20000000000000018,51.0,40.0,11.0,
 2026_16_BUF_DEN,published-51655871337,old,BUF,BUF,True,-4.0,-4.0,0.0,52.0,44.0,8.0,
 2026_16_LA_SEA,published-51655871337,old,SEA,SEA,True,3.6,7.0,3.4,45.0,33.0,12.0,
+2026_16_CIN_IND,published-51973368250,old,CIN,CIN,True,-4.5,-18.0,13.5,45.0,64.0,19.0,
+2026_16_WAS_MIN,published-51973368250,old,WAS,WAS,True,-0.0,-7.0,7.0,40.0,27.0,13.0,

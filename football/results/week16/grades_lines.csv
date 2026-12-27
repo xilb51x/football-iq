@@ -225,3 +225,122 @@ game_id,team,player,stat,floor,prediction,ceiling,actual,status,floor_hit,pred_h
 2026_16_LA_SEA,SEA,,team FGs,0.0,2.0,4.0,2.0,ok,True,True,True,False,,False,,,old,published-51655871337
 2026_16_LA_SEA,SEA,,team sacks,1.0,3.0,5.0,0.0,ok,False,False,False,False,,True,randomness,no football cause flagged (variance / projection level),old,published-51655871337
 2026_16_LA_SEA,SEA,,team total yards,210.0,310.0,410.0,313.0,ok,True,True,True,False,,False,,,old,published-51655871337
+2026_16_CIN_IND,CIN,Joe Burrow,pass att,22.0,33.0,44.0,23.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,Joe Burrow,completions,13.0,22.0,31.0,17.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,Joe Burrow,pass yds,145.0,261.0,375.0,117.0,ok,False,False,False,False,,False,game_script|volume,"injury: practice Limited Participation in Practice (?); script: led (+18 vs +4.5 projected), clock-killing",old,published-51973368250
+2026_16_CIN_IND,CIN,Joe Burrow,pass TD,0.0,2.0,4.0,4.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,Joe Burrow,INT,0.0,0.0,1.0,0.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,Samaje Perine,rush att,0.0,5.0,10.0,20.0,ok,True,True,False,True,,True,volume,,old,published-51973368250
+2026_16_CIN_IND,CIN,Samaje Perine,rush yds,0.0,20.0,45.0,137.0,ok,True,True,False,True,,True,efficiency,,old,published-51973368250
+2026_16_CIN_IND,CIN,Samaje Perine,receptions,0.0,1.0,3.0,3.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,Samaje Perine,rec yds,0.0,10.0,35.0,29.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,Samaje Perine,rush+rec yds,0.0,30.0,80.0,166.0,ok,True,True,False,True,,True,randomness,,old,published-51973368250
+2026_16_CIN_IND,CIN,Ja'Marr Chase,receptions,2.0,7.0,11.0,5.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,Ja'Marr Chase,rec yds,0.0,81.0,160.0,30.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,Ja'Marr Chase,rush+rec yds,5.0,75.0,160.0,30.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,Tee Higgins,receptions,1.0,4.0,7.0,1.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,Tee Higgins,rec yds,10.0,64.0,120.0,3.0,ok,False,False,False,False,,True,game_script|volume,"script: led (+18 vs +4.5 projected), clock-killing",old,published-51973368250
+2026_16_CIN_IND,CIN,Tee Higgins,rush+rec yds,10.0,60.0,120.0,3.0,ok,False,False,False,False,,True,randomness,no football cause flagged (variance / projection level),old,published-51973368250
+2026_16_CIN_IND,CIN,Mike Gesicki,receptions,0.0,1.0,3.0,1.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,Dohnte Meyers,receptions,0.0,1.0,3.0,1.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,Dohnte Meyers,rec yds,0.0,15.0,35.0,2.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,Andrei Iosivas,receptions,0.0,1.0,2.0,,dnp_or_unmatched,,,,,,False,missed_inactive|game_script|volume,"did not play / no stat row; script: led (+18 vs +4.5 projected), clock-killing",old,published-51973368250
+2026_16_CIN_IND,CIN,Andrei Iosivas,rec yds,0.0,15.0,40.0,,dnp_or_unmatched,,,,,,False,missed_inactive|game_script,"did not play / no stat row; script: led (+18 vs +4.5 projected), clock-killing",old,published-51973368250
+2026_16_CIN_IND,CIN,,team points,12.0,22.0,34.0,41.0,ok,True,True,False,True,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,,team FGs,0.0,2.0,4.0,2.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,,team sacks,0.0,1.0,3.0,1.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,CIN,,team total yards,220.0,335.0,450.0,300.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Anthony Richardson Sr.,pass att,20.0,26.0,31.0,33.0,ok,True,True,False,True,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Anthony Richardson Sr.,completions,11.0,15.0,19.0,18.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Anthony Richardson Sr.,pass yds,130.0,158.0,245.0,203.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Anthony Richardson Sr.,pass TD,0.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Anthony Richardson Sr.,INT,0.0,1.0,2.0,4.0,ok,True,True,False,True,,True,randomness,,old,published-51973368250
+2026_16_CIN_IND,IND,Anthony Richardson Sr.,rush att,6.0,10.0,14.0,10.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Anthony Richardson Sr.,rush yds,40.0,55.0,70.0,83.0,ok,True,True,False,True,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Jonathan Taylor,rush att,1.0,8.0,16.0,13.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Jonathan Taylor,rush yds,10.0,35.0,55.0,62.0,ok,True,True,False,True,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Jonathan Taylor,receptions,1.0,3.0,5.0,1.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Jonathan Taylor,rec yds,0.0,22.0,45.0,3.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Jonathan Taylor,rush+rec yds,30.0,98.0,180.0,65.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Tyler Warren,receptions,2.0,4.0,7.0,7.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Tyler Warren,rec yds,5.0,39.0,70.0,83.0,ok,True,True,False,True,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Tyler Warren,rush+rec yds,10.0,45.0,80.0,83.0,ok,True,True,False,True,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Anthony Gould,receptions,0.0,3.0,5.0,5.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Anthony Gould,rec yds,5.0,28.0,55.0,53.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Anthony Gould,rush+rec yds,10.0,30.0,55.0,53.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Laquon Treadwell,receptions,0.0,2.0,5.0,2.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Laquon Treadwell,rec yds,0.0,29.0,55.0,33.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Laquon Treadwell,rush+rec yds,5.0,30.0,55.0,33.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Ashton Dulin,receptions,0.0,1.0,3.0,2.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Ashton Dulin,rec yds,0.0,14.0,40.0,23.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Seth McGowan,receptions,0.0,0.0,1.0,1.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,Seth McGowan,rec yds,0.0,0.0,0.0,10.0,ok,True,True,False,True,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,,team points,8.0,18.0,29.0,23.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,,team FGs,0.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,,team sacks,0.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_CIN_IND,IND,,team total yards,225.0,315.0,405.0,383.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Jayden Daniels,pass att,15.0,23.0,32.0,19.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Jayden Daniels,completions,9.0,16.0,22.0,13.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Jayden Daniels,pass yds,125.0,176.0,335.0,218.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Jayden Daniels,pass TD,0.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Jayden Daniels,INT,0.0,1.0,2.0,0.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Jayden Daniels,rush att,3.0,6.0,9.0,4.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Jayden Daniels,rush yds,5.0,40.0,75.0,7.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Jacory Croskey-Merritt,rush att,8.0,12.0,17.0,23.0,ok,True,True,False,True,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Jacory Croskey-Merritt,rush yds,5.0,46.0,85.0,128.0,ok,True,True,False,True,,True,efficiency,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Jacory Croskey-Merritt,receptions,0.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Jacory Croskey-Merritt,rec yds,0.0,10.0,30.0,14.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Jacory Croskey-Merritt,rush+rec yds,5.0,46.0,95.0,142.0,ok,True,True,False,True,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Austin Ekeler,rush att,2.0,5.0,7.0,6.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Austin Ekeler,rush yds,10.0,21.0,30.0,9.0,ok,False,False,False,False,,False,efficiency,no football cause flagged (variance / projection level),old,published-51973368250
+2026_16_WAS_MIN,WAS,Austin Ekeler,receptions,0.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Austin Ekeler,rec yds,0.0,10.0,20.0,16.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Austin Ekeler,rush+rec yds,10.0,21.0,35.0,25.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Rachaad White,rush att,0.0,3.0,7.0,0.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Rachaad White,rush yds,0.0,12.0,25.0,0.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Rachaad White,receptions,0.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Stefon Diggs,receptions,1.0,4.0,7.0,1.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Stefon Diggs,rec yds,25.0,45.0,65.0,7.0,ok,False,False,False,False,,True,volume,injury: practice Limited Participation in Practice (?),old,published-51973368250
+2026_16_WAS_MIN,WAS,Stefon Diggs,rush+rec yds,20.0,35.0,65.0,7.0,ok,False,False,False,False,,True,randomness,injury: practice Limited Participation in Practice (?),old,published-51973368250
+2026_16_WAS_MIN,WAS,Antonio Williams,receptions,1.0,3.0,6.0,5.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Antonio Williams,rec yds,0.0,35.0,70.0,103.0,ok,True,True,False,True,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Antonio Williams,rush+rec yds,5.0,30.0,70.0,103.0,ok,True,True,False,True,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Chig Okonkwo,receptions,0.0,3.0,6.0,2.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Chig Okonkwo,rec yds,0.0,32.0,65.0,26.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Chig Okonkwo,rush+rec yds,0.0,20.0,65.0,26.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,Van Jefferson,receptions,0.0,1.0,2.0,,dnp_or_unmatched,,,,,,False,missed_inactive|volume,did not play / no stat row,old,published-51973368250
+2026_16_WAS_MIN,WAS,Van Jefferson,rec yds,0.0,5.0,20.0,,dnp_or_unmatched,,,,,,False,missed_inactive,did not play / no stat row,old,published-51973368250
+2026_16_WAS_MIN,WAS,,team points,8.0,19.0,31.0,17.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,,team FGs,0.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,,team sacks,1.0,3.0,5.0,2.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,WAS,,team total yards,215.0,300.0,385.0,338.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Kirk Cousins,pass att,28.0,35.0,43.0,36.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Kirk Cousins,completions,17.0,25.0,33.0,27.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Kirk Cousins,pass yds,195.0,246.0,395.0,231.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Kirk Cousins,pass TD,0.0,1.0,3.0,0.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Kirk Cousins,INT,0.0,1.0,3.0,1.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Jordan Mason,rush att,6.0,11.0,16.0,10.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Jordan Mason,rush yds,20.0,39.0,55.0,52.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Jordan Mason,receptions,0.0,1.0,2.0,2.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Jordan Mason,rec yds,0.0,5.0,10.0,13.0,ok,True,True,False,True,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Jordan Mason,rush+rec yds,25.0,42.0,65.0,65.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Aaron Jones,receptions,0.0,2.0,4.0,3.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Aaron Jones,rec yds,0.0,15.0,35.0,24.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Justin Jefferson,receptions,3.0,6.0,9.0,6.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Justin Jefferson,rec yds,15.0,80.0,145.0,59.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Justin Jefferson,rush+rec yds,20.0,70.0,145.0,59.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,T.J. Hockenson,receptions,1.0,4.0,7.0,6.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,T.J. Hockenson,rec yds,5.0,41.0,75.0,54.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,T.J. Hockenson,rush+rec yds,10.0,40.0,75.0,54.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Jordan Addison,receptions,1.0,3.0,6.0,5.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Jordan Addison,rec yds,0.0,42.0,85.0,24.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Jordan Addison,rush+rec yds,5.0,35.0,85.0,22.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Myles Price,receptions,0.0,2.0,3.0,1.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Myles Price,rec yds,0.0,12.0,25.0,23.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Myles Price,rush+rec yds,0.0,20.0,40.0,25.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Tai Felton,receptions,0.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,Tai Felton,rec yds,0.0,5.0,15.0,2.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,,team points,8.0,18.0,28.0,10.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,,team FGs,0.0,2.0,4.0,1.0,ok,True,False,True,False,,False,,,old,published-51973368250
+2026_16_WAS_MIN,MIN,,team sacks,0.0,1.0,2.0,4.0,ok,True,True,False,True,,True,randomness,,old,published-51973368250
+2026_16_WAS_MIN,MIN,,team total yards,220.0,295.0,370.0,335.0,ok,True,True,True,False,,False,,,old,published-51973368250

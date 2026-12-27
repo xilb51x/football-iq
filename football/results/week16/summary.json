@@ -1,23 +1,124 @@
 {
  "season": 2026,
  "week": 16,
- "generated_at_et": "2026-12-26 21:15",
- "games_graded": 0,
+ "generated_at_et": "2026-12-27 09:21",
+ "games_graded": 6,
  "pending": [
   {
-   "game_id": "2026_16_CIN_IND",
-   "reason": "final score in but player stats not loaded yet (player rows 0)",
+   "game_id": "2026_16_ARI_NO",
+   "reason": "not played yet (kickoff Sun 12-27 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_16_CAR_PIT",
+   "reason": "not played yet (kickoff Sun 12-27 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_16_CLE_BAL",
+   "reason": "not played yet (kickoff Sun 12-27 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_16_LAC_MIA",
+   "reason": "not played yet (kickoff Sun 12-27 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_16_NE_NYJ",
+   "reason": "not played yet (kickoff Sun 12-27 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_16_TB_ATL",
+   "reason": "not played yet (kickoff Sun 12-27 13:00 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_16_TEN_LV",
+   "reason": "not played yet (kickoff Sun 12-27 16:05 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_16_SF_KC",
+   "reason": "not played yet (kickoff Sun 12-27 16:25 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_16_JAX_DAL",
+   "reason": "not played yet (kickoff Sun 12-27 20:20 ET)",
+   "stale": false
+  },
+  {
+   "game_id": "2026_16_NYG_DET",
+   "reason": "not played yet (kickoff Mon 12-28 20:15 ET)",
    "stale": false
   }
  ],
  "gaps": [],
- "rec_yds": {},
+ "rec_yds": {
+  "old": {
+   "n": 64,
+   "floor_hit": 0.9062,
+   "ci90": [
+    0.829,
+    0.951
+   ],
+   "verdict": "OK (at or above ~80%)",
+   "games": [
+    "2026_16_BUF_DEN",
+    "2026_16_CIN_IND",
+    "2026_16_GB_CHI",
+    "2026_16_HOU_PHI",
+    "2026_16_LA_SEA",
+    "2026_16_WAS_MIN"
+   ]
+  },
+  "A2": {
+   "n": 0,
+   "floor_hit": null,
+   "ci90": [
+    null,
+    null
+   ],
+   "verdict": "NO DATA: no graded game this week was published with the A2 floor",
+   "games": []
+  }
+ },
  "baseline_rec_yds": 0.8,
  "graded_game_ids": [
   "2026_16_BUF_DEN",
+  "2026_16_CIN_IND",
   "2026_16_GB_CHI",
   "2026_16_HOU_PHI",
-  "2026_16_LA_SEA"
+  "2026_16_LA_SEA",
+  "2026_16_WAS_MIN"
  ],
- "games_graded_total": 4
+ "totals": {
+  "winner_right": "5/6",
+  "margin_mae": 4.75,
+  "total_mae": 11.5,
+  "floor_hit": [
+   0.9272727272727272,
+   330
+  ],
+  "pred_hit": [
+   0.5242424242424243,
+   330
+  ],
+  "within_range": [
+   0.8,
+   330
+  ],
+  "above_ceiling": [
+   0.12727272727272726,
+   330
+  ],
+  "td_hit": [
+   0.5,
+   2
+  ]
+ },
+ "rec_yds_flag": "NO DATA: no graded game this week was published with the A2 floor",
+ "games_graded_total": 6
 }

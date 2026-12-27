@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_16_WAS_MIN",
+ "graded_at_et": "2026-12-27 09:21",
+ "model_version": "published-51973368250",
+ "source": "full",
+ "pred_winner": "WAS",
+ "actual_winner": "WAS",
+ "winner_right": true,
+ "margin_abs_err": 7.0,
+ "total_abs_err": 13.0,
+ "n_lines": 65,
+ "floor_hit": {
+  "rate": 0.9524,
+  "n": 63
+ },
+ "pred_hit": {
+  "rate": 0.5556,
+  "n": 63
+ },
+ "within_range": {
+  "rate": 0.8413,
+  "n": 63
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

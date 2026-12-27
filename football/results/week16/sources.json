@@ -46,5 +46,29 @@
   "model_version": "published-51655871337",
   "lines": 49,
   "sha": "38df7d9"
+ },
+ "2026_16_CIN_IND": {
+  "source": "football-publish artifact",
+  "run": 51973368250,
+  "artifact": "football-publish-full--51973368250",
+  "kind": "full",
+  "variant": "old",
+  "asof_et": "2026-12-26 11:23",
+  "kickoff_et": "2026-12-26 16:30",
+  "model_version": "published-51973368250",
+  "lines": 54,
+  "sha": "39148d9"
+ },
+ "2026_16_WAS_MIN": {
+  "source": "football-publish artifact",
+  "run": 51973368250,
+  "artifact": "football-publish-full--51973368250",
+  "kind": "full",
+  "variant": "old",
+  "asof_et": "2026-12-26 11:23",
+  "kickoff_et": "2026-12-26 20:00",
+  "model_version": "published-51973368250",
+  "lines": 65,
+  "sha": "39148d9"
  }
 }
