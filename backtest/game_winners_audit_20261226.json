@@ -1,0 +1,161 @@
+{
+ "version": "1.1",
+ "leakage": {
+  "test": "hid 2025 weeks 17-18 scores; week-17 pre-kickoff margins must be unchanged",
+  "week17_games": 16,
+  "max_change_week17": 0.0,
+  "note": "week-18 margins change (they lose week 17 results), as they should"
+ },
+ "by_week_1_4": {
+  "1": {
+   "n": 236,
+   "hit": 0.648
+  },
+  "2": {
+   "n": 239,
+   "hit": 0.628
+  },
+  "3": {
+   "n": 239,
+   "hit": 0.615
+  },
+  "4": {
+   "n": 229,
+   "hit": 0.611
+  }
+ },
+ "calibration_5pt": [
+  {
+   "bucket": "50-55%",
+   "n": 886,
+   "hit": 0.525,
+   "elo_said": 0.525
+  },
+  {
+   "bucket": "55-60%",
+   "n": 853,
+   "hit": 0.601,
+   "elo_said": 0.575
+  },
+  {
+   "bucket": "60-65%",
+   "n": 714,
+   "hit": 0.651,
+   "elo_said": 0.623
+  },
+  {
+   "bucket": "65-70%",
+   "n": 557,
+   "hit": 0.693,
+   "elo_said": 0.674
+  },
+  {
+   "bucket": "70-75%",
+   "n": 409,
+   "hit": 0.733,
+   "elo_said": 0.724
+  },
+  {
+   "bucket": "75-80%",
+   "n": 255,
+   "hit": 0.788,
+   "elo_said": 0.773
+  },
+  {
+   "bucket": "80-85%",
+   "n": 145,
+   "hit": 0.821,
+   "elo_said": 0.824
+  },
+  {
+   "bucket": "85-90%",
+   "n": 46,
+   "hit": 0.913,
+   "elo_said": 0.877
+  },
+  {
+   "bucket": "90-100%",
+   "n": 11,
+   "hit": 0.909,
+   "elo_said": 0.913
+  }
+ ],
+ "calibration_3": [
+  {
+   "bucket": "60-65%",
+   "n": 714,
+   "hit": 0.651,
+   "elo_said": 0.623
+  },
+  {
+   "bucket": "65-70%",
+   "n": 557,
+   "hit": 0.693,
+   "elo_said": 0.674
+  },
+  {
+   "bucket": "70-100%",
+   "n": 866,
+   "hit": 0.776,
+   "elo_said": 0.765
+  }
+ ],
+ "slips": [
+  {
+   "legs": 3,
+   "weeks": 259,
+   "avg_legs": 3.0,
+   "won": 133,
+   "won_pct": 0.514,
+   "elo_said": 0.441
+  },
+  {
+   "legs": 4,
+   "weeks": 257,
+   "avg_legs": 4.0,
+   "won": 91,
+   "won_pct": 0.354,
+   "elo_said": 0.311
+  },
+  {
+   "legs": 5,
+   "weeks": 253,
+   "avg_legs": 5.0,
+   "won": 59,
+   "won_pct": 0.233,
+   "elo_said": 0.213
+  },
+  {
+   "legs": 6,
+   "weeks": 237,
+   "avg_legs": 6.0,
+   "won": 38,
+   "won_pct": 0.16,
+   "elo_said": 0.143
+  },
+  {
+   "legs": 7,
+   "weeks": 216,
+   "avg_legs": 7.0,
+   "won": 26,
+   "won_pct": 0.12,
+   "elo_said": 0.095
+  },
+  {
+   "legs": 8,
+   "weeks": 171,
+   "avg_legs": 8.0,
+   "won": 14,
+   "won_pct": 0.082,
+   "elo_said": 0.065
+  },
+  {
+   "legs": "all60",
+   "weeks": 259,
+   "avg_legs": 8.3,
+   "won": 23,
+   "won_pct": 0.089,
+   "elo_said": 0.063
+  }
+ ]
+}

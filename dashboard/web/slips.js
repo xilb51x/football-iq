@@ -8,7 +8,8 @@
 // v1.1 (Dec 18 2026): the Sent section asks /api/slips?ids= for its own sent slips, so a placed slip no longer keeps its
 //   send-time "received" once it falls out of the store's newest 100.
 "use strict";
-const SLIPS_JS_VERSION = "1.4";   // 1.4 (Dec 26 2026, James): Submit all sends every ready slip with no LIVE pop-up per slip; one tap = the OK.
+const SLIPS_JS_VERSION = "1.5";   // 1.5 (Dec 26 2026, James): a game-winner leg under 65% shows "weak leg" (backtest/GAME_WINNERS_BT_20261226.md).
+// 1.4 (Dec 26 2026, James): Submit all sends every ready slip with no LIVE pop-up per slip; one tap = the OK.
 // 1.3:   // 1.2 (Dec 19 2026): Send refuses a combo Kalshi would refuse (kalshi_combo.js)
 // 1.3 (Dec 19 2026, branch, not deployed): Slip tab UX. Row PAPER/LIVE tag is a tap toggle; row "Add here" is a quick Submit
 //   (same submit(id), same checks, same LIVE confirm); expanded slips get an action bar at the TOP (Rename, Duplicate, Copy into,
@@ -100,7 +101,9 @@ function legFlags(leg) {
   if (isDisplayOnly(line)) out.push({ k: "role", t: "role unsure", block: true });
   if (g && isOver(g)) out.push({ k: "final", t: "FINAL", block: true });
   else if (g && isLocked(g)) out.push({ k: "live", t: "LIVE", block: false });
-  if (legP(line, leg.side, leg.threshold) == null) out.push({ k: "nop", t: "no model chance", block: true });
+  const lp = legP(line, leg.side, leg.threshold);
+  if (lp == null) out.push({ k: "nop", t: "no model chance", block: true });
+  else if (line.stat === "game winner" && lp < 0.65) out.push({ k: "weak", t: "weak leg", block: false });   // v1.5
   return out;
 }
 function slipStats(sl) {

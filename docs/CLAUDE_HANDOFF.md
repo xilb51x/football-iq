@@ -4,6 +4,8 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 26 2026, ~5:15 PM ET: Game winners Quick slip (claude/game-winner-slip)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/game-winner-slip (draft PR) | STATUS: draft | DEPLOY_ID: none (one dashboard-site-deploy after merge) | TESTS: game_winners 13, all dashboard mjs pass | SECRETS_SCAN: clean | CTO_TODO: after merge, one dashboard-site-deploy (confirm=DEPLOY); check AUTO_VERSION 2.1, SLIPS_JS_VERSION 1.5, "Game winners" button in Quick slips | NOTES: rules from backtest/GAME_WINNERS_BT_20261226.md (60%+ picks on one slip, 60-65% weak, under 60% left off).
 ## Dec 26 2026, ~12:30 PM ET: miss review (claude/miss-review)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/miss-review (draft PR) | STATUS: draft | DEPLOY_ID: none (football-grade runs it on its schedule; one dashboard-site-deploy after merge for the panel) | TESTS: test_miss_review 5, miss_panel 6, all dashboard mjs pass | SECRETS_SCAN: clean | CTO_TODO: after merge, dashboard-site-deploy; next football-grade run should print "miss_review 1.0" and grades.json gets miss_review | NOTES: plain code, no AI; slip-leg buckets need an NCB bettingdb legs export (optional --legs).
 ## Dec 26 2026, ~11:30 AM ET: Submit all, no pop-ups (claude/submit-all-no-popups)
