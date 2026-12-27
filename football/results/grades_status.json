@@ -1,5 +1,5 @@
 {
- "generated_at_et": "2026-12-27 09:22",
+ "generated_at_et": "2026-12-27 10:02",
  "note": "Post-game check: published pre-kickoff numbers vs what happened. Football metrics only.",
  "weeks": [
   {
@@ -13,7 +13,7 @@
     "2026_16_LA_SEA",
     "2026_16_WAS_MIN"
    ],
-   "last_graded_at_et": "2026-12-27 09:21",
+   "last_graded_at_et": "2026-12-27 10:01",
    "winner_right": "5/6",
    "totals": {
     "floor_hit": {
@@ -44,7 +44,7 @@
    "games": {
     "2026_16_BUF_DEN": {
      "game_id": "2026_16_BUF_DEN",
-     "graded_at_et": "2026-12-27 09:21",
+     "graded_at_et": "2026-12-27 10:01",
      "model_version": "published-51655871337",
      "source": "full",
      "pred_winner": "BUF",
@@ -72,7 +72,7 @@
     },
     "2026_16_CIN_IND": {
      "game_id": "2026_16_CIN_IND",
-     "graded_at_et": "2026-12-27 09:21",
+     "graded_at_et": "2026-12-27 10:01",
      "model_version": "published-51973368250",
      "source": "full",
      "pred_winner": "CIN",
@@ -100,7 +100,7 @@
     },
     "2026_16_GB_CHI": {
      "game_id": "2026_16_GB_CHI",
-     "graded_at_et": "2026-12-27 09:21",
+     "graded_at_et": "2026-12-27 10:01",
      "model_version": "published-51655871337",
      "source": "full",
      "pred_winner": "CHI",
@@ -128,7 +128,7 @@
     },
     "2026_16_HOU_PHI": {
      "game_id": "2026_16_HOU_PHI",
-     "graded_at_et": "2026-12-27 09:21",
+     "graded_at_et": "2026-12-27 10:01",
      "model_version": "published-51688608644_post_inactives",
      "source": "post_inactives",
      "pred_winner": "PHI",
@@ -156,7 +156,7 @@
     },
     "2026_16_LA_SEA": {
      "game_id": "2026_16_LA_SEA",
-     "graded_at_et": "2026-12-27 09:21",
+     "graded_at_et": "2026-12-27 10:01",
      "model_version": "published-51655871337",
      "source": "full",
      "pred_winner": "SEA",
@@ -184,7 +184,7 @@
     },
     "2026_16_WAS_MIN": {
      "game_id": "2026_16_WAS_MIN",
-     "graded_at_et": "2026-12-27 09:21",
+     "graded_at_et": "2026-12-27 10:01",
      "model_version": "published-51973368250",
      "source": "full",
      "pred_winner": "WAS",
@@ -1165,7 +1165,7 @@
  "miss_review": {
   "version": "1.0",
   "week": 16,
-  "generated_at": "2026-12-27 09:22",
+  "generated_at": "2026-12-27 10:02",
   "n": 330,
   "below": 0.073,
   "above": 0.127,

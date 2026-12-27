@@ -1,6 +1,6 @@
 # Week 16 results (football-grade)
 
-Generated 2026-12-27 09:21 ET by `tools/football_grade.py` on GitHub Actions. Football metrics only; no betting or line data.
+Generated 2026-12-27 10:01 ET by `tools/football_grade.py` on GitHub Actions. Football metrics only; no betting or line data.
 Predictions graded are the ones published/frozen BEFORE each kickoff (no look-ahead); only FINAL games are graded.
 
 Games graded: 6 of 16 listed; pending: 10; coverage gaps: 0.
