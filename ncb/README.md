@@ -8,6 +8,7 @@
   Not for Notte (Notte blocks `os`; Notte functions take `ncb_api_key` / `ncb_instance` as run inputs).
 - Sync (operational DuckDB tables): `box/sync_duckdb_to_ncb.py` (dry run by default).
 - Sync (Stage 2 coaches / referee history / metric_state / WHY / METRICS_APPLIED): `ncb/sync_stage2_metrics.py` (dry run by default; `--apply` on GitHub Actions only).
+- `../tools/ncb_backfill.py` (Dec 28 2026) — backs up every rebuilt projection line with its result into `backfill_lines` (`football-backfill.yml`, weekly). `client.py` `bulk_create()` sends 500 rows per call.
 - `mark_publish_done.py` — writes one `load_log` row after a publish (`tbl=gh:publish-done`).
 - Schema + rules: `docs/NCB-SCHEMA.md`.
 No NCB call was made while staging this repo, and no key is stored anywhere in it.

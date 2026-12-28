@@ -4,7 +4,7 @@ Dedicated **football NCB instance** (CTO provisions it; NOT the trading-system i
 
 ## Rules (from the CTO, Nov 12 2026)
 - Table names match DuckDB exactly. "lines" means OUR model output lines, not betting lines.
-- Tables: `games`, `game_script`, `inactives`, `injuries`, `load_log`, `prediction_grades`, `predictions_frozen`, `predictions_frozen_lines`, plus Stage 2 (Dec 1 2026) `coaches`, `referee_history`, `source_snapshots`. No `prediction_lines`. No views (the DuckDB `predictions` view is not mirrored; readers filter `is_test = 0` themselves).
+- Tables: `games`, `game_script`, `inactives`, `injuries`, `load_log`, `prediction_grades`, `predictions_frozen`, `predictions_frozen_lines`, plus Stage 2 (Dec 1 2026) `coaches`, `referee_history`, `source_snapshots`, plus `backfill_lines` (Dec 28 2026). No `prediction_lines`. No views (the DuckDB `predictions` view is not mirrored; readers filter `is_test = 0` themselves).
 - TEXT ~64 KB max (sync cuts at 60,000 chars); short text VARCHAR(255) (~250 chars); reads page at 500 rows with `metadata.hasMore`.
 - NCB Quick Create column types seen in the dashboard (read-only inspection, ncb/dashboard-inspect.md): INT, BIGINT, VARCHAR(255 default), TEXT, BOOLEAN, DATE, DATETIME, TIMESTAMP, FLOAT, DOUBLE, DECIMAL, JSON. A second database is free on the current AppSumo Tier 3 plan (1 of 15 used).
 - Open: `window` (inactives) and `tbl` (load_log) may be reserved words in NCB (untested). If rejected, rename in NCB only and map in the sync + Notte inactives function. Stage 2 uses `publish_window` (never `window`) and `game_key` (never `game_id`: NCB Quick Create auto-converts `game_id`/`pred_id`/`line_id` to bigint FKs).
@@ -351,3 +351,20 @@ Chunked JSON backup for documents larger than the NCB TEXT cap (~64 KB; sync cut
 - Fail-soft if a Stage 2 table has not been created in the dashboard yet.
 - Wired in `.github/workflows/football-metrics-r21.yml` (job `ncb_sync` after a successful `commit=true` / scheduled publish of `metric_state.json`; `timeout-minutes: 5`, `continue-on-error: true`) and `.github/workflows/football-publish.yml` (separate `ncb_sync` job, `needs: publish`, outside the `football-publish` concurrency group so it cannot delay Full-dist or the next window; `timeout-minutes: 5`, `continue-on-error: true`; reads `WHY.json` / `METRICS_APPLIED.json` / referee assignments from the `football-stage2-ncb-<run_id>` artifact). A circuit breaker in `upsert_rows` aborts after 3 consecutive NCB HTTP/network failures. Recurring syncs run only on GitHub Actions, never on the Grok box.
 - Offline tests: `tests/test_sync_stage2_metrics.py`.
+
+## backfill_lines (Dec 28 2026) — upsert key `row_key`
+James (Dec 28 2026): "back data all data we can get into a database that should have been the entire time".
+Created in footballdb by SQL on Dec 28 2026 (Claude). Written only by `tools/ncb_backfill.py` via `.github/workflows/football-backfill.yml`
+(Tue 9:47 AM ET, after football-r23-refit; idempotent, creates missing `row_key`s with NCB bulk create, 500 per call).
+| column | type | meaning |
+|---|---|---|
+| id | int, auto | NCB key |
+| row_key | varchar(190), indexed | `season|week|game_id|team|norm(player)|stat|source` |
+| season, week | int, indexed together | NFL season / week |
+| game_id, team, player, stat | varchar | nflverse game id, team, player name, stat (chance_v2 STATS names) |
+| prediction | double | the line's projection (R23 walk-forward, or history-only center) |
+| actual | double | real result (nflverse) |
+| source | varchar(40) | `r23-walkforward` (2022-2026, each week from a model fit only on earlier games) or `history-only` (2026 weeks 1-3: player's own recent games before the week; R23 needs 3 games this season) |
+| model_version | varchar(60) | R23 history version + build time, or `history-only recent() chance_v2 <ver>` |
+| built_at_et | varchar(30) | when the job built the row |
+Our published, pre-kickoff projections stay in `predictions_frozen_lines` / `prediction_grades` (2026 weeks 7, 8, 10-16; weeks 1-6 and 9 were never saved).
