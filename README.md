@@ -36,7 +36,7 @@ Dashboard Queued slips (several shared draft slips, bot loader; Slip tab UX v1.3
 Kickoff times (Dec 11 2026): every `football-publish` run syncs kickoffs from the ESPN scoreboard into
 `football-db/kickoff_overrides.json` (`football/kickoff_sync.py`) and applies them to `sched.csv` and duckdb `games`
 (`football-db/apply_kickoff_overrides.py`), so NFL flex moves reach the slate, freeze and post-inactives windows.
-Grading backstop: `football-weekly.yml` job `grade_catchup` dispatches `football-grade` for final games left ungraded.
+Grading after each game (Dec 28 2026): `football-postgame.yml` (every 20 min, noon-3 AM ET) and `football-weekly.yml` job `grade_catchup` run `football/grade_catchup.py` 1.1, which dispatches `football-grade` for each final game left ungraded 3.5+ hours after kickoff. Each grade run backs that game's lines and results up to NCB `backfill_lines` (`tools/ncb_backfill.py` 1.1); `football-backfill.yml` (Tue 9:47 AM ET) is the weekly catch-up. The week's review: `tools/miss_review.py` ("Why we missed", every grade run) and the dashboard slip grader (`/api/slip-grades`).
 
 **Slate pushes never shrink the slate (Dec 11 2026).** A refresh or push only rebuilds some games. `push_slate_netlify.py` keeps every other same-week live game as it is, frozen or not. Set `SLATE_DROP_GAMES` to remove a game deliberately. Pending/Questionable name matching ignores Jr/Sr/II/III/IV/V suffixes.
 

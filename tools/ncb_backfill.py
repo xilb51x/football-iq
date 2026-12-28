@@ -10,14 +10,17 @@ adds, with the real result next to each line:
     that week (last season at half weight, dashboard/chance_v2.recent), for players with real volume coming in
     (pass stats 15+ recent attempts, rush stats 3+ carries, receiving stats 1.5+ catches). Same rows as
     backtest/chance_2026_only.py 1.2.
+  - source "published" (1.1): our own published, pre-kickoff lines with the real result, from football-grade's
+    weekNN/grades_lines.csv. football-grade runs this right after it grades a game, and football-postgame.yml (football/grade_catchup.py 1.1)
+    starts football-grade every 20 min once a game is final, so each game lands in NCB the same night it ends.
 Football data only (nflverse + our model). Idempotent: rows are keyed by row_key; only missing keys are created.
-Run: python3 tools/ncb_backfill.py --history r23_history.json --nflverse DIR [--mode dry|apply]
+Run: python3 tools/ncb_backfill.py [--history r23_history.json --nflverse DIR] [--published RESULTS_DIR --weeks "16"] [--mode dry|apply]
 Env (apply): NOCODEBACKEND_API_KEY, NCB_INSTANCE (football instance). Values are never printed.
 """
 import argparse, datetime as dt, json, os, sys
 from zoneinfo import ZoneInfo
 
-VERSION = "1.0"
+VERSION = "1.1"   # 1.1 (Dec 28 2026, James: "it should be after each game ends"): --published adds our graded published lines per game; --history optional
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "dashboard")); sys.path.insert(0, os.path.join(HERE, "..", "ncb"))
 import chance_v2 as C
@@ -62,6 +65,31 @@ def history_only_records(hist, built, season=2026, weeks=(1, 2, 3)):
     return out
 
 
+def published_records(results_dir, weeks, built, season=2026):
+    """weekNN/grades_lines.csv (tools/football_grade.py) -> rows for lines that have a real result."""
+    import csv
+    out = []
+    for w in weeks:
+        p = os.path.join(results_dir, f"week{int(w):02d}", "grades_lines.csv")
+        if not os.path.exists(p):
+            continue
+        for r in csv.DictReader(open(p)):
+            try:
+                act = float(r.get("actual"))
+            except (TypeError, ValueError):
+                continue
+            try:
+                pred = round(float(r.get("prediction")), 3)
+            except (TypeError, ValueError):
+                pred = None
+            gid = r.get("game_id"); wk = int(gid.split("_")[1]) if gid and gid.count("_") >= 3 else int(w)
+            out.append({"row_key": row_key(season, wk, gid, r.get("team"), r.get("player"), r.get("stat"), "published"), "season": season,
+                        "week": wk, "game_id": gid, "team": r.get("team"), "player": r.get("player"), "stat": r.get("stat"),
+                        "prediction": pred, "actual": act, "source": "published", "model_version": (r.get("model_version") or "")[:60],
+                        "built_at_et": built})
+    return out
+
+
 def dedupe(records):
     seen, out = set(), []
     for r in records:
@@ -73,21 +101,38 @@ def dedupe(records):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--history", required=True); ap.add_argument("--nflverse", required=True)
+    ap.add_argument("--history"); ap.add_argument("--nflverse")
+    ap.add_argument("--published", help="football-results results dir (weekNN/grades_lines.csv)")
+    ap.add_argument("--weeks", default="", help="weeks to read from --published, e.g. '15 16'")
     ap.add_argument("--mode", default="dry", choices=["dry", "apply"])
     a = ap.parse_args(argv)
     built = dt.datetime.now(ZoneInfo("America/New_York")).strftime("%Y-%m-%d %H:%M ET")
-    H = json.load(open(a.history))
-    hist = C.load_history([open(os.path.join(a.nflverse, f"stats_player_week_{y}.csv")).read()
-                           for y in range(2021, 2027) if os.path.exists(os.path.join(a.nflverse, f"stats_player_week_{y}.csv"))])
-    recs = dedupe(r23_records(H, built) + history_only_records(hist, built))
+    recs = []
+    if a.history:
+        recs += r23_records(json.load(open(a.history)), built)
+    if a.nflverse:
+        hist = C.load_history([open(os.path.join(a.nflverse, f"stats_player_week_{y}.csv")).read()
+                               for y in range(2021, 2027) if os.path.exists(os.path.join(a.nflverse, f"stats_player_week_{y}.csv"))])
+        recs += history_only_records(hist, built)
+    weeks = [int(x) for x in a.weeks.replace(",", " ").split() if x.isdigit()]
+    if a.published:
+        recs += published_records(a.published, weeks, built)
+    recs = dedupe(recs)
+    if not recs:
+        print(f"ncb_backfill {VERSION}: nothing to back up"); return 0
     by = {}
     for r in recs:
         by.setdefault((r["source"], r["season"]), 0); by[(r["source"], r["season"])] += 1
     print(f"ncb_backfill {VERSION}: {len(recs)} rows built: " + ", ".join(f"{k[0]} {k[1]}={v}" for k, v in sorted(by.items())))
     from client import NCB
     ncb = NCB(dry=a.mode != "apply")
-    have = set() if a.mode != "apply" else {str(r.get("row_key")) for r in ncb.read_all(TABLE, max_pages=400)}
+    have = set()
+    if a.mode == "apply":
+        if a.published and not (a.history or a.nflverse):   # per-game run: read only those weeks' published rows
+            for w in sorted({r["week"] for r in recs}):
+                have |= {str(r.get("row_key")) for r in ncb.read_all(TABLE, {"season": 2026, "week": w, "source": "published"}, max_pages=40)}
+        else:
+            have = {str(r.get("row_key")) for r in ncb.read_all(TABLE, max_pages=400)}
     todo = [r for r in recs if r["row_key"] not in have]
     sent, failed = ncb.bulk_create(TABLE, todo)
     print(f"NCB {a.mode}: {len(have)} already stored, {len(todo)} new, {sent} created, {failed} failed, calls={ncb.calls}")

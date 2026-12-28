@@ -2,13 +2,16 @@
 # James (Dec 28 2026): "back data all data we can get into a database that should have been the entire time".
 # Football data only: football-metrics r23_history.json (R23 walk-forward lines 2022-2026) + nflverse weekly stats (2026
 # weeks 1-3 history-only lines). Idempotent (row_key); only missing rows are created (NCB bulk create, 500 per call).
+# Per game (Dec 28 2026): football-grade backs up each game's published lines right after grading it (football-postgame
+# starts it when the game is final). This Tuesday run is the weekly catch-up: R23 rows from the refit, history-only rows,
+# and every published week on football-results that a per-game run missed.
 # SCHEDULE: Tue 9:47 AM ET, after football-r23-refit (8:17 AM ET) has added last week's rows. Runs only from main.
 name: football-backfill
 on:
   schedule:
     - cron: "47 14 * * 2"
   push:
-    branches: ['claude/ncb-backfill']   # first load (Dec 28 2026): a push to this PR branch runs the backfill (apply) once
+    branches: ['claude/postgame-ingest']   # Dec 28 2026: a push to this PR branch runs the catch-up (apply) once, adding published weeks
     paths: ['tools/ncb_backfill.py', 'ncb/client.py', '.github/workflows/football-backfill.yml']
   workflow_dispatch:
     inputs:
@@ -36,6 +39,7 @@ jobs:
         run: |
           set -e
           git fetch -q --depth=1 origin football-metrics && git show FETCH_HEAD:r23_history.json > /tmp/r23_history.json
+          git fetch -q --depth=1 origin football-results && mkdir -p /tmp/res && git archive FETCH_HEAD football/results | tar -x -C /tmp/res
           mkdir -p /tmp/nfl
           for y in 2021 2022 2023 2024 2025 2026; do
             curl -sSfL -o /tmp/nfl/stats_player_week_$y.csv "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_$y.csv"
@@ -45,4 +49,4 @@ jobs:
         env:
           NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
           NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
-        run: python tools/ncb_backfill.py --history /tmp/r23_history.json --nflverse /tmp/nfl --mode "$IN_MODE"
+        run: python tools/ncb_backfill.py --history /tmp/r23_history.json --nflverse /tmp/nfl --published /tmp/res/football/results --weeks "$(seq -s ' ' 1 18)" --mode "$IN_MODE"
