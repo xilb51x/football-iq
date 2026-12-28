@@ -73,3 +73,18 @@ class NCB:
         if rid is not None:
             self._req("PUT", f"/update/{table}/{rid}", body=record); return "updated"
         self._req("POST", f"/create/{table}", body=record); return "created"
+
+    def bulk_create(self, table, records, chunk=500):
+        """POST /bulk/create/<table> in chunks of <= 500 (NCB limit). Returns (sent, failed). Dry mode sends nothing."""
+        sent = failed = 0
+        for i in range(0, len(records), chunk):
+            part = records[i:i + chunk]
+            if self.dry:
+                sent += len(part); continue
+            res = self._req("POST", f"/bulk/create/{table}", body={"records": part})
+            bad = 0
+            if isinstance(res, dict):
+                summ = res.get("summary") or {}
+                bad = int(summ.get("failed") or summ.get("failures") or 0)
+            sent += len(part) - bad; failed += bad
+        return sent, failed

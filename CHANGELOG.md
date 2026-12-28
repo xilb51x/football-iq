@@ -1,5 +1,11 @@
 # Changelog (Football IQ)
 
+## Dec 28 2026, ~1:00 AM ET (Claude): back up every rebuilt projection line into NCB (ncb_backfill 1.0)
+- James: "back data all data we can get into a database that should have been the entire time". NCB had our saved projections only for 2026 weeks 7, 8, 10-16.
+- New NCB footballdb table `backfill_lines` (created by SQL; schema in docs/NCB-SCHEMA.md). New `tools/ncb_backfill.py` 1.0 loads 38,029 rows: R23 walk-forward lines 2022-2026 with real results (7,409 / 7,572 / 7,665 / 7,278 / 5,745) and 2026 weeks 1-3 history-only lines (2,360). Idempotent by `row_key`.
+- New `.github/workflows/football-backfill.yml`: Tue 9:47 AM ET after football-r23-refit adds last week; a push to `claude/ncb-backfill` ran the first load. `ncb/client.py` `bulk_create()` (NCB bulk create, 500 per call).
+- Tests: `tests/test_ncb_backfill.py` 2 pass. Dry run: 38,029 rows built.
+
 ## Dec 28 2026, ~12:30 AM ET (Claude): chance model backtest on every 2026 week 1-16 (no model change)
 - James: "Back test every thing against this years data", "run all weeks of this season", "look at our NCB databases". NCB footballdb has projections for 2026 weeks 7, 8, 10-16 only; R23 rebuilt 4-15; weeks 1-3 rebuilt here from history only; week 16 from published lines graded so far.
 - 5 seasons (live) Brier 0.1292 over weeks 1-16; on weeks 2-16 0.1288 vs 2026 only 0.1297, better in 12 of 15 weeks; within half a point on every Quick slip bucket. Keep 5 seasons.
