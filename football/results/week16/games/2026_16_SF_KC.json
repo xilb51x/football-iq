@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_16_SF_KC",
+ "graded_at_et": "2026-12-27 23:11",
+ "model_version": "published-52160049618_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "SF",
+ "actual_winner": "KC",
+ "winner_right": false,
+ "margin_abs_err": 19.4,
+ "total_abs_err": 19.0,
+ "n_lines": 60,
+ "floor_hit": {
+  "rate": 0.931,
+  "n": 58
+ },
+ "pred_hit": {
+  "rate": 0.4828,
+  "n": 58
+ },
+ "within_range": {
+  "rate": 0.8448,
+  "n": 58
+ },
+ "td_hit": {
+  "rate": 0.0,
+  "n": 2
+ }
+}

@@ -1,29 +1,25 @@
 {
- "generated_at_et": "2026-12-27 19:02",
+ "generated_at_et": "2026-12-27 23:11",
  "weeks": [
   {
    "season": 2026,
    "week": 16,
-   "generated_at_et": "2026-12-27 19:02",
-   "games_graded": 6,
+   "generated_at_et": "2026-12-27 23:11",
+   "games_graded": 2,
    "pending": [],
    "gaps": [],
    "rec_yds": {
     "old": {
-     "n": 70,
-     "floor_hit": 0.9571,
+     "n": 19,
+     "floor_hit": 0.9474,
      "ci90": [
-      0.898,
-      0.983
+      0.795,
+      0.988
      ],
-     "verdict": "OK (at or above ~80%)",
+     "verdict": "OK so far (n=19 < 30, watch)",
      "games": [
-      "2026_16_ARI_NO",
-      "2026_16_CAR_PIT",
-      "2026_16_CLE_BAL",
-      "2026_16_LAC_MIA",
-      "2026_16_NE_NYJ",
-      "2026_16_TB_ATL"
+      "2026_16_SF_KC",
+      "2026_16_TEN_LV"
      ]
     },
     "A2": {
@@ -39,35 +35,31 @@
    },
    "baseline_rec_yds": 0.8,
    "graded_game_ids": [
-    "2026_16_ARI_NO",
-    "2026_16_CAR_PIT",
-    "2026_16_CLE_BAL",
-    "2026_16_LAC_MIA",
-    "2026_16_NE_NYJ",
-    "2026_16_TB_ATL"
+    "2026_16_SF_KC",
+    "2026_16_TEN_LV"
    ],
    "totals": {
-    "winner_right": "5/6",
-    "margin_mae": 12.58,
-    "total_mae": 10.83,
+    "winner_right": "1/2",
+    "margin_mae": 9.95,
+    "total_mae": 20.0,
     "floor_hit": [
-     0.9290123456790124,
-     324
+     0.954954954954955,
+     111
     ],
     "pred_hit": [
-     0.5061728395061729,
-     324
+     0.4954954954954955,
+     111
     ],
     "within_range": [
-     0.7932098765432098,
-     324
+     0.8738738738738738,
+     111
     ],
     "above_ceiling": [
-     0.13580246913580246,
-     324
+     0.08108108108108109,
+     111
     ],
     "td_hit": [
-     0.6666666666666666,
+     0.3333333333333333,
      3
     ]
    },

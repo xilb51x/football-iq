@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_16_TEN_LV",
+ "graded_at_et": "2026-12-27 23:11",
+ "model_version": "published-52160049618_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "LV",
+ "actual_winner": "LV",
+ "winner_right": true,
+ "margin_abs_err": 0.5,
+ "total_abs_err": 21.0,
+ "n_lines": 54,
+ "floor_hit": {
+  "rate": 0.9811,
+  "n": 53
+ },
+ "pred_hit": {
+  "rate": 0.5094,
+  "n": 53
+ },
+ "within_range": {
+  "rate": 0.9057,
+  "n": 53
+ },
+ "td_hit": {
+  "rate": 1.0,
+  "n": 1
+ }
+}

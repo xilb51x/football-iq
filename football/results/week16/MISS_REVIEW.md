@@ -1,6 +1,6 @@
-# Why we missed: Week 16 (miss_review 1.0, 2026-12-27 19:04 ET)
+# Why we missed: Week 16 (miss_review 1.0, 2026-12-27 23:11 ET)
 
-324 graded lines: 7% under the floor, 14% over the ceiling (target about 10% each), 51% at or above the prediction (target about half).
+111 graded lines: 4% under the floor, 8% over the ceiling (target about 10% each), 50% at or above the prediction (target about half).
 
 ## Repeat patterns (3 of the last 4 weeks)
 
@@ -10,32 +10,32 @@
 
 | stat | lines | under floor | over ceiling | at or above prediction |
 |---|---|---|---|---|
-| pass yds | 9 | 33% | 0% | 44% |
-| rush att | 18 | 28% | 17% | 56% |
-| team sacks | 12 | 8% | 25% | 67% |
-| team total yards | 12 | 17% | 25% | 33% |
-| pass att | 9 | 22% | 11% | 67% |
-| completions | 9 | 22% | 0% | 56% |
-| rush+rec yds | 46 | 2% | 17% | 46% |
-| rec yds | 70 | 4% | 17% | 41% |
-| team points | 12 | 17% | 17% | 58% |
-| receptions | 81 | 1% | 14% | 56% |
-| team FGs | 12 | 0% | 8% | 75% |
-| rush yds | 16 | 6% | 0% | 38% |
-| pass TD | 9 | 0% | 0% | 67% |
-| INT | 9 | 0% | 0% | 44% |
+| completions | 4 | 0% | 25% | 75% |
+| INT | 4 | 0% | 25% | 100% |
+| rush yds | 8 | 25% | 12% | 25% |
+| team points | 4 | 25% | 0% | 0% |
+| team sacks | 4 | 0% | 25% | 50% |
+| team total yards | 4 | 25% | 25% | 75% |
+| receptions | 22 | 0% | 14% | 59% |
+| rec yds | 19 | 5% | 5% | 42% |
+| pass att | 4 | 0% | 0% | 75% |
+| pass yds | 4 | 0% | 0% | 25% |
+| pass TD | 4 | 0% | 0% | 25% |
+| rush att | 8 | 0% | 0% | 38% |
+| rush+rec yds | 18 | 0% | 0% | 44% |
+| team FGs | 4 | 0% | 0% | 100% |
 
 ## Biggest misses
 
-- NYJ Isaiah Williams receptions: 1 vs range 0-0 (prediction 0). no football cause tag
-- NYJ Isaiah Williams rec yds: 22 vs range 0-5 (prediction 0). randomness
-- NO Audric Estime receptions: 3 vs range 0-1 (prediction 0). volume
-- MIA Caleb Douglas rec yds: 180 vs range 15-70 (prediction 43). efficiency
-- MIA Caleb Douglas rush+rec yds: 180 vs range 15-70 (prediction 35). randomness
-- BAL Justice Hill rush att: 16 vs range 2-9 (prediction 6). volume
-- NYJ Omar Cooper Jr. receptions: 4 vs range 0-2 (prediction 1). volume
-- NYJ Kenyon Sadiq receptions: 4 vs range 0-2 (prediction 1). volume
-- NYJ Breece Hall rush att: 21 vs range 5-14 (prediction 10). volume
-- NYJ Omar Cooper Jr. rec yds: 62 vs range 0-35 (prediction 15). efficiency
-- BAL  team sacks: 7 vs range 0-4 (prediction 2). randomness
-- MIA Caleb Douglas receptions: 8 vs range 1-5 (prediction 3). volume
+- LV Mike Washington Jr. rec yds: -1 vs range 0-0 (prediction 0). randomness; no football cause flagged (variance / projection level)
+- KC  team sacks: 3 vs range 0-1 (prediction 0). randomness
+- SF Brock Purdy INT: 2 vs range 0-1 (prediction 0). randomness
+- LV Ashton Jeanty rush yds: 101 vs range 10-80 (prediction 44). no football cause tag
+- SF Christian McCaffrey rush yds: 20 vs range 30-70 (prediction 49). game_script|efficiency|turnovers; script: trailed (-11 vs +8.4 projected), run game abandoned; turnovers: team gave it away 3x
+- LV Fernando Mendoza completions: 29 vs range 13-26 (prediction 19). no football cause tag
+- SF  team total yards: 221 vs range 270-490 (prediction 380). game_script|turnovers; script: lost by more than projected (-11 vs +8.4); turnovers: team gave it away 3x
+- SF Keenan Allen receptions: 7 vs range 1-6 (prediction 3). no football cause tag
+- SF  team points: 9 vs range 14-40 (prediction 26). game_script|turnovers; script: lost by more than projected (-11 vs +8.4); turnovers: team gave it away 3x
+- LV Brock Bowers receptions: 9 vs range 2-8 (prediction 5). no football cause tag
+- KC Rashee Rice receptions: 8 vs range 1-7 (prediction 4). no football cause tag
+- LV  team total yards: 379 vs range 200-360 (prediction 280). no football cause tag
