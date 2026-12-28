@@ -1,5 +1,10 @@
 # Changelog (Football IQ)
 
+## Dec 27 2026, ~10:40 PM ET (Claude): backtest, chance spread from 2026 only vs 5 seasons (no model change)
+- James: "Back test every thing against this years data not prior years". Scored on every 2026 week 5-15, walk-forward: 5 seasons (live) Brier 0.1277 vs 2026 only 0.1290; 5 seasons better in 10 of 11 weeks and within half a point on every Quick slip bucket. Keep 5 seasons.
+- A "lower Medium-band under chances" fix also failed walk-forward on 2026 slip legs. Not shipped.
+- New `backtest/chance_2026_only.py` 1.0, `backtest/CHANCE_2026_ONLY_20261227.md`, `backtest/chance_2026_only_20261227.json`.
+
 ## Dec 27 2026, ~10:30 AM ET (Claude): slip grader runs on its own (slip_grades 1.0, app.js 1.5, slips.js 1.6)
 - James: "Grade again this should be automatically running correct". It was not: slips were only graded by hand.
 - New `dashboard/netlify/lib/slip_grades.mjs` 1.0 (pure), `lib/slip_grades_io.mjs`, scheduled `functions/slip_grades_job.mts` (every 20 min) and `GET /api/slip-grades` (passcode; `?week=`, `?refresh=1`). Grades this week and last week: by bucket slips won/open, legs hit vs expected, cost, P&L from the bot's settle, slips sent twice, leg kinds that keep missing (4+ legs, 2+ under expected), each lost leg vs our published range with the grader's cause tags. Report in private Blobs store `slip-grades`; nothing betting-related goes to the repo or the public results branch.
