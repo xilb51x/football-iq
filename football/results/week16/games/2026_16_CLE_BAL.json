@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_16_CLE_BAL",
+ "graded_at_et": "2026-12-27 19:02",
+ "model_version": "published-52137981914_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "BAL",
+ "actual_winner": "BAL",
+ "winner_right": true,
+ "margin_abs_err": 2.3,
+ "total_abs_err": 2.0,
+ "n_lines": 48,
+ "floor_hit": {
+  "rate": 0.9375,
+  "n": 48
+ },
+ "pred_hit": {
+  "rate": 0.5833,
+  "n": 48
+ },
+ "within_range": {
+  "rate": 0.7708,
+  "n": 48
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

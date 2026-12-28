@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_16_LAC_MIA",
+ "graded_at_et": "2026-12-27 19:02",
+ "model_version": "published-52137981914_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "LAC",
+ "actual_winner": "LAC",
+ "winner_right": true,
+ "margin_abs_err": 0.4,
+ "total_abs_err": 6.0,
+ "n_lines": 63,
+ "floor_hit": {
+  "rate": 0.9836,
+  "n": 61
+ },
+ "pred_hit": {
+  "rate": 0.5738,
+  "n": 61
+ },
+ "within_range": {
+  "rate": 0.8525,
+  "n": 61
+ },
+ "td_hit": {
+  "rate": null,
+  "n": 0
+ }
+}

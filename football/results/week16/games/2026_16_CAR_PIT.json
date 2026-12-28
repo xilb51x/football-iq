@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_16_CAR_PIT",
+ "graded_at_et": "2026-12-27 19:02",
+ "model_version": "published-52137981914_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "CAR",
+ "actual_winner": "CAR",
+ "winner_right": true,
+ "margin_abs_err": 4.1,
+ "total_abs_err": 26.0,
+ "n_lines": 66,
+ "floor_hit": {
+  "rate": 0.9032,
+  "n": 62
+ },
+ "pred_hit": {
+  "rate": 0.3387,
+  "n": 62
+ },
+ "within_range": {
+  "rate": 0.8871,
+  "n": 62
+ },
+ "td_hit": {
+  "rate": 1.0,
+  "n": 1
+ }
+}
