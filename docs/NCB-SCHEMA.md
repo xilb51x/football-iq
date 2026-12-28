@@ -364,7 +364,7 @@ Created in footballdb by SQL on Dec 28 2026 (Claude). Written only by `tools/ncb
 | game_id, team, player, stat | varchar | nflverse game id, team, player name, stat (chance_v2 STATS names) |
 | prediction | double | the line's projection (R23 walk-forward, or history-only center) |
 | actual | double | real result (nflverse) |
-| source | varchar(40) | `r23-walkforward` (2022-2026, each week from a model fit only on earlier games) or `history-only` (2026 weeks 1-3: player's own recent games before the week; R23 needs 3 games this season) |
+| source | varchar(40) | `published` (our pre-kickoff published lines, added by football-grade right after each game is graded), `r23-walkforward` (2022-2026, each week from a model fit only on earlier games) or `history-only` (2026 weeks 1-3: player's own recent games before the week; R23 needs 3 games this season) |
 | model_version | varchar(60) | R23 history version + build time, or `history-only recent() chance_v2 <ver>` |
 | built_at_et | varchar(30) | when the job built the row |
 Our published, pre-kickoff projections stay in `predictions_frozen_lines` / `prediction_grades` (2026 weeks 7, 8, 10-16; weeks 1-6 and 9 were never saved).

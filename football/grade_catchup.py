@@ -11,6 +11,10 @@ stats) and at most MAX_AFTER_H hours ago, and its game_id is not in football/res
 unless a football-grade run is queued/running or started within MIN_GAP_MIN minutes (then it waits for the next tick).
 Football fields only: the ESPN scoreboard is stripped of betting keys by weekly_schedule.
 
+v1.1 (Dec 28 2026, James: "it should be after each game ends"): due 3.5 h after kickoff (was 4 h; a game runs about
+3 h 10 min), at most one dispatch every 40 min (was 120), and --week 0 = ESPN's current week. football-postgame.yml runs it
+every 20 minutes from noon to 3 AM ET, so late games are graded (and backed up to NCB) the same night, not the next morning.
+
 CLI (Actions): python grade_catchup.py --season 2026 --week 14 --summary-dir DIR --runs runs.json
 Prints `GRADE CATCHUP DISPATCH week=14 games=MIN@NE` (and writes dispatch/week/games to $GITHUB_OUTPUT) or a skip reason.
 """
@@ -19,9 +23,10 @@ import argparse, datetime as dt, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import weekly_schedule as WS  # noqa: E402
 
-MIN_AFTER_H = 4.0
+VERSION = "1.1"
+MIN_AFTER_H = 3.5
 MAX_AFTER_H = 96.0
-MIN_GAP_MIN = 120
+MIN_GAP_MIN = 40
 
 
 def game_id(season, week, away, home):
@@ -61,11 +66,18 @@ def recent_grade_run(runs, now):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--season', type=int, required=True)
-    ap.add_argument('--week', type=int, required=True, help='current week; the previous week is checked too (MNF after ESPN rolls over)')
+    ap.add_argument('--week', type=int, required=True, help='current week (0 = ESPN current week); the previous week is checked too (MNF after ESPN rolls over)')
     ap.add_argument('--summary-dir', default='', help='dir with week<NN>.json = football-results summary.json per week (missing = nothing graded)')
     ap.add_argument('--runs', default='', help='JSON list of recent football-grade runs (id, status, created_at)')
     a = ap.parse_args(argv)
     now = dt.datetime.now(dt.timezone.utc)
+    if not a.week:
+        try:
+            a.week, _ = WS.fetch_scoreboard(a.season, 0)
+        except Exception as e:
+            print(f'GRADE CATCHUP FAIL: ESPN current week unreachable ({type(e).__name__})')
+            return 2
+    print(f'grade_catchup {VERSION}: season {a.season} week {a.week}')
     due_by_week, rc = {}, 0
     for wk in [w for w in (a.week, a.week - 1) if w >= 1]:
         sp = os.path.join(a.summary_dir, f'week{wk:02d}.json') if a.summary_dir else ''

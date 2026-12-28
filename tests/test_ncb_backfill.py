@@ -27,3 +27,13 @@ def test_history_only_filters_low_volume():
     assert not any(r["player"] == "Tiny Guy" for r in out)
     r = next(x for x in out if x["week"] == 2 and x["stat"] == "rush att")
     assert r["actual"] == 15.0 and r["source"] == "history-only" and 10 < r["prediction"] < 12
+
+
+def test_published_records(tmp_path):
+    d = tmp_path / "week16"; d.mkdir()
+    (d / "grades_lines.csv").write_text("game_id,team,player,stat,floor,prediction,ceiling,actual,status,model_version\n"
+                                        "2026_16_CIN_IND,IND,Tyler Warren,receptions,2.0,4.0,7.0,7.0,ok,published-1\n"
+                                        "2026_16_CIN_IND,IND,Pending Guy,receptions,2.0,4.0,7.0,,pending,published-1\n")
+    r = B.published_records(str(tmp_path), [16, 15], "t")
+    assert len(r) == 1 and r[0]["source"] == "published" and r[0]["actual"] == 7.0 and r[0]["week"] == 16
+    assert r[0]["row_key"] == "2026|16|2026_16_CIN_IND|IND|tylerwarren|receptions|published"

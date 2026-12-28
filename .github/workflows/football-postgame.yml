@@ -1,0 +1,55 @@
+# Post-game grading (James, Dec 28 2026: "it should be after each game ends"). Every 20 minutes from noon to about 3 AM ET,
+# football/grade_catchup.py 1.1 checks ESPN (game status only) for final games 3.5+ hours after kickoff that the results
+# check has not graded, and starts football-grade (ncb_sync=apply) for them. football-grade grades the game, commits the
+# results, refreshes the "Why we missed" review and backs the game's lines up to NCB backfill_lines (tools/ncb_backfill.py).
+# football-weekly's grade_catchup job does the same on its game-day ticks; this adds the late-night hours it does not
+# cover (SNF / MNF / late kicks). Both skip while a football-grade run is queued, running or started in the last 40 min.
+# Football data only. Scheduled runs fire from main only.
+name: football-postgame
+on:
+  schedule:
+    - cron: "*/20 17-23 * * *"   # 12:00-6:59 PM ET (EST)
+    - cron: "*/20 0-7 * * *"     # 7:00 PM-2:59 AM ET
+  workflow_dispatch:
+permissions: {contents: read, actions: write}
+concurrency: {group: football-postgame, cancel-in-progress: false}
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TZ: America/New_York
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Off-season skip
+        run: mo=$(date +%-m); if [ "$mo" -ge 3 ] && [ "$mo" -le 8 ]; then echo "OFFSEASON=1" >> "$GITHUB_ENV"; fi
+      - uses: actions/checkout@v4
+        if: env.OFFSEASON == ''
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        if: env.OFFSEASON == ''
+        with: {python-version: "3.13"}
+      - name: Find final games not graded yet
+        id: catchup
+        if: env.OFFSEASON == ''
+        run: |
+          S=$(date +%Y); [ "$(date +%-m)" -le 2 ] && S=$((S - 1))
+          W=$(python3 -c "import sys;sys.path.insert(0,'football');import weekly_schedule as WS;print(WS.fetch_scoreboard($S,0)[0])")
+          d=$RUNNER_TEMP/graded; mkdir -p "$d"
+          for w in "$W" "$((W - 1))"; do
+            ww=$(printf %02d "$w")
+            gh api "repos/$GITHUB_REPOSITORY/contents/football/results/week$ww/summary.json?ref=football-results" \
+              -H "Accept: application/vnd.github.raw" > "$d/week$ww.json" 2>/dev/null || rm -f "$d/week$ww.json"
+          done
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/football-grade.yml/runs?per_page=5" \
+            --jq '[.workflow_runs[] | {id, status, created_at}]' > "$RUNNER_TEMP/grade_runs.json"
+          python3 football/grade_catchup.py --season "$S" --week "$W" --summary-dir "$d" --runs "$RUNNER_TEMP/grade_runs.json"
+      - name: Start football-grade
+        if: env.OFFSEASON == '' && steps.catchup.outputs.dispatch == 'true'
+        env:
+          G_WEEK: ${{ steps.catchup.outputs.week }}
+          G_GAMES: ${{ steps.catchup.outputs.games }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/football-grade.yml/dispatches" \
+            -f ref=main -f "inputs[week]=$G_WEEK" -f "inputs[games]=$G_GAMES" -f "inputs[ncb_sync]=apply"
+          echo "started football-grade week=$G_WEEK games=$G_GAMES ncb_sync=apply"

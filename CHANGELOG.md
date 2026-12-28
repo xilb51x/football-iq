@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Dec 28 2026, ~6:45 AM ET (Claude): each game goes into NCB once it ends (grade_catchup 1.1, ncb_backfill 1.1)
+- James: "No it should be after each game ends" (not once a week) and "Then you can review the weeks data".
+- `football/grade_catchup.py` 1.1: due 3.5 h after kickoff (was 4 h), at most one dispatch per 40 min (was 120), `--week 0` = ESPN current week. New `.github/workflows/football-postgame.yml` runs it every 20 min from noon to 3 AM ET, covering the late-night hours football-weekly's ticks do not (SNF, MNF, late kicks).
+- `football-grade.yml`: new step backs each run's graded published lines up to NCB `backfill_lines` (`tools/ncb_backfill.py` 1.1 `--published`, source `published`) when ncb_sync=apply. So a game's lines and results land in NCB the same night.
+- `football-backfill.yml` (Tue 9:47 AM ET) stays as the weekly catch-up and now also adds every published week from football-results.
+- Weekly review: miss_review ("Why we missed") already runs on every grade run; the dashboard slip grader covers slips. Claude's Tuesday report reads both.
+- Tests: test_ncb_backfill 3 pass (new published rows), test_grade_catchup 5 pass.
+
 ## Dec 28 2026, ~1:00 AM ET (Claude): back up every rebuilt projection line into NCB (ncb_backfill 1.0)
 - James: "back data all data we can get into a database that should have been the entire time". NCB had our saved projections only for 2026 weeks 7, 8, 10-16.
 - New NCB footballdb table `backfill_lines` (created by SQL; schema in docs/NCB-SCHEMA.md). New `tools/ncb_backfill.py` 1.0 loads 38,029 rows: R23 walk-forward lines 2022-2026 with real results (7,409 / 7,572 / 7,665 / 7,278 / 5,745) and 2026 weeks 1-3 history-only lines (2,360). Idempotent by `row_key`.

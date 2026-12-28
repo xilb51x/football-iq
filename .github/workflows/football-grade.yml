@@ -9,6 +9,8 @@
 # SAFETY: grading happens in the runner's scratch copy of football.duckdb (state release is only READ here, never saved back: football-db.yml stays the
 # single writer). No retro-freeze, no --force-late, nothing frozen/marked late. A projection as-of at/after kickoff is never used.
 # ALERT: a failed run or a coverage gap writes `FOOTBALL ALERT: football-grade ...` (red run + NCB load_log row tbl=gh:grade-alert).
+# Dec 28 2026: football-postgame.yml (grade_catchup 1.1, every 20 min noon-3 AM ET) starts this run 3.5 h after kickoff once ESPN shows the game final, and each run
+# backs its graded lines up to NCB backfill_lines (tools/ncb_backfill.py --published).
 # SCHEDULE (GitHub cron is UTC; all slots are 3 AM / 10 AM ET in EST, Nov-Feb): Fri 3 AM (Thu games), Sat 3 AM (Fri games), Sun 3 AM (Sat games),
 # Mon 3 AM (Sun games), Tue 3 AM (MNF), Tue 10 AM + Wed 10 AM (nflverse lag / late stat corrections). Each run is idempotent (re-grades replace rows).
 # Scheduled workflows only fire from the default branch: this file does nothing on a schedule until it is merged to main.
@@ -139,6 +141,18 @@ jobs:
           if git diff --cached --quiet; then echo "no change to commit"; else
             git commit -q -m "football-grade: week(s) ${{ steps.weeks.outputs.weeks }} results (run $GITHUB_RUN_ID)" && git push -q origin football-results && echo "pushed results to football-results"
           fi
+      - name: "Back up this run's graded lines to NCB backfill_lines (tools/ncb_backfill.py 1.1, per game)"
+        # Dec 28 2026 (James: "it should be after each game ends"): football-postgame (grade_catchup 1.1) starts this workflow once a game
+        # is final, so each game's published lines and real results land in NCB right away. Football data only.
+        if: env.OFFSEASON == '' && always() && env.IN_NCB == 'apply'
+        continue-on-error: true
+        env:
+          WEEKS: "${{ steps.weeks.outputs.weeks }}"
+          NOCODEBACKEND_API_KEY: ${{ secrets.NCB_FOOTBALL_KEY }}
+          NCB_INSTANCE: ${{ secrets.NCB_FOOTBALL_INSTANCE }}
+        run: |
+          [ -d /tmp/grade_out/football/results ] || { echo "no grade output; NCB backup skipped"; exit 0; }
+          python3 tools/ncb_backfill.py --published /tmp/grade_out/football/results --weeks "$WEEKS" --mode apply
       - uses: actions/setup-node@v4
         if: env.OFFSEASON == '' && always()
         with: {node-version: "22"}
