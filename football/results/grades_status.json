@@ -1,5 +1,5 @@
 {
- "generated_at_et": "2026-12-28 13:29",
+ "generated_at_et": "2026-12-29 00:04",
  "note": "Post-game check: published pre-kickoff numbers vs what happened. Football metrics only.",
  "weeks": [
   {
@@ -22,7 +22,7 @@
     "2026_16_TEN_LV",
     "2026_16_WAS_MIN"
    ],
-   "last_graded_at_et": "2026-12-28 13:27",
+   "last_graded_at_et": "2026-12-29 00:04",
    "winner_right": "11/15",
    "totals": {
     "floor_hit": {
@@ -1417,7 +1417,7 @@
  "miss_review": {
   "version": "1.0",
   "week": 16,
-  "generated_at": "2026-12-28 13:29",
+  "generated_at": "2026-12-29 00:04",
   "n": 826,
   "below": 0.073,
   "above": 0.123,
