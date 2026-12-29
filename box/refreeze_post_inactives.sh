@@ -22,10 +22,13 @@ echo "+ $PY $ROOT/postinactives.py --window $W ${MANUAL:+--file $MANUAL} ${DRY:+
 TZ=America/New_York PYTHONHASHSEED=0 $PY "$ROOT/postinactives.py" --window "$W" ${MANUAL:+--file "$MANUAL"} ${DRY:+--dry-run} \
   || { echo "FAIL postinactives.py --window $W (nothing frozen for the failed step). If inactives are not out yet, wait and rerun."; exit 1; }
 if [ -z "${DRY:-}" ] && [ -n "${NOCODEBACKEND_API_KEY:-}" ] && [ -n "${NCB_INSTANCE:-}" ]; then
-  echo "+ sync_duckdb_to_ncb.py --apply --tables predictions_frozen,predictions_frozen_lines,inactives"
+  SEASON=$($PY -c "import json;d=json.load(open('$ROOT/week.json'));print(d.get('season') or 2026)")
+  echo "+ sync_duckdb_to_ncb.py --apply --tables predictions_frozen,predictions_frozen_lines,inactives --season $SEASON --week $CUR --max-seconds 240"
+  # Dec 28 2026 (MNF): this step re-sent every week's rows (34 min) and held the next pre-kickoff QB/lineup re-check until
+  # 7 min before kickoff. Current week only, 4-minute budget; the nightly sync still sends everything.
   # Dec 11 2026 (P0): the exit code was ignored, so 1,334 NCB write errors (run 48675341551) ended green. The freeze itself is
   # done and the slate must still go out, so mark the failure; publish_runner.sh pushes the slate and then exits red (alert fires).
-  if ! NCB_APPLY_CONFIRMED=1 $PY "$REPO/box/sync_duckdb_to_ncb.py" --apply --tables predictions_frozen,predictions_frozen_lines,inactives; then
+  if ! NCB_APPLY_CONFIRMED=1 timeout 300 $PY "$REPO/box/sync_duckdb_to_ncb.py" --apply --tables predictions_frozen,predictions_frozen_lines,inactives --season "$SEASON" --week "$CUR" --max-seconds 240; then
     echo "FOOTBALL ALERT: NCB sync failed after the $W freeze (window $W week $CUR); frozen locally, NCB copy incomplete"
     MARK=${NCB_FAIL_MARK:-/tmp/out/ncb_sync_failed}; mkdir -p "$(dirname "$MARK")"
     echo "window $W week $CUR $(date '+%F %T %Z')" >> "$MARK"

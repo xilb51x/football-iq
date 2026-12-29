@@ -15,6 +15,7 @@ run() { echo "+ $*"; [ -n "${DRY:-}" ] || "$@"; }
 # NCB sync failure marker (refreeze_post_inactives.sh writes it; checked after the slate push). Start each request clean.
 NCB_FAIL_MARK=${NCB_FAIL_MARK:-/tmp/out/ncb_sync_failed}; export NCB_FAIL_MARK
 mkdir -p "$(dirname "$NCB_FAIL_MARK")" && : > "$NCB_FAIL_MARK"
+rm -f /tmp/out/lineup_check.json   # Dec 28 2026: only this run's window check may be pushed
 # Dropped-game list (football/game_isolate.py) is per request too: a retry must not repeat an earlier try's drops.
 [ -n "${DRY:-}" ] || rm -f /tmp/out/dropped_games.txt /tmp/out/dropped_games.json
 # Nov 26 2026 (Week 12 outage): the Actions runner restores week.json from the inputs bundle, which was still week 11 on Wed 9 PM and
@@ -126,6 +127,11 @@ esac
 # Dec 21 2026 (game_isolate.py v1.0): games dropped from this run (one game's QB note, inactive list or roster gate
 # failed on its own) keep their previous numbers. The rest of the slate is pushed; the workflow's alert step reads this file.
 report_drops() { if [ -s /tmp/out/dropped_games.txt ]; then while IFS= read -r l; do echo "::warning title=Game not refreshed::$l"; echo "FOOTBALL ALERT: $l"; done < /tmp/out/dropped_games.txt; fi; }
+# Dec 28 2026 (MNF NYG@DET): push the window's starters/inactives check stamp every run, changed or not. The dashboard refuses
+# slips in the last 45 min before kickoff without a stamp under 20 min old. A failed push only alerts (slips then wait).
+if [ -z "${DRY:-}" ] && [ -z "${NO_PUSH:-}" ] && [ -f /tmp/out/lineup_check.json ]; then
+  SLATE_PUSH="$PUSH" python3 "$REPO/box/push_lineup_check.py" || echo "FOOTBALL ALERT: lineup check stamp not pushed"
+fi
 if [ -f /tmp/out/skip_push ]; then report_drops; echo "UNCHANGED: previous published slate kept (no push)"; echo "PUBLISH OK $ACT week $CUR (unchanged)"; exit 0; fi
 run /usr/bin/python3 /workspace/football-db/no_market_guard.py /workspace/football-db/football.duckdb || exit 1
 [ -n "${NO_PUSH:-}" ] || run python3 "$PUSH" --force || { echo "FAIL slate push"; exit 1; }

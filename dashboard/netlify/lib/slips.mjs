@@ -5,7 +5,8 @@
 // tests/max_combo_price_test.mjs.
 // Football metrics only: nothing here reads prices.
 
-export const SLIPS_LIB_VERSION = "1.1";   // 1.1 (Dec 22 2026): leg.model.chance_at carries the chance v2 points around the threshold
+export const SLIPS_LIB_VERSION = "1.2";   // 1.2 (Dec 28 2026): lineupGate - no slip in the last 45 min before kickoff unless starters/inactives were re-checked in the last 20 min
+// 1.1:   // 1.1 (Dec 22 2026): leg.model.chance_at carries the chance v2 points around the threshold
 
 import { isDistLineId, isPublishedPlayer, findExportLine, distExportReady, playerKey } from "./full_dist.mjs";
 
@@ -168,6 +169,38 @@ export function validateAgainstSlate(slip, slate, nowMs, status = null, dist = n
   return null;
 }
 
+
+// ---- 1.2 (Dec 28 2026, MNF NYG@DET): pre-kickoff lineup gate ----
+// The post-inactives window run re-checks starters (qb_reconfirm.py: ESPN starter flag, auto QB swap) and inactives, and
+// stamps football/lineup_check.json {games: {game_id: {checked_at}}} every run, changed or not (box/push_lineup_check.py).
+// On Dec 28 the last check before slips went in was 7:33 PM for an 8:15 PM kickoff; the 8:00 PM re-check was held up and
+// 26 slips were sent 8:05-8:11 PM on the 7:18 PM slate. From LINEUP_GATE_MIN before kickoff until kickoff, a leg's game must
+// have a check no older than LINEUP_FRESH_MIN, or the slip is refused (fail closed: no stamp = refused). After kickoff the
+// gate does not apply (in-game legs are James's rule, Nov 22). A starter change rebuilds the slate, so the old QB's line_ids
+// stop matching and validateAgainstSlate refuses them.
+export const LINEUP_GATE_MIN = 45;
+export const LINEUP_FRESH_MIN = 20;
+export function lineupGate(slip, slate, lineup, nowMs) {
+  const games = new Map((slate.games || []).map(g => [g.game_id, g]));
+  const done = new Set();
+  for (const l of slip.legs || []) {
+    if (done.has(l.game_id)) continue;
+    done.add(l.game_id);
+    const g = games.get(l.game_id);
+    if (!g) continue;                                   // validateAgainstSlate already refuses unknown games
+    const ko = kickoffMs(g.kickoff_et);
+    if (!Number.isFinite(ko) || nowMs >= ko || nowMs < ko - LINEUP_GATE_MIN * 60000) continue;
+    const st = lineup && lineup.games && lineup.games[l.game_id];
+    const at = st ? Date.parse(st.checked_at) : NaN;
+    const mins = Math.round((ko - nowMs) / 60000);
+    if (!Number.isFinite(at))
+      return `${g.away} @ ${g.home} kicks off in ${mins} min and its starters and inactives have not been re-checked yet; wait for the pre-game check`;
+    const age = Math.round((nowMs - at) / 60000);
+    if (nowMs - at > LINEUP_FRESH_MIN * 60000)
+      return `${g.away} @ ${g.home} kicks off in ${mins} min; starters and inactives were last checked ${age} min ago (limit ${LINEUP_FRESH_MIN}); wait for the next pre-game check`;
+  }
+  return null;
+}
 
 // ---- server-side model numbers (069b item 2): the page's model / model_p are never trusted ----
 const DEFAULT_CAL = { p_floor: 0.8, p_pred: 0.5, p_ceil: 0.15, n: 0 };

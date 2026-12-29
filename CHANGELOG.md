@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Dec 28 2026, ~9:30 PM ET (Claude): no slips near kickoff without a fresh starters check (slips lib 1.2, postinactives 2.1, sync 2.1)
+- James (MNF NYG@DET, Winston played over McCarthy): "this is why we have these checks before the game to avoid this type of failure".
+- What happened: the MNF window check ran at 7:33 PM (qb_reconfirm: no swap, inactives OK, slate unchanged). Its NCB sync then re-sent weeks 7-16 for 34 min, so the 8:00 PM re-check could not publish until 8:08. Slips sent 8:05-8:11 PM used the 7:18 PM slate, and nothing tied slip intake to how fresh the lineup check was.
+- `football/postinactives.py` 2.1 writes `/tmp/out/lineup_check.json` (checked_at per game) after every window's QB re-confirm and inactives check, changed or not. New `box/push_lineup_check.py` 1.0 merges it into Blobs `football/lineup_check.json`; `box/publish_runner.sh` pushes it every run, including the unchanged path.
+- `dashboard/netlify/lib/slips.mjs` 1.2 `lineupGate`: from 45 min before kickoff until kickoff, a slip is refused (422, code lineup_not_checked) unless its games were re-checked in the last 20 min. No stamp = refused. In-game legs are not gated. A QB swap rebuilds the slate, so old-QB line_ids stop matching.
+- `box/sync_duckdb_to_ncb.py` 2.1: `--season/--week` scope and `--max-seconds` budget; `refreeze_post_inactives.sh` syncs only the current week, 240 s budget, 300 s timeout, so a window sync can no longer delay the next check.
+- Deploy order: box files first (stamp starts landing), then the dashboard. Tests: lineup_gate_test 9, test_sync_week_scope 1, test_sync_duckdb_ncb_inactives 4, slip tests all pass.
+
 ## Dec 28 2026, ~6:45 AM ET (Claude): each game goes into NCB once it ends (grade_catchup 1.1, ncb_backfill 1.1)
 - James: "No it should be after each game ends" (not once a week) and "Then you can review the weeks data".
 - `football/grade_catchup.py` 1.1: due 3.5 h after kickoff (was 4 h), at most one dispatch per 40 min (was 120), `--week 0` = ESPN current week. New `.github/workflows/football-postgame.yml` runs it every 20 min from noon to 3 AM ET, covering the late-night hours football-weekly's ticks do not (SNF, MNF, late kicks).
