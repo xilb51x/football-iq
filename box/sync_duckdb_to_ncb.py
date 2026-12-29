@@ -15,6 +15,10 @@ Rows are converted for NCB: booleans -> 0/1, timestamps -> ISO text, NaN -> null
 v2.0 (2026-12-18): text in a VARCHAR(N) column (types from ncb/tables.json) is cut to N characters, ending in
 "...", before hashing and sending, and a TRUNC line says which row and column. This fixes the Dec 14 MNF freeze sync
 error "Data too long for column 'note'" on predictions_frozen (note is VARCHAR(255)). DuckDB keeps the full text.
+v2.1 (2026-12-28, MNF): --season/--week send only that week's rows, and --max-seconds stops sending after a time budget
+(the rest is left for the next run; not an error). On Actions the state file does not persist, so a window freeze
+re-sent every week's frozen lines: the Dec 28 MNF window spent 34 min here (3,740 rows, weeks 7-16) and the 8:00 PM
+pre-kickoff QB/lineup re-check waited behind it until 8:08 PM. refreeze_post_inactives.sh now syncs the current week only.
 The no-market guard (football-db/no_market_guard.py banned()) runs on every column name first; any hit aborts.
 After a successful --apply it writes one load_log row (tbl = box:sync) that the Notte nightly uses as freshness."""
 import os, re, sys, json, math, hashlib, argparse, datetime, pathlib
@@ -27,7 +31,7 @@ DB = os.environ.get("FOOTBALL_DB", "/workspace/football-db/football.duckdb")
 STATE = pathlib.Path(os.environ.get("SYNC_STATE", str(HERE / "state" / "ncb_sync_state.json")))
 DEFS = json.load(open(REPO / "ncb" / "tables.json"))["tables"]
 TEXT_MAX = 60000
-SYNC_VERSION = "2.0"
+SYNC_VERSION = "2.1"
 _VARCHAR = re.compile(r"^\s*VARCHAR\s*\(\s*(\d+)\s*\)", re.I)
 
 
@@ -121,10 +125,28 @@ def natural_upsert(ncb, table, fields, rec, idx):
     ncb._req("POST", f"/create/{table}", body=rec); return "created"
 
 
+def in_scope(r, season=None, week=None):
+    """v2.1: True when the row matches --season/--week. A table without that column is not filtered on it."""
+    for col, want in (("season", season), ("week", week)):
+        if want is None or col not in r:
+            continue
+        try:
+            if int(r[col]) != int(want):
+                return False
+        except (TypeError, ValueError):
+            return False
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--apply", action="store_true"); ap.add_argument("--tables")
+    ap.add_argument("--season", type=int, help="only rows of this season (tables with a season column)")
+    ap.add_argument("--week", type=int, help="only rows of this week (tables with a week column)")
+    ap.add_argument("--max-seconds", type=float, default=0, help="stop sending after this many seconds (0 = no limit)")
     a = ap.parse_args()
+    import time as _time
+    t0 = _time.time()
     print(f"sync_duckdb_to_ncb v{SYNC_VERSION}")
     import duckdb
     con = duckdb.connect(DB, read_only=True)
@@ -143,8 +165,12 @@ def main():
         except Exception as e:
             print(f"  ERROR {t}: could not read the NCB index ({str(e)[:200]})"); total["errors"] += 1
             print(f"APPLY {t}: 0 to send, 0 unchanged, 1 errors"); continue
-        ch = un = er = 0
+        ch = un = er = de = 0
         for r in rows_for(con, t, d):
+            if not in_scope(r, a.season, a.week):
+                continue
+            if a.max_seconds and _time.time() - t0 >= a.max_seconds:
+                de += 1; continue
             k = str(r[key]); h = hashlib.sha1(json.dumps(r, sort_keys=True, default=str).encode()).hexdigest()
             if st.get(k) == h:
                 un += 1; continue
@@ -160,7 +186,7 @@ def main():
                 er += 1; print(f"  ERROR {t} {k}: {str(e)[:200]}")
         if a.apply:
             STATE.parent.mkdir(parents=True, exist_ok=True); STATE.write_text(json.dumps(state))   # checkpoint per table
-        print(f"{'APPLY' if a.apply else 'DRY'} {t}: {ch} to send, {un} unchanged, {er} errors")
+        print(f"{'APPLY' if a.apply else 'DRY'} {t}: {ch} to send, {un} unchanged, {er} errors" + (f", {de} left for the next run (time budget)" if de else ""))
         total["changed"] += ch; total["unchanged"] += un; total["errors"] += er
     if a.apply and total["errors"] == 0:
         ts = datetime.datetime.now().astimezone().replace(microsecond=0).isoformat()

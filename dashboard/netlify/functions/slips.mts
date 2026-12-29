@@ -9,7 +9,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { getStore } from "@netlify/blobs";
 import { gate, json } from "../lib/auth.mjs";
-import { SLATE_KEY, validateShape, validateAgainstSlate, applySlateModel, publicSlip, publicSlipList, parseListLimit, parseIdList, kickoffMs, slipSignature, DUP_WINDOW_MS } from "../lib/slips.mjs";
+import { SLATE_KEY, validateShape, validateAgainstSlate, lineupGate, applySlateModel, publicSlip, publicSlipList, parseListLimit, parseIdList, kickoffMs, slipSignature, DUP_WINDOW_MS } from "../lib/slips.mjs";
 import { loadFullDist } from "../lib/full_dist.mjs";
 import { createHash } from "node:crypto";
 import { ESPN_SCOREBOARD, statusFromScoreboard } from "../lib/game_status.mjs";
@@ -89,6 +89,11 @@ export default async (req: Request, context: Context) => {
   const started = body.legs.some((l: any) => { const t = kickoffMs(games.get(l.game_id)?.kickoff_et); return Number.isFinite(t) && now >= t; });
   const bad2 = validateAgainstSlate(body, slate, now, started ? await scoreboardStatus(slate) : null, dist);
   if (bad2) return json({ error: bad2 }, 422);
+  // 1.2 (Dec 28 2026): pre-kickoff lineup gate (football/lineup_check.json, written by every post-inactives window run).
+  let lineup: any = null;
+  try { const lr = await football.get("lineup_check.json"); lineup = lr === null ? null : JSON.parse(lr); } catch { lineup = null; }
+  const bad3 = lineupGate(body, slate, lineup, now);
+  if (bad3) return json({ error: bad3, code: "lineup_not_checked" }, 422);
   try { applySlateModel(body, slate, dist); }
   catch (e: any) { return json({ error: String(e?.message || e) }, 422); }
 
