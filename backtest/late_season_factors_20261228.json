@@ -1,0 +1,4425 @@
+{
+ "version": "1.0",
+ "stakes_version": "1.0",
+ "status_counts": {
+  "2021": {
+   "12": {
+    "alive": 22,
+    "must_win": 6,
+    "out": 4
+   },
+   "13": {
+    "alive": 22,
+    "must_win": 5,
+    "out": 5
+   },
+   "14": {
+    "clinched": 1,
+    "alive": 25,
+    "must_win": 2,
+    "out": 4
+   },
+   "15": {
+    "clinched": 2,
+    "alive": 17,
+    "must_win": 8,
+    "out": 5
+   },
+   "16": {
+    "alive": 14,
+    "must_win": 8,
+    "out": 8,
+    "clinched": 2
+   },
+   "17": {
+    "clinched": 6,
+    "alive": 7,
+    "must_win": 10,
+    "out": 9
+   },
+   "18": {
+    "clinched": 11,
+    "out": 15,
+    "must_win": 6
+   }
+  },
+  "2022": {
+   "12": {
+    "alive": 29,
+    "out": 2,
+    "must_win": 1
+   },
+   "13": {
+    "alive": 25,
+    "out": 3,
+    "must_win": 4
+   },
+   "14": {
+    "out": 5,
+    "alive": 24,
+    "must_win": 2,
+    "clinched": 1
+   },
+   "15": {
+    "out": 7,
+    "alive": 18,
+    "clinched": 2,
+    "must_win": 5
+   },
+   "16": {
+    "out": 8,
+    "alive": 12,
+    "clinched": 7,
+    "must_win": 5
+   },
+   "17": {
+    "out": 9,
+    "clinched": 8,
+    "must_win": 7,
+    "alive": 8
+   },
+   "18": {
+    "out": 13,
+    "clinched": 9,
+    "must_win": 7,
+    "locked": 2,
+    "alive": 1
+   }
+  },
+  "2023": {
+   "12": {
+    "out": 3,
+    "must_win": 4,
+    "alive": 25
+   },
+   "13": {
+    "out": 3,
+    "alive": 27,
+    "must_win": 2
+   },
+   "14": {
+    "out": 6,
+    "must_win": 7,
+    "alive": 19
+   },
+   "15": {
+    "out": 5,
+    "must_win": 9,
+    "alive": 16,
+    "clinched": 2
+   },
+   "16": {
+    "out": 7,
+    "alive": 13,
+    "clinched": 3,
+    "must_win": 9
+   },
+   "17": {
+    "out": 8,
+    "alive": 4,
+    "clinched": 7,
+    "must_win": 13
+   },
+   "18": {
+    "out": 10,
+    "must_win": 9,
+    "locked": 3,
+    "alive": 5,
+    "clinched": 5
+   }
+  },
+  "2024": {
+   "12": {
+    "alive": 30,
+    "out": 2
+   },
+   "13": {
+    "alive": 28,
+    "out": 4
+   },
+   "14": {
+    "must_win": 2,
+    "alive": 19,
+    "clinched": 3,
+    "out": 8
+   },
+   "15": {
+    "alive": 15,
+    "clinched": 4,
+    "out": 9,
+    "must_win": 4
+   },
+   "16": {
+    "alive": 12,
+    "must_win": 2,
+    "clinched": 7,
+    "out": 11
+   },
+   "17": {
+    "out": 13,
+    "must_win": 4,
+    "clinched": 9,
+    "alive": 6
+   },
+   "18": {
+    "out": 14,
+    "must_win": 6,
+    "clinched": 7,
+    "locked": 4,
+    "alive": 1
+   }
+  },
+  "2025": {
+   "12": {
+    "alive": 25,
+    "out": 7
+   },
+   "13": {
+    "out": 8,
+    "alive": 21,
+    "must_win": 3
+   },
+   "14": {
+    "out": 10,
+    "must_win": 4,
+    "alive": 18
+   },
+   "15": {
+    "out": 11,
+    "alive": 20,
+    "must_win": 1
+   },
+   "16": {
+    "out": 13,
+    "alive": 16,
+    "must_win": 2,
+    "clinched": 1
+   },
+   "17": {
+    "out": 14,
+    "alive": 7,
+    "clinched": 10,
+    "must_win": 1
+   },
+   "18": {
+    "out": 16,
+    "must_win": 2,
+    "clinched": 10,
+    "alive": 2,
+    "locked": 2
+   }
+  },
+  "2026": {
+   "12": {
+    "out": 4,
+    "alive": 25,
+    "must_win": 3
+   },
+   "13": {
+    "out": 5,
+    "alive": 26,
+    "must_win": 1
+   },
+   "14": {
+    "out": 7,
+    "alive": 24,
+    "clinched": 1
+   },
+   "15": {
+    "out": 10,
+    "clinched": 2,
+    "alive": 18,
+    "must_win": 2
+   },
+   "16": {
+    "out": 13,
+    "clinched": 4,
+    "alive": 12,
+    "must_win": 3
+   },
+   "17": {
+    "out": 14,
+    "clinched": 7,
+    "alive": 8,
+    "must_win": 3
+   },
+   "18": {
+    "out": 14,
+    "clinched": 7,
+    "alive": 8,
+    "must_win": 3
+   }
+  }
+ },
+ "A_snap_usage": {
+  "status": {
+   "alive": {
+    "starter_games": 5586,
+    "snap_share_vs_usual": 0.915,
+    "under_half_usual": 0.088
+   },
+   "clinched": {
+    "starter_games": 388,
+    "snap_share_vs_usual": 0.873,
+    "under_half_usual": 0.126
+   },
+   "locked": {
+    "starter_games": 35,
+    "snap_share_vs_usual": 0.214,
+    "under_half_usual": 0.829
+   },
+   "must_win": {
+    "starter_games": 530,
+    "snap_share_vs_usual": 0.909,
+    "under_half_usual": 0.096
+   },
+   "out": {
+    "starter_games": 971,
+    "snap_share_vs_usual": 0.866,
+    "under_half_usual": 0.14
+   }
+  },
+  "status_wk18": {
+   "alive": {
+    "starter_games": 25,
+    "snap_share_vs_usual": 0.745,
+    "under_half_usual": 0.32
+   },
+   "clinched": {
+    "starter_games": 133,
+    "snap_share_vs_usual": 0.718,
+    "under_half_usual": 0.271
+   },
+   "locked": {
+    "starter_games": 35,
+    "snap_share_vs_usual": 0.214,
+    "under_half_usual": 0.829
+   },
+   "must_win": {
+    "starter_games": 80,
+    "snap_share_vs_usual": 0.866,
+    "under_half_usual": 0.138
+   },
+   "out": {
+    "starter_games": 196,
+    "snap_share_vs_usual": 0.855,
+    "under_half_usual": 0.133
+   }
+  },
+  "status_wk4_17": {
+   "alive": {
+    "starter_games": 5561,
+    "snap_share_vs_usual": 0.916,
+    "under_half_usual": 0.087
+   },
+   "clinched": {
+    "starter_games": 255,
+    "snap_share_vs_usual": 0.954,
+    "under_half_usual": 0.051
+   },
+   "must_win": {
+    "starter_games": 450,
+    "snap_share_vs_usual": 0.917,
+    "under_half_usual": 0.089
+   },
+   "out": {
+    "starter_games": 775,
+    "snap_share_vs_usual": 0.869,
+    "under_half_usual": 0.142
+   }
+  },
+  "locked_examples": {
+   "2022 wk18 NYG": 6,
+   "2022 wk18 TB": 2,
+   "2023 wk18 BAL": 3,
+   "2023 wk18 CLE": 3,
+   "2023 wk18 SF": 5,
+   "2024 wk18 BUF": 1,
+   "2024 wk18 HOU": 2,
+   "2024 wk18 KC": 3,
+   "2024 wk18 PHI": 4
+  }
+ },
+ "B_model_misses_2022_2025": {
+  "all": {
+   "all": {
+    "n": 29924,
+    "mean_z": 0.196,
+    "t": 9.24,
+    "actual_vs_center": 1.026
+   }
+  },
+  "backup_qb": {
+   "no": {
+    "n": 26753,
+    "mean_z": 0.21,
+    "t": 9.44,
+    "actual_vs_center": 1.03
+   },
+   "yes": {
+    "n": 3171,
+    "mean_z": 0.076,
+    "t": 1.09,
+    "actual_vs_center": 0.989
+   }
+  },
+  "backup_qb x family": {
+   "pass": {
+    "n": 255,
+    "mean_z": -0.861,
+    "t": -3.98,
+    "actual_vs_center": 0.881
+   },
+   "rec": {
+    "n": 1950,
+    "mean_z": -0.001,
+    "t": -0.01,
+    "actual_vs_center": 0.977
+   },
+   "rush": {
+    "n": 966,
+    "mean_z": 0.477,
+    "t": 3.3,
+    "actual_vs_center": 1.063
+   }
+  },
+  "cold25": {
+   "no": {
+    "n": 29167,
+    "mean_z": 0.2,
+    "t": 9.29,
+    "actual_vs_center": 1.027
+   },
+   "yes": {
+    "n": 757,
+    "mean_z": 0.046,
+    "t": 0.36,
+    "actual_vs_center": 0.991
+   }
+  },
+  "cold25 x family": {
+   "pass": {
+    "n": 126,
+    "mean_z": -0.406,
+    "t": -1.56,
+    "actual_vs_center": 0.944
+   },
+   "rec": {
+    "n": 430,
+    "mean_z": 0.047,
+    "t": 0.28,
+    "actual_vs_center": 1.0
+   },
+   "rush": {
+    "n": 201,
+    "mean_z": 0.326,
+    "t": 1.2,
+    "actual_vs_center": 1.042
+   }
+  },
+  "interim_coach": {
+   "no": {
+    "n": 29334,
+    "mean_z": 0.193,
+    "t": 9.04,
+    "actual_vs_center": 1.026
+   },
+   "yes": {
+    "n": 590,
+    "mean_z": 0.321,
+    "t": 2.0,
+    "actual_vs_center": 1.053
+   }
+  },
+  "interim_coach x family": {
+   "pass": {
+    "n": 84,
+    "mean_z": -0.195,
+    "t": -0.57,
+    "actual_vs_center": 0.973
+   },
+   "rec": {
+    "n": 338,
+    "mean_z": 0.04,
+    "t": 0.2,
+    "actual_vs_center": 0.992
+   },
+   "rush": {
+    "n": 168,
+    "mean_z": 1.145,
+    "t": 3.2,
+    "actual_vs_center": 1.197
+   }
+  },
+  "opponent status": {
+   "alive": {
+    "n": 22414,
+    "mean_z": 0.213,
+    "t": 8.78,
+    "actual_vs_center": 1.031
+   },
+   "clinched": {
+    "n": 1530,
+    "mean_z": 0.253,
+    "t": 2.62,
+    "actual_vs_center": 1.032
+   },
+   "locked": {
+    "n": 165,
+    "mean_z": 0.358,
+    "t": 1.33,
+    "actual_vs_center": 1.04
+   },
+   "must_win": {
+    "n": 1983,
+    "mean_z": 0.145,
+    "t": 1.75,
+    "actual_vs_center": 1.023
+   },
+   "out": {
+    "n": 3832,
+    "mean_z": 0.093,
+    "t": 1.5,
+    "actual_vs_center": 0.997
+   }
+  },
+  "status": {
+   "alive": {
+    "n": 22558,
+    "mean_z": 0.181,
+    "t": 7.46,
+    "actual_vs_center": 1.026
+   },
+   "clinched": {
+    "n": 1613,
+    "mean_z": 0.152,
+    "t": 1.61,
+    "actual_vs_center": 1.004
+   },
+   "locked": {
+    "n": 115,
+    "mean_z": 0.103,
+    "t": 0.19,
+    "actual_vs_center": 0.858
+   },
+   "must_win": {
+    "n": 2060,
+    "mean_z": 0.262,
+    "t": 3.32,
+    "actual_vs_center": 1.046
+   },
+   "out": {
+    "n": 3578,
+    "mean_z": 0.277,
+    "t": 4.39,
+    "actual_vs_center": 1.032
+   }
+  },
+  "status x family": {
+   "alive pass": {
+    "n": 3594,
+    "mean_z": 0.022,
+    "t": 0.42,
+    "actual_vs_center": 1.003
+   },
+   "alive rec": {
+    "n": 12844,
+    "mean_z": 0.197,
+    "t": 6.16,
+    "actual_vs_center": 1.046
+   },
+   "alive rush": {
+    "n": 6120,
+    "mean_z": 0.241,
+    "t": 4.77,
+    "actual_vs_center": 1.037
+   },
+   "clinched pass": {
+    "n": 261,
+    "mean_z": -0.222,
+    "t": -1.08,
+    "actual_vs_center": 0.97
+   },
+   "clinched rec": {
+    "n": 884,
+    "mean_z": 0.2,
+    "t": 1.69,
+    "actual_vs_center": 1.042
+   },
+   "clinched rush": {
+    "n": 468,
+    "mean_z": 0.271,
+    "t": 1.32,
+    "actual_vs_center": 1.013
+   },
+   "locked pass": {
+    "n": 9,
+    "mean_z": -4.275,
+    "t": -3.06,
+    "actual_vs_center": 0.516
+   },
+   "locked rec": {
+    "n": 64,
+    "mean_z": -0.403,
+    "t": -0.94,
+    "actual_vs_center": 0.807
+   },
+   "locked rush": {
+    "n": 42,
+    "mean_z": 1.813,
+    "t": 1.47,
+    "actual_vs_center": 1.125
+   },
+   "must_win pass": {
+    "n": 294,
+    "mean_z": 0.189,
+    "t": 1.12,
+    "actual_vs_center": 1.019
+   },
+   "must_win rec": {
+    "n": 1178,
+    "mean_z": 0.225,
+    "t": 2.1,
+    "actual_vs_center": 1.06
+   },
+   "must_win rush": {
+    "n": 588,
+    "mean_z": 0.375,
+    "t": 2.45,
+    "actual_vs_center": 1.066
+   },
+   "out pass": {
+    "n": 537,
+    "mean_z": -0.362,
+    "t": -2.38,
+    "actual_vs_center": 0.949
+   },
+   "out rec": {
+    "n": 2072,
+    "mean_z": 0.275,
+    "t": 3.42,
+    "actual_vs_center": 1.062
+   },
+   "out rush": {
+    "n": 969,
+    "mean_z": 0.635,
+    "t": 4.86,
+    "actual_vs_center": 1.103
+   }
+  },
+  "week": {
+   "17": {
+    "n": 2149,
+    "mean_z": 0.163,
+    "t": 2.03,
+    "actual_vs_center": 1.019
+   },
+   "18": {
+    "n": 1949,
+    "mean_z": 0.125,
+    "t": 1.35,
+    "actual_vs_center": 0.984
+   },
+   "4-16": {
+    "n": 25826,
+    "mean_z": 0.204,
+    "t": 9.03,
+    "actual_vs_center": 1.03
+   }
+  },
+  "week 18 status": {
+   "alive": {
+    "n": 143,
+    "mean_z": -0.14,
+    "t": -0.47,
+    "actual_vs_center": 0.989
+   },
+   "clinched": {
+    "n": 521,
+    "mean_z": -0.407,
+    "t": -2.19,
+    "actual_vs_center": 0.865
+   },
+   "locked": {
+    "n": 115,
+    "mean_z": 0.103,
+    "t": 0.19,
+    "actual_vs_center": 0.858
+   },
+   "must_win": {
+    "n": 412,
+    "mean_z": 0.67,
+    "t": 3.51,
+    "actual_vs_center": 1.112
+   },
+   "out": {
+    "n": 758,
+    "mean_z": 0.248,
+    "t": 1.78,
+    "actual_vs_center": 1.02
+   }
+  },
+  "wind15": {
+   "no": {
+    "n": 28041,
+    "mean_z": 0.212,
+    "t": 9.7,
+    "actual_vs_center": 1.03
+   },
+   "yes": {
+    "n": 1883,
+    "mean_z": -0.048,
+    "t": -0.56,
+    "actual_vs_center": 0.972
+   }
+  },
+  "wind15 x family": {
+   "pass": {
+    "n": 294,
+    "mean_z": -0.704,
+    "t": -3.61,
+    "actual_vs_center": 0.908
+   },
+   "rec": {
+    "n": 1052,
+    "mean_z": -0.135,
+    "t": -1.24,
+    "actual_vs_center": 0.954
+   },
+   "rush": {
+    "n": 537,
+    "mean_z": 0.481,
+    "t": 2.66,
+    "actual_vs_center": 1.061
+   }
+  }
+ },
+ "B_model_misses_2026": {
+  "all": {
+   "all": {
+    "n": 6399,
+    "mean_z": 0.275,
+    "t": 5.98,
+    "actual_vs_center": 1.043
+   }
+  },
+  "backup_qb": {
+   "no": {
+    "n": 5813,
+    "mean_z": 0.297,
+    "t": 6.15,
+    "actual_vs_center": 1.045
+   },
+   "yes": {
+    "n": 586,
+    "mean_z": 0.053,
+    "t": 0.36,
+    "actual_vs_center": 1.017
+   }
+  },
+  "backup_qb x family": {
+   "pass": {
+    "n": 30,
+    "mean_z": -0.293,
+    "t": -0.39,
+    "actual_vs_center": 0.992
+   },
+   "rec": {
+    "n": 373,
+    "mean_z": -0.036,
+    "t": -0.2,
+    "actual_vs_center": 0.988
+   },
+   "rush": {
+    "n": 183,
+    "mean_z": 0.289,
+    "t": 1.05,
+    "actual_vs_center": 1.055
+   }
+  },
+  "cold25": {
+   "no": {
+    "n": 6399,
+    "mean_z": 0.275,
+    "t": 5.98,
+    "actual_vs_center": 1.043
+   }
+  },
+  "interim_coach": {
+   "no": {
+    "n": 6399,
+    "mean_z": 0.275,
+    "t": 5.98,
+    "actual_vs_center": 1.043
+   }
+  },
+  "opponent status": {
+   "alive": {
+    "n": 5283,
+    "mean_z": 0.267,
+    "t": 5.28,
+    "actual_vs_center": 1.043
+   },
+   "clinched": {
+    "n": 153,
+    "mean_z": 0.803,
+    "t": 2.74,
+    "actual_vs_center": 1.154
+   },
+   "must_win": {
+    "n": 161,
+    "mean_z": 0.177,
+    "t": 0.61,
+    "actual_vs_center": 1.022
+   },
+   "out": {
+    "n": 802,
+    "mean_z": 0.246,
+    "t": 1.89,
+    "actual_vs_center": 1.026
+   }
+  },
+  "status": {
+   "alive": {
+    "n": 5311,
+    "mean_z": 0.24,
+    "t": 4.8,
+    "actual_vs_center": 1.038
+   },
+   "clinched": {
+    "n": 147,
+    "mean_z": 0.225,
+    "t": 0.82,
+    "actual_vs_center": 1.07
+   },
+   "must_win": {
+    "n": 157,
+    "mean_z": 0.763,
+    "t": 2.36,
+    "actual_vs_center": 1.145
+   },
+   "out": {
+    "n": 784,
+    "mean_z": 0.424,
+    "t": 3.08,
+    "actual_vs_center": 1.057
+   }
+  },
+  "status x family": {
+   "alive pass": {
+    "n": 825,
+    "mean_z": 0.116,
+    "t": 1.08,
+    "actual_vs_center": 1.013
+   },
+   "alive rec": {
+    "n": 3039,
+    "mean_z": 0.262,
+    "t": 3.95,
+    "actual_vs_center": 1.067
+   },
+   "alive rush": {
+    "n": 1447,
+    "mean_z": 0.263,
+    "t": 2.58,
+    "actual_vs_center": 1.041
+   },
+   "clinched pass": {
+    "n": 18,
+    "mean_z": 0.9,
+    "t": 1.65,
+    "actual_vs_center": 1.104
+   },
+   "clinched rec": {
+    "n": 82,
+    "mean_z": 0.478,
+    "t": 1.24,
+    "actual_vs_center": 1.175
+   },
+   "clinched rush": {
+    "n": 47,
+    "mean_z": -0.476,
+    "t": -1.01,
+    "actual_vs_center": 0.952
+   },
+   "must_win pass": {
+    "n": 21,
+    "mean_z": -0.674,
+    "t": -1.07,
+    "actual_vs_center": 0.895
+   },
+   "must_win rec": {
+    "n": 93,
+    "mean_z": 0.09,
+    "t": 0.27,
+    "actual_vs_center": 1.028
+   },
+   "must_win rush": {
+    "n": 43,
+    "mean_z": 2.921,
+    "t": 3.68,
+    "actual_vs_center": 1.555
+   },
+   "out pass": {
+    "n": 96,
+    "mean_z": -0.318,
+    "t": -0.88,
+    "actual_vs_center": 0.954
+   },
+   "out rec": {
+    "n": 444,
+    "mean_z": 0.479,
+    "t": 2.63,
+    "actual_vs_center": 1.119
+   },
+   "out rush": {
+    "n": 244,
+    "mean_z": 0.614,
+    "t": 2.42,
+    "actual_vs_center": 1.1
+   }
+  },
+  "week": {
+   "4-16": {
+    "n": 6399,
+    "mean_z": 0.275,
+    "t": 5.98,
+    "actual_vs_center": 1.043
+   }
+  },
+  "wind15": {
+   "no": {
+    "n": 6399,
+    "mean_z": 0.275,
+    "t": 5.98,
+    "actual_vs_center": 1.043
+   }
+  }
+ },
+ "C_walk_forward_2026": {
+  "none": {
+   "brier": {
+    "alive": {
+     "brier": 0.1252,
+     "n": 67737
+    },
+    "all": {
+     "brier": 0.1272,
+     "n": 80655
+    },
+    "clinched": {
+     "brier": 0.1206,
+     "n": 1845
+    },
+    "must_win": {
+     "brier": 0.1407,
+     "n": 1922
+    },
+    "out": {
+     "brier": 0.1409,
+     "n": 9151
+    },
+    "stakes teams": {
+     "brier": 0.138,
+     "n": 12918
+    }
+   },
+   "tiers": {
+    "alive High": {
+     "n": 43112,
+     "hit": 0.919,
+     "model": 0.917
+    },
+    "alive Low": {
+     "n": 20868,
+     "hit": 0.421,
+     "model": 0.423
+    },
+    "alive Medium": {
+     "n": 20584,
+     "hit": 0.671,
+     "model": 0.67
+    },
+    "alive over High": {
+     "n": 16660,
+     "hit": 0.918,
+     "model": 0.915
+    },
+    "alive over Low": {
+     "n": 10880,
+     "hit": 0.419,
+     "model": 0.42
+    },
+    "alive over Medium": {
+     "n": 9271,
+     "hit": 0.668,
+     "model": 0.666
+    },
+    "alive under High": {
+     "n": 26452,
+     "hit": 0.92,
+     "model": 0.918
+    },
+    "alive under Low": {
+     "n": 9988,
+     "hit": 0.424,
+     "model": 0.426
+    },
+    "alive under Medium": {
+     "n": 11313,
+     "hit": 0.673,
+     "model": 0.673
+    },
+    "all High": {
+     "n": 50982,
+     "hit": 0.917,
+     "model": 0.916
+    },
+    "all Low": {
+     "n": 25139,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "all Medium": {
+     "n": 24798,
+     "hit": 0.67,
+     "model": 0.67
+    },
+    "clinched High": {
+     "n": 1147,
+     "hit": 0.929,
+     "model": 0.914
+    },
+    "clinched Low": {
+     "n": 575,
+     "hit": 0.426,
+     "model": 0.422
+    },
+    "clinched Medium": {
+     "n": 592,
+     "hit": 0.674,
+     "model": 0.669
+    },
+    "clinched over High": {
+     "n": 442,
+     "hit": 0.95,
+     "model": 0.914
+    },
+    "clinched over Low": {
+     "n": 301,
+     "hit": 0.432,
+     "model": 0.418
+    },
+    "clinched over Medium": {
+     "n": 265,
+     "hit": 0.691,
+     "model": 0.664
+    },
+    "clinched under High": {
+     "n": 705,
+     "hit": 0.916,
+     "model": 0.914
+    },
+    "clinched under Low": {
+     "n": 274,
+     "hit": 0.42,
+     "model": 0.426
+    },
+    "clinched under Medium": {
+     "n": 327,
+     "hit": 0.661,
+     "model": 0.673
+    },
+    "must_win High": {
+     "n": 1178,
+     "hit": 0.898,
+     "model": 0.912
+    },
+    "must_win Low": {
+     "n": 632,
+     "hit": 0.435,
+     "model": 0.422
+    },
+    "must_win Medium": {
+     "n": 623,
+     "hit": 0.645,
+     "model": 0.67
+    },
+    "must_win over High": {
+     "n": 447,
+     "hit": 0.942,
+     "model": 0.912
+    },
+    "must_win over Low": {
+     "n": 331,
+     "hit": 0.45,
+     "model": 0.419
+    },
+    "must_win over Medium": {
+     "n": 281,
+     "hit": 0.68,
+     "model": 0.668
+    },
+    "must_win under High": {
+     "n": 731,
+     "hit": 0.871,
+     "model": 0.912
+    },
+    "must_win under Low": {
+     "n": 301,
+     "hit": 0.419,
+     "model": 0.425
+    },
+    "must_win under Medium": {
+     "n": 342,
+     "hit": 0.617,
+     "model": 0.672
+    },
+    "out High": {
+     "n": 5545,
+     "hit": 0.898,
+     "model": 0.911
+    },
+    "out Low": {
+     "n": 3064,
+     "hit": 0.42,
+     "model": 0.423
+    },
+    "out Medium": {
+     "n": 2999,
+     "hit": 0.669,
+     "model": 0.671
+    },
+    "out over High": {
+     "n": 2128,
+     "hit": 0.896,
+     "model": 0.91
+    },
+    "out over Low": {
+     "n": 1616,
+     "hit": 0.431,
+     "model": 0.419
+    },
+    "out over Medium": {
+     "n": 1315,
+     "hit": 0.686,
+     "model": 0.666
+    },
+    "out under High": {
+     "n": 3417,
+     "hit": 0.898,
+     "model": 0.911
+    },
+    "out under Low": {
+     "n": 1448,
+     "hit": 0.408,
+     "model": 0.428
+    },
+    "out under Medium": {
+     "n": 1684,
+     "hit": 0.655,
+     "model": 0.674
+    },
+    "pool wk13+ High": {
+     "n": 17636,
+     "hit": 0.914,
+     "model": 0.914
+    },
+    "pool wk13+ Low": {
+     "n": 9049,
+     "hit": 0.42,
+     "model": 0.423
+    },
+    "pool wk13+ Medium": {
+     "n": 8881,
+     "hit": 0.672,
+     "model": 0.67
+    },
+    "pool wk13+ kept by rules v1 High": {
+     "n": 17202,
+     "hit": 0.915,
+     "model": 0.914
+    },
+    "pool wk13+ kept by rules v1 Low": {
+     "n": 9049,
+     "hit": 0.42,
+     "model": 0.423
+    },
+    "pool wk13+ kept by rules v1 Medium": {
+     "n": 8648,
+     "hit": 0.675,
+     "model": 0.67
+    },
+    "pool wk13+ kept by rules v1 + out rule High": {
+     "n": 16228,
+     "hit": 0.923,
+     "model": 0.92
+    },
+    "pool wk13+ kept by rules v1 + out rule Low": {
+     "n": 9049,
+     "hit": 0.42,
+     "model": 0.423
+    },
+    "pool wk13+ kept by rules v1 + out rule Medium": {
+     "n": 8648,
+     "hit": 0.675,
+     "model": 0.67
+    },
+    "pool wk5-12 High": {
+     "n": 33346,
+     "hit": 0.918,
+     "model": 0.917
+    },
+    "pool wk5-12 Low": {
+     "n": 16090,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk5-12 Medium": {
+     "n": 15917,
+     "hit": 0.669,
+     "model": 0.67
+    },
+    "pool wk5-12 kept by rules v1 High": {
+     "n": 33049,
+     "hit": 0.918,
+     "model": 0.917
+    },
+    "pool wk5-12 kept by rules v1 Low": {
+     "n": 16090,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk5-12 kept by rules v1 Medium": {
+     "n": 15808,
+     "hit": 0.668,
+     "model": 0.67
+    },
+    "pool wk5-12 kept by rules v1 + out rule High": {
+     "n": 32793,
+     "hit": 0.919,
+     "model": 0.918
+    },
+    "pool wk5-12 kept by rules v1 + out rule Low": {
+     "n": 16090,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk5-12 kept by rules v1 + out rule Medium": {
+     "n": 15808,
+     "hit": 0.668,
+     "model": 0.67
+    },
+    "stakes teams High": {
+     "n": 7870,
+     "hit": 0.902,
+     "model": 0.911
+    },
+    "stakes teams Low": {
+     "n": 4271,
+     "hit": 0.423,
+     "model": 0.423
+    },
+    "stakes teams Medium": {
+     "n": 4214,
+     "hit": 0.666,
+     "model": 0.67
+    }
+   }
+  },
+  "fit 2026 only": {
+   "brier": {
+    "alive": {
+     "brier": 0.1252,
+     "n": 67737
+    },
+    "all": {
+     "brier": 0.1272,
+     "n": 80655
+    },
+    "clinched": {
+     "brier": 0.1208,
+     "n": 1845
+    },
+    "must_win": {
+     "brier": 0.1398,
+     "n": 1922
+    },
+    "out": {
+     "brier": 0.1409,
+     "n": 9151
+    },
+    "stakes teams": {
+     "brier": 0.1379,
+     "n": 12918
+    }
+   },
+   "tiers": {
+    "alive High": {
+     "n": 43112,
+     "hit": 0.919,
+     "model": 0.917
+    },
+    "alive Low": {
+     "n": 20868,
+     "hit": 0.421,
+     "model": 0.423
+    },
+    "alive Medium": {
+     "n": 20584,
+     "hit": 0.671,
+     "model": 0.67
+    },
+    "alive over High": {
+     "n": 16660,
+     "hit": 0.918,
+     "model": 0.915
+    },
+    "alive over Low": {
+     "n": 10880,
+     "hit": 0.419,
+     "model": 0.42
+    },
+    "alive over Medium": {
+     "n": 9271,
+     "hit": 0.668,
+     "model": 0.666
+    },
+    "alive under High": {
+     "n": 26452,
+     "hit": 0.92,
+     "model": 0.918
+    },
+    "alive under Low": {
+     "n": 9988,
+     "hit": 0.424,
+     "model": 0.426
+    },
+    "alive under Medium": {
+     "n": 11313,
+     "hit": 0.673,
+     "model": 0.673
+    },
+    "all High": {
+     "n": 50979,
+     "hit": 0.917,
+     "model": 0.916
+    },
+    "all Low": {
+     "n": 25140,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "all Medium": {
+     "n": 24819,
+     "hit": 0.67,
+     "model": 0.67
+    },
+    "clinched High": {
+     "n": 1141,
+     "hit": 0.93,
+     "model": 0.914
+    },
+    "clinched Low": {
+     "n": 575,
+     "hit": 0.43,
+     "model": 0.42
+    },
+    "clinched Medium": {
+     "n": 603,
+     "hit": 0.67,
+     "model": 0.669
+    },
+    "clinched over High": {
+     "n": 440,
+     "hit": 0.95,
+     "model": 0.915
+    },
+    "clinched over Low": {
+     "n": 303,
+     "hit": 0.439,
+     "model": 0.416
+    },
+    "clinched over Medium": {
+     "n": 270,
+     "hit": 0.681,
+     "model": 0.665
+    },
+    "clinched under High": {
+     "n": 701,
+     "hit": 0.917,
+     "model": 0.914
+    },
+    "clinched under Low": {
+     "n": 272,
+     "hit": 0.419,
+     "model": 0.424
+    },
+    "clinched under Medium": {
+     "n": 333,
+     "hit": 0.661,
+     "model": 0.672
+    },
+    "must_win High": {
+     "n": 1179,
+     "hit": 0.899,
+     "model": 0.912
+    },
+    "must_win Low": {
+     "n": 635,
+     "hit": 0.433,
+     "model": 0.422
+    },
+    "must_win Medium": {
+     "n": 620,
+     "hit": 0.645,
+     "model": 0.669
+    },
+    "must_win over High": {
+     "n": 452,
+     "hit": 0.94,
+     "model": 0.913
+    },
+    "must_win over Low": {
+     "n": 332,
+     "hit": 0.452,
+     "model": 0.42
+    },
+    "must_win over Medium": {
+     "n": 280,
+     "hit": 0.671,
+     "model": 0.668
+    },
+    "must_win under High": {
+     "n": 727,
+     "hit": 0.873,
+     "model": 0.911
+    },
+    "must_win under Low": {
+     "n": 303,
+     "hit": 0.413,
+     "model": 0.424
+    },
+    "must_win under Medium": {
+     "n": 340,
+     "hit": 0.624,
+     "model": 0.671
+    },
+    "out High": {
+     "n": 5547,
+     "hit": 0.897,
+     "model": 0.91
+    },
+    "out Low": {
+     "n": 3062,
+     "hit": 0.424,
+     "model": 0.423
+    },
+    "out Medium": {
+     "n": 3012,
+     "hit": 0.666,
+     "model": 0.67
+    },
+    "out over High": {
+     "n": 2145,
+     "hit": 0.894,
+     "model": 0.91
+    },
+    "out over Low": {
+     "n": 1610,
+     "hit": 0.429,
+     "model": 0.418
+    },
+    "out over Medium": {
+     "n": 1330,
+     "hit": 0.683,
+     "model": 0.664
+    },
+    "out under High": {
+     "n": 3402,
+     "hit": 0.899,
+     "model": 0.91
+    },
+    "out under Low": {
+     "n": 1452,
+     "hit": 0.417,
+     "model": 0.428
+    },
+    "out under Medium": {
+     "n": 1682,
+     "hit": 0.653,
+     "model": 0.674
+    },
+    "pool wk13+ High": {
+     "n": 17631,
+     "hit": 0.914,
+     "model": 0.914
+    },
+    "pool wk13+ Low": {
+     "n": 9056,
+     "hit": 0.421,
+     "model": 0.422
+    },
+    "pool wk13+ Medium": {
+     "n": 8901,
+     "hit": 0.671,
+     "model": 0.669
+    },
+    "pool wk13+ kept by rules v1 High": {
+     "n": 17201,
+     "hit": 0.915,
+     "model": 0.914
+    },
+    "pool wk13+ kept by rules v1 Low": {
+     "n": 9056,
+     "hit": 0.421,
+     "model": 0.422
+    },
+    "pool wk13+ kept by rules v1 Medium": {
+     "n": 8670,
+     "hit": 0.674,
+     "model": 0.669
+    },
+    "pool wk13+ kept by rules v1 + out rule High": {
+     "n": 16212,
+     "hit": 0.923,
+     "model": 0.92
+    },
+    "pool wk13+ kept by rules v1 + out rule Low": {
+     "n": 9056,
+     "hit": 0.421,
+     "model": 0.422
+    },
+    "pool wk13+ kept by rules v1 + out rule Medium": {
+     "n": 8670,
+     "hit": 0.674,
+     "model": 0.669
+    },
+    "pool wk5-12 High": {
+     "n": 33348,
+     "hit": 0.918,
+     "model": 0.917
+    },
+    "pool wk5-12 Low": {
+     "n": 16084,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk5-12 Medium": {
+     "n": 15918,
+     "hit": 0.669,
+     "model": 0.67
+    },
+    "pool wk5-12 kept by rules v1 High": {
+     "n": 33051,
+     "hit": 0.918,
+     "model": 0.917
+    },
+    "pool wk5-12 kept by rules v1 Low": {
+     "n": 16084,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk5-12 kept by rules v1 Medium": {
+     "n": 15809,
+     "hit": 0.668,
+     "model": 0.67
+    },
+    "pool wk5-12 kept by rules v1 + out rule High": {
+     "n": 32795,
+     "hit": 0.919,
+     "model": 0.918
+    },
+    "pool wk5-12 kept by rules v1 + out rule Low": {
+     "n": 16084,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk5-12 kept by rules v1 + out rule Medium": {
+     "n": 15809,
+     "hit": 0.668,
+     "model": 0.67
+    },
+    "stakes teams High": {
+     "n": 7867,
+     "hit": 0.902,
+     "model": 0.911
+    },
+    "stakes teams Low": {
+     "n": 4272,
+     "hit": 0.426,
+     "model": 0.422
+    },
+    "stakes teams Medium": {
+     "n": 4235,
+     "hit": 0.664,
+     "model": 0.669
+    }
+   }
+  },
+  "fit all seasons": {
+   "brier": {
+    "alive": {
+     "brier": 0.1252,
+     "n": 67737
+    },
+    "all": {
+     "brier": 0.1272,
+     "n": 80655
+    },
+    "clinched": {
+     "brier": 0.121,
+     "n": 1845
+    },
+    "must_win": {
+     "brier": 0.1402,
+     "n": 1922
+    },
+    "out": {
+     "brier": 0.1404,
+     "n": 9151
+    },
+    "stakes teams": {
+     "brier": 0.1376,
+     "n": 12918
+    }
+   },
+   "tiers": {
+    "alive High": {
+     "n": 43112,
+     "hit": 0.919,
+     "model": 0.917
+    },
+    "alive Low": {
+     "n": 20868,
+     "hit": 0.421,
+     "model": 0.423
+    },
+    "alive Medium": {
+     "n": 20584,
+     "hit": 0.671,
+     "model": 0.67
+    },
+    "alive over High": {
+     "n": 16660,
+     "hit": 0.918,
+     "model": 0.915
+    },
+    "alive over Low": {
+     "n": 10880,
+     "hit": 0.419,
+     "model": 0.42
+    },
+    "alive over Medium": {
+     "n": 9271,
+     "hit": 0.668,
+     "model": 0.666
+    },
+    "alive under High": {
+     "n": 26452,
+     "hit": 0.92,
+     "model": 0.918
+    },
+    "alive under Low": {
+     "n": 9988,
+     "hit": 0.424,
+     "model": 0.426
+    },
+    "alive under Medium": {
+     "n": 11313,
+     "hit": 0.673,
+     "model": 0.673
+    },
+    "all High": {
+     "n": 50994,
+     "hit": 0.917,
+     "model": 0.916
+    },
+    "all Low": {
+     "n": 25159,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "all Medium": {
+     "n": 24795,
+     "hit": 0.669,
+     "model": 0.669
+    },
+    "clinched High": {
+     "n": 1146,
+     "hit": 0.929,
+     "model": 0.915
+    },
+    "clinched Low": {
+     "n": 578,
+     "hit": 0.426,
+     "model": 0.421
+    },
+    "clinched Medium": {
+     "n": 593,
+     "hit": 0.669,
+     "model": 0.67
+    },
+    "clinched over High": {
+     "n": 431,
+     "hit": 0.951,
+     "model": 0.913
+    },
+    "clinched over Low": {
+     "n": 302,
+     "hit": 0.447,
+     "model": 0.417
+    },
+    "clinched over Medium": {
+     "n": 265,
+     "hit": 0.698,
+     "model": 0.664
+    },
+    "clinched under High": {
+     "n": 715,
+     "hit": 0.916,
+     "model": 0.916
+    },
+    "clinched under Low": {
+     "n": 276,
+     "hit": 0.402,
+     "model": 0.425
+    },
+    "clinched under Medium": {
+     "n": 328,
+     "hit": 0.646,
+     "model": 0.674
+    },
+    "must_win High": {
+     "n": 1184,
+     "hit": 0.899,
+     "model": 0.911
+    },
+    "must_win Low": {
+     "n": 633,
+     "hit": 0.434,
+     "model": 0.421
+    },
+    "must_win Medium": {
+     "n": 618,
+     "hit": 0.642,
+     "model": 0.668
+    },
+    "must_win over High": {
+     "n": 461,
+     "hit": 0.939,
+     "model": 0.912
+    },
+    "must_win over Low": {
+     "n": 331,
+     "hit": 0.447,
+     "model": 0.419
+    },
+    "must_win over Medium": {
+     "n": 278,
+     "hit": 0.662,
+     "model": 0.665
+    },
+    "must_win under High": {
+     "n": 723,
+     "hit": 0.873,
+     "model": 0.91
+    },
+    "must_win under Low": {
+     "n": 302,
+     "hit": 0.421,
+     "model": 0.424
+    },
+    "must_win under Medium": {
+     "n": 340,
+     "hit": 0.626,
+     "model": 0.67
+    },
+    "out High": {
+     "n": 5552,
+     "hit": 0.898,
+     "model": 0.91
+    },
+    "out Low": {
+     "n": 3080,
+     "hit": 0.426,
+     "model": 0.423
+    },
+    "out Medium": {
+     "n": 3000,
+     "hit": 0.665,
+     "model": 0.669
+    },
+    "out over High": {
+     "n": 2154,
+     "hit": 0.896,
+     "model": 0.909
+    },
+    "out over Low": {
+     "n": 1610,
+     "hit": 0.434,
+     "model": 0.419
+    },
+    "out over Medium": {
+     "n": 1323,
+     "hit": 0.674,
+     "model": 0.664
+    },
+    "out under High": {
+     "n": 3398,
+     "hit": 0.9,
+     "model": 0.91
+    },
+    "out under Low": {
+     "n": 1470,
+     "hit": 0.418,
+     "model": 0.426
+    },
+    "out under Medium": {
+     "n": 1677,
+     "hit": 0.657,
+     "model": 0.673
+    },
+    "pool wk13+ High": {
+     "n": 17643,
+     "hit": 0.914,
+     "model": 0.914
+    },
+    "pool wk13+ Low": {
+     "n": 9060,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk13+ Medium": {
+     "n": 8879,
+     "hit": 0.671,
+     "model": 0.669
+    },
+    "pool wk13+ kept by rules v1 High": {
+     "n": 17213,
+     "hit": 0.915,
+     "model": 0.914
+    },
+    "pool wk13+ kept by rules v1 Low": {
+     "n": 9060,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk13+ kept by rules v1 Medium": {
+     "n": 8648,
+     "hit": 0.673,
+     "model": 0.669
+    },
+    "pool wk13+ kept by rules v1 + out rule High": {
+     "n": 16216,
+     "hit": 0.923,
+     "model": 0.92
+    },
+    "pool wk13+ kept by rules v1 + out rule Low": {
+     "n": 9060,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk13+ kept by rules v1 + out rule Medium": {
+     "n": 8648,
+     "hit": 0.673,
+     "model": 0.669
+    },
+    "pool wk5-12 High": {
+     "n": 33351,
+     "hit": 0.918,
+     "model": 0.917
+    },
+    "pool wk5-12 Low": {
+     "n": 16099,
+     "hit": 0.423,
+     "model": 0.423
+    },
+    "pool wk5-12 Medium": {
+     "n": 15916,
+     "hit": 0.668,
+     "model": 0.669
+    },
+    "pool wk5-12 kept by rules v1 High": {
+     "n": 33058,
+     "hit": 0.918,
+     "model": 0.917
+    },
+    "pool wk5-12 kept by rules v1 Low": {
+     "n": 16099,
+     "hit": 0.423,
+     "model": 0.423
+    },
+    "pool wk5-12 kept by rules v1 Medium": {
+     "n": 15807,
+     "hit": 0.668,
+     "model": 0.669
+    },
+    "pool wk5-12 kept by rules v1 + out rule High": {
+     "n": 32786,
+     "hit": 0.919,
+     "model": 0.918
+    },
+    "pool wk5-12 kept by rules v1 + out rule Low": {
+     "n": 16099,
+     "hit": 0.423,
+     "model": 0.423
+    },
+    "pool wk5-12 kept by rules v1 + out rule Medium": {
+     "n": 15807,
+     "hit": 0.668,
+     "model": 0.669
+    },
+    "stakes teams High": {
+     "n": 7882,
+     "hit": 0.903,
+     "model": 0.911
+    },
+    "stakes teams Low": {
+     "n": 4291,
+     "hit": 0.427,
+     "model": 0.422
+    },
+    "stakes teams Medium": {
+     "n": 4211,
+     "hit": 0.662,
+     "model": 0.669
+    }
+   }
+  },
+  "multipliers_last_week": {
+   "fit 2026 only": {
+    "clinched pass": 1.002,
+    "clinched rec": 1.007,
+    "clinched rush": 1.007,
+    "must_win pass": 0.992,
+    "must_win rec": 0.992,
+    "must_win rush": 1.056,
+    "out pass": 0.989,
+    "out rec": 1.027,
+    "out rush": 1.01
+   },
+   "fit all seasons": {
+    "clinched pass": 0.988,
+    "clinched rec": 0.995,
+    "clinched rush": 0.984,
+    "locked pass": 0.986,
+    "locked rec": 0.959,
+    "locked rush": 1.009,
+    "must_win pass": 1.006,
+    "must_win rec": 1.004,
+    "must_win rush": 1.031,
+    "out pass": 0.967,
+    "out rec": 1.015,
+    "out rush": 1.041
+   }
+  }
+ },
+ "C_walk_forward_2026_by_usage": {
+  "none": {
+   "brier": {
+    "alive": {
+     "brier": 0.1252,
+     "n": 67737
+    },
+    "all": {
+     "brier": 0.1272,
+     "n": 80655
+    },
+    "clinched": {
+     "brier": 0.1206,
+     "n": 1845
+    },
+    "must_win": {
+     "brier": 0.1407,
+     "n": 1922
+    },
+    "out": {
+     "brier": 0.1409,
+     "n": 9151
+    },
+    "stakes teams": {
+     "brier": 0.138,
+     "n": 12918
+    }
+   },
+   "tiers": {
+    "alive High": {
+     "n": 43112,
+     "hit": 0.919,
+     "model": 0.917
+    },
+    "alive Low": {
+     "n": 20868,
+     "hit": 0.421,
+     "model": 0.423
+    },
+    "alive Medium": {
+     "n": 20584,
+     "hit": 0.671,
+     "model": 0.67
+    },
+    "alive over High": {
+     "n": 16660,
+     "hit": 0.918,
+     "model": 0.915
+    },
+    "alive over Low": {
+     "n": 10880,
+     "hit": 0.419,
+     "model": 0.42
+    },
+    "alive over Medium": {
+     "n": 9271,
+     "hit": 0.668,
+     "model": 0.666
+    },
+    "alive under High": {
+     "n": 26452,
+     "hit": 0.92,
+     "model": 0.918
+    },
+    "alive under Low": {
+     "n": 9988,
+     "hit": 0.424,
+     "model": 0.426
+    },
+    "alive under Medium": {
+     "n": 11313,
+     "hit": 0.673,
+     "model": 0.673
+    },
+    "all High": {
+     "n": 50982,
+     "hit": 0.917,
+     "model": 0.916
+    },
+    "all Low": {
+     "n": 25139,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "all Medium": {
+     "n": 24798,
+     "hit": 0.67,
+     "model": 0.67
+    },
+    "clinched High": {
+     "n": 1147,
+     "hit": 0.929,
+     "model": 0.914
+    },
+    "clinched Low": {
+     "n": 575,
+     "hit": 0.426,
+     "model": 0.422
+    },
+    "clinched Medium": {
+     "n": 592,
+     "hit": 0.674,
+     "model": 0.669
+    },
+    "clinched over High": {
+     "n": 442,
+     "hit": 0.95,
+     "model": 0.914
+    },
+    "clinched over Low": {
+     "n": 301,
+     "hit": 0.432,
+     "model": 0.418
+    },
+    "clinched over Medium": {
+     "n": 265,
+     "hit": 0.691,
+     "model": 0.664
+    },
+    "clinched under High": {
+     "n": 705,
+     "hit": 0.916,
+     "model": 0.914
+    },
+    "clinched under Low": {
+     "n": 274,
+     "hit": 0.42,
+     "model": 0.426
+    },
+    "clinched under Medium": {
+     "n": 327,
+     "hit": 0.661,
+     "model": 0.673
+    },
+    "must_win High": {
+     "n": 1178,
+     "hit": 0.898,
+     "model": 0.912
+    },
+    "must_win Low": {
+     "n": 632,
+     "hit": 0.435,
+     "model": 0.422
+    },
+    "must_win Medium": {
+     "n": 623,
+     "hit": 0.645,
+     "model": 0.67
+    },
+    "must_win over High": {
+     "n": 447,
+     "hit": 0.942,
+     "model": 0.912
+    },
+    "must_win over Low": {
+     "n": 331,
+     "hit": 0.45,
+     "model": 0.419
+    },
+    "must_win over Medium": {
+     "n": 281,
+     "hit": 0.68,
+     "model": 0.668
+    },
+    "must_win under High": {
+     "n": 731,
+     "hit": 0.871,
+     "model": 0.912
+    },
+    "must_win under Low": {
+     "n": 301,
+     "hit": 0.419,
+     "model": 0.425
+    },
+    "must_win under Medium": {
+     "n": 342,
+     "hit": 0.617,
+     "model": 0.672
+    },
+    "out High": {
+     "n": 5545,
+     "hit": 0.898,
+     "model": 0.911
+    },
+    "out Low": {
+     "n": 3064,
+     "hit": 0.42,
+     "model": 0.423
+    },
+    "out Medium": {
+     "n": 2999,
+     "hit": 0.669,
+     "model": 0.671
+    },
+    "out over High": {
+     "n": 2128,
+     "hit": 0.896,
+     "model": 0.91
+    },
+    "out over Low": {
+     "n": 1616,
+     "hit": 0.431,
+     "model": 0.419
+    },
+    "out over Medium": {
+     "n": 1315,
+     "hit": 0.686,
+     "model": 0.666
+    },
+    "out under High": {
+     "n": 3417,
+     "hit": 0.898,
+     "model": 0.911
+    },
+    "out under Low": {
+     "n": 1448,
+     "hit": 0.408,
+     "model": 0.428
+    },
+    "out under Medium": {
+     "n": 1684,
+     "hit": 0.655,
+     "model": 0.674
+    },
+    "pool wk13+ High": {
+     "n": 17636,
+     "hit": 0.914,
+     "model": 0.914
+    },
+    "pool wk13+ Low": {
+     "n": 9049,
+     "hit": 0.42,
+     "model": 0.423
+    },
+    "pool wk13+ Medium": {
+     "n": 8881,
+     "hit": 0.672,
+     "model": 0.67
+    },
+    "pool wk13+ kept by rules v1 High": {
+     "n": 17202,
+     "hit": 0.915,
+     "model": 0.914
+    },
+    "pool wk13+ kept by rules v1 Low": {
+     "n": 9049,
+     "hit": 0.42,
+     "model": 0.423
+    },
+    "pool wk13+ kept by rules v1 Medium": {
+     "n": 8648,
+     "hit": 0.675,
+     "model": 0.67
+    },
+    "pool wk13+ kept by rules v1 + out rule High": {
+     "n": 16228,
+     "hit": 0.923,
+     "model": 0.92
+    },
+    "pool wk13+ kept by rules v1 + out rule Low": {
+     "n": 9049,
+     "hit": 0.42,
+     "model": 0.423
+    },
+    "pool wk13+ kept by rules v1 + out rule Medium": {
+     "n": 8648,
+     "hit": 0.675,
+     "model": 0.67
+    },
+    "pool wk5-12 High": {
+     "n": 33346,
+     "hit": 0.918,
+     "model": 0.917
+    },
+    "pool wk5-12 Low": {
+     "n": 16090,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk5-12 Medium": {
+     "n": 15917,
+     "hit": 0.669,
+     "model": 0.67
+    },
+    "pool wk5-12 kept by rules v1 High": {
+     "n": 33049,
+     "hit": 0.918,
+     "model": 0.917
+    },
+    "pool wk5-12 kept by rules v1 Low": {
+     "n": 16090,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk5-12 kept by rules v1 Medium": {
+     "n": 15808,
+     "hit": 0.668,
+     "model": 0.67
+    },
+    "pool wk5-12 kept by rules v1 + out rule High": {
+     "n": 32793,
+     "hit": 0.919,
+     "model": 0.918
+    },
+    "pool wk5-12 kept by rules v1 + out rule Low": {
+     "n": 16090,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk5-12 kept by rules v1 + out rule Medium": {
+     "n": 15808,
+     "hit": 0.668,
+     "model": 0.67
+    },
+    "stakes teams High": {
+     "n": 7870,
+     "hit": 0.902,
+     "model": 0.911
+    },
+    "stakes teams Low": {
+     "n": 4271,
+     "hit": 0.423,
+     "model": 0.423
+    },
+    "stakes teams Medium": {
+     "n": 4214,
+     "hit": 0.666,
+     "model": 0.67
+    }
+   }
+  },
+  "fit 2026 only": {
+   "brier": {
+    "alive": {
+     "brier": 0.1252,
+     "n": 67737
+    },
+    "all": {
+     "brier": 0.1272,
+     "n": 80655
+    },
+    "clinched": {
+     "brier": 0.1207,
+     "n": 1845
+    },
+    "must_win": {
+     "brier": 0.14,
+     "n": 1922
+    },
+    "out": {
+     "brier": 0.1409,
+     "n": 9151
+    },
+    "stakes teams": {
+     "brier": 0.1379,
+     "n": 12918
+    }
+   },
+   "tiers": {
+    "alive High": {
+     "n": 43112,
+     "hit": 0.919,
+     "model": 0.917
+    },
+    "alive Low": {
+     "n": 20868,
+     "hit": 0.421,
+     "model": 0.423
+    },
+    "alive Medium": {
+     "n": 20584,
+     "hit": 0.671,
+     "model": 0.67
+    },
+    "alive over High": {
+     "n": 16660,
+     "hit": 0.918,
+     "model": 0.915
+    },
+    "alive over Low": {
+     "n": 10880,
+     "hit": 0.419,
+     "model": 0.42
+    },
+    "alive over Medium": {
+     "n": 9271,
+     "hit": 0.668,
+     "model": 0.666
+    },
+    "alive under High": {
+     "n": 26452,
+     "hit": 0.92,
+     "model": 0.918
+    },
+    "alive under Low": {
+     "n": 9988,
+     "hit": 0.424,
+     "model": 0.426
+    },
+    "alive under Medium": {
+     "n": 11313,
+     "hit": 0.673,
+     "model": 0.673
+    },
+    "all High": {
+     "n": 50984,
+     "hit": 0.917,
+     "model": 0.916
+    },
+    "all Low": {
+     "n": 25128,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "all Medium": {
+     "n": 24811,
+     "hit": 0.67,
+     "model": 0.67
+    },
+    "clinched High": {
+     "n": 1143,
+     "hit": 0.929,
+     "model": 0.914
+    },
+    "clinched Low": {
+     "n": 574,
+     "hit": 0.43,
+     "model": 0.421
+    },
+    "clinched Medium": {
+     "n": 599,
+     "hit": 0.673,
+     "model": 0.669
+    },
+    "clinched over High": {
+     "n": 441,
+     "hit": 0.95,
+     "model": 0.915
+    },
+    "clinched over Low": {
+     "n": 304,
+     "hit": 0.438,
+     "model": 0.417
+    },
+    "clinched over Medium": {
+     "n": 267,
+     "hit": 0.685,
+     "model": 0.665
+    },
+    "clinched under High": {
+     "n": 702,
+     "hit": 0.916,
+     "model": 0.914
+    },
+    "clinched under Low": {
+     "n": 270,
+     "hit": 0.422,
+     "model": 0.425
+    },
+    "clinched under Medium": {
+     "n": 332,
+     "hit": 0.663,
+     "model": 0.672
+    },
+    "must_win High": {
+     "n": 1181,
+     "hit": 0.898,
+     "model": 0.912
+    },
+    "must_win Low": {
+     "n": 632,
+     "hit": 0.434,
+     "model": 0.421
+    },
+    "must_win Medium": {
+     "n": 621,
+     "hit": 0.646,
+     "model": 0.669
+    },
+    "must_win over High": {
+     "n": 453,
+     "hit": 0.94,
+     "model": 0.912
+    },
+    "must_win over Low": {
+     "n": 330,
+     "hit": 0.448,
+     "model": 0.42
+    },
+    "must_win over Medium": {
+     "n": 279,
+     "hit": 0.674,
+     "model": 0.666
+    },
+    "must_win under High": {
+     "n": 728,
+     "hit": 0.872,
+     "model": 0.911
+    },
+    "must_win under Low": {
+     "n": 302,
+     "hit": 0.417,
+     "model": 0.423
+    },
+    "must_win under Medium": {
+     "n": 342,
+     "hit": 0.623,
+     "model": 0.671
+    },
+    "out High": {
+     "n": 5548,
+     "hit": 0.897,
+     "model": 0.91
+    },
+    "out Low": {
+     "n": 3054,
+     "hit": 0.423,
+     "model": 0.423
+    },
+    "out Medium": {
+     "n": 3007,
+     "hit": 0.667,
+     "model": 0.67
+    },
+    "out over High": {
+     "n": 2131,
+     "hit": 0.895,
+     "model": 0.911
+    },
+    "out over Low": {
+     "n": 1618,
+     "hit": 0.431,
+     "model": 0.419
+    },
+    "out over Medium": {
+     "n": 1324,
+     "hit": 0.684,
+     "model": 0.666
+    },
+    "out under High": {
+     "n": 3417,
+     "hit": 0.898,
+     "model": 0.91
+    },
+    "out under Low": {
+     "n": 1436,
+     "hit": 0.414,
+     "model": 0.428
+    },
+    "out under Medium": {
+     "n": 1683,
+     "hit": 0.654,
+     "model": 0.673
+    },
+    "pool wk13+ High": {
+     "n": 17634,
+     "hit": 0.914,
+     "model": 0.914
+    },
+    "pool wk13+ Low": {
+     "n": 9044,
+     "hit": 0.421,
+     "model": 0.422
+    },
+    "pool wk13+ Medium": {
+     "n": 8896,
+     "hit": 0.672,
+     "model": 0.67
+    },
+    "pool wk13+ kept by rules v1 High": {
+     "n": 17203,
+     "hit": 0.915,
+     "model": 0.914
+    },
+    "pool wk13+ kept by rules v1 Low": {
+     "n": 9044,
+     "hit": 0.421,
+     "model": 0.422
+    },
+    "pool wk13+ kept by rules v1 Medium": {
+     "n": 8663,
+     "hit": 0.674,
+     "model": 0.67
+    },
+    "pool wk13+ kept by rules v1 + out rule High": {
+     "n": 16211,
+     "hit": 0.923,
+     "model": 0.92
+    },
+    "pool wk13+ kept by rules v1 + out rule Low": {
+     "n": 9044,
+     "hit": 0.421,
+     "model": 0.422
+    },
+    "pool wk13+ kept by rules v1 + out rule Medium": {
+     "n": 8663,
+     "hit": 0.674,
+     "model": 0.67
+    },
+    "pool wk5-12 High": {
+     "n": 33350,
+     "hit": 0.918,
+     "model": 0.917
+    },
+    "pool wk5-12 Low": {
+     "n": 16084,
+     "hit": 0.423,
+     "model": 0.423
+    },
+    "pool wk5-12 Medium": {
+     "n": 15915,
+     "hit": 0.668,
+     "model": 0.67
+    },
+    "pool wk5-12 kept by rules v1 High": {
+     "n": 33053,
+     "hit": 0.918,
+     "model": 0.917
+    },
+    "pool wk5-12 kept by rules v1 Low": {
+     "n": 16084,
+     "hit": 0.423,
+     "model": 0.423
+    },
+    "pool wk5-12 kept by rules v1 Medium": {
+     "n": 15806,
+     "hit": 0.668,
+     "model": 0.67
+    },
+    "pool wk5-12 kept by rules v1 + out rule High": {
+     "n": 32795,
+     "hit": 0.919,
+     "model": 0.918
+    },
+    "pool wk5-12 kept by rules v1 + out rule Low": {
+     "n": 16084,
+     "hit": 0.423,
+     "model": 0.423
+    },
+    "pool wk5-12 kept by rules v1 + out rule Medium": {
+     "n": 15806,
+     "hit": 0.668,
+     "model": 0.67
+    },
+    "stakes teams High": {
+     "n": 7872,
+     "hit": 0.902,
+     "model": 0.911
+    },
+    "stakes teams Low": {
+     "n": 4260,
+     "hit": 0.426,
+     "model": 0.423
+    },
+    "stakes teams Medium": {
+     "n": 4227,
+     "hit": 0.665,
+     "model": 0.67
+    }
+   }
+  },
+  "fit all seasons": {
+   "brier": {
+    "alive": {
+     "brier": 0.1252,
+     "n": 67737
+    },
+    "all": {
+     "brier": 0.1272,
+     "n": 80655
+    },
+    "clinched": {
+     "brier": 0.1216,
+     "n": 1845
+    },
+    "must_win": {
+     "brier": 0.1396,
+     "n": 1922
+    },
+    "out": {
+     "brier": 0.1404,
+     "n": 9151
+    },
+    "stakes teams": {
+     "brier": 0.1376,
+     "n": 12918
+    }
+   },
+   "tiers": {
+    "alive High": {
+     "n": 43112,
+     "hit": 0.919,
+     "model": 0.917
+    },
+    "alive Low": {
+     "n": 20868,
+     "hit": 0.421,
+     "model": 0.423
+    },
+    "alive Medium": {
+     "n": 20584,
+     "hit": 0.671,
+     "model": 0.67
+    },
+    "alive over High": {
+     "n": 16660,
+     "hit": 0.918,
+     "model": 0.915
+    },
+    "alive over Low": {
+     "n": 10880,
+     "hit": 0.419,
+     "model": 0.42
+    },
+    "alive over Medium": {
+     "n": 9271,
+     "hit": 0.668,
+     "model": 0.666
+    },
+    "alive under High": {
+     "n": 26452,
+     "hit": 0.92,
+     "model": 0.918
+    },
+    "alive under Low": {
+     "n": 9988,
+     "hit": 0.424,
+     "model": 0.426
+    },
+    "alive under Medium": {
+     "n": 11313,
+     "hit": 0.673,
+     "model": 0.673
+    },
+    "all High": {
+     "n": 50984,
+     "hit": 0.917,
+     "model": 0.916
+    },
+    "all Low": {
+     "n": 25153,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "all Medium": {
+     "n": 24804,
+     "hit": 0.669,
+     "model": 0.669
+    },
+    "clinched High": {
+     "n": 1152,
+     "hit": 0.929,
+     "model": 0.914
+    },
+    "clinched Low": {
+     "n": 582,
+     "hit": 0.435,
+     "model": 0.422
+    },
+    "clinched Medium": {
+     "n": 583,
+     "hit": 0.667,
+     "model": 0.668
+    },
+    "clinched over High": {
+     "n": 441,
+     "hit": 0.946,
+     "model": 0.912
+    },
+    "clinched over Low": {
+     "n": 301,
+     "hit": 0.465,
+     "model": 0.417
+    },
+    "clinched over Medium": {
+     "n": 263,
+     "hit": 0.681,
+     "model": 0.662
+    },
+    "clinched under High": {
+     "n": 711,
+     "hit": 0.918,
+     "model": 0.915
+    },
+    "clinched under Low": {
+     "n": 281,
+     "hit": 0.402,
+     "model": 0.428
+    },
+    "clinched under Medium": {
+     "n": 320,
+     "hit": 0.656,
+     "model": 0.673
+    },
+    "must_win High": {
+     "n": 1176,
+     "hit": 0.902,
+     "model": 0.912
+    },
+    "must_win Low": {
+     "n": 636,
+     "hit": 0.436,
+     "model": 0.421
+    },
+    "must_win Medium": {
+     "n": 626,
+     "hit": 0.642,
+     "model": 0.67
+    },
+    "must_win over High": {
+     "n": 459,
+     "hit": 0.941,
+     "model": 0.912
+    },
+    "must_win over Low": {
+     "n": 337,
+     "hit": 0.445,
+     "model": 0.418
+    },
+    "must_win over Medium": {
+     "n": 277,
+     "hit": 0.668,
+     "model": 0.667
+    },
+    "must_win under High": {
+     "n": 717,
+     "hit": 0.877,
+     "model": 0.912
+    },
+    "must_win under Low": {
+     "n": 299,
+     "hit": 0.425,
+     "model": 0.423
+    },
+    "must_win under Medium": {
+     "n": 349,
+     "hit": 0.622,
+     "model": 0.672
+    },
+    "out High": {
+     "n": 5544,
+     "hit": 0.899,
+     "model": 0.91
+    },
+    "out Low": {
+     "n": 3067,
+     "hit": 0.424,
+     "model": 0.423
+    },
+    "out Medium": {
+     "n": 3011,
+     "hit": 0.665,
+     "model": 0.67
+    },
+    "out over High": {
+     "n": 2144,
+     "hit": 0.897,
+     "model": 0.909
+    },
+    "out over Low": {
+     "n": 1616,
+     "hit": 0.432,
+     "model": 0.419
+    },
+    "out over Medium": {
+     "n": 1315,
+     "hit": 0.678,
+     "model": 0.665
+    },
+    "out under High": {
+     "n": 3400,
+     "hit": 0.9,
+     "model": 0.911
+    },
+    "out under Low": {
+     "n": 1451,
+     "hit": 0.414,
+     "model": 0.427
+    },
+    "out under Medium": {
+     "n": 1696,
+     "hit": 0.655,
+     "model": 0.673
+    },
+    "pool wk13+ High": {
+     "n": 17640,
+     "hit": 0.915,
+     "model": 0.914
+    },
+    "pool wk13+ Low": {
+     "n": 9060,
+     "hit": 0.422,
+     "model": 0.422
+    },
+    "pool wk13+ Medium": {
+     "n": 8884,
+     "hit": 0.671,
+     "model": 0.669
+    },
+    "pool wk13+ kept by rules v1 High": {
+     "n": 17213,
+     "hit": 0.916,
+     "model": 0.914
+    },
+    "pool wk13+ kept by rules v1 Low": {
+     "n": 9060,
+     "hit": 0.422,
+     "model": 0.422
+    },
+    "pool wk13+ kept by rules v1 Medium": {
+     "n": 8649,
+     "hit": 0.673,
+     "model": 0.669
+    },
+    "pool wk13+ kept by rules v1 + out rule High": {
+     "n": 16223,
+     "hit": 0.923,
+     "model": 0.92
+    },
+    "pool wk13+ kept by rules v1 + out rule Low": {
+     "n": 9060,
+     "hit": 0.422,
+     "model": 0.422
+    },
+    "pool wk13+ kept by rules v1 + out rule Medium": {
+     "n": 8649,
+     "hit": 0.673,
+     "model": 0.669
+    },
+    "pool wk5-12 High": {
+     "n": 33344,
+     "hit": 0.918,
+     "model": 0.917
+    },
+    "pool wk5-12 Low": {
+     "n": 16093,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk5-12 Medium": {
+     "n": 15920,
+     "hit": 0.669,
+     "model": 0.67
+    },
+    "pool wk5-12 kept by rules v1 High": {
+     "n": 33054,
+     "hit": 0.918,
+     "model": 0.917
+    },
+    "pool wk5-12 kept by rules v1 Low": {
+     "n": 16093,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk5-12 kept by rules v1 Medium": {
+     "n": 15806,
+     "hit": 0.668,
+     "model": 0.669
+    },
+    "pool wk5-12 kept by rules v1 + out rule High": {
+     "n": 32787,
+     "hit": 0.919,
+     "model": 0.918
+    },
+    "pool wk5-12 kept by rules v1 + out rule Low": {
+     "n": 16093,
+     "hit": 0.422,
+     "model": 0.423
+    },
+    "pool wk5-12 kept by rules v1 + out rule Medium": {
+     "n": 15806,
+     "hit": 0.668,
+     "model": 0.669
+    },
+    "stakes teams High": {
+     "n": 7872,
+     "hit": 0.904,
+     "model": 0.911
+    },
+    "stakes teams Low": {
+     "n": 4285,
+     "hit": 0.427,
+     "model": 0.422
+    },
+    "stakes teams Medium": {
+     "n": 4220,
+     "hit": 0.662,
+     "model": 0.669
+    }
+   }
+  },
+  "multipliers_last_week": {
+   "fit 2026 only": {
+    "clinched pass high": 1.002,
+    "clinched pass low": 1.0,
+    "clinched rec high": 1.009,
+    "clinched rec low": 0.995,
+    "clinched rush high": 1.002,
+    "clinched rush low": 1.008,
+    "must_win pass high": 0.996,
+    "must_win pass low": 0.996,
+    "must_win rec high": 0.996,
+    "must_win rec low": 0.992,
+    "must_win rush high": 1.042,
+    "must_win rush low": 1.01,
+    "out pass high": 0.998,
+    "out pass low": 0.987,
+    "out rec high": 1.012,
+    "out rec low": 1.021,
+    "out rush high": 1.008,
+    "out rush low": 1.002
+   },
+   "fit all seasons": {
+    "clinched pass high": 0.993,
+    "clinched pass low": 0.996,
+    "clinched rec high": 1.006,
+    "clinched rec low": 0.962,
+    "clinched rush high": 0.953,
+    "clinched rush low": 1.104,
+    "locked pass high": 0.988,
+    "locked pass low": 0.998,
+    "locked rec high": 0.964,
+    "locked rec low": 1.013,
+    "locked rush high": 0.974,
+    "locked rush low": 1.064,
+    "must_win pass high": 1.0,
+    "must_win pass low": 1.013,
+    "must_win rec high": 1.004,
+    "must_win rec low": 1.004,
+    "must_win rush high": 1.04,
+    "must_win rush low": 0.979,
+    "out pass high": 0.963,
+    "out pass low": 0.971,
+    "out rec high": 1.003,
+    "out rec low": 1.04,
+    "out rush high": 1.042,
+    "out rush low": 1.01
+   }
+  }
+ },
+ "B_usage_level": {
+  "2022-2025 high alive": {
+   "n": 15279,
+   "mean_z": 0.122,
+   "t": 4.24,
+   "actual_vs_center": 1.016
+  },
+  "2022-2025 high clinched": {
+   "n": 1125,
+   "mean_z": -0.045,
+   "t": -0.42,
+   "actual_vs_center": 0.978
+  },
+  "2022-2025 high locked": {
+   "n": 59,
+   "mean_z": -2.198,
+   "t": -5.86,
+   "actual_vs_center": 0.593
+  },
+  "2022-2025 high must_win": {
+   "n": 1438,
+   "mean_z": 0.21,
+   "t": 2.28,
+   "actual_vs_center": 1.036
+  },
+  "2022-2025 high out": {
+   "n": 2151,
+   "mean_z": 0.203,
+   "t": 2.63,
+   "actual_vs_center": 1.027
+  },
+  "2022-2025 low alive": {
+   "n": 7279,
+   "mean_z": 0.304,
+   "t": 6.81,
+   "actual_vs_center": 1.065
+  },
+  "2022-2025 low clinched": {
+   "n": 488,
+   "mean_z": 0.606,
+   "t": 3.18,
+   "actual_vs_center": 1.155
+  },
+  "2022-2025 low locked": {
+   "n": 56,
+   "mean_z": 2.527,
+   "t": 2.69,
+   "actual_vs_center": 1.777
+  },
+  "2022-2025 low must_win": {
+   "n": 622,
+   "mean_z": 0.384,
+   "t": 2.52,
+   "actual_vs_center": 1.093
+  },
+  "2022-2025 low out": {
+   "n": 1427,
+   "mean_z": 0.387,
+   "t": 3.64,
+   "actual_vs_center": 1.041
+  },
+  "2026 high alive": {
+   "n": 3594,
+   "mean_z": 0.186,
+   "t": 3.12,
+   "actual_vs_center": 1.026
+  },
+  "2026 high clinched": {
+   "n": 88,
+   "mean_z": 0.574,
+   "t": 1.48,
+   "actual_vs_center": 1.092
+  },
+  "2026 high must_win": {
+   "n": 97,
+   "mean_z": 1.032,
+   "t": 2.22,
+   "actual_vs_center": 1.188
+  },
+  "2026 high out": {
+   "n": 386,
+   "mean_z": 0.381,
+   "t": 2.03,
+   "actual_vs_center": 1.041
+  },
+  "2026 low alive": {
+   "n": 1717,
+   "mean_z": 0.353,
+   "t": 3.87,
+   "actual_vs_center": 1.082
+  },
+  "2026 low clinched": {
+   "n": 59,
+   "mean_z": -0.296,
+   "t": -0.85,
+   "actual_vs_center": 0.961
+  },
+  "2026 low must_win": {
+   "n": 60,
+   "mean_z": 0.329,
+   "t": 0.87,
+   "actual_vs_center": 1.03
+  },
+  "2026 low out": {
+   "n": 398,
+   "mean_z": 0.465,
+   "t": 2.31,
+   "actual_vs_center": 1.084
+  }
+ },
+ "misses_2026_stakes_teams": [
+  {
+   "week": 13,
+   "team": "ARI",
+   "status": "out",
+   "player": "Reggie Virgil",
+   "stat": "rec yds",
+   "center": 16.4,
+   "actual": 114.0,
+   "backup_qb": true
+  },
+  {
+   "week": 16,
+   "team": "MIA",
+   "status": "out",
+   "player": "Caleb Douglas",
+   "stat": "rush+rec yds",
+   "center": 42.0,
+   "actual": 180.0,
+   "backup_qb": false
+  },
+  {
+   "week": 14,
+   "team": "LAC",
+   "status": "out",
+   "player": "Quentin Johnston",
+   "stat": "rec yds",
+   "center": 27.7,
+   "actual": 136.0,
+   "backup_qb": false
+  },
+  {
+   "week": 16,
+   "team": "DAL",
+   "status": "out",
+   "player": "Brevyn Spann-Ford",
+   "stat": "rec yds",
+   "center": 14.8,
+   "actual": 93.0,
+   "backup_qb": false
+  },
+  {
+   "week": 16,
+   "team": "MIA",
+   "status": "out",
+   "player": "Caleb Douglas",
+   "stat": "rec yds",
+   "center": 46.0,
+   "actual": 180.0,
+   "backup_qb": false
+  },
+  {
+   "week": 16,
+   "team": "DAL",
+   "status": "out",
+   "player": "Brevyn Spann-Ford",
+   "stat": "rush+rec yds",
+   "center": 16.3,
+   "actual": 93.0,
+   "backup_qb": false
+  },
+  {
+   "week": 12,
+   "team": "CAR",
+   "status": "must_win",
+   "player": "Jalen Coker",
+   "stat": "rec yds",
+   "center": 42.2,
+   "actual": 162.0,
+   "backup_qb": false
+  },
+  {
+   "week": 12,
+   "team": "LA",
+   "status": "must_win",
+   "player": "Blake Corum",
+   "stat": "rush yds",
+   "center": 53.4,
+   "actual": 184.0,
+   "backup_qb": false
+  },
+  {
+   "week": 15,
+   "team": "ATL",
+   "status": "out",
+   "player": "Zachariah Branch",
+   "stat": "rec yds",
+   "center": 14.3,
+   "actual": 81.0,
+   "backup_qb": false
+  },
+  {
+   "week": 12,
+   "team": "LA",
+   "status": "must_win",
+   "player": "Blake Corum",
+   "stat": "rush+rec yds",
+   "center": 67.4,
+   "actual": 205.0,
+   "backup_qb": false
+  },
+  {
+   "week": 14,
+   "team": "MIA",
+   "status": "out",
+   "player": "Kevin Coleman Jr.",
+   "stat": "rec yds",
+   "center": 12.6,
+   "actual": 70.0,
+   "backup_qb": false
+  },
+  {
+   "week": 13,
+   "team": "TEN",
+   "status": "out",
+   "player": "Carnell Tate",
+   "stat": "rec yds",
+   "center": 66.1,
+   "actual": 187.0,
+   "backup_qb": false
+  }
+ ],
+ "D_rules_by_season": {
+  "2023": {
+   "pool wk13+ High": {
+    "n": 26818,
+    "hit": 0.912,
+    "model": 0.916
+   },
+   "pool wk13+ Low": {
+    "n": 13168,
+    "hit": 0.425,
+    "model": 0.423
+   },
+   "pool wk13+ Medium": {
+    "n": 12902,
+    "hit": 0.667,
+    "model": 0.669
+   },
+   "pool wk13+ kept by rules v1 High": {
+    "n": 22088,
+    "hit": 0.915,
+    "model": 0.916
+   },
+   "pool wk13+ kept by rules v1 Low": {
+    "n": 12891,
+    "hit": 0.426,
+    "model": 0.424
+   },
+   "pool wk13+ kept by rules v1 Medium": {
+    "n": 10760,
+    "hit": 0.67,
+    "model": 0.669
+   },
+   "pool wk13+ kept by rules v1 + out rule High": {
+    "n": 21056,
+    "hit": 0.921,
+    "model": 0.921
+   },
+   "pool wk13+ kept by rules v1 + out rule Low": {
+    "n": 12891,
+    "hit": 0.426,
+    "model": 0.424
+   },
+   "pool wk13+ kept by rules v1 + out rule Medium": {
+    "n": 10760,
+    "hit": 0.67,
+    "model": 0.669
+   },
+   "pool wk5-12 High": {
+    "n": 35157,
+    "hit": 0.922,
+    "model": 0.916
+   },
+   "pool wk5-12 Low": {
+    "n": 17220,
+    "hit": 0.419,
+    "model": 0.423
+   },
+   "pool wk5-12 Medium": {
+    "n": 16892,
+    "hit": 0.677,
+    "model": 0.67
+   },
+   "pool wk5-12 kept by rules v1 High": {
+    "n": 34733,
+    "hit": 0.922,
+    "model": 0.916
+   },
+   "pool wk5-12 kept by rules v1 Low": {
+    "n": 17220,
+    "hit": 0.419,
+    "model": 0.423
+   },
+   "pool wk5-12 kept by rules v1 Medium": {
+    "n": 16705,
+    "hit": 0.678,
+    "model": 0.67
+   },
+   "pool wk5-12 kept by rules v1 + out rule High": {
+    "n": 34621,
+    "hit": 0.922,
+    "model": 0.917
+   },
+   "pool wk5-12 kept by rules v1 + out rule Low": {
+    "n": 17220,
+    "hit": 0.419,
+    "model": 0.423
+   },
+   "pool wk5-12 kept by rules v1 + out rule Medium": {
+    "n": 16705,
+    "hit": 0.678,
+    "model": 0.67
+   }
+  },
+  "2024": {
+   "pool wk13+ High": {
+    "n": 28560,
+    "hit": 0.913,
+    "model": 0.917
+   },
+   "pool wk13+ Low": {
+    "n": 13914,
+    "hit": 0.424,
+    "model": 0.422
+   },
+   "pool wk13+ Medium": {
+    "n": 13711,
+    "hit": 0.665,
+    "model": 0.669
+   },
+   "pool wk13+ kept by rules v1 High": {
+    "n": 26190,
+    "hit": 0.916,
+    "model": 0.918
+   },
+   "pool wk13+ kept by rules v1 Low": {
+    "n": 13480,
+    "hit": 0.425,
+    "model": 0.423
+   },
+   "pool wk13+ kept by rules v1 Medium": {
+    "n": 12560,
+    "hit": 0.669,
+    "model": 0.669
+   },
+   "pool wk13+ kept by rules v1 + out rule High": {
+    "n": 24587,
+    "hit": 0.923,
+    "model": 0.924
+   },
+   "pool wk13+ kept by rules v1 + out rule Low": {
+    "n": 13480,
+    "hit": 0.425,
+    "model": 0.423
+   },
+   "pool wk13+ kept by rules v1 + out rule Medium": {
+    "n": 12560,
+    "hit": 0.669,
+    "model": 0.669
+   },
+   "pool wk5-12 High": {
+    "n": 34350,
+    "hit": 0.919,
+    "model": 0.915
+   },
+   "pool wk5-12 Low": {
+    "n": 16911,
+    "hit": 0.424,
+    "model": 0.423
+   },
+   "pool wk5-12 Medium": {
+    "n": 16614,
+    "hit": 0.669,
+    "model": 0.668
+   },
+   "pool wk5-12 kept by rules v1 High": {
+    "n": 34350,
+    "hit": 0.919,
+    "model": 0.915
+   },
+   "pool wk5-12 kept by rules v1 Low": {
+    "n": 16911,
+    "hit": 0.424,
+    "model": 0.423
+   },
+   "pool wk5-12 kept by rules v1 Medium": {
+    "n": 16614,
+    "hit": 0.669,
+    "model": 0.668
+   },
+   "pool wk5-12 kept by rules v1 + out rule High": {
+    "n": 34291,
+    "hit": 0.919,
+    "model": 0.915
+   },
+   "pool wk5-12 kept by rules v1 + out rule Low": {
+    "n": 16911,
+    "hit": 0.424,
+    "model": 0.423
+   },
+   "pool wk5-12 kept by rules v1 + out rule Medium": {
+    "n": 16614,
+    "hit": 0.669,
+    "model": 0.668
+   }
+  },
+  "2025": {
+   "pool wk13+ High": {
+    "n": 27491,
+    "hit": 0.922,
+    "model": 0.916
+   },
+   "pool wk13+ Low": {
+    "n": 13448,
+    "hit": 0.419,
+    "model": 0.422
+   },
+   "pool wk13+ Medium": {
+    "n": 13304,
+    "hit": 0.676,
+    "model": 0.669
+   },
+   "pool wk13+ kept by rules v1 High": {
+    "n": 25436,
+    "hit": 0.924,
+    "model": 0.916
+   },
+   "pool wk13+ kept by rules v1 Low": {
+    "n": 12986,
+    "hit": 0.423,
+    "model": 0.422
+   },
+   "pool wk13+ kept by rules v1 Medium": {
+    "n": 12347,
+    "hit": 0.68,
+    "model": 0.669
+   },
+   "pool wk13+ kept by rules v1 + out rule High": {
+    "n": 23630,
+    "hit": 0.933,
+    "model": 0.923
+   },
+   "pool wk13+ kept by rules v1 + out rule Low": {
+    "n": 12986,
+    "hit": 0.423,
+    "model": 0.422
+   },
+   "pool wk13+ kept by rules v1 + out rule Medium": {
+    "n": 12347,
+    "hit": 0.68,
+    "model": 0.669
+   },
+   "pool wk5-12 High": {
+    "n": 33715,
+    "hit": 0.918,
+    "model": 0.917
+   },
+   "pool wk5-12 Low": {
+    "n": 16286,
+    "hit": 0.42,
+    "model": 0.422
+   },
+   "pool wk5-12 Medium": {
+    "n": 15980,
+    "hit": 0.672,
+    "model": 0.669
+   },
+   "pool wk5-12 kept by rules v1 High": {
+    "n": 33715,
+    "hit": 0.918,
+    "model": 0.917
+   },
+   "pool wk5-12 kept by rules v1 Low": {
+    "n": 16286,
+    "hit": 0.42,
+    "model": 0.422
+   },
+   "pool wk5-12 kept by rules v1 Medium": {
+    "n": 15980,
+    "hit": 0.672,
+    "model": 0.669
+   },
+   "pool wk5-12 kept by rules v1 + out rule High": {
+    "n": 33458,
+    "hit": 0.919,
+    "model": 0.918
+   },
+   "pool wk5-12 kept by rules v1 + out rule Low": {
+    "n": 16286,
+    "hit": 0.42,
+    "model": 0.422
+   },
+   "pool wk5-12 kept by rules v1 + out rule Medium": {
+    "n": 15980,
+    "hit": 0.672,
+    "model": 0.669
+   }
+  },
+  "2026": {
+   "pool wk13+ High": {
+    "n": 17636,
+    "hit": 0.914,
+    "model": 0.914
+   },
+   "pool wk13+ Low": {
+    "n": 9049,
+    "hit": 0.42,
+    "model": 0.423
+   },
+   "pool wk13+ Medium": {
+    "n": 8881,
+    "hit": 0.672,
+    "model": 0.67
+   },
+   "pool wk13+ kept by rules v1 High": {
+    "n": 17202,
+    "hit": 0.915,
+    "model": 0.914
+   },
+   "pool wk13+ kept by rules v1 Low": {
+    "n": 9049,
+    "hit": 0.42,
+    "model": 0.423
+   },
+   "pool wk13+ kept by rules v1 Medium": {
+    "n": 8648,
+    "hit": 0.675,
+    "model": 0.67
+   },
+   "pool wk13+ kept by rules v1 + out rule High": {
+    "n": 16228,
+    "hit": 0.923,
+    "model": 0.92
+   },
+   "pool wk13+ kept by rules v1 + out rule Low": {
+    "n": 9049,
+    "hit": 0.42,
+    "model": 0.423
+   },
+   "pool wk13+ kept by rules v1 + out rule Medium": {
+    "n": 8648,
+    "hit": 0.675,
+    "model": 0.67
+   },
+   "pool wk5-12 High": {
+    "n": 33346,
+    "hit": 0.918,
+    "model": 0.917
+   },
+   "pool wk5-12 Low": {
+    "n": 16090,
+    "hit": 0.422,
+    "model": 0.423
+   },
+   "pool wk5-12 Medium": {
+    "n": 15917,
+    "hit": 0.669,
+    "model": 0.67
+   },
+   "pool wk5-12 kept by rules v1 High": {
+    "n": 33049,
+    "hit": 0.918,
+    "model": 0.917
+   },
+   "pool wk5-12 kept by rules v1 Low": {
+    "n": 16090,
+    "hit": 0.422,
+    "model": 0.423
+   },
+   "pool wk5-12 kept by rules v1 Medium": {
+    "n": 15808,
+    "hit": 0.668,
+    "model": 0.67
+   },
+   "pool wk5-12 kept by rules v1 + out rule High": {
+    "n": 32793,
+    "hit": 0.919,
+    "model": 0.918
+   },
+   "pool wk5-12 kept by rules v1 + out rule Low": {
+    "n": 16090,
+    "hit": 0.422,
+    "model": 0.423
+   },
+   "pool wk5-12 kept by rules v1 + out rule Medium": {
+    "n": 15808,
+    "hit": 0.668,
+    "model": 0.67
+   }
+  }
+ },
+ "D_status_side_by_season": {
+  "2023": {
+   "alive High": {
+    "n": 46106,
+    "hit": 0.92,
+    "model": 0.917
+   },
+   "alive Low": {
+    "n": 22448,
+    "hit": 0.421,
+    "model": 0.423
+   },
+   "alive Medium": {
+    "n": 21960,
+    "hit": 0.676,
+    "model": 0.67
+   },
+   "alive over High": {
+    "n": 17494,
+    "hit": 0.912,
+    "model": 0.916
+   },
+   "alive over Low": {
+    "n": 11640,
+    "hit": 0.422,
+    "model": 0.421
+   },
+   "alive over Medium": {
+    "n": 10007,
+    "hit": 0.681,
+    "model": 0.667
+   },
+   "alive under High": {
+    "n": 28612,
+    "hit": 0.925,
+    "model": 0.917
+   },
+   "alive under Low": {
+    "n": 10808,
+    "hit": 0.42,
+    "model": 0.425
+   },
+   "alive under Medium": {
+    "n": 11953,
+    "hit": 0.672,
+    "model": 0.673
+   },
+   "clinched High": {
+    "n": 2696,
+    "hit": 0.938,
+    "model": 0.919
+   },
+   "clinched Low": {
+    "n": 1232,
+    "hit": 0.415,
+    "model": 0.424
+   },
+   "clinched Medium": {
+    "n": 1216,
+    "hit": 0.682,
+    "model": 0.668
+   },
+   "clinched over High": {
+    "n": 1023,
+    "hit": 0.946,
+    "model": 0.916
+   },
+   "clinched over Low": {
+    "n": 653,
+    "hit": 0.417,
+    "model": 0.421
+   },
+   "clinched over Medium": {
+    "n": 554,
+    "hit": 0.69,
+    "model": 0.668
+   },
+   "clinched under High": {
+    "n": 1673,
+    "hit": 0.933,
+    "model": 0.921
+   },
+   "clinched under Low": {
+    "n": 579,
+    "hit": 0.413,
+    "model": 0.427
+   },
+   "clinched under Medium": {
+    "n": 662,
+    "hit": 0.675,
+    "model": 0.669
+   },
+   "locked High": {
+    "n": 152,
+    "hit": 0.888,
+    "model": 0.88
+   },
+   "locked Low": {
+    "n": 120,
+    "hit": 0.4,
+    "model": 0.42
+   },
+   "locked Medium": {
+    "n": 118,
+    "hit": 0.703,
+    "model": 0.667
+   },
+   "locked over High": {
+    "n": 55,
+    "hit": 0.818,
+    "model": 0.892
+   },
+   "locked over Low": {
+    "n": 65,
+    "hit": 0.323,
+    "model": 0.424
+   },
+   "locked over Medium": {
+    "n": 48,
+    "hit": 0.604,
+    "model": 0.667
+   },
+   "locked under High": {
+    "n": 97,
+    "hit": 0.928,
+    "model": 0.873
+   },
+   "locked under Low": {
+    "n": 55,
+    "hit": 0.491,
+    "model": 0.415
+   },
+   "locked under Medium": {
+    "n": 70,
+    "hit": 0.771,
+    "model": 0.667
+   },
+   "must_win High": {
+    "n": 7701,
+    "hit": 0.917,
+    "model": 0.914
+   },
+   "must_win Low": {
+    "n": 3853,
+    "hit": 0.424,
+    "model": 0.423
+   },
+   "must_win Medium": {
+    "n": 3806,
+    "hit": 0.668,
+    "model": 0.669
+   },
+   "must_win over High": {
+    "n": 2953,
+    "hit": 0.937,
+    "model": 0.913
+   },
+   "must_win over Low": {
+    "n": 2007,
+    "hit": 0.439,
+    "model": 0.421
+   },
+   "must_win over Medium": {
+    "n": 1734,
+    "hit": 0.685,
+    "model": 0.667
+   },
+   "must_win under High": {
+    "n": 4748,
+    "hit": 0.905,
+    "model": 0.915
+   },
+   "must_win under Low": {
+    "n": 1846,
+    "hit": 0.407,
+    "model": 0.426
+   },
+   "must_win under Medium": {
+    "n": 2072,
+    "hit": 0.653,
+    "model": 0.672
+   },
+   "out High": {
+    "n": 5320,
+    "hit": 0.89,
+    "model": 0.913
+   },
+   "out Low": {
+    "n": 2735,
+    "hit": 0.432,
+    "model": 0.422
+   },
+   "out Medium": {
+    "n": 2694,
+    "hit": 0.648,
+    "model": 0.668
+   },
+   "out over High": {
+    "n": 2014,
+    "hit": 0.878,
+    "model": 0.912
+   },
+   "out over Low": {
+    "n": 1420,
+    "hit": 0.412,
+    "model": 0.42
+   },
+   "out over Medium": {
+    "n": 1228,
+    "hit": 0.643,
+    "model": 0.665
+   },
+   "out under High": {
+    "n": 3306,
+    "hit": 0.897,
+    "model": 0.914
+   },
+   "out under Low": {
+    "n": 1315,
+    "hit": 0.454,
+    "model": 0.425
+   },
+   "out under Medium": {
+    "n": 1466,
+    "hit": 0.653,
+    "model": 0.671
+   }
+  },
+  "2024": {
+   "alive High": {
+    "n": 46510,
+    "hit": 0.919,
+    "model": 0.916
+   },
+   "alive Low": {
+    "n": 22631,
+    "hit": 0.425,
+    "model": 0.423
+   },
+   "alive Medium": {
+    "n": 22240,
+    "hit": 0.667,
+    "model": 0.669
+   },
+   "alive over High": {
+    "n": 17819,
+    "hit": 0.927,
+    "model": 0.913
+   },
+   "alive over Low": {
+    "n": 11777,
+    "hit": 0.445,
+    "model": 0.421
+   },
+   "alive over Medium": {
+    "n": 10085,
+    "hit": 0.683,
+    "model": 0.665
+   },
+   "alive under High": {
+    "n": 28691,
+    "hit": 0.913,
+    "model": 0.918
+   },
+   "alive under Low": {
+    "n": 10854,
+    "hit": 0.403,
+    "model": 0.425
+   },
+   "alive under Medium": {
+    "n": 12155,
+    "hit": 0.654,
+    "model": 0.671
+   },
+   "clinched High": {
+    "n": 5083,
+    "hit": 0.907,
+    "model": 0.918
+   },
+   "clinched Low": {
+    "n": 2421,
+    "hit": 0.422,
+    "model": 0.421
+   },
+   "clinched Medium": {
+    "n": 2409,
+    "hit": 0.664,
+    "model": 0.669
+   },
+   "clinched over High": {
+    "n": 1965,
+    "hit": 0.894,
+    "model": 0.916
+   },
+   "clinched over Low": {
+    "n": 1246,
+    "hit": 0.433,
+    "model": 0.419
+   },
+   "clinched over Medium": {
+    "n": 1107,
+    "hit": 0.677,
+    "model": 0.666
+   },
+   "clinched under High": {
+    "n": 3118,
+    "hit": 0.915,
+    "model": 0.92
+   },
+   "clinched under Low": {
+    "n": 1175,
+    "hit": 0.409,
+    "model": 0.423
+   },
+   "clinched under Medium": {
+    "n": 1302,
+    "hit": 0.653,
+    "model": 0.671
+   },
+   "locked High": {
+    "n": 247,
+    "hit": 0.737,
+    "model": 0.907
+   },
+   "locked Low": {
+    "n": 146,
+    "hit": 0.418,
+    "model": 0.417
+   },
+   "locked Medium": {
+    "n": 149,
+    "hit": 0.617,
+    "model": 0.665
+   },
+   "locked over High": {
+    "n": 91,
+    "hit": 0.462,
+    "model": 0.908
+   },
+   "locked over Low": {
+    "n": 79,
+    "hit": 0.266,
+    "model": 0.411
+   },
+   "locked over Medium": {
+    "n": 65,
+    "hit": 0.446,
+    "model": 0.659
+   },
+   "locked under High": {
+    "n": 156,
+    "hit": 0.897,
+    "model": 0.906
+   },
+   "locked under Low": {
+    "n": 67,
+    "hit": 0.597,
+    "model": 0.423
+   },
+   "locked under Medium": {
+    "n": 84,
+    "hit": 0.75,
+    "model": 0.67
+   },
+   "must_win High": {
+    "n": 2707,
+    "hit": 0.92,
+    "model": 0.917
+   },
+   "must_win Low": {
+    "n": 1364,
+    "hit": 0.425,
+    "model": 0.421
+   },
+   "must_win Medium": {
+    "n": 1349,
+    "hit": 0.652,
+    "model": 0.671
+   },
+   "must_win over High": {
+    "n": 1036,
+    "hit": 0.924,
+    "model": 0.916
+   },
+   "must_win over Low": {
+    "n": 712,
+    "hit": 0.444,
+    "model": 0.419
+   },
+   "must_win over Medium": {
+    "n": 610,
+    "hit": 0.687,
+    "model": 0.668
+   },
+   "must_win under High": {
+    "n": 1671,
+    "hit": 0.918,
+    "model": 0.918
+   },
+   "must_win under Low": {
+    "n": 652,
+    "hit": 0.405,
+    "model": 0.424
+   },
+   "must_win under Medium": {
+    "n": 739,
+    "hit": 0.624,
+    "model": 0.673
+   },
+   "out High": {
+    "n": 8363,
+    "hit": 0.913,
+    "model": 0.915
+   },
+   "out Low": {
+    "n": 4263,
+    "hit": 0.421,
+    "model": 0.423
+   },
+   "out Medium": {
+    "n": 4178,
+    "hit": 0.673,
+    "model": 0.67
+   },
+   "out over High": {
+    "n": 3233,
+    "hit": 0.905,
+    "model": 0.913
+   },
+   "out over Low": {
+    "n": 2237,
+    "hit": 0.446,
+    "model": 0.421
+   },
+   "out over Medium": {
+    "n": 1876,
+    "hit": 0.699,
+    "model": 0.668
+   },
+   "out under High": {
+    "n": 5130,
+    "hit": 0.919,
+    "model": 0.917
+   },
+   "out under Low": {
+    "n": 2026,
+    "hit": 0.394,
+    "model": 0.425
+   },
+   "out under Medium": {
+    "n": 2302,
+    "hit": 0.652,
+    "model": 0.672
+   }
+  },
+  "2025": {
+   "alive High": {
+    "n": 45746,
+    "hit": 0.922,
+    "model": 0.917
+   },
+   "alive Low": {
+    "n": 22038,
+    "hit": 0.417,
+    "model": 0.422
+   },
+   "alive Medium": {
+    "n": 21673,
+    "hit": 0.677,
+    "model": 0.669
+   },
+   "alive over High": {
+    "n": 17797,
+    "hit": 0.918,
+    "model": 0.915
+   },
+   "alive over Low": {
+    "n": 11442,
+    "hit": 0.395,
+    "model": 0.42
+   },
+   "alive over Medium": {
+    "n": 9834,
+    "hit": 0.656,
+    "model": 0.666
+   },
+   "alive under High": {
+    "n": 27949,
+    "hit": 0.925,
+    "model": 0.919
+   },
+   "alive under Low": {
+    "n": 10596,
+    "hit": 0.44,
+    "model": 0.425
+   },
+   "alive under Medium": {
+    "n": 11839,
+    "hit": 0.696,
+    "model": 0.672
+   },
+   "clinched High": {
+    "n": 3221,
+    "hit": 0.924,
+    "model": 0.917
+   },
+   "clinched Low": {
+    "n": 1577,
+    "hit": 0.415,
+    "model": 0.423
+   },
+   "clinched Medium": {
+    "n": 1531,
+    "hit": 0.685,
+    "model": 0.671
+   },
+   "clinched over High": {
+    "n": 1257,
+    "hit": 0.895,
+    "model": 0.915
+   },
+   "clinched over Low": {
+    "n": 819,
+    "hit": 0.379,
+    "model": 0.421
+   },
+   "clinched over Medium": {
+    "n": 684,
+    "hit": 0.658,
+    "model": 0.666
+   },
+   "clinched under High": {
+    "n": 1964,
+    "hit": 0.943,
+    "model": 0.919
+   },
+   "clinched under Low": {
+    "n": 758,
+    "hit": 0.455,
+    "model": 0.426
+   },
+   "clinched under Medium": {
+    "n": 847,
+    "hit": 0.706,
+    "model": 0.674
+   },
+   "locked High": {
+    "n": 222,
+    "hit": 0.955,
+    "model": 0.915
+   },
+   "locked Low": {
+    "n": 104,
+    "hit": 0.423,
+    "model": 0.423
+   },
+   "locked Medium": {
+    "n": 94,
+    "hit": 0.702,
+    "model": 0.666
+   },
+   "locked over High": {
+    "n": 85,
+    "hit": 0.965,
+    "model": 0.913
+   },
+   "locked over Low": {
+    "n": 53,
+    "hit": 0.528,
+    "model": 0.424
+   },
+   "locked over Medium": {
+    "n": 42,
+    "hit": 0.81,
+    "model": 0.663
+   },
+   "locked under High": {
+    "n": 137,
+    "hit": 0.949,
+    "model": 0.916
+   },
+   "locked under Low": {
+    "n": 51,
+    "hit": 0.314,
+    "model": 0.422
+   },
+   "locked under Medium": {
+    "n": 52,
+    "hit": 0.615,
+    "model": 0.668
+   },
+   "must_win High": {
+    "n": 2124,
+    "hit": 0.919,
+    "model": 0.917
+   },
+   "must_win Low": {
+    "n": 1029,
+    "hit": 0.429,
+    "model": 0.422
+   },
+   "must_win Medium": {
+    "n": 1019,
+    "hit": 0.658,
+    "model": 0.669
+   },
+   "must_win over High": {
+    "n": 824,
+    "hit": 0.942,
+    "model": 0.914
+   },
+   "must_win over Low": {
+    "n": 539,
+    "hit": 0.436,
+    "model": 0.42
+   },
+   "must_win over Medium": {
+    "n": 456,
+    "hit": 0.675,
+    "model": 0.665
+   },
+   "must_win under High": {
+    "n": 1300,
+    "hit": 0.905,
+    "model": 0.918
+   },
+   "must_win under Low": {
+    "n": 490,
+    "hit": 0.42,
+    "model": 0.424
+   },
+   "must_win under Medium": {
+    "n": 563,
+    "hit": 0.645,
+    "model": 0.672
+   },
+   "out High": {
+    "n": 9893,
+    "hit": 0.905,
+    "model": 0.914
+   },
+   "out Low": {
+    "n": 4986,
+    "hit": 0.43,
+    "model": 0.422
+   },
+   "out Medium": {
+    "n": 4967,
+    "hit": 0.657,
+    "model": 0.668
+   },
+   "out over High": {
+    "n": 3822,
+    "hit": 0.904,
+    "model": 0.912
+   },
+   "out over Low": {
+    "n": 2594,
+    "hit": 0.434,
+    "model": 0.42
+   },
+   "out over Medium": {
+    "n": 2233,
+    "hit": 0.664,
+    "model": 0.665
+   },
+   "out under High": {
+    "n": 6071,
+    "hit": 0.905,
+    "model": 0.915
+   },
+   "out under Low": {
+    "n": 2392,
+    "hit": 0.426,
+    "model": 0.425
+   },
+   "out under Medium": {
+    "n": 2734,
+    "hit": 0.652,
+    "model": 0.671
+   }
+  },
+  "2026": {
+   "alive High": {
+    "n": 43112,
+    "hit": 0.919,
+    "model": 0.917
+   },
+   "alive Low": {
+    "n": 20868,
+    "hit": 0.421,
+    "model": 0.423
+   },
+   "alive Medium": {
+    "n": 20584,
+    "hit": 0.671,
+    "model": 0.67
+   },
+   "alive over High": {
+    "n": 16660,
+    "hit": 0.918,
+    "model": 0.915
+   },
+   "alive over Low": {
+    "n": 10880,
+    "hit": 0.419,
+    "model": 0.42
+   },
+   "alive over Medium": {
+    "n": 9271,
+    "hit": 0.668,
+    "model": 0.666
+   },
+   "alive under High": {
+    "n": 26452,
+    "hit": 0.92,
+    "model": 0.918
+   },
+   "alive under Low": {
+    "n": 9988,
+    "hit": 0.424,
+    "model": 0.426
+   },
+   "alive under Medium": {
+    "n": 11313,
+    "hit": 0.673,
+    "model": 0.673
+   },
+   "clinched High": {
+    "n": 1147,
+    "hit": 0.929,
+    "model": 0.914
+   },
+   "clinched Low": {
+    "n": 575,
+    "hit": 0.426,
+    "model": 0.422
+   },
+   "clinched Medium": {
+    "n": 592,
+    "hit": 0.674,
+    "model": 0.669
+   },
+   "clinched over High": {
+    "n": 442,
+    "hit": 0.95,
+    "model": 0.914
+   },
+   "clinched over Low": {
+    "n": 301,
+    "hit": 0.432,
+    "model": 0.418
+   },
+   "clinched over Medium": {
+    "n": 265,
+    "hit": 0.691,
+    "model": 0.664
+   },
+   "clinched under High": {
+    "n": 705,
+    "hit": 0.916,
+    "model": 0.914
+   },
+   "clinched under Low": {
+    "n": 274,
+    "hit": 0.42,
+    "model": 0.426
+   },
+   "clinched under Medium": {
+    "n": 327,
+    "hit": 0.661,
+    "model": 0.673
+   },
+   "must_win High": {
+    "n": 1178,
+    "hit": 0.898,
+    "model": 0.912
+   },
+   "must_win Low": {
+    "n": 632,
+    "hit": 0.435,
+    "model": 0.422
+   },
+   "must_win Medium": {
+    "n": 623,
+    "hit": 0.645,
+    "model": 0.67
+   },
+   "must_win over High": {
+    "n": 447,
+    "hit": 0.942,
+    "model": 0.912
+   },
+   "must_win over Low": {
+    "n": 331,
+    "hit": 0.45,
+    "model": 0.419
+   },
+   "must_win over Medium": {
+    "n": 281,
+    "hit": 0.68,
+    "model": 0.668
+   },
+   "must_win under High": {
+    "n": 731,
+    "hit": 0.871,
+    "model": 0.912
+   },
+   "must_win under Low": {
+    "n": 301,
+    "hit": 0.419,
+    "model": 0.425
+   },
+   "must_win under Medium": {
+    "n": 342,
+    "hit": 0.617,
+    "model": 0.672
+   },
+   "out High": {
+    "n": 5545,
+    "hit": 0.898,
+    "model": 0.911
+   },
+   "out Low": {
+    "n": 3064,
+    "hit": 0.42,
+    "model": 0.423
+   },
+   "out Medium": {
+    "n": 2999,
+    "hit": 0.669,
+    "model": 0.671
+   },
+   "out over High": {
+    "n": 2128,
+    "hit": 0.896,
+    "model": 0.91
+   },
+   "out over Low": {
+    "n": 1616,
+    "hit": 0.431,
+    "model": 0.419
+   },
+   "out over Medium": {
+    "n": 1315,
+    "hit": 0.686,
+    "model": 0.666
+   },
+   "out under High": {
+    "n": 3417,
+    "hit": 0.898,
+    "model": 0.911
+   },
+   "out under Low": {
+    "n": 1448,
+    "hit": 0.408,
+    "model": 0.428
+   },
+   "out under Medium": {
+    "n": 1684,
+    "hit": 0.655,
+    "model": 0.674
+   }
+  }
+ }
+}

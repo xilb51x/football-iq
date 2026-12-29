@@ -21,6 +21,7 @@ what runs when, and where the data is backed up. Secret **names** only, never va
 | Metric layer (R21) | `football/metric_layer.py` + `backtest/r21/r21_bt.py` |
 | Flags / off switches | `football/rules/flags_override.json` (`r23`, `metric_layer`, `rec_yds_player_floor`) |
 | Post-game grading | `tools/football_grade.py` |
+| Playoff stakes per team per week (Dec 28 2026) | `football/playoff_stakes.py` 1.0 (locked / clinched / must_win / alive / out, coin-flip simulation of the rest of the season from final scores); the slate export puts it on `games[].stakes`; Quick slips rules in `autoslip.js` 2.2; evidence `backtest/LATE_SEASON_FACTORS_20261228.md` |
 | Dashboard page | `dashboard/web/` (`app.js`, `slips.js`, `autoslip.js` = Quick slips, `kalshi_combo.js` = Kalshi combo check) |
 | Dashboard server functions | `dashboard/netlify/functions/*.mts` (slate, grades, kalshi_strikes, market_flags, slip_draft, slips, game_status) |
 | NoCodeBackend client / sync / backup | `ncb/client.py`, `ncb/sync_stage2_metrics.py`, `box/sync_duckdb_to_ncb.py`, `ncb/backup.py` |
@@ -85,6 +86,8 @@ what runs when, and where the data is backed up. Secret **names** only, never va
 - **Freeze snapshot (Dec 18 2026, P1 PR):** `football-db/predict.py` stores each game's full published line set, every anytime-TD price and the WHY / LINE_MATH records in DuckDB table `predictions_frozen_snapshot` (not synced to NCB yet).
 - **NCB sync (Dec 18 2026):** `box/sync_duckdb_to_ncb.py` v2.0 cuts text to each column's VARCHAR limit and logs the cut.
 
+- **Playoff stakes (Dec 28 2026, autoslip 2.2, export 2026.12.28-stakes1, app.js 1.6):** Quick slips leave out every leg on a team whose playoff seed is settled ("locked"), Yes (over) legs on clinched teams in week 18, and No (under) legs at 55%+ on must-win teams; eliminated teams have no rule. No projection change (a stakes multiplier on the center failed the keep rule on 2026 weeks 5-16). Off: `FIQ_PLAYOFF_STAKES=0` in the export.
+
 ## 8. Open items
 1. Confirm the week 15 TNF publish log shows `R23 learned model: ON` with its applied / no-row / refused counts.
 2. After week 15 grades: compare R23 lines (MEDS tag `R23`) vs the old path. Turn R23 off if it is worse.
@@ -93,6 +96,7 @@ what runs when, and where the data is backed up. Secret **names** only, never va
 5. Slip a3158f7b needs a manual Kalshi check.
 6. No free routes-run data source exists yet. Any paid source needs James's OK.
 7. P2 (Dec 18 2026, its own PR): team lines and game props in slate.json and on the dashboard; `tools/feed_check.py` for 2026 feeds; registry feed labels. Open: 2026 participation is prior-only until nflverse publishes it after the season; half/quarter leader props are not modeled; the R21 backtest shows the factor layer above its trailing-average stand-in on pass att, completions, pass yds, rush att and rush yds (runs 50352946842 / 50352959872). P1 (gate log, Doubtful holds, write-up text, ET times, freeze snapshot) is in its PR.
+9. Late-season candidates from `backtest/LATE_SEASON_FACTORS_20261228.md`, each needs its own walk-forward test before any model change: backup-QB passing (0.88x of center 2022-2025, not repeated in 2026), wind 15+ passing (0.91x), interim-coach rushing (1.20x).
 8. `predictions_frozen_snapshot` lives in DuckDB only; add it to `ncb/tables.json` + the NCB sync if James wants it mirrored.
 - **Live refresh (Dec 20 2026):** the page polls `/data/slate.json?meta=1` every 2 min and reloads on a new slate; open Quick slips it built are re-picked (autoslip v1.7).
 - **Freshness (Dec 20 2026, freshness.js v1.0):** header "Projections updated … · checked …" with a red stale flag; per-game update time and badge; slip card shows leg projection time and Quick slip pick time. Stale = game ≤75 min to kickoff without its after-inactives update, or no good check for 6 min. Display only.

@@ -149,7 +149,7 @@ def add_published(a, now, sched, games, lines):
     return n
 
 
-EXPORT_VERSION = "2026.12.22-chance22"   # chance v2.2: spread from R23 every-week history; chance v2: per-line chance_at (dashboard/chance_v2.py); was 2026.12.21-cal2 (cal v2: p_pred from lines with prediction > 0 (was 2026.12.18-p2.1)   # P2 item 6: games[].team_lines (with why) and games[].game_props
+EXPORT_VERSION = "2026.12.28-stakes1"   # games[].stakes: both teams' playoff stakes (football/playoff_stakes.py 1.0) for Quick slips (autoslip 2.2); was 2026.12.22-chance22: chance v2.2: spread from R23 every-week history; chance v2: per-line chance_at (dashboard/chance_v2.py); was 2026.12.21-cal2 (cal v2: p_pred from lines with prediction > 0 (was 2026.12.18-p2.1)   # P2 item 6: games[].team_lines (with why) and games[].game_props
 TEAM_STATS = ["team points", "team FGs", "team sacks", "team total yards"]
 
 
@@ -420,6 +420,20 @@ def main():
         except Exception as e:
             print(f"WARN chance v2 (page keeps the old curve): {e}", file=sys.stderr)
 
+    # Playoff stakes (Dec 28 2026, James): each game carries both teams' stakes entering this week (football/playoff_stakes.py,
+    # from the games table's final scores only). Quick slips (autoslip.js 2.2) use them; fail-soft; off: FIQ_PLAYOFF_STAKES=0.
+    stakes_note = "off"
+    if os.environ.get("FIQ_PLAYOFF_STAKES", "1") != "0":
+        try:
+            sys.path.insert(0, os.path.join(HERE, "..", "football"))
+            import playoff_stakes as _PS
+            n_st = _PS.attach_to_games(games.values(), _PS.load_games_db(con, a.season), a.week)
+            stakes_note = f"playoff_stakes {_PS.VERSION} on {n_st} games"
+        except Exception as e:
+            stakes_note = f"skipped: {str(e)[:120]}"
+            print(f"WARN playoff stakes (slips keep every leg): {e}", file=sys.stderr)
+    print(f"PLAYOFF STAKES: {stakes_note}")
+
     out = {
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "export_version": EXPORT_VERSION,
@@ -429,6 +443,7 @@ def main():
         "total_sd": total_sd, "total_sd_n": n_tot,
         "calibration": calibration(con, a.season, a.week, a.min_graded),
         "chance_model": f"v2 on {n_chance} lines" if n_chance else "calibration curve",
+        "playoff_stakes": stakes_note,
         "games": sorted(games.values(), key=lambda g: (g["kickoff_et"] or "", g["game_id"])),
         "lines": lines,
     }
