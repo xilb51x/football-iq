@@ -1,5 +1,8 @@
 # Changelog (Football IQ)
 
+## Dec 29 2026, ~8:09 AM ET (Claude): PR 213 merged and the dashboard deployed
+- James: "Merge 213", then "You can deploy". Merged as 83f99ce (13:06:45 UTC). dashboard-site-deploy run 52527249588: deploy id 6b33b0e433a3c63b80fc5be0, /version.json 200 showing 83f99ce. Slate tags (`games[].stakes`) arrive with the next week 17 football-publish; Grok checks that log (bridge task 184).
+
 ## Dec 28 2026, ~10:30 PM ET (Claude): playoff stakes in Quick slips (playoff_stakes 1.0, autoslip 2.2, export 2026.12.28-stakes1, app.js 1.6)
 - James: clinched teams rest starters, wild-card teams are hungry, eliminated teams slip or try new players; then "Do due dolligence on this ... think holistically". Report: `backtest/LATE_SEASON_FACTORS_20261228.md`; numbers `backtest/late_season_factors_20261228.json`; script `backtest/late_season_factors.py` 1.0; tags 2021-2026 `backtest/playoff_stakes_2021_2026.json`, 2026 week 17 `backtest/playoff_stakes_2026_wk17.json`. Football data only (scores, weekly stats, snap counts, R23 walk-forward lines).
 - New `football/playoff_stakes.py` 1.0: locked / clinched / must_win / alive / out per team entering a week (4,000 coin-flip seasons, simplified tiebreakers). Entering 2026 week 16 it matched 13 of 14 official eliminations.
