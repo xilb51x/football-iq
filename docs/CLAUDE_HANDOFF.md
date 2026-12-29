@@ -4,6 +4,8 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 29 2026, ~8:09 AM ET: PR 213 merged + deployed
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: #213 -> 83f99ce | STATUS: merged, deployed | DEPLOY_ID: 6b33b0e433a3c63b80fc5be0 (run 52527249588) | TESTS: unit-tests, gate-week14, secrets-scan, published pass; fresh fails the same on main 706214e | SECRETS_SCAN: clean | CTO_TODO: check next week 17 publish prints "PLAYOFF STAKES: playoff_stakes 1.0 on N games" (bridge 184); update KT, mirror to NCB | NOTES: live /version.json = 83f99ce.
 ## Dec 28 2026, ~10:30 PM ET: playoff stakes in Quick slips (claude/playoff-stakes)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/playoff-stakes (draft PR) | STATUS: draft | DEPLOY_ID: none (next football-publish rebuilds slate.json with stakes; one dashboard-site-deploy after merge for autoslip 2.2 / app.js 1.6) | TESTS: test_playoff_stakes 6, playoff_stakes_slip 15, all dashboard mjs pass, pytest same 38 fail as main | SECRETS_SCAN: clean | CTO_TODO: after James merges, one dashboard-site-deploy; next publish log should print "PLAYOFF STAKES: playoff_stakes 1.0 on N games"; /data/slate.json export_version 2026.12.28-stakes1 with games[].stakes | NOTES: rules from backtest/LATE_SEASON_FACTORS_20261228.md; projections unchanged.
 ## Dec 28 2026, ~6:45 AM ET: each game into NCB once it ends (claude/postgame-ingest)
