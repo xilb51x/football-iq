@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_16_NYG_DET",
+ "graded_at_et": "2026-12-29 08:34",
+ "model_version": "published-52411010967_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "DET",
+ "actual_winner": "DET",
+ "winner_right": true,
+ "margin_abs_err": 1.7,
+ "total_abs_err": 25.0,
+ "n_lines": 52,
+ "floor_hit": {
+  "rate": 0.9388,
+  "n": 49
+ },
+ "pred_hit": {
+  "rate": 0.4082,
+  "n": 49
+ },
+ "within_range": {
+  "rate": 0.898,
+  "n": 49
+ },
+ "td_hit": {
+  "rate": 1.0,
+  "n": 1
+ }
+}

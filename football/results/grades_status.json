@@ -1,5 +1,5 @@
 {
- "generated_at_et": "2026-12-29 00:04",
+ "generated_at_et": "2026-12-29 08:35",
  "note": "Post-game check: published pre-kickoff numbers vs what happened. Football metrics only.",
  "weeks": [
   {
@@ -17,30 +17,29 @@
     "2026_16_LAC_MIA",
     "2026_16_LA_SEA",
     "2026_16_NE_NYJ",
+    "2026_16_NYG_DET",
     "2026_16_SF_KC",
     "2026_16_TB_ATL",
     "2026_16_TEN_LV",
     "2026_16_WAS_MIN"
    ],
-   "last_graded_at_et": "2026-12-29 00:04",
-   "winner_right": "11/15",
+   "last_graded_at_et": "2026-12-29 08:34",
+   "winner_right": "12/16",
    "totals": {
     "floor_hit": {
-     "rate": 0.9274,
-     "n": 826
+     "rate": 0.928,
+     "n": 875
     },
     "pred_hit": {
-     "rate": 0.517,
-     "n": 826
+     "rate": 0.5109,
+     "n": 875
     },
     "within_range": {
-     "rate": 0.8039,
-     "n": 826
+     "rate": 0.8091,
+     "n": 875
     }
    },
-   "pending": [
-    "2026_16_NYG_DET"
-   ],
+   "pending": [],
    "games": {
     "2026_16_ARI_NO": {
      "game_id": "2026_16_ARI_NO",
@@ -348,6 +347,34 @@
      "td_hit": {
       "rate": null,
       "n": 0
+     }
+    },
+    "2026_16_NYG_DET": {
+     "game_id": "2026_16_NYG_DET",
+     "graded_at_et": "2026-12-29 08:34",
+     "model_version": "published-52411010967_post_inactives",
+     "source": "post_inactives",
+     "pred_winner": "DET",
+     "actual_winner": "DET",
+     "winner_right": true,
+     "margin_abs_err": 1.7,
+     "total_abs_err": 25.0,
+     "n_lines": 52,
+     "floor_hit": {
+      "rate": 0.9388,
+      "n": 49
+     },
+     "pred_hit": {
+      "rate": 0.4082,
+      "n": 49
+     },
+     "within_range": {
+      "rate": 0.898,
+      "n": 49
+     },
+     "td_hit": {
+      "rate": 1.0,
+      "n": 1
      }
     },
     "2026_16_SF_KC": {
@@ -1417,40 +1444,40 @@
  "miss_review": {
   "version": "1.0",
   "week": 16,
-  "generated_at": "2026-12-29 00:04",
-  "n": 826,
-  "below": 0.073,
-  "above": 0.123,
-  "at_pred": 0.517,
+  "generated_at": "2026-12-29 08:35",
+  "n": 49,
+  "below": 0.061,
+  "above": 0.041,
+  "at_pred": 0.408,
   "patterns": [
    "rush yds: 23% over the ceiling in weeks 13, 14, 15 (target about 10%)"
   ],
   "worst_stats": [
    {
-    "stat": "pass yds",
-    "n": 26,
-    "below": 0.308,
+    "stat": "team points",
+    "n": 2,
+    "below": 0.5,
     "above": 0.0
    },
    {
-    "stat": "rush yds",
-    "n": 48,
-    "below": 0.146,
-    "above": 0.167
+    "stat": "rush att",
+    "n": 3,
+    "below": 0.333,
+    "above": 0.333
    },
    {
-    "stat": "team sacks",
-    "n": 30,
-    "below": 0.133,
-    "above": 0.167
+    "stat": "rush yds",
+    "n": 3,
+    "below": 0.333,
+    "above": 0.0
    }
   ],
   "biggest": [
-   "IND Seth McGowan rec yds: 10 vs 0-0",
-   "NYJ Isaiah Williams receptions: 1 vs 0-0",
-   "LV Mike Washington Jr. rec yds: -1 vs 0-0",
-   "NYJ Isaiah Williams rec yds: 22 vs 0-5",
-   "DAL Brevyn Spann-Ford rec yds: 93 vs 0-25"
+   "NYG Cam Skattebo rush att: 5 vs 8-19",
+   "NYG Isaiah Likely rec yds: 96 vs 5-85",
+   "DET Jahmyr Gibbs rush att: 25 vs 15-24",
+   "NYG Cam Skattebo rush yds: 16 vs 20-75",
+   "DET  team points: 17 vs 18-48"
   ],
   "legs": null
  }

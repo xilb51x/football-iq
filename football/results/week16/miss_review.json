@@ -1,98 +1,98 @@
 {
  "version": "1.0",
  "week": 16,
- "generated_at": "2026-12-29 00:04",
- "n_lines": 826,
+ "generated_at": "2026-12-29 08:35",
+ "n_lines": 49,
  "overall": {
-  "n": 826,
-  "below": 0.073,
-  "above": 0.123,
-  "at_pred": 0.517
+  "n": 49,
+  "below": 0.061,
+  "above": 0.041,
+  "at_pred": 0.408
  },
  "by_stat": {
   "pass att": {
-   "n": 26,
-   "below": 0.077,
-   "above": 0.154,
-   "at_pred": 0.615
+   "n": 2,
+   "below": 0.0,
+   "above": 0.0,
+   "at_pred": 0.5
   },
   "completions": {
-   "n": 26,
-   "below": 0.115,
-   "above": 0.115,
-   "at_pred": 0.538
+   "n": 2,
+   "below": 0.0,
+   "above": 0.0,
+   "at_pred": 0.5
   },
   "pass yds": {
-   "n": 26,
-   "below": 0.308,
+   "n": 2,
+   "below": 0.0,
    "above": 0.0,
-   "at_pred": 0.385
+   "at_pred": 0.5
   },
   "pass TD": {
-   "n": 26,
+   "n": 2,
    "below": 0.0,
    "above": 0.0,
-   "at_pred": 0.577
+   "at_pred": 0.5
   },
   "INT": {
-   "n": 26,
+   "n": 2,
    "below": 0.0,
-   "above": 0.077,
-   "at_pred": 0.538
+   "above": 0.0,
+   "at_pred": 0.5
   },
   "rush att": {
-   "n": 51,
-   "below": 0.137,
-   "above": 0.157,
-   "at_pred": 0.549
+   "n": 3,
+   "below": 0.333,
+   "above": 0.333,
+   "at_pred": 0.333
   },
   "rush yds": {
-   "n": 48,
-   "below": 0.146,
-   "above": 0.167,
-   "at_pred": 0.396
+   "n": 3,
+   "below": 0.333,
+   "above": 0.0,
+   "at_pred": 0.333
   },
   "receptions": {
-   "n": 191,
-   "below": 0.01,
-   "above": 0.115,
-   "at_pred": 0.597
+   "n": 9,
+   "below": 0.0,
+   "above": 0.0,
+   "at_pred": 0.444
   },
   "rec yds": {
-   "n": 167,
-   "below": 0.066,
-   "above": 0.144,
-   "at_pred": 0.461
+   "n": 8,
+   "below": 0.0,
+   "above": 0.125,
+   "at_pred": 0.375
   },
   "rush+rec yds": {
-   "n": 119,
-   "below": 0.076,
-   "above": 0.143,
-   "at_pred": 0.479
+   "n": 8,
+   "below": 0.0,
+   "above": 0.0,
+   "at_pred": 0.375
   },
   "team points": {
-   "n": 30,
-   "below": 0.1,
-   "above": 0.1,
-   "at_pred": 0.367
+   "n": 2,
+   "below": 0.5,
+   "above": 0.0,
+   "at_pred": 0.0
   },
   "team FGs": {
-   "n": 30,
+   "n": 2,
    "below": 0.0,
-   "above": 0.067,
-   "at_pred": 0.667
+   "above": 0.0,
+   "at_pred": 1.0
   },
   "team sacks": {
-   "n": 30,
-   "below": 0.133,
-   "above": 0.167,
-   "at_pred": 0.567
+   "n": 2,
+   "below": 0.0,
+   "above": 0.0,
+   "at_pred": 0.5
   },
   "team total yards": {
-   "n": 30,
-   "below": 0.133,
-   "above": 0.133,
-   "at_pred": 0.5
+   "n": 2,
+   "below": 0.0,
+   "above": 0.0,
+   "at_pred": 0.0
   }
  },
  "patterns": [
@@ -111,160 +111,69 @@
  ],
  "biggest": [
   {
-   "game_id": "2026_16_CIN_IND",
-   "team": "IND",
-   "player": "Seth McGowan",
+   "game_id": "2026_16_NYG_DET",
+   "team": "NYG",
+   "player": "Cam Skattebo",
+   "stat": "rush att",
+   "floor": 8.0,
+   "prediction": 14.0,
+   "ceiling": 19.0,
+   "actual": 5.0,
+   "side": "below",
+   "tags": "stale_role|volume",
+   "cause": "role: snaps 35% vs 59% prior avg"
+  },
+  {
+   "game_id": "2026_16_NYG_DET",
+   "team": "NYG",
+   "player": "Isaiah Likely",
    "stat": "rec yds",
-   "floor": 0.0,
-   "prediction": 0.0,
-   "ceiling": 0.0,
-   "actual": 10.0,
+   "floor": 5.0,
+   "prediction": 46.0,
+   "ceiling": 85.0,
+   "actual": 96.0,
    "side": "above",
    "tags": "",
    "cause": ""
   },
   {
-   "game_id": "2026_16_NE_NYJ",
-   "team": "NYJ",
-   "player": "Isaiah Williams",
-   "stat": "receptions",
-   "floor": 0.0,
-   "prediction": 0.0,
-   "ceiling": 0.0,
-   "actual": 1.0,
+   "game_id": "2026_16_NYG_DET",
+   "team": "DET",
+   "player": "Jahmyr Gibbs",
+   "stat": "rush att",
+   "floor": 15.0,
+   "prediction": 20.0,
+   "ceiling": 24.0,
+   "actual": 25.0,
    "side": "above",
    "tags": "",
    "cause": ""
   },
   {
-   "game_id": "2026_16_TEN_LV",
-   "team": "LV",
-   "player": "Mike Washington Jr.",
-   "stat": "rec yds",
-   "floor": 0.0,
-   "prediction": 0.0,
-   "ceiling": 0.0,
-   "actual": -1.0,
+   "game_id": "2026_16_NYG_DET",
+   "team": "NYG",
+   "player": "Cam Skattebo",
+   "stat": "rush yds",
+   "floor": 20.0,
+   "prediction": 49.0,
+   "ceiling": 75.0,
+   "actual": 16.0,
+   "side": "below",
+   "tags": "stale_role|volume",
+   "cause": "role: snaps 35% vs 59% prior avg"
+  },
+  {
+   "game_id": "2026_16_NYG_DET",
+   "team": "DET",
+   "player": "",
+   "stat": "team points",
+   "floor": 18.0,
+   "prediction": 32.0,
+   "ceiling": 48.0,
+   "actual": 17.0,
    "side": "below",
    "tags": "randomness",
    "cause": "no football cause flagged (variance / projection level)"
-  },
-  {
-   "game_id": "2026_16_NE_NYJ",
-   "team": "NYJ",
-   "player": "Isaiah Williams",
-   "stat": "rec yds",
-   "floor": 0.0,
-   "prediction": 0.0,
-   "ceiling": 5.0,
-   "actual": 22.0,
-   "side": "above",
-   "tags": "randomness",
-   "cause": ""
-  },
-  {
-   "game_id": "2026_16_JAX_DAL",
-   "team": "DAL",
-   "player": "Brevyn Spann-Ford",
-   "stat": "rec yds",
-   "floor": 0.0,
-   "prediction": 12.0,
-   "ceiling": 25.0,
-   "actual": 93.0,
-   "side": "above",
-   "tags": "efficiency",
-   "cause": ""
-  },
-  {
-   "game_id": "2026_16_JAX_DAL",
-   "team": "DAL",
-   "player": "Brevyn Spann-Ford",
-   "stat": "rush+rec yds",
-   "floor": 0.0,
-   "prediction": 15.0,
-   "ceiling": 30.0,
-   "actual": 93.0,
-   "side": "above",
-   "tags": "randomness",
-   "cause": ""
-  },
-  {
-   "game_id": "2026_16_CIN_IND",
-   "team": "CIN",
-   "player": "Samaje Perine",
-   "stat": "rush yds",
-   "floor": 0.0,
-   "prediction": 20.0,
-   "ceiling": 45.0,
-   "actual": 137.0,
-   "side": "above",
-   "tags": "efficiency",
-   "cause": ""
-  },
-  {
-   "game_id": "2026_16_ARI_NO",
-   "team": "NO",
-   "player": "Audric Estime",
-   "stat": "receptions",
-   "floor": 0.0,
-   "prediction": 0.0,
-   "ceiling": 1.0,
-   "actual": 3.0,
-   "side": "above",
-   "tags": "volume",
-   "cause": ""
-  },
-  {
-   "game_id": "2026_16_LAC_MIA",
-   "team": "MIA",
-   "player": "Caleb Douglas",
-   "stat": "rec yds",
-   "floor": 15.0,
-   "prediction": 43.0,
-   "ceiling": 70.0,
-   "actual": 180.0,
-   "side": "above",
-   "tags": "efficiency",
-   "cause": ""
-  },
-  {
-   "game_id": "2026_16_LAC_MIA",
-   "team": "MIA",
-   "player": "Caleb Douglas",
-   "stat": "rush+rec yds",
-   "floor": 15.0,
-   "prediction": 35.0,
-   "ceiling": 70.0,
-   "actual": 180.0,
-   "side": "above",
-   "tags": "randomness",
-   "cause": ""
-  },
-  {
-   "game_id": "2026_16_SF_KC",
-   "team": "KC",
-   "player": "",
-   "stat": "team sacks",
-   "floor": 0.0,
-   "prediction": 0.0,
-   "ceiling": 1.0,
-   "actual": 3.0,
-   "side": "above",
-   "tags": "randomness",
-   "cause": ""
-  },
-  {
-   "game_id": "2026_16_HOU_PHI",
-   "team": "HOU",
-   "player": "Emari Demercado",
-   "stat": "rush yds",
-   "floor": 10.0,
-   "prediction": 20.0,
-   "ceiling": 30.0,
-   "actual": 54.0,
-   "side": "above",
-   "tags": "efficiency",
-   "cause": ""
   }
  ]
 }

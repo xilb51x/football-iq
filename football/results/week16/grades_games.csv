@@ -1,16 +1,2 @@
 game_id,model_version,variant,pred_winner,actual_winner,winner_right,pred_home_margin,actual_home_margin,margin_abs_err,pred_total,actual_total,total_abs_err,cause_summary
-2026_16_HOU_PHI,published-51688608644_post_inactives,old,PHI,HOU,False,0.4,-4.0,4.4,36.0,30.0,6.0,winner wrong in a close projected game
-2026_16_GB_CHI,published-51655871337,old,CHI,CHI,True,2.2,2.0,0.20000000000000018,51.0,40.0,11.0,
-2026_16_BUF_DEN,published-51655871337,old,BUF,BUF,True,-4.0,-4.0,0.0,52.0,44.0,8.0,
-2026_16_LA_SEA,published-51655871337,old,SEA,SEA,True,3.6,7.0,3.4,45.0,33.0,12.0,
-2026_16_CIN_IND,published-51973368250,old,CIN,CIN,True,-4.5,-18.0,13.5,45.0,64.0,19.0,
-2026_16_WAS_MIN,published-51973368250,old,WAS,WAS,True,-0.0,-7.0,7.0,40.0,27.0,13.0,
-2026_16_ARI_NO,published-51973368250,old,NO,NO,True,8.3,25.0,16.7,43.0,57.0,14.0,turnovers: ARI gave it away 4x; script: margin off by 16.7
-2026_16_CAR_PIT,published-52137981914_post_inactives,old,CAR,CAR,True,-5.9,-10.0,4.1,48.0,22.0,26.0,
-2026_16_CLE_BAL,published-52137981914_post_inactives,old,BAL,BAL,True,0.7,3.0,2.3,41.0,43.0,2.0,
-2026_16_LAC_MIA,published-52137981914_post_inactives,old,LAC,LAC,True,-2.4,-2.0,0.3999999999999999,36.0,42.0,6.0,
-2026_16_NE_NYJ,published-52137981914_post_inactives,old,NYJ,NYJ,True,0.6,34.0,33.4,45.0,34.0,11.0,script: margin off by 33.4
-2026_16_TB_ATL,published-52137981914_post_inactives,old,ATL,TB,False,1.6,-17.0,18.6,41.0,35.0,6.0,script: margin off by 18.6
-2026_16_TEN_LV,published-52160049618_post_inactives,old,LV,LV,True,5.5,6.0,0.5,47.0,26.0,21.0,
-2026_16_SF_KC,published-52160049618_post_inactives,old,SF,KC,False,-8.4,11.0,19.4,48.0,29.0,19.0,turnovers: SF gave it away 3x; script: margin off by 19.4
-2026_16_JAX_DAL,published-52190113278_post_inactives,old,DAL,JAX,False,4.5,-6.0,10.5,52.0,54.0,2.0,winner wrong in a close projected game
+2026_16_NYG_DET,published-52411010967_post_inactives,old,DET,DET,True,8.7,7.0,1.6999999999999993,52.0,27.0,25.0,
