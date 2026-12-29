@@ -1,5 +1,12 @@
 # Changelog (Football IQ)
 
+## Dec 29 2026, ~2:15 PM ET (Claude): Quick slips follow the game script (autoslip 2.4)
+- James: "find a winning pattern or prediction model ... think about football and use critical thinking".
+- Found on every graded 2026 line (weeks 4-16, our own projection vs the real result): in games our model calls lopsided, favorites run more and throw less than projected, and underdogs run less. The script side was right 59% of the time (294 of 498), in weeks 4-10 and 11-16 alike.
+- `dashboard/web/autoslip.js` 2.4 `scriptKeep`: when |margin| >= 6, no No on the favorite's rush att, rush yds or rush+rec yds; no Yes on the favorite QB's pass att; no Yes on the underdog's rush att or rush yds. No Yes on pass TD anywhere (those legs hit far below both our model and the price). The toast says how many legs it left off. Slate games without margin/winner keep every leg.
+- Evidence with prices and money stays private: box-data-mirror `notte/football-trade-bot/reports/GAME_SCRIPT_20261229.md`.
+- Tests: new `dashboard/tests/game_script_test.mjs` 14; version asserts moved to 2.4; autoslip_test's v1.5 Yes count now leaves out Yes legs the script rule drops. All dashboard tests pass.
+
 ## Dec 29 2026, ~10:45 AM ET (Claude): Quick slip caps from the Week 16 grade (autoslip 2.3)
 - From the Week 16 grade: one lost leg sank up to 7 slips, and long High chance slips won less often than the model's own combined chance said.
 - `dashboard/web/autoslip.js` 2.3: High chance slips have at most 4 legs (`AUTO_MAX_LEGS`; legs of ~91% used to make 7-8 leg slips). One exact leg (game, player, stat, side, strike) goes on at most 2 slips (`AUTO_LEG_REUSE`), counting sent slips the bot did not refuse and open Quick slips (`autoUsedLegs`); a re-pick of open Quick slips counts sent slips only. The toast says how many legs were left off.

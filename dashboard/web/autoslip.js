@@ -83,8 +83,18 @@
 //   * one exact leg (player, stat, side, strike) goes on at most 2 slips (AUTO_LEG_REUSE), counting slips already sent
 //     (not refused) and open Quick slips. One missed leg used to sink up to 7 slips. This caps how much rides on one leg;
 //     it lowers spending and swings, it does not make the legs better.
+// v2.4 (Dec 29 2026, James: "find a winning pattern ... think about football and use critical thinking"): game script.
+//   Evidence is private (real slips and money): box-data-mirror notte/football-trade-bot/reports/GAME_SCRIPT_20261229.md.
+//   In a game our model calls lopsided (|margin| >= 6), the favorite runs the clock and the underdog stops running:
+//   * favorite: no No (under) on rush att, rush yds or rush+rec yds; no Yes (over) on its QB's pass att;
+//   * underdog: no Yes (over) on rush att or rush yds.
+//   2026 weeks 4-16, every graded line against our own projection: the script side was right 59% of the time (294 of 498),
+//   and it held in weeks 4-10 and 11-16 alike (big favorites' rush+rec yds over 58% then 62%; their pass att under 71%
+//   then 57%; big underdogs' rush yds under 57% then 66%).
+//   * no Yes (over) on pass TD: those legs hit far less often than both our model and Kalshi's price said.
+//   Off switch: a slate game without margin/winner keeps every leg.
 "use strict";
-const AUTO_VERSION = "2.3";   // 2.3 (Dec 29 2026): High slips max 4 legs; one leg on at most 2 slips. 2.2 (Dec 28 2026, James): playoff stakes rules. 2.1: Game winners Quick slip (60%+ picks on one slip). 2.0: Submit all, no pop-ups
+const AUTO_VERSION = "2.4";   // 2.4 (Dec 29 2026): game script rule, no pass TD Yes. 2.3 (Dec 29 2026): High slips max 4 legs; one leg on at most 2 slips. 2.2 (Dec 28 2026, James): playoff stakes rules. 2.1: Game winners Quick slip (60%+ picks on one slip). 2.0: Submit all, no pop-ups
 const AUTO_WIN = { min: 0.60, weak: 0.65, label: "Game winners" };   // v2.1 rules (backtest/GAME_WINNERS_BT_20261226.md)
 const AUTO_BALANCE = { high: 0.60, medium: 0.35, low: 0.20 };   // v1.9: lowest combined model chance one slip of the tier may have
 const AUTO_MAX_SLIPS = 5;                                        // v1.9: slips per tap (the best legs first)
@@ -125,6 +135,17 @@ function stakesKeep(st, week, side, p) {
   if (s === "locked") return false;
   if (s === "clinched" && Number(week) >= AUTO_STAKES.lastWeek && side === "over") return false;
   if (s === "must_win" && side === "under" && p >= AUTO_STAKES.mustWinUnderFrom) return false;
+  return true;
+}
+// v2.4: game script. g = slate game ({winner, margin}), team = the leg's team.
+const AUTO_SCRIPT = { margin: 6, run: new Set(["rush att", "rush yds", "rush+rec yds"]), dogRun: new Set(["rush att", "rush yds"]) };
+function scriptKeep(g, team, stat, side) {
+  if (stat === "pass TD" && side === "over") return false;
+  if (!g || !g.winner || g.margin == null || !isFinite(Number(g.margin)) || Math.abs(Number(g.margin)) < AUTO_SCRIPT.margin) return true;
+  if (team === g.winner) {
+    if (side === "under" && AUTO_SCRIPT.run.has(stat)) return false;
+    if (side === "over" && stat === "pass att") return false;
+  } else if (side === "over" && AUTO_SCRIPT.dogRun.has(stat)) return false;
   return true;
 }
 const autoPlayerStat = x => `${x.line.game_id}|${x.line.team}|${String(x.line.player || "").toLowerCase()}|${x.line.stat}`;
@@ -289,6 +310,7 @@ function autoBuild(o) {
     if (c === null) { res.ready = false; res.note = AUTO_NOTE[marketsState] || AUTO_NOTE.loading; return res; }
     const g = stakesOf.get(l.game_id), st = g && g.stakes && g.stakes[l.team];   // v2.2
     if (st) { const n0 = c.length; c = c.filter(x => stakesKeep(st, g.stakes.week, x.side, x.p)); res.stakes_left += n0 - c.length; }
+    { const n0 = c.length; c = c.filter(x => scriptKeep(g, l.team, l.stat, x.side)); res.script_left = (res.script_left || 0) + n0 - c.length; }   // v2.4
     if (c.length) byLine.set(l, c);
   }
   // ---- tiers
@@ -413,7 +435,7 @@ function autoRun(kind) {
     if (parts.length === 1) fill(`${t.label} · ${where}`, parts[0], parts[0].reduce((a, x) => a * x.p, 1));
     else parts.forEach((legs, i) => { if (legs.length) fill(`${t.label} · ${where} (${i + 1}/${parts.length})`, legs, legs.reduce((a, x) => a * x.p, 1)); });
   }
-  if (made.length) toast(`Made ${made.join("; ")}. Every leg is a listed Kalshi strike.${r.reuse_left ? ` ${r.reuse_left} leg(s) left off: already on ${AUTO_LEG_REUSE} slips.` : ""}`);
+  if (made.length) toast(`Made ${made.join("; ")}. Every leg is a listed Kalshi strike.${r.reuse_left ? ` ${r.reuse_left} leg(s) left off: already on ${AUTO_LEG_REUSE} slips.` : ""}${r.script_left ? ` ${r.script_left} leg(s) left off: against the game script.` : ""}`);
 }
 // ---------- v1.6: re-pick open Quick slips when the slate changes ----------
 const autoLegSig = legs => legs.map(l => `${l.line_id}|${l.side}|${l.threshold}`).sort().join(";");
@@ -489,4 +511,4 @@ function autoInit() {
   document.addEventListener("click", () => setTimeout(autoRender, 0), true);   // follow the game filter chips
 }
 if (typeof document !== "undefined" && typeof S !== "undefined") autoInit();
-globalThis.__FIQ_AUTO = { autoUsedLegs, autoLegKey, AUTO_MAX_LEGS, AUTO_LEG_REUSE, autoBuild, stakesKeep, AUTO_STAKES, autoWinners, AUTO_WIN, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, oneDirection, leanSide, chooseBest, splitLegs, balanceLegs, autoSubmittable, AUTO_BALANCE, AUTO_MAX_SLIPS, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };
+globalThis.__FIQ_AUTO = { scriptKeep, AUTO_SCRIPT, autoUsedLegs, autoLegKey, AUTO_MAX_LEGS, AUTO_LEG_REUSE, autoBuild, stakesKeep, AUTO_STAKES, autoWinners, AUTO_WIN, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, oneDirection, leanSide, chooseBest, splitLegs, balanceLegs, autoSubmittable, AUTO_BALANCE, AUTO_MAX_SLIPS, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };
