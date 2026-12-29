@@ -76,11 +76,38 @@
 //   * out: no rule. Their High legs ran 0-2 points under the model both ways (more swing, not a direction), and dropping
 //     them only made the pool smaller.
 //   Off switch: slate games without `stakes` (older slates) keep every leg.
+// v2.3 (Dec 29 2026, Week 16 grade): two caps. The evidence (real slips and money) is kept private, in box-data-mirror
+//   notte/football-trade-bot/reports/SLIP_CAPS_20261229.md; this public file only states the rules.
+//   * High chance slips have at most 4 legs (AUTO_MAX_LEGS). Long High slips won less often than the model's own combined
+//     chance said; 2-3 leg High slips matched it. Legs of ~91% used to make 7-8 leg slips because 0.91^7 still clears 60%.
+//   * one exact leg (player, stat, side, strike) goes on at most 2 slips (AUTO_LEG_REUSE), counting slips already sent
+//     (not refused) and open Quick slips. One missed leg used to sink up to 7 slips. This caps how much rides on one leg;
+//     it lowers spending and swings, it does not make the legs better.
 "use strict";
-const AUTO_VERSION = "2.2";   // 2.2 (Dec 28 2026, James): playoff stakes rules. 2.1: Game winners Quick slip (60%+ picks on one slip). 2.0: Submit all, no pop-ups
+const AUTO_VERSION = "2.3";   // 2.3 (Dec 29 2026): High slips max 4 legs; one leg on at most 2 slips. 2.2 (Dec 28 2026, James): playoff stakes rules. 2.1: Game winners Quick slip (60%+ picks on one slip). 2.0: Submit all, no pop-ups
 const AUTO_WIN = { min: 0.60, weak: 0.65, label: "Game winners" };   // v2.1 rules (backtest/GAME_WINNERS_BT_20261226.md)
 const AUTO_BALANCE = { high: 0.60, medium: 0.35, low: 0.20 };   // v1.9: lowest combined model chance one slip of the tier may have
 const AUTO_MAX_SLIPS = 5;                                        // v1.9: slips per tap (the best legs first)
+const AUTO_MAX_LEGS = { high: 4 };                               // v2.3: most legs one slip of the tier may have
+const AUTO_LEG_REUSE = 2;                                        // v2.3: one exact leg on at most this many slips
+const AUTO_DEAD = new Set(["rejected", "refused", "cancelled", "canceled", "failed", "error", "expired"]);   // sent slips that hold no legs
+// v2.3: one exact leg = game, player, stat, side and strike (line_id changes with every model version, so it is not used)
+const autoLegKey = (gid, player, stat, side, t) => `${gid}|${String(player || "").toLowerCase()}|${stat}|${side || "over"}|${Number(t)}`;
+const autoPickKey = x => autoLegKey(x.line.game_id, x.line.player, x.line.stat, x.side, x.t);
+// v2.3: how many slips each exact leg is already on. slips = every slip on the page (open and sent); botOf(sl) = the bot's
+// record for a sent slip. Counts sent slips the bot did not refuse, and open Quick slips (not hand-made drafts) unless
+// skipOpen (a re-pick rebuilds the open ones). Pure.
+function autoUsedLegs(slips, botOf = () => null, skipOpen = false) {
+  const used = new Map();
+  for (const sl of slips || []) {
+    if (!sl) continue;
+    if (sl.status === "sent") { const b = botOf(sl); if (b && AUTO_DEAD.has(String(b.status || "").toLowerCase())) continue; }
+    else if (skipOpen || !sl.auto_sig) continue;
+    const seen = new Set();
+    for (const l of sl.legs || []) { const k = autoLegKey(l.game_id, l.player, l.stat, l.side, l.threshold); if (!seen.has(k)) { seen.add(k); used.set(k, (used.get(k) || 0) + 1); } }
+  }
+  return used;
+}
 const AUTO_SPLIT = { maxLegs: 100, maxBytes: 50 * 1024 };   // /api/slips and /api/slip-draft refuse bodies over 64 KB
 
 const AUTO_TIERS = {
@@ -219,11 +246,11 @@ function autoLegBytes(x) {
 // v1.9: legs are highest chance first; fill a slip until one more leg would take its combined chance under `floor`
 // (at least 2 legs a slip), then start the next. At most `max` slips; a slip left with 1 leg is dropped. Each slip also keeps
 // to the intake's size limits (splitLegs).
-function balanceLegs(legs, floor, max = AUTO_MAX_SLIPS) {
+function balanceLegs(legs, floor, max = AUTO_MAX_SLIPS, maxLegs = Infinity) {
   const out = []; let cur = [], p = 1;
   for (const x of legs) {
     if (out.length >= max) break;
-    if (cur.length >= 2 && p * x.p < floor) { out.push(cur); cur = []; p = 1; if (out.length >= max) break; }
+    if (cur.length >= 2 && (p * x.p < floor || cur.length >= maxLegs)) { out.push(cur); cur = []; p = 1; if (out.length >= max) break; }   // v2.3: or the tier's leg cap
     cur.push(x); p *= x.p;
   }
   if (cur.length >= 2 && out.length < max) out.push(cur);
@@ -249,7 +276,7 @@ const AUTO_NOTE = {
 };
 
 function autoBuild(o) {
-  const { lines, games, strikesFor, pFor, gameId = "", now = Date.now(), isOver = () => false, isLocked = () => false, marketsState = "loading" } = o;
+  const { lines, games, strikesFor, pFor, gameId = "", now = Date.now(), isOver = () => false, isLocked = () => false, marketsState = "loading", used = null } = o;
   const scope = [...games].filter(g => g && (gameId ? g.game_id === gameId && !isOver(g) : !isLocked(g) && !isOver(g)));
   const gids = new Set(scope.map(g => g.game_id));
   const res = { scope: gameId ? "game" : "all", games: scope.length, ready: true, tiers: {}, stacks: [], note: "" };
@@ -269,8 +296,11 @@ function autoBuild(o) {
     const picks = [];
     for (const [, c] of byLine) { const x = chooseBest(c, tier); if (x) picks.push(x); }
     picks.sort((a, b) => b.p - a.p || b.t - a.t);
-    const legs = sizeTier(picks);   // v1.4: all qualifying Kalshi-valid legs, 1 per player+category, no per-game/chance cutoff
-    const parts = balanceLegs(legs, AUTO_BALANCE[name] ?? 0);   // v1.9: balanced slips, not one slip of every leg
+    // v2.3: a leg already on AUTO_LEG_REUSE slips stays off (its line's next-best strike in the tier is not swapped in)
+    const fresh = used ? picks.filter(x => (used.get(autoPickKey(x)) || 0) < AUTO_LEG_REUSE) : picks;
+    res.reuse_left = (res.reuse_left || 0) + picks.length - fresh.length;
+    const legs = sizeTier(fresh);   // v1.4: all qualifying Kalshi-valid legs, 1 per player+category, no per-game/chance cutoff
+    const parts = balanceLegs(legs, AUTO_BALANCE[name] ?? 0, AUTO_MAX_SLIPS, AUTO_MAX_LEGS[name] ?? Infinity);   // v2.3: High max 4 legs   // v1.9: balanced slips, not one slip of every leg
     if (parts.length) res.tiers[name] = { label: tier.label, legs, p: legs.reduce((a, x) => a * x.p, 1), parts, pool: picks,
       slip_p: parts.map(s => s.reduce((a, x) => a * x.p, 1)) };
   }
@@ -342,6 +372,7 @@ function autoSnap(x) {
     : side;
   return snapOf(x.line, side, x.t, tier);
 }
+const autoBotOf = sl => (typeof B !== "undefined" && B.bot && sl.sent ? B.bot.get(sl.sent.slip_id) : null);   // v2.3
 const autoGameLines = () => [...S.lines.values()].filter(l => isGameLine(l) && l.stat === "game winner");
 function autoRunWinners() {
   const w = autoWinners({ gameLines: autoGameLines(), games: [...S.games.values()], pFor: legP, gameId: F.game || "", isOver, isLocked });
@@ -360,7 +391,8 @@ function autoRunWinners() {
 function autoRun(kind) {
   if (kind === "winners") return autoRunWinners();
   const r = autoBuild({ lines: [...S.lines.values()].filter(l => !isGameLine(l)), games: [...S.games.values()],
-    strikesFor: liveStrikesFor, pFor: legP, gameId: F.game || "", isOver, isLocked, marketsState: S.marketsState });
+    strikesFor: liveStrikesFor, pFor: legP, gameId: F.game || "", isOver, isLocked, marketsState: S.marketsState,
+    used: autoUsedLegs(B.slips, autoBotOf) });   // v2.3
   if (!r.ready || r.note) { toast(r.note || "Nothing to build.", true); return; }
   const where = r.scope === "game" ? (() => { const g = S.games.get(F.game); return g ? `${g.away}@${g.home}` : "this game"; })() : "all games";
   const made = [];
@@ -376,12 +408,12 @@ function autoRun(kind) {
     for (const s of r.stacks) fill(`Stack: ${s.label.split(":")[0]} ${s.game.away}@${s.game.home}`, s.legs, s.p);
   } else {
     const t = r.tiers[kind];
-    if (!t) { toast(`Not enough ${AUTO_TIERS[kind].label.toLowerCase()} legs with Kalshi markets in ${where}.`, true); return; }
+    if (!t) { toast(`Not enough ${AUTO_TIERS[kind].label.toLowerCase()} legs with Kalshi markets in ${where}${r.reuse_left ? ` (${r.reuse_left} already on ${AUTO_LEG_REUSE} slips)` : ""}.`, true); return; }
     const parts = t.parts || [t.legs];
     if (parts.length === 1) fill(`${t.label} · ${where}`, parts[0], parts[0].reduce((a, x) => a * x.p, 1));
     else parts.forEach((legs, i) => { if (legs.length) fill(`${t.label} · ${where} (${i + 1}/${parts.length})`, legs, legs.reduce((a, x) => a * x.p, 1)); });
   }
-  if (made.length) toast(`Made ${made.join("; ")}. Every leg is a listed Kalshi strike.`);
+  if (made.length) toast(`Made ${made.join("; ")}. Every leg is a listed Kalshi strike.${r.reuse_left ? ` ${r.reuse_left} leg(s) left off: already on ${AUTO_LEG_REUSE} slips.` : ""}`);
 }
 // ---------- v1.6: re-pick open Quick slips when the slate changes ----------
 const autoLegSig = legs => legs.map(l => `${l.line_id}|${l.side}|${l.threshold}`).sort().join(";");
@@ -420,7 +452,8 @@ function autoRefreshSlips() {
   if (typeof S === "undefined" || S.marketsState !== "ready") return 0;
   const lines = [...S.lines.values()].filter(l => !isGameLine(l)), games = [...S.games.values()], cache = new Map();
   const gl = autoGameLines();
-  const build = gid => { if (!cache.has(gid)) cache.set(gid, { ...autoBuild({ lines, games, strikesFor: liveStrikesFor, pFor: legP, gameId: gid, isOver, isLocked, marketsState: S.marketsState }),
+  const used = autoUsedLegs(B.slips, autoBotOf, true);   // v2.3: sent slips only; the open Quick slips are being re-picked
+  const build = gid => { if (!cache.has(gid)) cache.set(gid, { ...autoBuild({ lines, games, strikesFor: liveStrikesFor, pFor: legP, gameId: gid, isOver, isLocked, marketsState: S.marketsState, used }),
     winners: autoWinners({ gameLines: gl, games, pFor: legP, gameId: gid, isOver, isLocked }) }); return cache.get(gid); };
   let n = 0;
   for (const { sl, legs } of autoRefreshCore(openSlips(), games, build)) {
@@ -456,4 +489,4 @@ function autoInit() {
   document.addEventListener("click", () => setTimeout(autoRender, 0), true);   // follow the game filter chips
 }
 if (typeof document !== "undefined" && typeof S !== "undefined") autoInit();
-globalThis.__FIQ_AUTO = { autoBuild, stakesKeep, AUTO_STAKES, autoWinners, AUTO_WIN, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, oneDirection, leanSide, chooseBest, splitLegs, balanceLegs, autoSubmittable, AUTO_BALANCE, AUTO_MAX_SLIPS, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };
+globalThis.__FIQ_AUTO = { autoUsedLegs, autoLegKey, AUTO_MAX_LEGS, AUTO_LEG_REUSE, autoBuild, stakesKeep, AUTO_STAKES, autoWinners, AUTO_WIN, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, oneDirection, leanSide, chooseBest, splitLegs, balanceLegs, autoSubmittable, AUTO_BALANCE, AUTO_MAX_SLIPS, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };

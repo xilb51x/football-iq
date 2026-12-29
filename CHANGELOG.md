@@ -1,5 +1,11 @@
 # Changelog (Football IQ)
 
+## Dec 29 2026, ~10:45 AM ET (Claude): Quick slip caps from the Week 16 grade (autoslip 2.3)
+- From the Week 16 grade: one lost leg sank up to 7 slips, and long High chance slips won less often than the model's own combined chance said.
+- `dashboard/web/autoslip.js` 2.3: High chance slips have at most 4 legs (`AUTO_MAX_LEGS`; legs of ~91% used to make 7-8 leg slips). One exact leg (game, player, stat, side, strike) goes on at most 2 slips (`AUTO_LEG_REUSE`), counting sent slips the bot did not refuse and open Quick slips (`autoUsedLegs`); a re-pick of open Quick slips counts sent slips only. The toast says how many legs were left off.
+- The leg cap lowers spending and swings; it does not make legs better (dropping the same number of slips at random did about as well). Evidence with real slips and money stays private: box-data-mirror `notte/football-trade-bot/reports/SLIP_CAPS_20261229.md`.
+- Tests: new `dashboard/tests/slip_caps_test.mjs` 12; version asserts in autoslip, playoff_stakes_slip, game_winners and slate_refresh tests moved to 2.3; all pass.
+
 ## Dec 28 2026, ~10:30 PM ET (Claude): playoff stakes in Quick slips (playoff_stakes 1.0, autoslip 2.2, export 2026.12.28-stakes1, app.js 1.6)
 - James: clinched teams rest starters, wild-card teams are hungry, eliminated teams slip or try new players; then "Do due dolligence on this ... think holistically". Report: `backtest/LATE_SEASON_FACTORS_20261228.md`; numbers `backtest/late_season_factors_20261228.json`; script `backtest/late_season_factors.py` 1.0; tags 2021-2026 `backtest/playoff_stakes_2021_2026.json`, 2026 week 17 `backtest/playoff_stakes_2026_wk17.json`. Football data only (scores, weekly stats, snap counts, R23 walk-forward lines).
 - New `football/playoff_stakes.py` 1.0: locked / clinched / must_win / alive / out per team entering a week (4,000 coin-flip seasons, simplified tiebreakers). Entering 2026 week 16 it matched 13 of 14 official eliminations.
