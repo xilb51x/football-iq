@@ -4,6 +4,8 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 28 2026, ~10:30 PM ET: playoff stakes in Quick slips (claude/playoff-stakes)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/playoff-stakes (draft PR) | STATUS: draft | DEPLOY_ID: none (next football-publish rebuilds slate.json with stakes; one dashboard-site-deploy after merge for autoslip 2.2 / app.js 1.6) | TESTS: test_playoff_stakes 6, playoff_stakes_slip 15, all dashboard mjs pass, pytest same 38 fail as main | SECRETS_SCAN: clean | CTO_TODO: after James merges, one dashboard-site-deploy; next publish log should print "PLAYOFF STAKES: playoff_stakes 1.0 on N games"; /data/slate.json export_version 2026.12.28-stakes1 with games[].stakes | NOTES: rules from backtest/LATE_SEASON_FACTORS_20261228.md; projections unchanged.
 ## Dec 28 2026, ~6:45 AM ET: each game into NCB once it ends (claude/postgame-ingest)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/postgame-ingest (draft PR) | STATUS: draft | DEPLOY_ID: none (workflows run from main after merge) | TESTS: test_ncb_backfill 3, test_grade_catchup 5 | SECRETS_SCAN: clean | CTO_TODO: after merge, check football-postgame runs every 20 min and the next football-grade run log shows "ncb_backfill 1.1 ... published" | NOTES: grade_catchup 1.1 (3.5 h, 40 min gap); NCB backfill_lines source published.
 ## Dec 27 2026, ~10:30 AM ET: slip grader (claude/slip-grader)

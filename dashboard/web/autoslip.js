@@ -64,8 +64,20 @@
 //   * picks at 60-65% are marked "weak leg" (won 65.1%, the softest legs left on);
 //   * home vs road, rest days and division games moved hit rates 1-5 points with no steady direction, so no extra rule.
 //   The win chance is the model's own (Phi(margin / 13.5)); Kalshi prices are never read.
+// v2.2 (Dec 28 2026, James: "If a team has already clinched a spot they are less likely to play starters ... Wild card teams
+//   are hungry ... teams who are out ... will also likely slip"; then "Do due dolligence on this though"): each game in
+//   slate.json carries both teams' playoff stakes (football/playoff_stakes.py: locked / clinched / must_win / alive / out).
+//   Rules from backtest/LATE_SEASON_FACTORS_20261228.md (snap counts 2021-2026, every Quick slip tier 2023-2026):
+//   * locked (in, seed settled): no legs. Their starters played 21% of their usual snaps (35 starter-games, 2022-2024 week 18).
+//   * clinched in week 18 (seed still moving): no Yes (over) legs. Starters played 72% of usual snaps, 27% under half.
+//     Clinched before week 18: no rule (starters played 95% of usual snaps, the same as every other team).
+//   * must_win (a win moves its playoff chance 30+ points): no No (under) legs at 55%+. Their Medium unders hit 2-5 points
+//     under the model's chance in every season 2023-2026, and High unders 0-4 points under, while their overs hit over.
+//   * out: no rule. Their High legs ran 0-2 points under the model both ways (more swing, not a direction), and dropping
+//     them only made the pool smaller.
+//   Off switch: slate games without `stakes` (older slates) keep every leg.
 "use strict";
-const AUTO_VERSION = "2.1";   // 2.1 (Dec 26 2026, James): Game winners Quick slip (60%+ picks on one slip). 2.0: Submit all, no pop-ups
+const AUTO_VERSION = "2.2";   // 2.2 (Dec 28 2026, James): playoff stakes rules. 2.1: Game winners Quick slip (60%+ picks on one slip). 2.0: Submit all, no pop-ups
 const AUTO_WIN = { min: 0.60, weak: 0.65, label: "Game winners" };   // v2.1 rules (backtest/GAME_WINNERS_BT_20261226.md)
 const AUTO_BALANCE = { high: 0.60, medium: 0.35, low: 0.20 };   // v1.9: lowest combined model chance one slip of the tier may have
 const AUTO_MAX_SLIPS = 5;                                        // v1.9: slips per tap (the best legs first)
@@ -78,6 +90,16 @@ const AUTO_TIERS = {
 };
 const AUTO_CAPS = { perPlayerStat: 1, minLegs: 2 };   // v1.4: 1 leg per player+stat category; no per-game or combined-chance cap
 const autoCombo = () => globalThis.__FIQ_COMBO;       // kalshi_combo.js (loaded first)
+// v2.2: playoff stakes rule for one leg. st = the leg's team record from game.stakes ({status, ...}), week = slate week.
+const AUTO_STAKES = { mustWinUnderFrom: 0.55, lastWeek: 18 };
+function stakesKeep(st, week, side, p) {
+  const s = st && st.status;
+  if (!s) return true;
+  if (s === "locked") return false;
+  if (s === "clinched" && Number(week) >= AUTO_STAKES.lastWeek && side === "over") return false;
+  if (s === "must_win" && side === "under" && p >= AUTO_STAKES.mustWinUnderFrom) return false;
+  return true;
+}
 const autoPlayerStat = x => `${x.line.game_id}|${x.line.team}|${String(x.line.player || "").toLowerCase()}|${x.line.stat}`;
 // v1.4: best legs first, at most one leg per player+stat category (different categories for the same player allowed),
 // no per-game cap, no combined-chance cutoff, and drop only legs Kalshi would refuse with the legs already in.
@@ -232,11 +254,14 @@ function autoBuild(o) {
   const gids = new Set(scope.map(g => g.game_id));
   const res = { scope: gameId ? "game" : "all", games: scope.length, ready: true, tiers: {}, stacks: [], note: "" };
   if (!scope.length) { res.note = gameId ? "That game is over." : "No upcoming games."; return res; }
-  const byLine = new Map();
+  const byLine = new Map(), stakesOf = new Map(scope.map(g => [g.game_id, g]));
+  res.stakes_left = 0;
   for (const l of lines) {
     if (!gids.has(l.game_id) || !AUTO_STATS.has(l.stat) || l.sendable === false || l.role_uncertain === true) continue;
-    const c = autoCands(l, strikesFor, pFor);
+    let c = autoCands(l, strikesFor, pFor);
     if (c === null) { res.ready = false; res.note = AUTO_NOTE[marketsState] || AUTO_NOTE.loading; return res; }
+    const g = stakesOf.get(l.game_id), st = g && g.stakes && g.stakes[l.team];   // v2.2
+    if (st) { const n0 = c.length; c = c.filter(x => stakesKeep(st, g.stakes.week, x.side, x.p)); res.stakes_left += n0 - c.length; }
     if (c.length) byLine.set(l, c);
   }
   // ---- tiers
@@ -431,4 +456,4 @@ function autoInit() {
   document.addEventListener("click", () => setTimeout(autoRender, 0), true);   // follow the game filter chips
 }
 if (typeof document !== "undefined" && typeof S !== "undefined") autoInit();
-globalThis.__FIQ_AUTO = { autoBuild, autoWinners, AUTO_WIN, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, oneDirection, leanSide, chooseBest, splitLegs, balanceLegs, autoSubmittable, AUTO_BALANCE, AUTO_MAX_SLIPS, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };
+globalThis.__FIQ_AUTO = { autoBuild, stakesKeep, AUTO_STAKES, autoWinners, AUTO_WIN, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, oneDirection, leanSide, chooseBest, splitLegs, balanceLegs, autoSubmittable, AUTO_BALANCE, AUTO_MAX_SLIPS, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };

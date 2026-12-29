@@ -475,6 +475,7 @@ function renderBoard() {
       title: "Published numbers. The game is frozen 60-90 min before kickoff and the numbers can change then (inactives).", text: "not frozen yet" }));
     const fr = globalThis.__FIQ_FRESH ? globalThis.__FIQ_FRESH.gameFresh(g, S.slate) : null;
     if (fr && fr.stale && !S.sample) h.firstChild.append(el("span", { class: "badge stale", title: fr.text, text: "\u26a0 not updated after inactives" }));
+    for (const b of stakesBadges(g)) h.firstChild.append(el("span", { class: "badge", title: b.title, text: b.text }));   // v1.6
     if (live) h.firstChild.append(el("span", { class: "badge live", title: "In progress. Legs can still be added until the game is final.", text: "LIVE" }));
     if (over) h.firstChild.append(el("span", { class: "badge final", text: "FINAL" }));
     const gr = over ? gradeFor(g.game_id) : null;
@@ -1176,7 +1177,24 @@ async function loadBuildLabel(slate) {
 // Dec 20 2026 (James: "updates ... should be automatically updating and then re updating our legs if it changes the football
 // metrics"): the page loaded the slate once. Now it checks /data/slate.json?meta=1 every 2 minutes; when the published slate
 // changes (new generated_at / export / full-dist), it reloads the slate, redraws, and re-picks open Quick slips (autoslip.js).
-const APP_JS_VERSION = "1.5";   // v1.5 (Dec 27 2026): "Why we missed" panel adds slip results by bucket from /api/slip-grades (plain code). v1.4 v1.4 (Dec 26 2026): "Why we missed" panel from grades.json miss_review (tools/miss_review.py, plain code)
+// v1.6 (Dec 28 2026, James: playoff stakes): one badge per team whose stakes change what Quick slips pick (autoslip.js 2.2
+// rules; backtest/LATE_SEASON_FACTORS_20261228.md). Alive teams get none. Pure; [] for older slates without stakes.
+const STAKES_BADGE = {
+  locked: ["seed settled", "In the playoffs with its seed settled: in 2022-2025, 9 of 10 such teams sat most starters in week 18. Quick slips leave this team's legs out."],
+  clinched: ["clinched", "In the playoffs, seed still at stake. Before week 18 these teams played their starters as usual; in week 18 Quick slips leave out Yes (over) legs on this team."],
+  must_win: ["must win", "A win moves its playoff chance 30+ points. These teams beat our numbers more often, so Quick slips leave out No (under) legs at 55%+ on this team."],
+  out: ["eliminated", "Out of the playoff race. Their starters still played 87% of usual snaps and beat our numbers slightly; no Quick slip rule."],
+};
+function stakesBadges(g) {
+  const st = g && g.stakes; if (!st) return [];
+  const out = [];
+  for (const t of [g.away, g.home]) {
+    const r = st[t], b = r && STAKES_BADGE[r.status];
+    if (b) out.push({ team: t, status: r.status, text: `${t} ${b[0]}`, title: `${b[1]} (${r.record || ""}, playoff chance ${Math.round((r.p_playoff || 0) * 100)}%)` });
+  }
+  return out;
+}
+const APP_JS_VERSION = "1.6";   // v1.6 (Dec 28 2026): playoff stakes badges on each game card (slate games[].stakes, football/playoff_stakes.py). v1.5 (Dec 27 2026): "Why we missed" panel adds slip results by bucket from /api/slip-grades (plain code). v1.4 v1.4 (Dec 26 2026): "Why we missed" panel from grades.json miss_review (tools/miss_review.py, plain code)
 // v1.3:   // v1.3 (Dec 21 2026): chance v2, pAtLeast reads line.chance_at (anytime TD too, 1-3 TDs)
 const SLATE_POLL_MS = 120000;
 const slateSig = s => (s ? `${s.generated_at || ""}|${s.export_version || ""}|${s.week || ""}` : "");

@@ -6,7 +6,7 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 // ---- pure parts
 new Function(rd("kalshi_combo.js"))(); new Function(rd("autoslip.js"))();
 const A = globalThis.__FIQ_AUTO;
-ok(A.AUTO_VERSION === "2.1", "autoslip v2.1");
+ok(A.AUTO_VERSION === "2.2", "autoslip v2.2");
 ok(JSON.stringify(A.parseAutoName("High chance · all games (2/5)")) === JSON.stringify({ tier: "high", where: "all games", part: 2, parts: 5 }), "parses a split tier slip");
 ok(A.parseAutoName("Medium · CHI@BUF (2)").tier === "medium" && A.parseAutoName("Medium · CHI@BUF (2)").part === 1, "parses a single-game tier slip with a duplicate-name suffix");
 ok(A.parseAutoName("Stack: Shootout (51 projected points) KC@BUF").stack === "shootout", "parses a stack");
@@ -34,7 +34,10 @@ const c = vm.createContext({ console, crypto: globalThis.crypto, document, local
 vm.runInContext(rd("freshness.js") + "\n" + rd("kalshi_combo.js") + "\n" + rd("slips.js") + "\n" + rd("app.js").replace(/boot\(\);/g, "") + "\n" + rd("autoslip.js"), c);
 vm.runInContext(`S.slate = __A; applySlateData(S.slate); toast = m => __toasts.push(m); renderBoard = () => {}; renderFilters = () => {}; renderSlip = () => {};
   __FIQ_AUTO.autoRefreshSlips = () => { __refreshed.n++; return 1; };`, Object.assign(c, { __A: slateA, __toasts: [], __refreshed: { n: 0 } }));
-ok(vm.runInContext("APP_JS_VERSION", c) === "1.5", "app.js 1.5");
+ok(vm.runInContext("APP_JS_VERSION", c) === "1.6", "app.js 1.6");
+{ const b = JSON.parse(vm.runInContext(`JSON.stringify(stakesBadges({ away: "NE", home: "DEN", stakes: { week: 17, NE: { status: "must_win", record: "8-7", p_playoff: 0.7 }, DEN: { status: "alive" } } }))`, c));
+  ok(b.length === 1 && b[0].text === "NE must win" && /70%/.test(b[0].title), "stakes badge: must-win team only (v1.6)");
+  ok(vm.runInContext("stakesBadges({ away: 'A', home: 'B' }).length", c) === 0, "no stakes on the slate -> no badge"); }
 calls = [];
 ok((await vm.runInContext("checkSlate()", c)) === false && c.__refreshed.n === 0 && calls.filter(u => /slate\.json/.test(u)).length === 1 && /meta=1/.test(calls.find(u => /slate/.test(u))), "same slate: only the small meta check, nothing reloaded");
 served = slateB;
