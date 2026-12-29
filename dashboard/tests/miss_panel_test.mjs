@@ -19,5 +19,5 @@ assert.ok(L.some(t => t.startsWith("Repeat: rec yds"))); n++;
 assert.ok(L.some(t => t === "High slip legs: 18 of 19 hit (model expected 17.4)")); n++;
 assert.ok(!L.some(t => t.startsWith("Medium"))); n++;
 assert.equal(vm.runInContext("missLines(null).length", c), 0); n++;
-assert.equal(vm.runInContext("APP_JS_VERSION", c), "1.5"); n++;
+assert.equal(vm.runInContext("APP_JS_VERSION", c), "1.6"); n++;
 console.log(`miss_panel_test: ${n} checks passed`);
