@@ -1,11 +1,11 @@
 # Changelog (Football IQ)
 
-## Dec 29 2026, ~2:15 PM ET (Claude): Quick slips follow the game script (autoslip 2.4)
-- James: "find a winning pattern or prediction model ... think about football and use critical thinking".
-- Found on every graded 2026 line (weeks 4-16, our own projection vs the real result): in games our model calls lopsided, favorites run more and throw less than projected, and underdogs run less. The script side was right 59% of the time (294 of 498), in weeks 4-10 and 11-16 alike.
-- `dashboard/web/autoslip.js` 2.4 `scriptKeep`: when |margin| >= 6, no No on the favorite's rush att, rush yds or rush+rec yds; no Yes on the favorite QB's pass att; no Yes on the underdog's rush att or rush yds. No Yes on pass TD anywhere (those legs hit far below both our model and the price). The toast says how many legs it left off. Slate games without margin/winner keep every leg.
-- Evidence with prices and money stays private: box-data-mirror `notte/football-trade-bot/reports/GAME_SCRIPT_20261229.md`.
-- Tests: new `dashboard/tests/game_script_test.mjs` 14; version asserts moved to 2.4; autoslip_test's v1.5 Yes count now leaves out Yes legs the script rule drops. All dashboard tests pass.
+## Dec 29 2026, ~3:45 PM ET (Claude): Quick slips follow the game script; new "Script edge" slips (autoslip 2.4)
+- James: "find a winning pattern ... think about football", then "Backtest the rest of the season not just kalshi data".
+- Season backtest, weeks 1-16 (8,926 graded lines; each leg a Yes/No at the whole-number strike next to our projection, at a 50c price plus fee): a team ahead stops throwing, a team behind stops running and throws more, and the edge grows with the margin. Favorite by 6+ QB pass att No hit 65% (69 legs), underdog by 6+ rush att/yds No 63% (285; 58% at 3+, 66% at 8+), underdog by 3+ QB pass att Yes 59% (135); all up in both halves of the season. Together: 489 legs, 62% hit; random 2-leg slips of them were up 11 of 16 weeks. The favorite's own rushing was a coin flip (50% of 410), so it has no rule. Most other slip types lost.
+- `dashboard/web/autoslip.js` 2.4: `scriptSide` / `scriptKeep` drop the side against those three calls and every pass TD Yes; new `autoEdge` and the "Script edge" button make up to 10 two-leg slips from only the script legs, across different games (index.html). Re-picks and Submit all handle "Script edge · ... (i/N)" slips.
+- Evidence with prices and money stays private: box-data-mirror `notte/football-trade-bot/reports/SEASON_BT_20261229.md`, `GAME_SCRIPT_20261229.md`, `SLIP_TYPES_BT_20261229.md`.
+- Tests: `dashboard/tests/game_script_test.mjs` 28; all dashboard tests pass.
 
 ## Dec 29 2026, ~10:45 AM ET (Claude): Quick slip caps from the Week 16 grade (autoslip 2.3)
 - From the Week 16 grade: one lost leg sank up to 7 slips, and long High chance slips won less often than the model's own combined chance said.
