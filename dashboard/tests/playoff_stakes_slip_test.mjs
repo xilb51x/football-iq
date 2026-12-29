@@ -4,7 +4,7 @@ new Function(fs.readFileSync(new URL("../web/kalshi_combo.js", import.meta.url),
 new Function(fs.readFileSync(new URL("../web/autoslip.js", import.meta.url), "utf8"))();
 const { autoBuild, stakesKeep, AUTO_VERSION } = globalThis.__FIQ_AUTO;
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
-ok(AUTO_VERSION === "2.2", "autoslip v2.2");
+ok(AUTO_VERSION === "2.3", "autoslip v2.3");
 // rules
 ok(stakesKeep(null, 17, "over", 0.9) && stakesKeep({}, 17, "under", 0.9), "no stakes -> keep");
 ok(!stakesKeep({ status: "locked" }, 17, "over", 0.9) && !stakesKeep({ status: "locked" }, 18, "under", 0.4), "locked -> no legs");

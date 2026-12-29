@@ -11,7 +11,7 @@ const lines = [W("g1", "KC", 0.72), W("g1", "BUF", 0.28), W("g2", "CHI", 0.62), 
   W("g4", "LV", 0.81), W("g4", "DEN", 0.19), W("g5", "SF", 0.9), W("g5", "ARI", 0.1)];
 const pFor = (l, side) => side === "over" ? l.model_p : 1 - l.model_p;
 const isOver = g => !!g.over;
-ok(AUTO_VERSION === "2.2" && AUTO_WIN.min === 0.60 && AUTO_WIN.weak === 0.65, "v2.2 (game winner rules from v2.1): 60% min, 65% weak");
+ok(AUTO_VERSION === "2.3" && AUTO_WIN.min === 0.60 && AUTO_WIN.weak === 0.65, "v2.3 (game winner rules from v2.1): 60% min, 65% weak");
 const r = autoWinners({ gameLines: lines, games, pFor, isOver });
 ok(r.legs.map(x => x.team).join() === "LV,KC,CHI", "60%+ picks on the slip, best chance first (road pick LV kept)");
 ok(r.left.map(x => x.team).join() === "MIA", "the 53% pick is left off as a coin flip");
