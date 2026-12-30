@@ -1,5 +1,5 @@
 {
- "built_utc": "2026-12-23 16:45 UTC",
+ "built_utc": "2026-12-30 17:11 UTC",
  "instance": "football (NCB_INSTANCE secret)",
  "tables": {
   "games": {
@@ -142,7 +142,7 @@
    ]
   },
   "load_log": {
-   "rows": 1138,
+   "rows": 1290,
    "columns": [
     "id",
     "mode",
@@ -154,7 +154,7 @@
    ]
   },
   "prediction_grades": {
-   "rows": 4702,
+   "rows": 5640,
    "columns": [
     "above_ceiling",
     "actual",
@@ -200,7 +200,7 @@
    ]
   },
   "predictions_frozen": {
-   "rows": 74,
+   "rows": 110,
    "columns": [
     "away_team",
     "created_at_et",
@@ -230,7 +230,7 @@
    ]
   },
   "predictions_frozen_lines": {
-   "rows": 5889,
+   "rows": 7970,
    "columns": [
     "ceiling",
     "floor",
@@ -293,7 +293,7 @@
    ]
   },
   "source_snapshots": {
-   "rows": 2541,
+   "rows": 4017,
    "columns": [
     "built",
     "chunk_i",
