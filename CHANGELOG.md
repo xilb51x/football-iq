@@ -1,5 +1,12 @@
 # Changelog (Football IQ)
 
+## Dec 29 2026, ~3:45 PM ET (Claude): Quick slips follow the game script; new "Script edge" slips (autoslip 2.4)
+- James: "find a winning pattern ... think about football", then "Backtest the rest of the season not just kalshi data".
+- Season backtest, weeks 1-16 (8,926 graded lines; each leg a Yes/No at the whole-number strike next to our projection, at a 50c price plus fee): a team ahead stops throwing, a team behind stops running and throws more, and the edge grows with the margin. Favorite by 6+ QB pass att No hit 65% (69 legs), underdog by 6+ rush att/yds No 63% (285; 58% at 3+, 66% at 8+), underdog by 3+ QB pass att Yes 59% (135); all up in both halves of the season. Together: 489 legs, 62% hit; random 2-leg slips of them were up 11 of 16 weeks. The favorite's own rushing was a coin flip (50% of 410), so it has no rule. Most other slip types lost.
+- `dashboard/web/autoslip.js` 2.4: `scriptSide` / `scriptKeep` drop the side against those three calls and every pass TD Yes; new `autoEdge` and the "Script edge" button make up to 10 two-leg slips from only the script legs, across different games (index.html). Re-picks and Submit all handle "Script edge · ... (i/N)" slips.
+- Evidence with prices and money stays private: box-data-mirror `notte/football-trade-bot/reports/SEASON_BT_20261229.md`, `GAME_SCRIPT_20261229.md`, `SLIP_TYPES_BT_20261229.md`.
+- Tests: `dashboard/tests/game_script_test.mjs` 28; all dashboard tests pass.
+
 ## Dec 29 2026, ~10:45 AM ET (Claude): Quick slip caps from the Week 16 grade (autoslip 2.3)
 - From the Week 16 grade: one lost leg sank up to 7 slips, and long High chance slips won less often than the model's own combined chance said.
 - `dashboard/web/autoslip.js` 2.3: High chance slips have at most 4 legs (`AUTO_MAX_LEGS`; legs of ~91% used to make 7-8 leg slips). One exact leg (game, player, stat, side, strike) goes on at most 2 slips (`AUTO_LEG_REUSE`), counting sent slips the bot did not refuse and open Quick slips (`autoUsedLegs`); a re-pick of open Quick slips counts sent slips only. The toast says how many legs were left off.

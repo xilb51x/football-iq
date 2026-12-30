@@ -28,7 +28,7 @@ ok(new Set(r.tiers.high.legs.map(x => x.line.line_id)).size === r.tiers.high.leg
 for (const k of ["high", "medium", "low"]) ok(new Set(r.tiers[k].legs.map(x => x.line.line_id)).size === r.tiers[k].legs.length, `${k}: one leg per stat line`);
 ok(r.tiers.high.legs.every(x => x.side === "over" || x.side === "under"), "every leg carries its side");
 // ---- v1.4: all qualifying Kalshi-valid legs, 1 per player+category (NOT 1 per player), no 3-per-game cap, no combined-chance cutoff
-ok(AUTO_VERSION === "2.3", "AUTO_VERSION is 2.3");
+ok(AUTO_VERSION === "2.4", "AUTO_VERSION is 2.4");
 const qual = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78 || pOver(l, "under", t) >= 0.78)).length;
 for (const k of ["high", "medium", "low"]) {
   const t = r.tiers[k];
@@ -116,7 +116,8 @@ const overT = Math.max(...[5, 8, 10, 12, 15, 20, 25, 30].filter(t => pOver(bigLi
 const underT = Math.min(...[5, 8, 10, 12, 15, 20, 25, 30].filter(t => pOver(bigLine, "under", t) >= 0.78));
 ok(bigLeg && bigLeg.side === "over" && bigLeg.t === overT, `v1.5: both clear 78%, High takes Yes ${overT} (not No ${underT})`);
 const yesCount = r.tiers.high.legs.filter(x => x.side === "over").length;
-const yesLines = lines.filter(l => ladder(l).some(t => pOver(l, "over", t) >= 0.78)).length;
+const { scriptKeep } = globalThis.__FIQ_AUTO;   // v2.4: Yes legs the game script rule leaves off do not count
+const yesLines = lines.filter(l => scriptKeep(games.find(g => g.game_id === l.game_id), l.team, l.stat, "over") && ladder(l).some(t => pOver(l, "over", t) >= 0.78)).length;
 ok(yesCount === yesLines, `v1.5: every line with a 78%+ Yes strike takes Yes (${yesCount} of ${yesLines})`);
 ok(rb.tiers.high.legs.filter(x => x.line === bigLine).length === 1, "never both Yes and No on one stat line");
 // a Yes-only market (only Over clears): Yes on the highest strike that clears
