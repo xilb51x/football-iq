@@ -25,6 +25,16 @@ LEAD_HI = 100
 # A queued runner may start late. Farther than this from the ET slot, the fixed cron no-ops
 # (the other offset's cron is already rejected by utc_cron_hits_et, an hour away).
 SLOT_PROXIMITY_MIN = 90
+# Dec 30 2026 (v1.1): GitHub started the Tue 8 AM ET full-build cron 6.5 hours late on Dec 29 and the
+# 90-minute guard skipped it, so Week 17 was never published. The Tuesday full may run late the same
+# ET Tuesday (until 10 PM ET); never before 8 AM. Other slots keep SLOT_PROXIMITY_MIN.
+SLOT_LATE_MAX_MIN = {'tuesday_full': 14 * 60}
+LAST_REGULAR_WEEK = 18
+VERSION = 'weekly_schedule v1.2 2026-12-30'
+# v1.2 (James Dec 30 2026 "this shouldnt ever happen again it should be automatic"): every tick also compares the
+# LIVE slate's week with the week that should be up. From Tue 8 AM ET of a new week, a live slate still on an older
+# week means the full build was missed or failed, so this tick runs the full build (at most once an hour).
+LIVE_SLATE_META = os.environ.get('LIVE_SLATE_META', 'https://football-iq-dash.netlify.app/data/slate.json?meta=1')
 ESPN_SCOREBOARD = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard'
 E2N = {'LAR': 'LA', 'WSH': 'WAS'}
 ESPN_DROP = {'odds', 'pickcenter', 'againstTheSpread', 'predictor', 'winprobability'}
@@ -119,7 +129,13 @@ def fixed_slot(now_et, cron):
             continue
         if not utc_cron_hits_et(now_et, hour, minute, et_h, et_m):
             return None
-        if minutes_from_slot(now_et, et_h, et_m) > SLOT_PROXIMITY_MIN:
+        late_max = SLOT_LATE_MAX_MIN.get(_slot)
+        if late_max is not None:
+            slot_at = now_et.replace(hour=int(et_h), minute=int(et_m), second=0, microsecond=0)
+            late = (now_et - slot_at).total_seconds() / 60
+            if late < -SLOT_PROXIMITY_MIN or late > late_max:
+                return None
+        elif minutes_from_slot(now_et, et_h, et_m) > SLOT_PROXIMITY_MIN:
             return None
         if weekday is not None and now_et.weekday() != weekday:
             return None
@@ -272,6 +288,54 @@ def fetch_scoreboard(season, week=0):
     return int(week), events_from_scoreboard(payload)
 
 
+def roll_week(season, week, events, fetch=None):
+    """ESPN keeps showing the finished week until about Wednesday. When every game of `week` is final,
+    move to week+1 (regular season only) so a Tuesday full build publishes the NEW week, not the old one.
+    fetch(season, week) -> (week, events); defaults to fetch_scoreboard."""
+    if not events or not all(e.get('final') for e in events) or int(week) >= LAST_REGULAR_WEEK:
+        return int(week), events
+    nxt_week, nxt = (fetch or fetch_scoreboard)(season, int(week) + 1)
+    if not nxt:
+        return int(week), events
+    return int(nxt_week), nxt
+
+
+def catchup_full(now_et, decision, events, season, week, live_week, schedule=''):
+    """Turn a no-full decision into the full build when the live slate is behind the target week.
+    live_week None = unknown (fetch failed): never guess. Only regular-season weeks we publish."""
+    if decision.get('action') == 'full' or live_week is None or not week_allowed(season, week):
+        return decision
+    if int(live_week) >= int(week):
+        return decision
+    # Not before Tuesday 8 AM ET after the previous week's last game (Tue..Mon cycle; Mon = MNF of the old week).
+    if now_et.weekday() == 1 and (now_et.hour, now_et.minute) < (8, 0):
+        return decision
+    if now_et.weekday() == 0 and not events_started(events, now_et):
+        return decision
+    # 15-minute game-day ticks retry at most once an hour.
+    if schedule in INTERVAL_CRONS and now_et.minute >= 15:
+        return decision
+    d = _result('full', games=[(e['away'], e['home']) for e in events if not e.get('final')], season=season, week=week,
+                reason=f'catch-up: live slate is week {live_week}, week {week} full build missing')
+    d['request_key'] = d['request_key'] + ':catchup'
+    return d
+
+
+def events_started(events, now_et):
+    return any(e.get('final') or e['kickoff_et'] <= now_et for e in events)
+
+
+def fetch_live_week(url=None):
+    try:
+        req = urllib.request.Request(url or LIVE_SLATE_META, headers={'User-Agent': 'football-weekly'})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            w = (json.load(r) or {}).get('week')
+        return int(w) if w not in (None, '') else None
+    except Exception as exc:
+        print(f'LIVE WEEK unknown: {exc}', file=sys.stderr)
+        return None
+
+
 def _emit(path, decision):
     if not path:
         return
@@ -309,7 +373,10 @@ def main():
                     ko = ko.replace(tzinfo=ET)
                 events.append({'away': e['away'], 'home': e['home'], 'kickoff_et': ko.astimezone(ET), 'final': bool(e.get('final'))})
         elif args.fetch:
+            pinned = bool(week)
             week, events = fetch_scoreboard(args.season, week)
+            if not pinned:
+                week, events = roll_week(args.season, week, events)
         if not week and args.fetch:
             raise RuntimeError('week could not be resolved')
     except Exception as exc:
@@ -319,6 +386,10 @@ def main():
         print('FAIL week is required (pass --week or --fetch)', file=sys.stderr)
         return 1
     decision = decide(now, events, args.season, week, schedule=args.schedule, slot=args.slot or 'auto', publish_window=args.window)
+    if args.fetch and not args.week and (args.slot or 'auto') == 'auto':
+        live = fetch_live_week()
+        print(f'LIVE WEEK {live} target week {week}', file=sys.stderr)
+        decision = catchup_full(now, decision, events, args.season, week, live, schedule=args.schedule)
     print(json.dumps(decision, default=str))
     _emit(args.github_output, decision)
     return 0

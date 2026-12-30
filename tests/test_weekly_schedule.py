@@ -184,7 +184,8 @@ def test_workflow_crons_and_no_betting_schedule():
     text = open(os.path.join(REPO, '.github', 'workflows', 'football-weekly.yml')).read()
     for cron in ('0 13 * * 2', '0 12 * * 2', '30 22 * * 3,4,5', '30 21 * * 3,4,5',
                  '0 15 * * 6', '0 14 * * 6', '0 19 * * 6', '0 18 * * 6',
-                 '0 23 * * 6', '0 22 * * 6', '*/15 12-23 * * 0,1,4,5,6', '0,15,30,45 0-1 * * 0,1,2,5,6'):
+                 '0 23 * * 6', '0 22 * * 6', '*/15 12-23 * * 0,1,4,5,6', '0,15,30,45 0-1 * * 0,1,2,5,6',
+                 '20 */2 * * 2,3'):
         assert cron in text
     assert 'football/weekly_schedule.py' in text
     assert 'football-publish.yml' in text
@@ -196,3 +197,63 @@ def test_workflow_crons_and_no_betting_schedule():
     assert 'full|window|push|verify|full_dist|refresh' in publish
     assert 'input_fingerprint.json' in publish
     assert 'alert_publish.py' in publish
+
+
+# ---- v1.1 (Dec 30 2026): late Tuesday runner + roll to the new week ----
+def test_tuesday_full_runs_when_github_starts_it_hours_late():
+    # Dec 29 2026: the Tue 8 AM ET cron started at 2:30 PM ET and the 90-minute guard skipped Week 17.
+    late = at(2026, 12, 29, 14, 30)
+    assert S.fixed_slot(late, '0 13 * * 2')[5] == 'full'
+    d = S.decide(late, [ev('BAL', 'CIN', at(2026, 12, 31, 20, 15))], 2026, 17, schedule='0 13 * * 2')
+    assert d['action'] == 'full' and d['skip'] is False and d['week'] == '17'
+    # Still the same Tuesday until 10 PM ET; not after, and not the EDT cron in winter.
+    assert S.fixed_slot(at(2026, 12, 29, 21, 59), '0 13 * * 2') is not None
+    assert S.fixed_slot(at(2026, 12, 29, 22, 1), '0 13 * * 2') is None
+    assert S.fixed_slot(at(2026, 12, 29, 14, 30), '0 12 * * 2') is None
+    # Never hours early, and other slots keep the 90-minute guard.
+    assert S.fixed_slot(at(2026, 12, 29, 5, 0), '0 13 * * 2') is None
+    assert S.fixed_slot(at(2026, 12, 30, 21, 0), '30 22 * * 3,4,5') is None
+
+
+def test_roll_week_moves_to_the_new_week_when_the_old_one_is_all_final():
+    old = [dict(ev('NYG', 'DET', at(2026, 12, 28, 20, 15)), final=True)]
+    new = [ev('BAL', 'CIN', at(2026, 12, 31, 20, 15))]
+    calls = []
+    def fake(season, week):
+        calls.append(week)
+        return week, new
+    assert S.roll_week(2026, 16, old, fake) == (17, new) and calls == [17]
+    # A week with a game still to play stays put; so do week 18 and an empty next week.
+    live = old + [ev('BUF', 'NE', at(2026, 12, 29, 20, 15))]
+    assert S.roll_week(2026, 16, live, fake) == (16, live)
+    assert S.roll_week(2026, 18, old, fake) == (18, old)
+    assert S.roll_week(2026, 16, old, lambda s, w: (w, [])) == (16, old)
+    assert S.roll_week(2026, 16, [], fake) == (16, [])
+
+
+# ---- v1.2 (Dec 30 2026): any tick runs the full build when the live slate is behind ----
+def test_catchup_full_when_live_slate_is_behind():
+    wk17 = [ev('BAL', 'CIN', at(2026, 12, 31, 20, 15)), ev('WAS', 'JAX', at(2027, 1, 2, 16, 30))]
+    skip = {'action': '', 'skip': True}
+    wed = at(2026, 12, 30, 12, 20)
+    d = S.catchup_full(wed, skip, wk17, 2026, 17, 16, schedule='20 */2 * * 2,3')
+    assert d['action'] == 'full' and d['week'] == '17' and d['request_key'] == '2026w17:full:catchup'
+    assert d['games'] == ['BAL@CIN', 'WAS@JAX'] and 'week 16' in d['reason']
+    # Live slate already on the week, or unknown: nothing changes.
+    assert S.catchup_full(wed, skip, wk17, 2026, 17, 17) is skip
+    assert S.catchup_full(wed, skip, wk17, 2026, 17, None) is skip
+    # Not before Tuesday 8 AM ET, not Monday before the new week's games.
+    assert S.catchup_full(at(2026, 12, 29, 7, 30), skip, wk17, 2026, 17, 16) is skip
+    assert S.catchup_full(at(2026, 12, 28, 23, 0), skip, wk17, 2026, 17, 16) is skip
+    assert S.catchup_full(at(2026, 12, 29, 8, 5), skip, wk17, 2026, 17, 16)['action'] == 'full'
+    # 15-minute game-day ticks: once an hour; a window decision is replaced too (old week's slate is up).
+    thu = at(2026, 12, 31, 13, 30)
+    assert S.catchup_full(thu, skip, wk17, 2026, 17, 16, schedule='*/15 12-23 * * 0,1,4,5,6') is skip
+    assert S.catchup_full(thu.replace(minute=0), skip, wk17, 2026, 17, 16, schedule='*/15 12-23 * * 0,1,4,5,6')['action'] == 'full'
+    # A full decision is kept as is.
+    full = S.decide(at(2026, 12, 29, 8, 0), wk17, 2026, 17, schedule='0 13 * * 2')
+    assert S.catchup_full(at(2026, 12, 29, 8, 0), full, wk17, 2026, 17, 16) is full
+
+
+def test_fetch_live_week_never_raises():
+    assert S.fetch_live_week('http://127.0.0.1:9/nothing') is None
