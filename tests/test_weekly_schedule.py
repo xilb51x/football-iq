@@ -196,3 +196,35 @@ def test_workflow_crons_and_no_betting_schedule():
     assert 'full|window|push|verify|full_dist|refresh' in publish
     assert 'input_fingerprint.json' in publish
     assert 'alert_publish.py' in publish
+
+
+# ---- v1.1 (Dec 30 2026): late Tuesday runner + roll to the new week ----
+def test_tuesday_full_runs_when_github_starts_it_hours_late():
+    # Dec 29 2026: the Tue 8 AM ET cron started at 2:30 PM ET and the 90-minute guard skipped Week 17.
+    late = at(2026, 12, 29, 14, 30)
+    assert S.fixed_slot(late, '0 13 * * 2')[5] == 'full'
+    d = S.decide(late, [ev('BAL', 'CIN', at(2026, 12, 31, 20, 15))], 2026, 17, schedule='0 13 * * 2')
+    assert d['action'] == 'full' and d['skip'] is False and d['week'] == '17'
+    # Still the same Tuesday until 10 PM ET; not after, and not the EDT cron in winter.
+    assert S.fixed_slot(at(2026, 12, 29, 21, 59), '0 13 * * 2') is not None
+    assert S.fixed_slot(at(2026, 12, 29, 22, 1), '0 13 * * 2') is None
+    assert S.fixed_slot(at(2026, 12, 29, 14, 30), '0 12 * * 2') is None
+    # Never hours early, and other slots keep the 90-minute guard.
+    assert S.fixed_slot(at(2026, 12, 29, 5, 0), '0 13 * * 2') is None
+    assert S.fixed_slot(at(2026, 12, 30, 21, 0), '30 22 * * 3,4,5') is None
+
+
+def test_roll_week_moves_to_the_new_week_when_the_old_one_is_all_final():
+    old = [dict(ev('NYG', 'DET', at(2026, 12, 28, 20, 15)), final=True)]
+    new = [ev('BAL', 'CIN', at(2026, 12, 31, 20, 15))]
+    calls = []
+    def fake(season, week):
+        calls.append(week)
+        return week, new
+    assert S.roll_week(2026, 16, old, fake) == (17, new) and calls == [17]
+    # A week with a game still to play stays put; so do week 18 and an empty next week.
+    live = old + [ev('BUF', 'NE', at(2026, 12, 29, 20, 15))]
+    assert S.roll_week(2026, 16, live, fake) == (16, live)
+    assert S.roll_week(2026, 18, old, fake) == (18, old)
+    assert S.roll_week(2026, 16, old, lambda s, w: (w, [])) == (16, old)
+    assert S.roll_week(2026, 16, [], fake) == (16, [])
