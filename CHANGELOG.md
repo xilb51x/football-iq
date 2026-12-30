@@ -4,6 +4,7 @@
 - James: the dashboard showed stale data (Week 16) on Wed Dec 30.
 - Cause: GitHub started the Tue Dec 29 8 AM ET `football-weekly` cron at 2:30 PM ET (6.5 h late). `fixed_slot` only accepts a run within 90 min of the slot, so it skipped ("time guard"), and the only other full build is Notte's Wed 9 PM ET dispatch. Second gap: on Tuesday ESPN's current week is still the finished week (it said 16), so even an on-time run would have rebuilt Week 16.
 - Fix: `football/weekly_schedule.py` 1.1: the Tuesday full may start late the same ET Tuesday until 10 PM (`SLOT_LATE_MAX_MIN`), never early; other slots keep the 90-min guard. `roll_week`: when every game of ESPN's week is final, decide on week+1 (regular season, not when a week is pinned). Grade catch-up still checks week and week-1.
+- v1.2 (James 1:39 PM ET: "this shouldnt ever happen again it should be automatic"): every `football-weekly` tick reads the live slate's week from the public `/data/slate.json?meta=1`. From Tue 8 AM ET, a live slate older than the week that should be up runs the full build on that tick (`catchup_full`, request key `...:full:catchup`; 15-min game-day ticks at most once an hour; unknown live week = no change). New cron `20 */2 * * 2,3` checks Tue/Wed every 2 h, so a dropped or failed Tuesday build is retried before Wednesday night and long before TNF.
 - Week 17 was published by hand: `football-publish` action=full week 17, run 52812301514 (Dec 30 1:23 PM ET).
 - Tests: `tests/test_weekly_schedule.py` +2 (12 pass).
 

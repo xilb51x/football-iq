@@ -41,6 +41,7 @@ on:
     - cron: "0 22 * * 6"                  # Sat 6:00 PM ET (EDT)
     - cron: "*/15 12-23 * * 0,1,4,5,6"    # game-day watch, daytime ET span (both offsets)
     - cron: "0,15,30,45 0-1 * * 0,1,2,5,6"  # through ~8:45 PM ET (EST evening is 01:00 UTC)
+    - cron: "20 */2 * * 2,3"              # Dec 30 2026 catch-up check Tue/Wed every 2 h: live slate behind -> full build
   workflow_dispatch:
     inputs:
       slot: {description: "auto | full | injury | final | window", required: false, default: "auto"}
