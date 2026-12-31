@@ -298,8 +298,8 @@ function bulkBar() {
   const inp = el("input", { id: "qsBulkStake", class: "qstake", type: "number", min: "0.01", step: "0.01", inputmode: "decimal", placeholder: "other", value: B.bulkStake || "", "aria-label": "Stake in dollars for all slips",
     oninput: e => { B.bulkStake = e.target.value; },
     onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); if (bulkSetStake(e.target.value)) { B.bulkStake = ""; e.target.blur(); renderSlip({ force: true }); } } } });
-  srow.append(inp, el("button", { class: "qbtn txt", type: "button", text: "Set all", onclick: () => { if (bulkSetStake(B.bulkStake)) { B.bulkStake = ""; renderSlip({ force: true }); } } }));
-  wrap.append(srow);
+  const crow = el("div", { class: "qstake-row" }, inp, el("button", { class: "qbtn txt", type: "button", text: "Set all", onclick: () => { if (bulkSetStake(B.bulkStake)) { B.bulkStake = ""; renderSlip({ force: true }); } } }));
+  wrap.append(srow, crow);        // custom amount on its own row so "Set all" never wraps alone on a phone
   return wrap;
 }
 function renderBulk() {
