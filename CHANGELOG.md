@@ -1,5 +1,12 @@
 # Changelog (Football IQ)
 
+## Dec 31 2026, ~10:10 AM ET (Claude): self-heal through the AI relay (self_heal 1.0); catch-up cron crash fixed (weekly_schedule 1.3)
+- James 9:32 AM ET: "We need self healing on this so if something is broken ai models can fix it ... it should push to our ai bridge relay and the bot that has the least usage used should fix it".
+- Bug found: v1.2's Tue/Wed catch-up cron `20 */2 * * 2,3` crashed the decide step (`int('*/2')`, run 2026-12-31 01:05 UTC). `football/weekly_schedule.py` 1.3: that cron only runs the live-slate catch-up (`CATCHUP_CRONS`); `_parse_cron_hm` returns None for non-numeric crons. New test decides every cron in the workflow.
+- New `.github/workflows/self-heal.yml` (workflow_run on football-weekly, -publish, -db, -grade, -postgame, -backfill, -r23-refit, -metrics-r21, ncb-backup, dashboard-site-deploy): on a failed run, `tools/self_heal.py` 1.0 pushes `inbox/NNN-selfheal-<workflow>-<YYYYMMDD>.md` (`TO: auto`, `ROLE: dev`, run link, failing job/step, error lines with anything key-like cut) to xilb51x/claude-grok-bridge main. The relay's auto-routing rings the dev AI with the lowest usage. One open task per workflow per ET day. Fallback: ring the relay directly (`RELAY_KEY`); with neither secret the self-heal run goes red.
+- Needs secrets (names only, added by Grok): `BRIDGE_TOKEN` (contents write on the bridge), `RELAY_KEY`. Manual test: dispatch self-heal with `run_id` and `dry=1`.
+- Tests: `tests/test_self_heal.py` 3, `tests/test_weekly_schedule.py` 15.
+
 ## Dec 30 2026, ~1:45 PM ET (Claude): Tuesday full build can't silently skip a week (weekly_schedule 1.1)
 - James: the dashboard showed stale data (Week 16) on Wed Dec 30.
 - Cause: GitHub started the Tue Dec 29 8 AM ET `football-weekly` cron at 2:30 PM ET (6.5 h late). `fixed_slot` only accepts a run within 90 min of the slot, so it skipped ("time guard"), and the only other full build is Notte's Wed 9 PM ET dispatch. Second gap: on Tuesday ESPN's current week is still the finished week (it said 16), so even an on-time run would have rebuilt Week 16.

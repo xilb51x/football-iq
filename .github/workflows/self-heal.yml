@@ -1,0 +1,51 @@
+# Self-heal (Dec 31 2026, James: "if something is broken ai models can fix it ... push to our ai bridge relay and the
+# bot that has the least usage used should fix it"). When a Football IQ workflow run fails, tools/self_heal.py pushes an
+# inbox task (TO: auto, ROLE: dev) to xilb51x/claude-grok-bridge main; the relay rings the dev AI with the most usage left.
+# One task per workflow per ET day while it is unanswered. Secrets (names only): BRIDGE_TOKEN (contents write on the
+# bridge), RELAY_KEY (fallback direct ring). With neither, this run goes red with SELF-HEAL could not reach the AI relay.
+name: self-heal
+on:
+  workflow_run:
+    workflows: [football-weekly, football-publish, football-db, football-grade, football-postgame, football-backfill,
+                football-r23-refit, football-metrics-r21, ncb-backup, dashboard-site-deploy]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id: {description: "failed run id to hand to the relay (digits)", required: true}
+      dry: {description: "1 = print the task only", required: false, default: "1"}
+permissions: {contents: read, actions: read}
+concurrency: {group: self-heal, cancel-in-progress: false}
+jobs:
+  relay:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'timed_out' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: America/New_York
+      GH_TOKEN: ${{ github.token }}
+      BRIDGE_TOKEN: ${{ secrets.BRIDGE_TOKEN }}
+      RELAY_KEY: ${{ secrets.RELAY_KEY }}
+      REPO: ${{ github.repository }}
+      IN_RUN_ID: ${{ inputs.run_id }}
+      IN_DRY: ${{ inputs.dry }}
+      WR_ID: ${{ github.event.workflow_run.id }}
+      WR_NAME: ${{ github.event.workflow_run.name }}
+      WR_URL: ${{ github.event.workflow_run.html_url }}
+      WR_SHA: ${{ github.event.workflow_run.head_sha }}
+      WR_EVENT: ${{ github.event.workflow_run.event }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - name: Hand the failure to the AI relay
+        run: |
+          if [ -n "${IN_RUN_ID:-}" ]; then
+            [[ "$IN_RUN_ID" =~ ^[0-9]+$ ]] || { echo "FAIL run_id must be digits"; exit 1; }
+            export RUN_ID="$IN_RUN_ID"
+            info=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq '[.name,.html_url,.head_sha,.event]|@tsv')
+            IFS=$'\t' read -r WORKFLOW_NAME RUN_URL HEAD_SHA RUN_EVENT <<<"$info"; export WORKFLOW_NAME RUN_URL HEAD_SHA RUN_EVENT
+          else
+            export RUN_ID="$WR_ID" WORKFLOW_NAME="$WR_NAME" RUN_URL="$WR_URL" HEAD_SHA="$WR_SHA" RUN_EVENT="$WR_EVENT"
+          fi
+          extra=(); [ "${IN_DRY:-0}" = "1" ] && extra+=(--dry)
+          python3 tools/self_heal.py "${extra[@]}"
