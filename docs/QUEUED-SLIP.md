@@ -109,3 +109,11 @@ Revert the PR. The `slip-draft` blobs are inert without the page code (`current`
 - **Server:** `POST /api/slip-draft/merge` body `{from, to, delete_source?, by?}` (passcode). `delete_source: true` = merge. One conditional book write. 400 same slip / bad body, 404 missing slip, 409 `sent` / `submitting` if either slip is sent or being sent, 422 `too_many_legs` if the result would pass 200. Target keeps its own leg when both hold the same `line_id`; keeps its mode, paper/live and stake. Response adds `merge: {added, skipped, conflicts, deleted}`. The page saves unsaved edits of both slips first; if that fails (offline) nothing changes.
 - **Names on phones:** at <= 420 px the collapsed slip name wraps to 2 lines.
 - **Tests:** `tests/slip_draft_test.mts` adds 15 merge checks (copy into, conflict kept, target mode/stake kept, source kept/deleted, one write, same slip, missing, passcode, submitting, sent, 200 cap). `tests/slip_ux_ui.py` (needs `tests/queued_slip_harness.mts` on a fresh blobs dir) checks the row toggle, quick Submit (paper sends once; LIVE asks; refusal toast), top bar position, Copy into, Merge into with cancel, long names at 360 px, Sent read-only.
+
+## Bulk edit, slips.js 1.7 (Dec 31 2026)
+- James: "a button so I can switch all slips to live and adjust all slips price ... keep [the single-slip controls] in case I want to edit a single slip".
+- An "All N slips" bar sits under "Saved for all your devices" when 2+ slips are open. It has **All paper / All live** and **Stake $** chips ($0.50, $5, $10, $25) plus a custom box with **Set all** (Enter works too).
+- It changes every open slip (not sent, not being sent); a slip mid-send is left as is and named in the toast. Per-slip PAPER/LIVE tags, the Paper/Live switch and stake chips inside a slip are unchanged.
+- **All live** asks once: "Switch N queued slips to LIVE? Total stake $X ...". A stake change while any slip is LIVE asks once with the new LIVE total. Paper changes never ask.
+- Bulk edits never send. Submit / Submit all stay separate taps. Each changed slip is saved through the same debounced path as a single edit (dirty + `queueSync` -> `/api/slip-draft`).
+- Test: `node dashboard/tests/slip_bulk_edit_test.mjs` (28 checks).

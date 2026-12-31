@@ -494,3 +494,8 @@ details.gb-sec[open] > summary.stat::after { content: "▴"; }
   .qs-n { font-size: 11px; }
   .qs-qsend { min-width: 70px; max-width: 80px; font-size: 11px; }
 }
+
+/* v1.7 (Dec 31 2026): "All N slips" bulk bar on Queued slips */
+.qs-bulk { border: 1px dashed var(--border); border-radius: 10px; padding: 8px; margin: 0 0 8px; display: grid; gap: 6px; background: var(--surface-2); }
+.qbulk-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.qs-bulk .qstake { flex: 1 1 64px; }

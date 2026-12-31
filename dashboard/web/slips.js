@@ -8,7 +8,7 @@
 // v1.1 (Dec 18 2026): the Sent section asks /api/slips?ids= for its own sent slips, so a placed slip no longer keeps its
 //   send-time "received" once it falls out of the store's newest 100.
 "use strict";
-const SLIPS_JS_VERSION = "1.6";   // 1.6 (Dec 27 2026): Quick slips send their bucket as note "quick:<tier>" for the slip grader. 1.5 1.5 (Dec 26 2026, James): a game-winner leg under 65% shows "weak leg" (backtest/GAME_WINNERS_BT_20261226.md).
+const SLIPS_JS_VERSION = "1.7";   // 1.7 (Dec 31 2026, James): "All N slips" bar on Queued slips sets Paper/Live and the stake on every open slip at once (per-slip controls unchanged; never sends). 1.6 (Dec 27 2026): Quick slips send their bucket as note "quick:<tier>" for the slip grader. 1.5 1.5 (Dec 26 2026, James): a game-winner leg under 65% shows "weak leg" (backtest/GAME_WINNERS_BT_20261226.md).
 // 1.4 (Dec 26 2026, James): Submit all sends every ready slip with no LIVE pop-up per slip; one tap = the OK.
 // 1.3:   // 1.2 (Dec 19 2026): Send refuses a combo Kalshi would refuse (kalshi_combo.js)
 // 1.3 (Dec 19 2026, branch, not deployed): Slip tab UX. Row PAPER/LIVE tag is a tap toggle; row "Add here" is a quick Submit
@@ -244,6 +244,69 @@ async function submitAllOpen() {
   const sent = list.filter(sl => (slipById(sl.id) || {}).status === "sent");
   const usd = sent.reduce((a, sl) => a + (Number(sl.stake_usd) || 0), 0);
   toast(`Sent ${sent.length} of ${list.length} slips ($${usd.toFixed(2)})` + (skipped ? `; ${plural(skipped, "slip")} not ready, left in the queue.` : "."), sent.length < list.length);
+}
+// v1.7 (Dec 31 2026, James: "switch all slips to live and adjust all slips price ... bulk editing"). The "All N slips" bar sets
+// Paper/Live or the stake on EVERY open slip (not sent, not being sent) at once. Each slip keeps its own toggle and stake chips.
+// Bulk edits never send anything; Submit stays its own tap. They save through the same path as a single edit (dirty + queueSync
+// -> /api/slip-draft), so "Saved for all your devices" covers them. Switching to LIVE, or changing the stake while any slip is
+// LIVE, asks once with the slip count and the total real-money stake.
+const bulkTargets = () => openSlips().filter(sl => !isBusy(sl));
+const usdSum = list => list.reduce((a, sl) => a + (Number(sl.stake_usd) || 0), 0);
+function bulkTouch(list) {
+  const now = new Date().toISOString();
+  for (const sl of list) { sl.dirty = true; sl.edit = (sl.edit || 0) + 1; sl.updated_at = now; sl.updated_by = "page"; }
+  bookSave(); for (const sl of list) queueSync(sl.id);
+  renderSlip({ force: true });
+}
+function bulkSkipText() { const n = openSlips().length - bulkTargets().length; return n ? ` ${plural(n, "slip")} being sent left as is.` : ""; }
+function bulkSetPaper(paper, opts = {}) {
+  const list = bulkTargets(), change = list.filter(sl => !!sl.paper !== paper);
+  if (!list.length) { toast("No open slips to change.", true); return 0; }
+  if (!change.length) { toast(`All ${plural(list.length, "slip")} are already ${paper ? "paper" : "LIVE"}.`); return 0; }
+  if (!paper && !opts.noConfirm && !confirm(`Switch ${plural(list.length, "queued slip")} to LIVE? Total stake $${usdSum(list).toFixed(2)} of real money once submitted. Nothing is sent until you tap Submit.`)) return 0;
+  for (const sl of change) sl.paper = paper;
+  bulkTouch(change);
+  toast(`${plural(change.length, "slip")} switched to ${paper ? "PAPER (practice, no real money)" : "LIVE (real money when sent)"}.${bulkSkipText()}`, !paper);
+  return change.length;
+}
+function bulkSetStake(v, opts = {}) {
+  const n = Math.round(Number(v) * 100) / 100;
+  if (!(n > 0) || n > 100000) { toast("Enter a stake above $0.", true); return 0; }
+  const list = bulkTargets(), change = list.filter(sl => sl.stake_usd !== n);
+  if (!list.length) { toast("No open slips to change.", true); return 0; }
+  if (!change.length) { toast(`All ${plural(list.length, "slip")} already have ${money(n)}.`); return 0; }
+  const live = list.filter(sl => !sl.paper);
+  if (live.length && !opts.noConfirm && !confirm(`Set ${money(n)} on ${plural(list.length, "slip")}? ${plural(live.length, "LIVE slip")} then total $${(n * live.length).toFixed(2)} of real money once submitted. Nothing is sent until you tap Submit.`)) return 0;
+  for (const sl of change) sl.stake_usd = n;
+  bulkTouch(change);
+  toast(`Stake ${money(n)} on ${plural(list.length, "slip")}.${bulkSkipText()}`);
+  return change.length;
+}
+function bulkBar() {
+  const list = bulkTargets(), all = openSlips();
+  if (all.length < 2) return null;
+  const allPaper = list.length > 0 && list.every(sl => sl.paper), allLive = list.length > 0 && list.every(sl => !sl.paper);
+  const stakes = new Set(list.map(sl => sl.stake_usd)), same = stakes.size === 1 ? [...stakes][0] : null;
+  const live = list.filter(sl => !sl.paper);
+  const wrap = el("div", { class: "qs-bulk", role: "group", "aria-label": "Change all queued slips" });
+  wrap.append(el("div", { class: "qbulk-head" },
+    el("b", { text: `All ${plural(list.length, "slip")}` }),
+    el("span", { class: "muted small", text: `${allPaper ? "all paper" : allLive ? "all LIVE" : `${live.length} LIVE, ${list.length - live.length} paper`} · ${same != null ? money(same) + " each" : "mixed stakes"} · $${usdSum(list).toFixed(2)} total · v${SLIPS_JS_VERSION}` })));
+  wrap.append(seg("All slips paper or live", [["paper", "All paper"], ["live", "All live", "livebtn"]], allPaper ? "paper" : allLive ? "live" : "", v => bulkSetPaper(v === "paper")));
+  const srow = el("div", { class: "qstake-row" }, el("span", { class: "muted", text: "Stake $" }));
+  for (const v of [0.5, 5, 10, 25]) srow.append(el("button", { class: `qchip${same === v ? " on" : ""}`, type: "button", text: money(v), "aria-label": `Set ${money(v)} on all slips`, onclick: () => bulkSetStake(v) }));
+  const inp = el("input", { id: "qsBulkStake", class: "qstake", type: "number", min: "0.01", step: "0.01", inputmode: "decimal", placeholder: "other", value: B.bulkStake || "", "aria-label": "Stake in dollars for all slips",
+    oninput: e => { B.bulkStake = e.target.value; },
+    onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); if (bulkSetStake(e.target.value)) { B.bulkStake = ""; e.target.blur(); renderSlip({ force: true }); } } } });
+  const crow = el("div", { class: "qstake-row" }, inp, el("button", { class: "qbtn txt", type: "button", text: "Set all", onclick: () => { if (bulkSetStake(B.bulkStake)) { B.bulkStake = ""; renderSlip({ force: true }); } } }));
+  wrap.append(srow, crow);        // custom amount on its own row so "Set all" never wraps alone on a phone
+  return wrap;
+}
+function renderBulk() {
+  const box = $("qsBulk"); if (!box) return;
+  const a = document.activeElement;
+  if (a && a.id === "qsBulkStake") return;        // keep the box steady while typing a custom stake
+  const bar = bulkBar(); box.hidden = !bar; box.replaceChildren(...(bar ? [bar] : []));
 }
 // What copying `from` into `to` would do (same rules as the server op): target keeps its leg on a line_id clash.
 function mergePreview(from, to) {
@@ -490,8 +553,9 @@ function renderSlip(opts = {}) {
   if (!$("qsList")) return;
   const act = activeSlip(), open = openSlips(), sent = sentSlips();
   if (opts.board) { buildLegIndex(); renderBoard(); } else if (!B.idx) buildLegIndex();
-  if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#qsList") && document.activeElement.tagName === "INPUT" && !opts.force) { renderAddTo(); renderHandle(); return; }
+  if (document.activeElement && document.activeElement.closest && document.activeElement.closest("#qsList") && document.activeElement.tagName === "INPUT" && !opts.force) { renderAddTo(); renderHandle(); renderBulk(); return; }
   $("qsList").replaceChildren(...open.map(slipCard));
+  renderBulk();
   $("emptySlip").hidden = open.length > 0;
   $("sentBox").hidden = !sent.length; $("sentCount").textContent = sent.length ? `(${sent.length})` : "";
   $("sentList").replaceChildren(...sent.map(sentCard));

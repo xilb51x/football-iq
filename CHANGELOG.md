@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Dec 31 2026, ~10:15 AM ET (Claude): bulk edit on Queued slips (slips.js 1.7)
+- James: "add in a button so I can switch all slips to live and adjust all slips price ... keep [per-slip editing] ... add on top a bulk update feature".
+- `dashboard/web/slips.js` 1.7: new "All N slips" bar (`bulkBar`, `bulkSetPaper`, `bulkSetStake`) under the sync line when 2+ slips are open: All paper / All live, stake chips $0.50 / $5 / $10 / $25, custom amount + Set all. Applies to every open slip not being sent. All live asks once with slip count and total stake; a stake change while any slip is LIVE asks once with the new LIVE total. Never sends; saves through the same `queueSync` path as single edits. Per-slip controls unchanged.
+- `index.html` adds `#qsBulk`; `style.css` bulk bar styles (wraps on a phone).
+- Tests: new `dashboard/tests/slip_bulk_edit_test.mjs` 28 checks; SLIPS_JS_VERSION asserts moved to 1.7 (slip_send_all, combo_send_block); all dashboard mjs tests pass.
+- Live check (Dec 31 ~10:05 AM ET): ran the bulk code on an in-memory copy of the live Week 17 queue in the signed-in browser: All live, stake chips, back to paper and a custom amount changed every open slip, left sent slips alone, asked before LIVE, and the real queue was unchanged (no save, no send). At a 375 px panel the bar fits with no sideways scroll; the custom amount + Set all got their own row.
+- Docs: `docs/QUEUED-SLIP.md` "Bulk edit" section, README.
+
 ## Dec 30 2026, ~1:45 PM ET (Claude): Tuesday full build can't silently skip a week (weekly_schedule 1.1)
 - James: the dashboard showed stale data (Week 16) on Wed Dec 30.
 - Cause: GitHub started the Tue Dec 29 8 AM ET `football-weekly` cron at 2:30 PM ET (6.5 h late). `fixed_slot` only accepts a run within 90 min of the slot, so it skipped ("time guard"), and the only other full build is Notte's Wed 9 PM ET dispatch. Second gap: on Tuesday ESPN's current week is still the finished week (it said 16), so even an on-time run would have rebuilt Week 16.
