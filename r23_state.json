@@ -1,6 +1,6 @@
 {
 "version": "r23-3",
-"built": "2026-12-30 20:18 UTC",
+"built": "2026-12-31 20:37 UTC",
 "season": 2026,
 "week": 17,
 "stats": [
@@ -21,8 +21,8 @@
 "gsis": "00-0026498",
 "player": "Matthew Stafford",
 "stats": {
-"pass att": 32.15,
-"completions": 23.02,
+"pass att": 33.23,
+"completions": 22.64,
 "pass yds": 213.9
 },
 "name": "Matthew Stafford"
@@ -32,8 +32,8 @@
 "gsis": "00-0029604",
 "player": "Kirk Cousins",
 "stats": {
-"pass att": 31.45,
-"completions": 21.03,
+"pass att": 31.4,
+"completions": 21.11,
 "pass yds": 212.26
 },
 "name": "Kirk Cousins"
@@ -43,8 +43,8 @@
 "gsis": "00-0030565",
 "player": "Geno Smith",
 "stats": {
-"pass att": 27.15,
-"completions": 17.95,
+"pass att": 27.82,
+"completions": 17.72,
 "pass yds": 211.93
 },
 "name": "Geno Smith"
@@ -54,8 +54,8 @@
 "gsis": "00-0033077",
 "player": "Dak Prescott",
 "stats": {
-"pass att": 31.39,
-"completions": 22.22,
+"pass att": 31.77,
+"completions": 21.7,
 "pass yds": 263.07
 },
 "name": "Dak Prescott"
@@ -65,8 +65,8 @@
 "gsis": "00-0033106",
 "player": "Jared Goff",
 "stats": {
-"pass att": 33.02,
-"completions": 21.09,
+"pass att": 33.64,
+"completions": 21.12,
 "pass yds": 253.91
 },
 "name": "Jared Goff"
@@ -76,8 +76,8 @@
 "gsis": "00-0033119",
 "player": "Jacoby Brissett",
 "stats": {
-"pass att": 29.36,
-"completions": 21.17,
+"pass att": 30.18,
+"completions": 21.09,
 "pass yds": 214.75
 },
 "name": "Jacoby Brissett"
@@ -87,8 +87,8 @@
 "gsis": "00-0033873",
 "player": "Patrick Mahomes",
 "stats": {
-"pass att": 31.41,
-"completions": 22.63,
+"pass att": 30.66,
+"completions": 22.48,
 "pass yds": 240.19
 },
 "name": "Patrick Mahomes"
@@ -98,8 +98,8 @@
 "gsis": "00-0034855",
 "player": "Baker Mayfield",
 "stats": {
-"pass att": 31.65,
-"completions": 19.9,
+"pass att": 32.27,
+"completions": 19.88,
 "pass yds": 194.14
 },
 "name": "Baker Mayfield"
@@ -109,8 +109,8 @@
 "gsis": "00-0034857",
 "player": "Josh Allen",
 "stats": {
-"pass att": 31.3,
-"completions": 20.95,
+"pass att": 32.06,
+"completions": 20.54,
 "pass yds": 235.48
 },
 "name": "Josh Allen"
@@ -120,8 +120,8 @@
 "gsis": "00-0034869",
 "player": "Sam Darnold",
 "stats": {
-"pass att": 29.28,
-"completions": 21.12,
+"pass att": 28.9,
+"completions": 21.08,
 "pass yds": 234.87
 },
 "name": "Sam Darnold"
@@ -131,8 +131,8 @@
 "gsis": "00-0035710",
 "player": "Daniel Jones",
 "stats": {
-"pass att": 27.87,
-"completions": 16.49,
+"pass att": 27.81,
+"completions": 16.29,
 "pass yds": 187.1
 },
 "name": "Daniel Jones"
@@ -142,8 +142,8 @@
 "gsis": "00-0036264",
 "player": "Jordan Love",
 "stats": {
-"pass att": 31.9,
-"completions": 20.16,
+"pass att": 32.65,
+"completions": 20.41,
 "pass yds": 236.66
 },
 "name": "Jordan Love"
@@ -153,8 +153,8 @@
 "gsis": "00-0036355",
 "player": "Justin Herbert",
 "stats": {
-"pass att": 29.54,
-"completions": 19.98,
+"pass att": 30.43,
+"completions": 19.9,
 "pass yds": 201.4
 },
 "name": "Justin Herbert"
@@ -164,8 +164,8 @@
 "gsis": "00-0036442",
 "player": "Joe Burrow",
 "stats": {
-"pass att": 36.84,
-"completions": 23.25,
+"pass att": 37.95,
+"completions": 22.7,
 "pass yds": 269.13
 },
 "name": "Joe Burrow"
@@ -175,8 +175,8 @@
 "gsis": "00-0036971",
 "player": "Trevor Lawrence",
 "stats": {
-"pass att": 31.57,
-"completions": 18.61,
+"pass att": 31.55,
+"completions": 18.76,
 "pass yds": 221.64
 },
 "name": "Trevor Lawrence"
@@ -186,8 +186,8 @@
 "gsis": "00-0037834",
 "player": "Brock Purdy",
 "stats": {
-"pass att": 32.67,
-"completions": 20.58,
+"pass att": 32.38,
+"completions": 20.99,
 "pass yds": 255.92
 },
 "name": "Brock Purdy"
@@ -197,8 +197,8 @@
 "gsis": "00-0038128",
 "player": "Malik Willis",
 "stats": {
-"pass att": 27.7,
-"completions": 16.83,
+"pass att": 27.62,
+"completions": 16.5,
 "pass yds": 186.29
 },
 "name": "Malik Willis"
@@ -208,7 +208,7 @@
 "gsis": "00-0038400",
 "player": "Tanner McKee",
 "stats": {
-"pass att": 30.64,
+"pass att": 30.38,
 "completions": 20.02,
 "pass yds": 168.04
 },
@@ -219,8 +219,8 @@
 "gsis": "00-0038476",
 "player": "Tommy DeVito",
 "stats": {
-"pass att": 28.49,
-"completions": 16.14,
+"pass att": 29.62,
+"completions": 15.92,
 "pass yds": 182.6
 },
 "name": "Tommy DeVito"
@@ -230,8 +230,8 @@
 "gsis": "00-0039150",
 "player": "Bryce Young",
 "stats": {
-"pass att": 33.61,
-"completions": 22.15,
+"pass att": 33.15,
+"completions": 22.17,
 "pass yds": 234.08
 },
 "name": "Bryce Young"
@@ -241,8 +241,8 @@
 "gsis": "00-0039163",
 "player": "C.J. Stroud",
 "stats": {
-"pass att": 30.29,
-"completions": 20.22,
+"pass att": 30.16,
+"completions": 20.35,
 "pass yds": 224.98
 },
 "name": "C.J. Stroud"
@@ -252,8 +252,8 @@
 "gsis": "00-0039164",
 "player": "Anthony Richardson",
 "stats": {
-"pass att": 27.82,
-"completions": 16.38,
+"pass att": 27.0,
+"completions": 16.0,
 "pass yds": 175.67
 },
 "name": "Anthony Richardson"
@@ -263,8 +263,8 @@
 "gsis": "00-0039376",
 "player": "Spencer Rattler",
 "stats": {
-"pass att": 31.2,
-"completions": 17.23,
+"pass att": 29.38,
+"completions": 17.08,
 "pass yds": 244.54
 },
 "name": "Spencer Rattler"
@@ -274,8 +274,8 @@
 "gsis": "00-0039732",
 "player": "Bo Nix",
 "stats": {
-"pass att": 32.62,
-"completions": 21.97,
+"pass att": 34.1,
+"completions": 21.72,
 "pass yds": 226.05
 },
 "name": "Bo Nix"
@@ -285,8 +285,8 @@
 "gsis": "00-0039910",
 "player": "Jayden Daniels",
 "stats": {
-"pass att": 25.04,
-"completions": 13.38,
+"pass att": 24.57,
+"completions": 13.87,
 "pass yds": 167.36
 },
 "name": "Jayden Daniels"
@@ -296,8 +296,8 @@
 "gsis": "00-0039918",
 "player": "Caleb Williams",
 "stats": {
-"pass att": 33.72,
-"completions": 22.6,
+"pass att": 33.55,
+"completions": 22.87,
 "pass yds": 239.11
 },
 "name": "Caleb Williams"
@@ -307,8 +307,8 @@
 "gsis": "00-0039923",
 "player": "J.J. McCarthy",
 "stats": {
-"pass att": 28.08,
-"completions": 16.64,
+"pass att": 29.02,
+"completions": 16.65,
 "pass yds": 212.76
 },
 "name": "J.J. McCarthy"
@@ -318,8 +318,8 @@
 "gsis": "00-0040668",
 "player": "Shedeur Sanders",
 "stats": {
-"pass att": 29.85,
-"completions": 18.39,
+"pass att": 30.26,
+"completions": 18.53,
 "pass yds": 213.63
 },
 "name": "Shedeur Sanders"
@@ -329,7 +329,7 @@
 "gsis": "00-0040676",
 "player": "Cam Ward",
 "stats": {
-"pass att": 34.69,
+"pass att": 34.44,
 "completions": 22.56,
 "pass yds": 236.76
 },
@@ -340,8 +340,8 @@
 "gsis": "00-0041561",
 "player": "Carson Beck",
 "stats": {
-"pass att": 32.13,
-"completions": 18.12,
+"pass att": 31.88,
+"completions": 18.33,
 "pass yds": 189.6
 },
 "name": "Carson Beck"
@@ -351,8 +351,8 @@
 "gsis": "00-0041562",
 "player": "Fernando Mendoza",
 "stats": {
-"pass att": 26.01,
-"completions": 16.66,
+"pass att": 25.7,
+"completions": 17.01,
 "pass yds": 189.56
 },
 "name": "Fernando Mendoza"
@@ -362,11 +362,11 @@
 "gsis": "00-0032764",
 "player": "Derrick Henry",
 "stats": {
-"rush att": 13.88,
-"rush yds": 49.67,
-"receptions": 1.57,
-"rec yds": 9.64,
-"rush+rec yds": 62.56
+"rush att": 14.25,
+"rush yds": 44.57,
+"receptions": 1.48,
+"rec yds": 10.55,
+"rush+rec yds": 60.14
 },
 "name": "Derrick Henry"
 },
@@ -375,11 +375,11 @@
 "gsis": "00-0033280",
 "player": "Christian McCaffrey",
 "stats": {
-"rush att": 13.53,
-"rush yds": 63.27,
-"receptions": 4.17,
-"rec yds": 41.51,
-"rush+rec yds": 90.67
+"rush att": 13.87,
+"rush yds": 63.0,
+"receptions": 4.14,
+"rec yds": 39.3,
+"rush+rec yds": 85.15
 },
 "name": "Christian McCaffrey"
 },
@@ -388,11 +388,11 @@
 "gsis": "00-0033293",
 "player": "Aaron Jones",
 "stats": {
-"rush att": 11.97,
-"rush yds": 47.66,
-"receptions": 2.35,
-"rec yds": 13.69,
-"rush+rec yds": 64.02
+"rush att": 10.9,
+"rush yds": 47.7,
+"receptions": 2.19,
+"rec yds": 15.7,
+"rush+rec yds": 63.68
 },
 "name": "Aaron Jones"
 },
@@ -401,11 +401,11 @@
 "gsis": "00-0033699",
 "player": "Austin Ekeler",
 "stats": {
-"rush att": 5.92,
-"rush yds": 17.71,
-"receptions": 1.17,
-"rec yds": 8.26,
-"rush+rec yds": 31.42
+"rush att": 6.35,
+"rush yds": 21.56,
+"receptions": 1.02,
+"rec yds": 6.43,
+"rush+rec yds": 30.27
 },
 "name": "Austin Ekeler"
 },
@@ -414,11 +414,11 @@
 "gsis": "00-0034975",
 "player": "Justice Hill",
 "stats": {
-"rush att": 6.79,
-"rush yds": 38.55,
-"receptions": 2.74,
-"rec yds": 18.57,
-"rush+rec yds": 50.24
+"rush att": 8.01,
+"rush yds": 27.42,
+"receptions": 2.91,
+"rec yds": 20.6,
+"rush+rec yds": 52.59
 },
 "name": "Justice Hill"
 },
@@ -427,11 +427,11 @@
 "gsis": "00-0035261",
 "player": "Tony Pollard",
 "stats": {
-"rush att": 19.57,
-"rush yds": 79.65,
+"rush att": 19.4,
+"rush yds": 81.05,
 "receptions": 2.77,
-"rec yds": 20.31,
-"rush+rec yds": 96.16
+"rec yds": 16.85,
+"rush+rec yds": 101.06
 },
 "name": "Tony Pollard"
 },
@@ -440,11 +440,11 @@
 "gsis": "00-0035700",
 "player": "Josh Jacobs",
 "stats": {
-"rush att": 15.24,
-"rush yds": 61.03,
-"receptions": 1.96,
-"rec yds": 14.17,
-"rush+rec yds": 64.6
+"rush att": 15.32,
+"rush yds": 57.76,
+"receptions": 2.02,
+"rec yds": 13.21,
+"rush+rec yds": 68.5
 },
 "name": "Josh Jacobs"
 },
@@ -453,11 +453,11 @@
 "gsis": "00-0036139",
 "player": "Rico Dowdle",
 "stats": {
-"rush att": 6.78,
-"rush yds": 25.19,
-"receptions": 2.36,
-"rec yds": 13.45,
-"rush+rec yds": 34.92
+"rush att": 6.9,
+"rush yds": 23.9,
+"receptions": 2.23,
+"rec yds": 14.5,
+"rush+rec yds": 33.22
 },
 "name": "Rico Dowdle"
 },
@@ -466,9 +466,9 @@
 "gsis": "00-0036158",
 "player": "J.K. Dobbins",
 "stats": {
-"rush att": 7.96,
-"rush yds": 32.49,
-"rush+rec yds": 40.17
+"rush att": 7.76,
+"rush yds": 26.25,
+"rush+rec yds": 42.22
 },
 "name": "J.K. Dobbins"
 },
@@ -477,11 +477,11 @@
 "gsis": "00-0036223",
 "player": "Jonathan Taylor",
 "stats": {
-"rush att": 15.61,
-"rush yds": 60.09,
+"rush att": 15.57,
+"rush yds": 62.18,
 "receptions": 2.89,
-"rec yds": 18.9,
-"rush+rec yds": 67.59
+"rec yds": 19.12,
+"rush+rec yds": 71.2
 },
 "name": "Jonathan Taylor"
 },
@@ -490,11 +490,11 @@
 "gsis": "00-0036275",
 "player": "D'Andre Swift",
 "stats": {
-"rush att": 10.3,
-"rush yds": 36.57,
-"receptions": 2.08,
-"rec yds": 12.14,
-"rush+rec yds": 60.87
+"rush att": 9.84,
+"rush yds": 37.52,
+"receptions": 1.83,
+"rec yds": 10.54,
+"rush+rec yds": 60.65
 },
 "name": "D'Andre Swift"
 },
@@ -503,11 +503,11 @@
 "gsis": "00-0036555",
 "player": "Chuba Hubbard",
 "stats": {
-"rush att": 20.01,
-"rush yds": 76.04,
-"receptions": 2.65,
-"rec yds": 13.45,
-"rush+rec yds": 97.41
+"rush att": 19.2,
+"rush yds": 81.36,
+"receptions": 2.43,
+"rec yds": 13.05,
+"rush+rec yds": 90.5
 },
 "name": "Chuba Hubbard"
 },
@@ -516,11 +516,11 @@
 "gsis": "00-0036875",
 "player": "Rhamondre Stevenson",
 "stats": {
-"rush att": 12.48,
-"rush yds": 41.8,
-"receptions": 2.99,
-"rec yds": 23.08,
-"rush+rec yds": 64.44
+"rush att": 12.58,
+"rush yds": 40.86,
+"receptions": 2.84,
+"rec yds": 22.47,
+"rush+rec yds": 58.69
 },
 "name": "Rhamondre Stevenson"
 },
@@ -529,11 +529,11 @@
 "gsis": "00-0036973",
 "player": "Travis Etienne",
 "stats": {
-"rush att": 13.87,
-"rush yds": 49.25,
-"receptions": 1.69,
-"rec yds": 12.14,
-"rush+rec yds": 60.21
+"rush att": 12.92,
+"rush yds": 52.98,
+"receptions": 1.9,
+"rec yds": 12.92,
+"rush+rec yds": 56.12
 },
 "name": "Travis Etienne"
 },
@@ -542,11 +542,11 @@
 "gsis": "00-0036997",
 "player": "Javonte Williams",
 "stats": {
-"rush att": 14.53,
-"rush yds": 50.06,
-"receptions": 2.08,
-"rec yds": 16.28,
-"rush+rec yds": 65.9
+"rush att": 15.52,
+"rush yds": 53.25,
+"receptions": 1.86,
+"rec yds": 14.54,
+"rush+rec yds": 63.69
 },
 "name": "Javonte Williams"
 },
@@ -555,9 +555,9 @@
 "gsis": "00-0037120",
 "player": "Tyler Goodson",
 "stats": {
-"rush att": 6.67,
-"rush yds": 26.94,
-"rush+rec yds": 34.5
+"rush att": 7.52,
+"rush yds": 26.42,
+"rush+rec yds": 32.74
 },
 "name": "Tyler Goodson"
 },
@@ -566,11 +566,11 @@
 "gsis": "00-0037228",
 "player": "Jaylen Warren",
 "stats": {
-"rush att": 13.62,
-"rush yds": 56.2,
-"receptions": 2.38,
-"rec yds": 17.45,
-"rush+rec yds": 71.59
+"rush att": 13.51,
+"rush yds": 59.82,
+"receptions": 2.51,
+"rec yds": 17.16,
+"rush+rec yds": 68.86
 },
 "name": "Jaylen Warren"
 },
@@ -579,9 +579,9 @@
 "gsis": "00-0037248",
 "player": "James Cook",
 "stats": {
-"rush att": 17.2,
-"rush yds": 76.89,
-"rush+rec yds": 92.69
+"rush att": 17.35,
+"rush yds": 77.41,
+"rush+rec yds": 92.76
 },
 "name": "James Cook"
 },
@@ -590,9 +590,9 @@
 "gsis": "00-0037263",
 "player": "Tyler Allgeier",
 "stats": {
-"rush att": 14.86,
-"rush yds": 54.88,
-"rush+rec yds": 72.93
+"rush att": 14.73,
+"rush yds": 63.14,
+"rush+rec yds": 79.74
 },
 "name": "Tyler Allgeier"
 },
@@ -601,9 +601,9 @@
 "gsis": "00-0037525",
 "player": "Jordan Mason",
 "stats": {
-"rush att": 10.75,
-"rush yds": 38.47,
-"rush+rec yds": 38.76
+"rush att": 10.13,
+"rush yds": 43.01,
+"rush+rec yds": 39.74
 },
 "name": "Jordan Mason"
 },
@@ -612,9 +612,9 @@
 "gsis": "00-0037746",
 "player": "Brian Robinson Jr.",
 "stats": {
-"rush att": 10.53,
-"rush yds": 32.89,
-"rush+rec yds": 40.4
+"rush att": 10.44,
+"rush yds": 32.97,
+"rush+rec yds": 39.36
 },
 "name": "Brian Robinson"
 },
@@ -623,11 +623,11 @@
 "gsis": "00-0037840",
 "player": "Kyren Williams",
 "stats": {
-"rush att": 9.29,
-"rush yds": 33.35,
-"receptions": 2.73,
-"rec yds": 17.43,
-"rush+rec yds": 59.81
+"rush att": 9.01,
+"rush yds": 32.91,
+"receptions": 2.61,
+"rec yds": 16.23,
+"rush+rec yds": 54.26
 },
 "name": "Kyren Williams"
 },
@@ -636,11 +636,11 @@
 "gsis": "00-0038120",
 "player": "Breece Hall",
 "stats": {
-"rush att": 11.06,
-"rush yds": 48.72,
-"receptions": 1.96,
-"rec yds": 13.86,
-"rush+rec yds": 67.89
+"rush att": 10.9,
+"rush yds": 46.33,
+"receptions": 2.2,
+"rec yds": 14.17,
+"rush+rec yds": 58.95
 },
 "name": "Breece Hall"
 },
@@ -649,11 +649,11 @@
 "gsis": "00-0038134",
 "player": "Kenneth Walker III",
 "stats": {
-"rush att": 18.54,
-"rush yds": 79.16,
-"receptions": 2.72,
-"rec yds": 17.48,
-"rush+rec yds": 96.81
+"rush att": 18.64,
+"rush yds": 76.18,
+"receptions": 2.77,
+"rec yds": 15.71,
+"rush+rec yds": 96.97
 },
 "name": "Kenneth Walker III"
 },
@@ -662,9 +662,9 @@
 "gsis": "00-0038555",
 "player": "Tank Bigsby",
 "stats": {
-"rush att": 7.69,
-"rush yds": 30.29,
-"rush+rec yds": 34.77
+"rush att": 7.02,
+"rush yds": 35.22,
+"rush+rec yds": 38.55
 },
 "name": "Tank Bigsby"
 },
@@ -673,9 +673,9 @@
 "gsis": "00-0038611",
 "player": "Chris Rodriguez",
 "stats": {
-"rush att": 4.47,
-"rush yds": 21.81,
-"rush+rec yds": 25.81
+"rush att": 4.5,
+"rush yds": 17.21,
+"rush+rec yds": 24.79
 },
 "name": "Chris Rodriguez Jr."
 },
@@ -684,9 +684,9 @@
 "gsis": "00-0038705",
 "player": "Emari Demercado",
 "stats": {
-"rush att": 6.53,
-"rush yds": 20.02,
-"rush+rec yds": 28.14
+"rush att": 5.59,
+"rush yds": 20.5,
+"rush+rec yds": 37.51
 },
 "name": "Emari Demercado"
 },
@@ -696,8 +696,8 @@
 "player": "Emanuel Wilson",
 "stats": {
 "rush att": 13.39,
-"rush yds": 62.1,
-"rush+rec yds": 72.19
+"rush yds": 58.38,
+"rush+rec yds": 73.67
 },
 "name": "Emanuel Wilson"
 },
@@ -706,9 +706,9 @@
 "gsis": "00-0038951",
 "player": "Sean Tucker",
 "stats": {
-"rush att": 13.15,
-"rush yds": 52.32,
-"rush+rec yds": 64.51
+"rush att": 13.55,
+"rush yds": 55.97,
+"rush+rec yds": 63.08
 },
 "name": "Sean Tucker"
 },
@@ -717,11 +717,11 @@
 "gsis": "00-0039139",
 "player": "Jahmyr Gibbs",
 "stats": {
-"rush att": 18.28,
-"rush yds": 83.34,
-"receptions": 3.91,
-"rec yds": 32.5,
-"rush+rec yds": 116.52
+"rush att": 19.01,
+"rush yds": 79.98,
+"receptions": 4.07,
+"rec yds": 32.23,
+"rush+rec yds": 108.98
 },
 "name": "Jahmyr Gibbs"
 },
@@ -730,9 +730,9 @@
 "gsis": "00-0039344",
 "player": "Jonathon Brooks",
 "stats": {
-"rush att": 5.61,
-"rush yds": 23.16,
-"rush+rec yds": 29.8
+"rush att": 5.8,
+"rush yds": 28.12,
+"rush+rec yds": 29.54
 },
 "name": "Jonathon Brooks"
 },
@@ -741,9 +741,9 @@
 "gsis": "00-0039364",
 "player": "Sione Vaki",
 "stats": {
-"rush att": 5.69,
-"rush yds": 23.92,
-"rush+rec yds": 31.85
+"rush att": 5.73,
+"rush yds": 22.95,
+"rush+rec yds": 34.27
 },
 "name": "Sione Vaki"
 },
@@ -752,9 +752,9 @@
 "gsis": "00-0039373",
 "player": "Audric Estime",
 "stats": {
-"rush att": 11.12,
-"rush yds": 46.54,
-"rush+rec yds": 45.75
+"rush att": 11.99,
+"rush yds": 51.31,
+"rush+rec yds": 47.2
 },
 "name": "Audric Estime"
 },
@@ -763,11 +763,11 @@
 "gsis": "00-0039384",
 "player": "Tyrone Tracy Jr.",
 "stats": {
-"rush att": 7.51,
-"rush yds": 32.67,
-"receptions": 2.08,
-"rec yds": 13.27,
-"rush+rec yds": 42.8
+"rush att": 7.41,
+"rush yds": 25.05,
+"receptions": 1.92,
+"rec yds": 10.61,
+"rush+rec yds": 42.77
 },
 "name": "Tyrone Tracy Jr."
 },
@@ -776,9 +776,9 @@
 "gsis": "00-0039391",
 "player": "Kimani Vidal",
 "stats": {
-"rush att": 4.75,
-"rush yds": 17.07,
-"rush+rec yds": 26.08
+"rush att": 5.48,
+"rush yds": 14.57,
+"rush+rec yds": 26.81
 },
 "name": "Kimani Vidal"
 },
@@ -787,9 +787,9 @@
 "gsis": "00-0039738",
 "player": "Blake Corum",
 "stats": {
-"rush att": 15.87,
-"rush yds": 64.72,
-"rush+rec yds": 73.96
+"rush att": 15.04,
+"rush yds": 68.79,
+"rush+rec yds": 73.53
 },
 "name": "Blake Corum"
 },
@@ -798,9 +798,9 @@
 "gsis": "00-0039794",
 "player": "Braelon Allen",
 "stats": {
-"rush att": 13.94,
-"rush yds": 58.06,
-"rush+rec yds": 79.65
+"rush att": 14.76,
+"rush yds": 65.73,
+"rush+rec yds": 73.07
 },
 "name": "Braelon Allen"
 },
@@ -809,11 +809,11 @@
 "gsis": "00-0040122",
 "player": "Ashton Jeanty",
 "stats": {
-"rush att": 14.89,
-"rush yds": 47.13,
-"receptions": 3.85,
-"rec yds": 36.83,
-"rush+rec yds": 86.11
+"rush att": 15.3,
+"rush yds": 45.51,
+"receptions": 4.2,
+"rec yds": 35.73,
+"rush+rec yds": 78.67
 },
 "name": "Ashton Jeanty"
 },
@@ -822,11 +822,11 @@
 "gsis": "00-0040162",
 "player": "Dylan Sampson",
 "stats": {
-"rush att": 7.49,
-"rush yds": 30.94,
-"receptions": 2.78,
-"rec yds": 17.71,
-"rush+rec yds": 49.59
+"rush att": 7.54,
+"rush yds": 31.83,
+"receptions": 2.87,
+"rec yds": 17.94,
+"rush+rec yds": 50.63
 },
 "name": "Dylan Sampson"
 },
@@ -835,11 +835,11 @@
 "gsis": "00-0040198",
 "player": "Ollie Gordon",
 "stats": {
-"rush att": 13.03,
-"rush yds": 48.53,
-"receptions": 1.92,
-"rec yds": 10.15,
-"rush+rec yds": 55.53
+"rush att": 13.14,
+"rush yds": 50.57,
+"receptions": 1.98,
+"rec yds": 11.43,
+"rush+rec yds": 59.97
 },
 "name": "Ollie Gordon II"
 },
@@ -848,9 +848,9 @@
 "gsis": "00-0040236",
 "player": "Kyle Monangai",
 "stats": {
-"rush att": 11.26,
-"rush yds": 37.01,
-"rush+rec yds": 54.55
+"rush att": 11.22,
+"rush yds": 35.63,
+"rush+rec yds": 51.52
 },
 "name": "Kyle Monangai"
 },
@@ -859,9 +859,9 @@
 "gsis": "00-0040242",
 "player": "Jacory Croskey-Merritt",
 "stats": {
-"rush att": 13.88,
-"rush yds": 49.51,
-"rush+rec yds": 67.62
+"rush att": 12.85,
+"rush yds": 55.72,
+"rush+rec yds": 66.35
 },
 "name": "Jacory Croskey-Merritt"
 },
@@ -870,9 +870,9 @@
 "gsis": "00-0040466",
 "player": "Raheim Sanders",
 "stats": {
-"rush att": 8.23,
-"rush yds": 33.22,
-"rush+rec yds": 38.64
+"rush att": 8.83,
+"rush yds": 35.27,
+"rush+rec yds": 40.36
 },
 "name": "Raheim Sanders"
 },
@@ -881,9 +881,9 @@
 "gsis": "00-0040556",
 "player": "Corey Kiner",
 "stats": {
-"rush att": 6.93,
-"rush yds": 19.38,
-"rush+rec yds": 19.48
+"rush att": 7.62,
+"rush yds": 16.73,
+"rush+rec yds": 17.86
 },
 "name": "Corey Kiner"
 },
@@ -892,11 +892,11 @@
 "gsis": "00-0040583",
 "player": "Woody Marks",
 "stats": {
-"rush att": 11.64,
-"rush yds": 36.66,
-"receptions": 1.56,
-"rec yds": 11.48,
-"rush+rec yds": 59.9
+"rush att": 11.51,
+"rush yds": 37.09,
+"receptions": 1.67,
+"rec yds": 10.93,
+"rush+rec yds": 60.03
 },
 "name": "Woody Marks"
 },
@@ -905,9 +905,9 @@
 "gsis": "00-0040666",
 "player": "Omarion Hampton",
 "stats": {
-"rush att": 13.85,
-"rush yds": 46.12,
-"rush+rec yds": 67.15
+"rush att": 13.74,
+"rush yds": 49.92,
+"rush+rec yds": 60.23
 },
 "name": "Omarion Hampton"
 },
@@ -916,11 +916,9 @@
 "gsis": "00-0040715",
 "player": "Cam Skattebo",
 "stats": {
-"rush att": 13.26,
-"rush yds": 60.77,
-"receptions": 1.99,
-"rec yds": 11.35,
-"rush+rec yds": 71.58
+"rush att": 13.09,
+"rush yds": 59.3,
+"rush+rec yds": 75.08
 },
 "name": "Cam Skattebo"
 },
@@ -929,9 +927,9 @@
 "gsis": "00-0040719",
 "player": "Bhayshul Tuten",
 "stats": {
-"rush att": 12.5,
-"rush yds": 55.42,
-"rush+rec yds": 61.91
+"rush att": 14.23,
+"rush yds": 59.03,
+"rush+rec yds": 69.41
 },
 "name": "Bhayshul Tuten"
 },
@@ -940,9 +938,9 @@
 "gsis": "00-0040784",
 "player": "Quinshon Judkins",
 "stats": {
-"rush att": 13.41,
-"rush yds": 45.63,
-"rush+rec yds": 71.37
+"rush att": 11.86,
+"rush yds": 47.84,
+"rush+rec yds": 70.15
 },
 "name": "Quinshon Judkins"
 },
@@ -951,9 +949,9 @@
 "gsis": "00-0040878",
 "player": "Mike Washington Jr.",
 "stats": {
-"rush att": 9.28,
-"rush yds": 36.37,
-"rush+rec yds": 40.52
+"rush att": 8.32,
+"rush yds": 37.02,
+"rush+rec yds": 41.86
 },
 "name": "Mike Washington Jr."
 },
@@ -962,11 +960,11 @@
 "gsis": "00-0041013",
 "player": "Emmett Johnson",
 "stats": {
-"rush att": 4.03,
+"rush att": 3.46,
 "rush yds": 20.05,
-"receptions": 1.78,
-"rec yds": 12.01,
-"rush+rec yds": 30.77
+"receptions": 1.49,
+"rec yds": 11.66,
+"rush+rec yds": 24.66
 },
 "name": "Emmett Johnson"
 },
@@ -975,9 +973,9 @@
 "gsis": "00-0041027",
 "player": "Jeremiyah Love",
 "stats": {
-"rush att": 12.96,
-"rush yds": 43.55,
-"rush+rec yds": 41.74
+"rush att": 11.81,
+"rush yds": 40.73,
+"rush+rec yds": 44.65
 },
 "name": "Jeremiyah Love"
 },
@@ -986,9 +984,9 @@
 "gsis": "00-0041052",
 "player": "Kaelon Black",
 "stats": {
-"rush att": 6.22,
-"rush yds": 38.57,
-"rush+rec yds": 38.25
+"rush att": 7.01,
+"rush yds": 36.69,
+"rush+rec yds": 36.34
 },
 "name": "Kaelon Black"
 },
@@ -997,9 +995,9 @@
 "gsis": "00-0041096",
 "player": "Kaytron Allen",
 "stats": {
-"rush att": 6.94,
-"rush yds": 28.97,
-"rush+rec yds": 24.83
+"rush att": 7.03,
+"rush yds": 30.36,
+"rush+rec yds": 30.51
 },
 "name": "Kaytron Allen"
 },
@@ -1008,9 +1006,9 @@
 "gsis": "00-0041125",
 "player": "Seth McGowan",
 "stats": {
-"rush att": 6.11,
-"rush yds": 20.46,
-"rush+rec yds": 18.84
+"rush att": 5.17,
+"rush yds": 22.44,
+"rush+rec yds": 23.41
 },
 "name": "Seth McGowan"
 },
@@ -1019,11 +1017,11 @@
 "gsis": "00-0041496",
 "player": "Jonah Coleman",
 "stats": {
-"rush att": 13.24,
-"rush yds": 47.87,
-"receptions": 2.24,
-"rec yds": 16.35,
-"rush+rec yds": 74.98
+"rush att": 13.37,
+"rush yds": 46.34,
+"receptions": 2.34,
+"rec yds": 15.14,
+"rush+rec yds": 71.61
 },
 "name": "Jonah Coleman"
 },
@@ -1032,8 +1030,8 @@
 "gsis": "00-0030279",
 "player": "Keenan Allen",
 "stats": {
-"receptions": 3.5,
-"rec yds": 42.24
+"receptions": 3.45,
+"rec yds": 39.86
 },
 "name": "Keenan Allen"
 },
@@ -1042,8 +1040,8 @@
 "gsis": "00-0030506",
 "player": "Travis Kelce",
 "stats": {
-"receptions": 4.61,
-"rec yds": 55.72
+"receptions": 4.77,
+"rec yds": 57.74
 },
 "name": "Travis Kelce"
 },
@@ -1052,8 +1050,8 @@
 "gsis": "00-0031588",
 "player": "Stefon Diggs",
 "stats": {
-"receptions": 3.82,
-"rec yds": 37.46
+"receptions": 3.78,
+"rec yds": 40.42
 },
 "name": "Stefon Diggs"
 },
@@ -1062,8 +1060,8 @@
 "gsis": "00-0032464",
 "player": "Kalif Raymond",
 "stats": {
-"receptions": 2.53,
-"rec yds": 23.11
+"receptions": 2.59,
+"rec yds": 23.31
 },
 "name": "Kalif Raymond"
 },
@@ -1072,8 +1070,8 @@
 "gsis": "00-0032951",
 "player": "Laquon Treadwell",
 "stats": {
-"receptions": 2.11,
-"rec yds": 26.8
+"receptions": 1.81,
+"rec yds": 27.0
 },
 "name": "Laquon Treadwell"
 },
@@ -1082,8 +1080,8 @@
 "gsis": "00-0033090",
 "player": "Hunter Henry",
 "stats": {
-"receptions": 2.92,
-"rec yds": 32.02
+"receptions": 2.91,
+"rec yds": 31.25
 },
 "name": "Hunter Henry"
 },
@@ -1092,8 +1090,8 @@
 "gsis": "00-0033110",
 "player": "Tyler Higbee",
 "stats": {
-"receptions": 2.5,
-"rec yds": 25.62
+"receptions": 2.22,
+"rec yds": 23.85
 },
 "name": "Tyler Higbee"
 },
@@ -1102,8 +1100,8 @@
 "gsis": "00-0033288",
 "player": "George Kittle",
 "stats": {
-"receptions": 3.89,
-"rec yds": 45.83
+"receptions": 3.8,
+"rec yds": 44.26
 },
 "name": "George Kittle"
 },
@@ -1112,8 +1110,8 @@
 "gsis": "00-0033555",
 "player": "Mack Hollins",
 "stats": {
-"receptions": 2.97,
-"rec yds": 35.14
+"receptions": 3.18,
+"rec yds": 31.73
 },
 "name": "Mack Hollins"
 },
@@ -1123,7 +1121,7 @@
 "player": "Evan Engram",
 "stats": {
 "receptions": 1.65,
-"rec yds": 17.74
+"rec yds": 16.62
 },
 "name": "Evan Engram"
 },
@@ -1132,8 +1130,8 @@
 "gsis": "00-0033885",
 "player": "David Njoku",
 "stats": {
-"receptions": 2.43,
-"rec yds": 17.07
+"receptions": 2.29,
+"rec yds": 19.11
 },
 "name": "David Njoku"
 },
@@ -1142,8 +1140,8 @@
 "gsis": "00-0033908",
 "player": "Cooper Kupp",
 "stats": {
-"receptions": 2.29,
-"rec yds": 22.1
+"receptions": 1.86,
+"rec yds": 22.54
 },
 "name": "Cooper Kupp"
 },
@@ -1152,8 +1150,8 @@
 "gsis": "00-0033921",
 "player": "Chris Godwin",
 "stats": {
-"receptions": 2.58,
-"rec yds": 23.1
+"receptions": 2.68,
+"rec yds": 23.74
 },
 "name": "Chris Godwin Jr."
 },
@@ -1162,8 +1160,8 @@
 "gsis": "00-0034348",
 "player": "Courtland Sutton",
 "stats": {
-"receptions": 1.55,
-"rec yds": 19.47
+"receptions": 1.48,
+"rec yds": 20.02
 },
 "name": "Courtland Sutton"
 },
@@ -1173,7 +1171,7 @@
 "player": "Dallas Goedert",
 "stats": {
 "receptions": 3.11,
-"rec yds": 25.85
+"rec yds": 28.07
 },
 "name": "Dallas Goedert"
 },
@@ -1182,8 +1180,8 @@
 "gsis": "00-0034383",
 "player": "Dalton Schultz",
 "stats": {
-"receptions": 2.21,
-"rec yds": 18.56
+"receptions": 2.63,
+"rec yds": 19.0
 },
 "name": "Dalton Schultz"
 },
@@ -1192,8 +1190,8 @@
 "gsis": "00-0034753",
 "player": "Mark Andrews",
 "stats": {
-"receptions": 2.82,
-"rec yds": 27.46
+"receptions": 2.65,
+"rec yds": 25.65
 },
 "name": "Mark Andrews"
 },
@@ -1203,7 +1201,7 @@
 "player": "D.J. Moore",
 "stats": {
 "receptions": 3.93,
-"rec yds": 58.63
+"rec yds": 56.52
 },
 "name": "DJ Moore"
 },
@@ -1212,8 +1210,8 @@
 "gsis": "00-0034829",
 "player": "Mike Gesicki",
 "stats": {
-"receptions": 1.41,
-"rec yds": 19.68
+"receptions": 1.12,
+"rec yds": 16.17
 },
 "name": "Mike Gesicki"
 },
@@ -1222,8 +1220,8 @@
 "gsis": "00-0034837",
 "player": "Calvin Ridley",
 "stats": {
-"receptions": 1.64,
-"rec yds": 20.21
+"receptions": 1.79,
+"rec yds": 18.48
 },
 "name": "Calvin Ridley"
 },
@@ -1232,8 +1230,8 @@
 "gsis": "00-0034960",
 "player": "Jakobi Meyers",
 "stats": {
-"receptions": 3.85,
-"rec yds": 50.86
+"receptions": 3.72,
+"rec yds": 51.2
 },
 "name": "Jakobi Meyers"
 },
@@ -1242,8 +1240,8 @@
 "gsis": "00-0035229",
 "player": "T.J. Hockenson",
 "stats": {
-"receptions": 4.08,
-"rec yds": 38.94
+"receptions": 4.26,
+"rec yds": 39.74
 },
 "name": "T.J. Hockenson"
 },
@@ -1252,8 +1250,8 @@
 "gsis": "00-0035537",
 "player": "Ty Johnson",
 "stats": {
-"receptions": 1.92,
-"rec yds": 13.96
+"receptions": 1.83,
+"rec yds": 12.98
 },
 "name": "Ty Johnson"
 },
@@ -1262,8 +1260,8 @@
 "gsis": "00-0035640",
 "player": "D.K. Metcalf",
 "stats": {
-"receptions": 3.79,
-"rec yds": 54.04
+"receptions": 3.59,
+"rec yds": 52.79
 },
 "name": "DK Metcalf"
 },
@@ -1272,8 +1270,8 @@
 "gsis": "00-0036040",
 "player": "Juwan Johnson",
 "stats": {
-"receptions": 2.48,
-"rec yds": 29.81
+"receptions": 2.55,
+"rec yds": 27.7
 },
 "name": "Juwan Johnson"
 },
@@ -1282,8 +1280,8 @@
 "gsis": "00-0036244",
 "player": "Colby Parkinson",
 "stats": {
-"receptions": 3.08,
-"rec yds": 30.57
+"receptions": 3.25,
+"rec yds": 31.94
 },
 "name": "Colby Parkinson"
 },
@@ -1292,8 +1290,8 @@
 "gsis": "00-0036252",
 "player": "Michael Pittman Jr.",
 "stats": {
-"receptions": 1.07,
-"rec yds": 12.63
+"receptions": 0.83,
+"rec yds": 10.09
 },
 "name": "Michael Pittman"
 },
@@ -1302,8 +1300,8 @@
 "gsis": "00-0036322",
 "player": "Justin Jefferson",
 "stats": {
-"receptions": 6.06,
-"rec yds": 83.86
+"receptions": 6.38,
+"rec yds": 76.99
 },
 "name": "Justin Jefferson"
 },
@@ -1312,8 +1310,8 @@
 "gsis": "00-0036358",
 "player": "CeeDee Lamb",
 "stats": {
-"receptions": 6.22,
-"rec yds": 81.5
+"receptions": 5.83,
+"rec yds": 79.54
 },
 "name": "CeeDee Lamb"
 },
@@ -1322,8 +1320,8 @@
 "gsis": "00-0036407",
 "player": "Jerry Jeudy",
 "stats": {
-"receptions": 1.43,
-"rec yds": 16.83
+"receptions": 1.32,
+"rec yds": 17.72
 },
 "name": "Jerry Jeudy"
 },
@@ -1332,8 +1330,8 @@
 "gsis": "00-0036410",
 "player": "Tee Higgins",
 "stats": {
-"receptions": 4.02,
-"rec yds": 54.17
+"receptions": 4.05,
+"rec yds": 59.67
 },
 "name": "Tee Higgins"
 },
@@ -1342,8 +1340,8 @@
 "gsis": "00-0036554",
 "player": "Nico Collins",
 "stats": {
-"receptions": 4.14,
-"rec yds": 55.12
+"receptions": 4.32,
+"rec yds": 55.8
 },
 "name": "Nico Collins"
 },
@@ -1352,8 +1350,8 @@
 "gsis": "00-0036613",
 "player": "Jaylen Waddle",
 "stats": {
-"receptions": 3.36,
-"rec yds": 37.7
+"receptions": 3.44,
+"rec yds": 40.8
 },
 "name": "Jaylen Waddle"
 },
@@ -1362,8 +1360,8 @@
 "gsis": "00-0036637",
 "player": "Noah Gray",
 "stats": {
-"receptions": 1.74,
-"rec yds": 15.22
+"receptions": 1.7,
+"rec yds": 12.95
 },
 "name": "Noah Gray"
 },
@@ -1372,8 +1370,8 @@
 "gsis": "00-0036646",
 "player": "Simi Fehoko",
 "stats": {
-"receptions": 2.22,
-"rec yds": 24.1
+"receptions": 1.9,
+"rec yds": 21.05
 },
 "name": "Simi Fehoko"
 },
@@ -1382,8 +1380,8 @@
 "gsis": "00-0036900",
 "player": "Ja'Marr Chase",
 "stats": {
-"receptions": 6.36,
-"rec yds": 80.64
+"receptions": 6.71,
+"rec yds": 81.44
 },
 "name": "Ja'Marr Chase"
 },
@@ -1392,8 +1390,8 @@
 "gsis": "00-0036912",
 "player": "DeVonta Smith",
 "stats": {
-"receptions": 4.19,
-"rec yds": 56.12
+"receptions": 4.15,
+"rec yds": 54.39
 },
 "name": "DeVonta Smith"
 },
@@ -1402,8 +1400,8 @@
 "gsis": "00-0036963",
 "player": "Amon-Ra St. Brown",
 "stats": {
-"receptions": 5.83,
-"rec yds": 76.21
+"receptions": 6.1,
+"rec yds": 72.33
 },
 "name": "Amon-Ra St. Brown"
 },
@@ -1412,8 +1410,8 @@
 "gsis": "00-0036970",
 "player": "Kyle Pitts",
 "stats": {
-"receptions": 3.19,
-"rec yds": 31.06
+"receptions": 3.16,
+"rec yds": 33.35
 },
 "name": "Kyle Pitts"
 },
@@ -1422,8 +1420,8 @@
 "gsis": "00-0037005",
 "player": "Tommy Tremble",
 "stats": {
-"receptions": 3.04,
-"rec yds": 32.1
+"receptions": 3.09,
+"rec yds": 34.38
 },
 "name": "Tommy Tremble"
 },
@@ -1432,8 +1430,8 @@
 "gsis": "00-0037239",
 "player": "Chris Olave",
 "stats": {
-"receptions": 4.58,
-"rec yds": 62.76
+"receptions": 4.36,
+"rec yds": 60.92
 },
 "name": "Chris Olave"
 },
@@ -1442,8 +1440,8 @@
 "gsis": "00-0037240",
 "player": "Jameson Williams",
 "stats": {
-"receptions": 4.53,
-"rec yds": 60.69
+"receptions": 4.21,
+"rec yds": 58.45
 },
 "name": "Jameson Williams"
 },
@@ -1452,8 +1450,8 @@
 "gsis": "00-0037247",
 "player": "George Pickens",
 "stats": {
-"receptions": 4.66,
-"rec yds": 63.39
+"receptions": 4.65,
+"rec yds": 61.29
 },
 "name": "George Pickens"
 },
@@ -1462,8 +1460,8 @@
 "gsis": "00-0037252",
 "player": "Greg Dulcich",
 "stats": {
-"receptions": 2.86,
-"rec yds": 25.86
+"receptions": 2.87,
+"rec yds": 21.33
 },
 "name": "Greg Dulcich"
 },
@@ -1472,8 +1470,8 @@
 "gsis": "00-0037261",
 "player": "Khalil Shakir",
 "stats": {
-"receptions": 4.53,
-"rec yds": 47.42
+"receptions": 4.41,
+"rec yds": 47.21
 },
 "name": "Khalil Shakir"
 },
@@ -1482,8 +1480,8 @@
 "gsis": "00-0037291",
 "player": "Jalen Nailor",
 "stats": {
-"receptions": 1.21,
-"rec yds": 11.19
+"receptions": 1.0,
+"rec yds": 11.82
 },
 "name": "Jalen Nailor"
 },
@@ -1492,8 +1490,8 @@
 "gsis": "00-0037545",
 "player": "Rashid Shaheed",
 "stats": {
-"receptions": 1.71,
-"rec yds": 14.12
+"receptions": 1.62,
+"rec yds": 15.36
 },
 "name": "Rashid Shaheed"
 },
@@ -1502,8 +1500,8 @@
 "gsis": "00-0037740",
 "player": "Garrett Wilson",
 "stats": {
-"receptions": 4.09,
-"rec yds": 60.03
+"receptions": 4.53,
+"rec yds": 57.23
 },
 "name": "Garrett Wilson"
 },
@@ -1512,8 +1510,8 @@
 "gsis": "00-0037741",
 "player": "Jahan Dotson",
 "stats": {
-"receptions": 3.02,
-"rec yds": 33.42
+"receptions": 2.73,
+"rec yds": 35.31
 },
 "name": "Jahan Dotson"
 },
@@ -1522,8 +1520,8 @@
 "gsis": "00-0037744",
 "player": "Trey McBride",
 "stats": {
-"receptions": 5.17,
-"rec yds": 55.22
+"receptions": 5.02,
+"rec yds": 54.42
 },
 "name": "Trey McBride"
 },
@@ -1532,8 +1530,8 @@
 "gsis": "00-0037809",
 "player": "Chig Okonkwo",
 "stats": {
-"receptions": 3.02,
-"rec yds": 28.29
+"receptions": 2.91,
+"rec yds": 30.79
 },
 "name": "Chig Okonkwo"
 },
@@ -1542,8 +1540,8 @@
 "gsis": "00-0037816",
 "player": "Romeo Doubs",
 "stats": {
-"receptions": 2.86,
-"rec yds": 32.27
+"receptions": 2.76,
+"rec yds": 29.47
 },
 "name": "Romeo Doubs"
 },
@@ -1552,8 +1550,8 @@
 "gsis": "00-0037838",
 "player": "Isaiah Likely",
 "stats": {
-"receptions": 4.58,
-"rec yds": 52.87
+"receptions": 4.33,
+"rec yds": 50.83
 },
 "name": "Isaiah Likely"
 },
@@ -1562,8 +1560,8 @@
 "gsis": "00-0038046",
 "player": "Charlie Kolar",
 "stats": {
-"receptions": 1.57,
-"rec yds": 15.39
+"receptions": 1.69,
+"rec yds": 14.91
 },
 "name": "Charlie Kolar"
 },
@@ -1572,8 +1570,8 @@
 "gsis": "00-0038124",
 "player": "Christian Watson",
 "stats": {
-"receptions": 4.27,
-"rec yds": 61.45
+"receptions": 4.45,
+"rec yds": 63.28
 },
 "name": "Christian Watson"
 },
@@ -1582,8 +1580,8 @@
 "gsis": "00-0038129",
 "player": "Cade Otton",
 "stats": {
-"receptions": 3.0,
-"rec yds": 29.95
+"receptions": 3.37,
+"rec yds": 33.28
 },
 "name": "Cade Otton"
 },
@@ -1592,8 +1590,8 @@
 "gsis": "00-0038454",
 "player": "Keaton Mitchell",
 "stats": {
-"receptions": 1.04,
-"rec yds": 8.49
+"receptions": 1.15,
+"rec yds": 7.38
 },
 "name": "Keaton Mitchell"
 },
@@ -1602,8 +1600,8 @@
 "gsis": "00-0038543",
 "player": "Jaxon Smith-Njigba",
 "stats": {
-"receptions": 6.1,
-"rec yds": 81.0
+"receptions": 6.46,
+"rec yds": 85.75
 },
 "name": "Jaxon Smith-Njigba"
 },
@@ -1612,8 +1610,8 @@
 "gsis": "00-0038544",
 "player": "Quentin Johnston",
 "stats": {
-"receptions": 3.02,
-"rec yds": 39.27
+"receptions": 3.01,
+"rec yds": 33.98
 },
 "name": "Quentin Johnston"
 },
@@ -1622,8 +1620,8 @@
 "gsis": "00-0038558",
 "player": "Darnell Washington",
 "stats": {
-"receptions": 2.07,
-"rec yds": 19.55
+"receptions": 2.01,
+"rec yds": 18.71
 },
 "name": "Darnell Washington"
 },
@@ -1632,8 +1630,8 @@
 "gsis": "00-0038563",
 "player": "Tre Tucker",
 "stats": {
-"receptions": 2.2,
-"rec yds": 27.15
+"receptions": 1.98,
+"rec yds": 26.11
 },
 "name": "Tre Tucker"
 },
@@ -1643,7 +1641,7 @@
 "player": "Parker Washington",
 "stats": {
 "receptions": 4.59,
-"rec yds": 64.37
+"rec yds": 62.41
 },
 "name": "Parker Washington"
 },
@@ -1652,8 +1650,8 @@
 "gsis": "00-0038608",
 "player": "Kayshon Boutte",
 "stats": {
-"receptions": 1.08,
-"rec yds": 11.99
+"receptions": 0.95,
+"rec yds": 13.16
 },
 "name": "Kayshon Boutte"
 },
@@ -1662,8 +1660,8 @@
 "gsis": "00-0038618",
 "player": "Xavier Hutchinson",
 "stats": {
-"receptions": 3.14,
-"rec yds": 34.15
+"receptions": 3.17,
+"rec yds": 34.11
 },
 "name": "Xavier Hutchinson"
 },
@@ -1672,8 +1670,8 @@
 "gsis": "00-0038621",
 "player": "DeMario Douglas",
 "stats": {
-"receptions": 2.9,
-"rec yds": 31.51
+"receptions": 2.61,
+"rec yds": 32.29
 },
 "name": "DeMario Douglas"
 },
@@ -1682,8 +1680,8 @@
 "gsis": "00-0038933",
 "player": "Dalton Kincaid",
 "stats": {
-"receptions": 2.99,
-"rec yds": 36.19
+"receptions": 3.1,
+"rec yds": 38.5
 },
 "name": "Dalton Kincaid"
 },
@@ -1692,8 +1690,8 @@
 "gsis": "00-0038935",
 "player": "Brenton Strange",
 "stats": {
-"receptions": 2.69,
-"rec yds": 29.37
+"receptions": 2.95,
+"rec yds": 31.76
 },
 "name": "Brenton Strange"
 },
@@ -1702,8 +1700,8 @@
 "gsis": "00-0038994",
 "player": "Jordan Addison",
 "stats": {
-"receptions": 3.44,
-"rec yds": 44.33
+"receptions": 3.65,
+"rec yds": 43.23
 },
 "name": "Jordan Addison"
 },
@@ -1712,8 +1710,8 @@
 "gsis": "00-0038997",
 "player": "Josh Downs",
 "stats": {
-"receptions": 2.76,
-"rec yds": 33.58
+"receptions": 2.8,
+"rec yds": 36.58
 },
 "name": "Josh Downs"
 },
@@ -1722,8 +1720,8 @@
 "gsis": "00-0039064",
 "player": "Zay Flowers",
 "stats": {
-"receptions": 4.92,
-"rec yds": 60.09
+"receptions": 5.01,
+"rec yds": 66.05
 },
 "name": "Zay Flowers"
 },
@@ -1732,8 +1730,8 @@
 "gsis": "00-0039065",
 "player": "Sam LaPorta",
 "stats": {
-"receptions": 3.84,
-"rec yds": 37.45
+"receptions": 3.7,
+"rec yds": 37.19
 },
 "name": "Sam LaPorta"
 },
@@ -1742,8 +1740,8 @@
 "gsis": "00-0039067",
 "player": "Rashee Rice",
 "stats": {
-"receptions": 3.9,
-"rec yds": 44.29
+"receptions": 3.87,
+"rec yds": 41.72
 },
 "name": "Rashee Rice"
 },
@@ -1752,8 +1750,8 @@
 "gsis": "00-0039337",
 "player": "Malik Nabers",
 "stats": {
-"receptions": 4.38,
-"rec yds": 56.05
+"receptions": 4.32,
+"rec yds": 55.68
 },
 "name": "Malik Nabers"
 },
@@ -1762,8 +1760,8 @@
 "gsis": "00-0039338",
 "player": "Brock Bowers",
 "stats": {
-"receptions": 5.51,
-"rec yds": 71.21
+"receptions": 5.36,
+"rec yds": 67.98
 },
 "name": "Brock Bowers"
 },
@@ -1772,8 +1770,8 @@
 "gsis": "00-0039410",
 "player": "Ryan Flournoy",
 "stats": {
-"receptions": 2.91,
-"rec yds": 30.81
+"receptions": 2.84,
+"rec yds": 30.06
 },
 "name": "Ryan Flournoy"
 },
@@ -1782,8 +1780,8 @@
 "gsis": "00-0039424",
 "player": "Devaughn Vele",
 "stats": {
-"receptions": 2.76,
-"rec yds": 25.27
+"receptions": 2.67,
+"rec yds": 28.1
 },
 "name": "Devaughn Vele"
 },
@@ -1792,8 +1790,8 @@
 "gsis": "00-0039491",
 "player": "Jalen Coker",
 "stats": {
-"receptions": 4.09,
-"rec yds": 46.45
+"receptions": 3.89,
+"rec yds": 45.73
 },
 "name": "Jalen Coker"
 },
@@ -1802,8 +1800,8 @@
 "gsis": "00-0039530",
 "player": "Brevyn Spann-Ford",
 "stats": {
-"receptions": 1.89,
-"rec yds": 33.33
+"receptions": 2.27,
+"rec yds": 31.7
 },
 "name": "Brevyn Spann-Ford"
 },
@@ -1812,8 +1810,8 @@
 "gsis": "00-0039739",
 "player": "Roman Wilson",
 "stats": {
-"receptions": 1.75,
-"rec yds": 19.8
+"receptions": 1.65,
+"rec yds": 23.64
 },
 "name": "Roman Wilson"
 },
@@ -1822,8 +1820,8 @@
 "gsis": "00-0039793",
 "player": "AJ Barner",
 "stats": {
-"receptions": 3.03,
-"rec yds": 31.76
+"receptions": 3.04,
+"rec yds": 33.79
 },
 "name": "AJ Barner"
 },
@@ -1832,8 +1830,8 @@
 "gsis": "00-0039816",
 "player": "Anthony Gould",
 "stats": {
-"receptions": 2.87,
-"rec yds": 30.81
+"receptions": 2.93,
+"rec yds": 27.83
 },
 "name": "Anthony Gould"
 },
@@ -1842,8 +1840,8 @@
 "gsis": "00-0039849",
 "player": "Marvin Harrison Jr.",
 "stats": {
-"receptions": 2.81,
-"rec yds": 30.4
+"receptions": 2.87,
+"rec yds": 30.13
 },
 "name": "Marvin Harrison Jr."
 },
@@ -1852,8 +1850,8 @@
 "gsis": "00-0039855",
 "player": "Jalen McMillan",
 "stats": {
-"receptions": 1.16,
-"rec yds": 12.24
+"receptions": 1.12,
+"rec yds": 13.49
 },
 "name": "Jalen McMillan"
 },
@@ -1862,8 +1860,8 @@
 "gsis": "00-0039868",
 "player": "Troy Franklin",
 "stats": {
-"receptions": 1.64,
-"rec yds": 17.67
+"receptions": 1.55,
+"rec yds": 16.6
 },
 "name": "Troy Franklin"
 },
@@ -1872,8 +1870,8 @@
 "gsis": "00-0039890",
 "player": "Adonai Mitchell",
 "stats": {
-"receptions": 2.04,
-"rec yds": 33.59
+"receptions": 2.51,
+"rec yds": 36.74
 },
 "name": "Adonai Mitchell"
 },
@@ -1882,8 +1880,8 @@
 "gsis": "00-0039893",
 "player": "Brian Thomas",
 "stats": {
-"receptions": 1.21,
-"rec yds": 15.35
+"receptions": 1.25,
+"rec yds": 17.19
 },
 "name": "Brian Thomas Jr."
 },
@@ -1892,8 +1890,8 @@
 "gsis": "00-0039894",
 "player": "Xavier Worthy",
 "stats": {
-"receptions": 1.75,
-"rec yds": 21.01
+"receptions": 1.47,
+"rec yds": 22.84
 },
 "name": "Xavier Worthy"
 },
@@ -1902,8 +1900,8 @@
 "gsis": "00-0039901",
 "player": "Keon Coleman",
 "stats": {
-"receptions": 1.59,
-"rec yds": 22.71
+"receptions": 1.41,
+"rec yds": 19.55
 },
 "name": "Keon Coleman"
 },
@@ -1912,8 +1910,8 @@
 "gsis": "00-0039915",
 "player": "Ladd McConkey",
 "stats": {
-"receptions": 3.17,
-"rec yds": 40.51
+"receptions": 3.12,
+"rec yds": 42.93
 },
 "name": "Ladd McConkey"
 },
@@ -1922,8 +1920,8 @@
 "gsis": "00-0039919",
 "player": "Rome Odunze",
 "stats": {
-"receptions": 3.53,
-"rec yds": 51.9
+"receptions": 3.6,
+"rec yds": 55.49
 },
 "name": "Rome Odunze"
 },
@@ -1932,8 +1930,8 @@
 "gsis": "00-0040009",
 "player": "Savion Williams",
 "stats": {
-"receptions": 2.93,
-"rec yds": 24.38
+"receptions": 2.87,
+"rec yds": 23.76
 },
 "name": "Savion Williams"
 },
@@ -1942,8 +1940,8 @@
 "gsis": "00-0040124",
 "player": "Tetairoa McMillan",
 "stats": {
-"receptions": 5.16,
-"rec yds": 65.83
+"receptions": 5.03,
+"rec yds": 62.23
 },
 "name": "Tetairoa McMillan"
 },
@@ -1952,8 +1950,8 @@
 "gsis": "00-0040126",
 "player": "Colston Loveland",
 "stats": {
-"receptions": 4.07,
-"rec yds": 43.72
+"receptions": 4.05,
+"rec yds": 42.99
 },
 "name": "Colston Loveland"
 },
@@ -1962,8 +1960,8 @@
 "gsis": "00-0040128",
 "player": "Tyler Warren",
 "stats": {
-"receptions": 4.41,
-"rec yds": 44.57
+"receptions": 4.69,
+"rec yds": 43.86
 },
 "name": "Tyler Warren"
 },
@@ -1972,8 +1970,8 @@
 "gsis": "00-0040129",
 "player": "Emeka Egbuka",
 "stats": {
-"receptions": 4.36,
-"rec yds": 44.92
+"receptions": 4.28,
+"rec yds": 41.95
 },
 "name": "Emeka Egbuka"
 },
@@ -1982,8 +1980,8 @@
 "gsis": "00-0040134",
 "player": "Pat Bryant",
 "stats": {
-"receptions": 4.23,
-"rec yds": 50.23
+"receptions": 3.99,
+"rec yds": 53.82
 },
 "name": "Pat Bryant"
 },
@@ -1992,8 +1990,8 @@
 "gsis": "00-0040170",
 "player": "Elic Ayomanor",
 "stats": {
-"receptions": 2.99,
-"rec yds": 34.27
+"receptions": 3.07,
+"rec yds": 34.59
 },
 "name": "Elic Ayomanor"
 },
@@ -2002,8 +2000,8 @@
 "gsis": "00-0040184",
 "player": "KeAndre Lambert-Smith",
 "stats": {
-"receptions": 0.91,
-"rec yds": 6.11
+"receptions": 0.9,
+"rec yds": 10.77
 },
 "name": "KeAndre Lambert-Smith"
 },
@@ -2012,8 +2010,8 @@
 "gsis": "00-0040506",
 "player": "Myles Price",
 "stats": {
-"receptions": 1.27,
-"rec yds": 14.06
+"receptions": 1.13,
+"rec yds": 12.69
 },
 "name": "Myles Price"
 },
@@ -2022,8 +2020,8 @@
 "gsis": "00-0040522",
 "player": "Xavier Restrepo",
 "stats": {
-"receptions": 3.39,
-"rec yds": 33.19
+"receptions": 3.36,
+"rec yds": 30.48
 },
 "name": "Xavier Restrepo"
 },
@@ -2032,8 +2030,8 @@
 "gsis": "00-0040584",
 "player": "Gunnar Helm",
 "stats": {
-"receptions": 2.99,
-"rec yds": 32.55
+"receptions": 2.88,
+"rec yds": 31.36
 },
 "name": "Gunnar Helm"
 },
@@ -2042,8 +2040,8 @@
 "gsis": "00-0040590",
 "player": "Konata Mumpfield",
 "stats": {
-"receptions": 3.34,
-"rec yds": 37.51
+"receptions": 3.51,
+"rec yds": 39.54
 },
 "name": "Konata Mumpfield"
 },
@@ -2052,8 +2050,8 @@
 "gsis": "00-0040618",
 "player": "Max Hurleman",
 "stats": {
-"receptions": 1.68,
-"rec yds": 16.66
+"receptions": 1.56,
+"rec yds": 18.08
 },
 "name": "Max Hurleman"
 },
@@ -2062,8 +2060,8 @@
 "gsis": "00-0040663",
 "player": "Harold Fannin",
 "stats": {
-"receptions": 5.04,
-"rec yds": 52.72
+"receptions": 5.23,
+"rec yds": 52.5
 },
 "name": "Harold Fannin Jr."
 },
@@ -2072,8 +2070,8 @@
 "gsis": "00-0040667",
 "player": "Matthew Golden",
 "stats": {
-"receptions": 4.52,
-"rec yds": 66.64
+"receptions": 4.44,
+"rec yds": 67.07
 },
 "name": "Matthew Golden"
 },
@@ -2082,8 +2080,8 @@
 "gsis": "00-0040729",
 "player": "Jack Bech",
 "stats": {
-"receptions": 1.27,
-"rec yds": 12.54
+"receptions": 1.02,
+"rec yds": 11.47
 },
 "name": "Jack Bech"
 },
@@ -2092,8 +2090,8 @@
 "gsis": "00-0040730",
 "player": "RJ Harvey",
 "stats": {
-"receptions": 3.12,
-"rec yds": 27.89
+"receptions": 3.19,
+"rec yds": 32.7
 },
 "name": "RJ Harvey"
 },
@@ -2102,8 +2100,8 @@
 "gsis": "00-0040735",
 "player": "Luther Burden",
 "stats": {
-"receptions": 4.37,
-"rec yds": 43.55
+"receptions": 4.31,
+"rec yds": 40.25
 },
 "name": "Luther Burden III"
 },
@@ -2112,8 +2110,8 @@
 "gsis": "00-0040736",
 "player": "Mason Taylor",
 "stats": {
-"receptions": 2.96,
-"rec yds": 29.95
+"receptions": 2.86,
+"rec yds": 28.98
 },
 "name": "Mason Taylor"
 },
@@ -2122,8 +2120,8 @@
 "gsis": "00-0040867",
 "player": "Makai Lemon",
 "stats": {
-"receptions": 3.64,
-"rec yds": 35.54
+"receptions": 3.62,
+"rec yds": 38.0
 },
 "name": "Makai Lemon"
 },
@@ -2132,8 +2130,8 @@
 "gsis": "00-0040870",
 "player": "Ja'Kobi Lane",
 "stats": {
-"receptions": 3.05,
-"rec yds": 33.77
+"receptions": 2.92,
+"rec yds": 35.59
 },
 "name": "Ja'Kobi Lane"
 },
@@ -2142,8 +2140,8 @@
 "gsis": "00-0040890",
 "player": "Cyrus Allen",
 "stats": {
-"receptions": 2.01,
-"rec yds": 16.68
+"receptions": 1.94,
+"rec yds": 19.2
 },
 "name": "Cyrus Allen"
 },
@@ -2152,8 +2150,8 @@
 "gsis": "00-0041029",
 "player": "Jordyn Tyson",
 "stats": {
-"receptions": 3.59,
-"rec yds": 40.02
+"receptions": 3.57,
+"rec yds": 38.63
 },
 "name": "Jordyn Tyson"
 },
@@ -2162,8 +2160,8 @@
 "gsis": "00-0041032",
 "player": "Kenyon Sadiq",
 "stats": {
-"receptions": 2.52,
-"rec yds": 19.04
+"receptions": 2.76,
+"rec yds": 23.2
 },
 "name": "Kenyon Sadiq"
 },
@@ -2172,8 +2170,8 @@
 "gsis": "00-0041037",
 "player": "Denzel Boston",
 "stats": {
-"receptions": 3.0,
-"rec yds": 37.39
+"receptions": 3.17,
+"rec yds": 40.38
 },
 "name": "Denzel Boston"
 },
@@ -2182,8 +2180,8 @@
 "gsis": "00-0041040",
 "player": "Antonio Williams",
 "stats": {
-"receptions": 3.72,
-"rec yds": 37.72
+"receptions": 3.7,
+"rec yds": 42.23
 },
 "name": "Antonio Williams"
 },
@@ -2192,8 +2190,8 @@
 "gsis": "00-0041042",
 "player": "Malachi Fields",
 "stats": {
-"receptions": 2.85,
-"rec yds": 32.24
+"receptions": 2.49,
+"rec yds": 31.57
 },
 "name": "Malachi Fields"
 },
@@ -2202,8 +2200,8 @@
 "gsis": "00-0041044",
 "player": "Zachariah Branch",
 "stats": {
-"receptions": 2.82,
-"rec yds": 25.14
+"receptions": 2.45,
+"rec yds": 22.91
 },
 "name": "Zachariah Branch"
 },
@@ -2212,8 +2210,8 @@
 "gsis": "00-0041048",
 "player": "Ted Hurst",
 "stats": {
-"receptions": 2.95,
-"rec yds": 35.02
+"receptions": 3.2,
+"rec yds": 35.33
 },
 "name": "Ted Hurst III"
 },
@@ -2222,8 +2220,8 @@
 "gsis": "00-0041070",
 "player": "Reggie Virgil",
 "stats": {
-"receptions": 2.49,
-"rec yds": 30.41
+"receptions": 2.58,
+"rec yds": 34.63
 },
 "name": "Reggie Virgil"
 },
@@ -2232,8 +2230,8 @@
 "gsis": "00-0041368",
 "player": "Harrison Wallace",
 "stats": {
-"receptions": 4.28,
-"rec yds": 48.24
+"receptions": 4.53,
+"rec yds": 48.59
 },
 "name": "Harrison Wallace III"
 },
@@ -2242,8 +2240,8 @@
 "gsis": "00-0041395",
 "player": "Eli Raridon",
 "stats": {
-"receptions": 2.19,
-"rec yds": 20.89
+"receptions": 2.45,
+"rec yds": 21.04
 },
 "name": "Eli Raridon"
 },
@@ -2252,8 +2250,8 @@
 "gsis": "00-0041489",
 "player": "Germie Bernard",
 "stats": {
-"receptions": 3.5,
-"rec yds": 41.36
+"receptions": 3.46,
+"rec yds": 38.61
 },
 "name": "Germie Bernard"
 },
@@ -2262,8 +2260,8 @@
 "gsis": "00-0041511",
 "player": "Omar Cooper",
 "stats": {
-"receptions": 2.93,
-"rec yds": 33.27
+"receptions": 3.16,
+"rec yds": 34.98
 },
 "name": "Omar Cooper Jr."
 },
@@ -2272,8 +2270,8 @@
 "gsis": "00-0041523",
 "player": "Caleb Douglas",
 "stats": {
-"receptions": 3.67,
-"rec yds": 51.66
+"receptions": 3.38,
+"rec yds": 53.51
 },
 "name": "Caleb Douglas"
 },
@@ -2282,8 +2280,8 @@
 "gsis": "00-0041525",
 "player": "Chris Bell",
 "stats": {
-"receptions": 2.93,
-"rec yds": 30.46
+"receptions": 2.7,
+"rec yds": 28.95
 },
 "name": "Chris Bell"
 },
@@ -2292,8 +2290,8 @@
 "gsis": "00-0041529",
 "player": "Kevin Coleman",
 "stats": {
-"receptions": 2.49,
-"rec yds": 21.32
+"receptions": 1.8,
+"rec yds": 20.74
 },
 "name": "Kevin Coleman Jr."
 },
@@ -2302,8 +2300,8 @@
 "gsis": "00-0041547",
 "player": "KC Concepcion",
 "stats": {
-"receptions": 3.83,
-"rec yds": 42.07
+"receptions": 3.72,
+"rec yds": 45.81
 },
 "name": "KC Concepcion"
 }
