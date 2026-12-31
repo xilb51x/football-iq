@@ -257,3 +257,18 @@ def test_catchup_full_when_live_slate_is_behind():
 
 def test_fetch_live_week_never_raises():
     assert S.fetch_live_week('http://127.0.0.1:9/nothing') is None
+
+
+# ---- v1.3 (Dec 31 2026): the catch-up cron never crashes the decide step ----
+def test_catchup_cron_decides_without_crashing():
+    wk17 = [ev('BAL', 'CIN', at(2026, 12, 31, 20, 15))]
+    tue_night = at(2026, 12, 30, 20, 20)  # 01:20 UTC Wed fire, the run that crashed
+    d = S.decide(tue_night, wk17, 2026, 17, schedule='20 */2 * * 2,3')
+    assert d['skip'] is True and d['reason'] == 'catch-up check only'
+    assert S.catchup_full(tue_night, d, wk17, 2026, 17, 16, schedule='20 */2 * * 2,3')['action'] == 'full'
+    assert S.fixed_slot(tue_night, '20 */2 * * 2,3') is None
+    # Every cron in the workflow decides without raising.
+    import re
+    text = open(os.path.join(REPO, '.github', 'workflows', 'football-weekly.yml')).read()
+    for cron in re.findall(r'cron: "([^"]+)"', text):
+        S.decide(tue_night, wk17, 2026, 17, schedule=cron)

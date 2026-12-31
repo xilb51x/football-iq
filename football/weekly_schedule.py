@@ -30,7 +30,7 @@ SLOT_PROXIMITY_MIN = 90
 # ET Tuesday (until 10 PM ET); never before 8 AM. Other slots keep SLOT_PROXIMITY_MIN.
 SLOT_LATE_MAX_MIN = {'tuesday_full': 14 * 60}
 LAST_REGULAR_WEEK = 18
-VERSION = 'weekly_schedule v1.2 2026-12-30'
+VERSION = 'weekly_schedule v1.3 2026-12-31'
 # v1.2 (James Dec 30 2026 "this shouldnt ever happen again it should be automatic"): every tick also compares the
 # LIVE slate's week with the week that should be up. From Tue 8 AM ET of a new week, a live slate still on an older
 # week means the full build was missed or failed, so this tick runs the full build (at most once an hour).
@@ -64,6 +64,9 @@ INTERVAL_CRONS = {
 # Injury refresh is Wed/Thu/Fri. The cron lists those UTC days; the ET weekday is checked too
 # because a 21:30/22:30 UTC fire is still the same ET calendar day.
 INJURY_WEEKDAYS = {2, 3, 4}  # Wed Thu Fri
+# v1.3 (Dec 31 2026): the Tue/Wed catch-up cron only runs the live-slate check (catchup_full). v1.2 sent it to
+# fixed_slot, which crashed on '*/2' (run 2026-12-31 01:05 UTC).
+CATCHUP_CRONS = {'20 */2 * * 2,3'}
 
 
 def strip_market(obj):
@@ -110,6 +113,8 @@ def utc_cron_hits_et(now_et, utc_hour, utc_minute, et_hour, et_minute):
 
 def _parse_cron_hm(cron):
     minute, hour = cron.split()[:2]
+    if not (minute.isdigit() and hour.isdigit()):
+        return None
     return int(hour), int(minute)
 
 
@@ -122,7 +127,10 @@ def fixed_slot(now_et, cron):
     """Return the FIXED row this cron is allowed to run now, or None (the other offset's cron)."""
     if now_et.tzinfo is None:
         now_et = now_et.replace(tzinfo=ET)
-    hour, minute = _parse_cron_hm(cron)
+    hm = _parse_cron_hm(cron)
+    if hm is None:
+        return None
+    hour, minute = hm
     for row in FIXED:
         row_cron, _slot, weekday, et_h, et_m, _action, _kind = row
         if row_cron != cron:
@@ -219,6 +227,8 @@ def decide(now_et, events, season, week, schedule='', slot='auto', publish_windo
         if not found:
             return _result(skip=True, reason='no kickoff window in the inactives watch', season=season, week=week)
         return _result('window', found['publish_window'], games=found['games'], season=season, week=week)
+    if schedule in CATCHUP_CRONS:
+        return _result(skip=True, reason='catch-up check only', season=season, week=week)
     if schedule:
         row = fixed_slot(now_et, schedule)
         if row is None:
