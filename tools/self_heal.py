@@ -17,7 +17,7 @@ import argparse, base64, json, os, re, sys, urllib.error, urllib.request
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-VERSION = 'self_heal v1.0 2026-12-31'
+VERSION = 'self_heal v1.1 2026-12-31'
 ET = ZoneInfo('America/New_York')
 BRIDGE = 'xilb51x/claude-grok-bridge'
 RELAY_BASE = os.environ.get('RELAY_BASE', 'https://jay-ai-relay.netlify.app')
@@ -40,6 +40,27 @@ def _req(url, token=None, method='GET', body=None, raw=False):
     with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=h, method=method), timeout=60) as r:
         b = r.read()
         return b.decode('utf-8', 'replace') if raw else (json.loads(b) if b else {})
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def job_log(repo, job_id, token):
+    """v1.1: the logs endpoint answers 302 to a signed storage URL; following it WITH the GitHub token gives 401
+    (self-heal dry run 53010097096). Ask without following, then fetch the signed URL with no Authorization."""
+    h = {'Accept': 'application/vnd.github+json', 'User-Agent': 'football-iq-self-heal', 'Authorization': f'Bearer {token}'}
+    opener = urllib.request.build_opener(_NoRedirect)
+    try:
+        with opener.open(urllib.request.Request(f'{API}/repos/{repo}/actions/jobs/{job_id}/logs', headers=h), timeout=60) as r:
+            return r.read().decode('utf-8', 'replace')
+    except urllib.error.HTTPError as exc:
+        loc = exc.headers.get('Location') if exc.code in (301, 302, 303, 307, 308) else None
+        if not loc:
+            raise
+    with urllib.request.urlopen(urllib.request.Request(loc, headers={'User-Agent': 'football-iq-self-heal'}), timeout=60) as r:
+        return r.read().decode('utf-8', 'replace')
 
 
 def scrub(text):
@@ -72,9 +93,9 @@ def failure_report(repo, run_id, token):
             continue
         steps = [s['name'] for s in j.get('steps') or [] if s.get('conclusion') == 'failure']
         try:
-            log = _req(f"{API}/repos/{repo}/actions/jobs/{j['id']}/logs", token, raw=True)
+            log = job_log(repo, j['id'], token)
         except Exception as exc:  # logs can expire or be large; the run link still works
-            log = f'(log not readable: {exc})'
+            log = f'(log not readable: {type(exc).__name__} {getattr(exc, 'code', '')})'
         parts.append((j.get('name', '?'), steps, error_lines(log)))
     return parts
 

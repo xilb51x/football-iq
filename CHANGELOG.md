@@ -1,5 +1,9 @@
 # Changelog (Football IQ)
 
+## Dec 31 2026, ~12:50 PM ET (Claude): self-heal reads the failed job's log (self_heal 1.1)
+- First dry run after #219 (self-heal run 53010097096) built the task but could not read the job log: GitHub's logs endpoint redirects to signed storage, and urllib sent the GitHub token there (401). `tools/self_heal.py` 1.1 `job_log` asks without following the redirect, then fetches the signed URL with no token.
+- Secrets (Grok, bridge outbox/222): `RELAY_KEY` added, so failures ring the relay directly (to auto, role dev). `BRIDGE_TOKEN` not added yet (needs a new token limited to the bridge repo); until then tasks arrive as rings, not inbox files.
+
 ## Dec 31 2026, ~10:15 AM ET (Claude): bulk edit on Queued slips (slips.js 1.7)
 - James: "add in a button so I can switch all slips to live and adjust all slips price ... keep [per-slip editing] ... add on top a bulk update feature".
 - `dashboard/web/slips.js` 1.7: new "All N slips" bar (`bulkBar`, `bulkSetPaper`, `bulkSetStake`) under the sync line when 2+ slips are open: All paper / All live, stake chips $0.50 / $5 / $10 / $25, custom amount + Set all. Applies to every open slip not being sent. All live asks once with slip count and total stake; a stake change while any slip is LIVE asks once with the new LIVE total. Never sends; saves through the same `queueSync` path as single edits. Per-slip controls unchanged.
