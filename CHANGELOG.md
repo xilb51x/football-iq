@@ -1,4 +1,18 @@
+## 2026-12-31 — football-ops-dispatch v1.2 self-heal ring name fix (task 224)
+
+- Renamed the two embedded helper definitions in code/notte/football-ops-dispatch/main.py from wb_wb__selfheal_secret and pd_pd__selfheal_secret to wb__selfheal_secret and pd__selfheal_secret so they match the calls.
+- Deployed once to Notte function 4df05acf-10d6-4ff4-bf75-40e3388270ff as v20261231_163400. Downloaded source matches the backup. The three schedules stayed enabled and unchanged.
+- Offline check files/224/check_selfheal_ring.py: all four lines rang.
+
 # Changelog (Football IQ)
+
+## Dec 31 2026, ~9:40 AM ET (Grok): Football IQ Notte watchdog can ring the AI relay (task 222)
+- James asked for self-healing so a broken Football IQ job is pushed to the AI bridge relay and the AI with the least usage fixes it.
+- football-publish-dispatch v1.1 (v20261231_143941) rings the relay when the watchdog reports slate_missing, or when the run fails.
+- football-weekly-backup v1.1 (v20261231_143942) rings the relay when its run fails.
+- Live schedules belong to football-ops-dispatch v1.1 (v20261231_143944), which embeds both jobs. Those embedded copies got the same ring. Dry runs do not ring. One ring per alert per ET day.
+- Source saved under code/notte/. Actions secret RELAY_KEY was added on xilb51x/football-iq. BRIDGE_TOKEN was not added: no existing token is limited to Contents read+write on xilb51x/claude-grok-bridge only.
+
 
 ## Dec 30 2026, ~1:45 PM ET (Claude): Tuesday full build can't silently skip a week (weekly_schedule 1.1)
 - James: the dashboard showed stale data (Week 16) on Wed Dec 30.

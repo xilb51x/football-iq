@@ -14,7 +14,7 @@ Run inputs (names only; values live in Notte schedule variables): gh_token, ncb_
 football metrics only: this function never reads or writes any market data). No Kalshi anything here.
 """
 
-VERSION = "football-publish-dispatch v1.0 2026-11-20"
+VERSION = "football-publish-dispatch v1.1 2026-12-31"
 
 # ---------------- shared helpers (pasted into every main.py by code/notte/_shared/build.py; edit HERE, then rebuild) ----------------
 # Notte sandbox rules: no `os`, no `threading`, no lambdas, no private attributes. Keys arrive as run inputs and are never printed.
@@ -346,9 +346,83 @@ def dispatch(gh_token: str, repo: str, workflow: str, ref: str, inputs: dict) ->
     return r.status_code
 
 
+# b20261202_notte_secrets helper
+def _nte_secret(name):
+    """Read one Notte function_env secret with the runtime's own login. Never logged or returned."""
+    try:
+        import requests
+        from notte_sdk import NotteClient
+        api = NotteClient().functions
+        r = requests.get(api.server_url.rstrip('/') + '/secrets/' + name, params={'namespace': 'function_env'},
+                         headers=api.headers(), timeout=20)
+        if r.status_code == 200:
+            return str(r.json().get('value') or '')
+    except Exception:
+        pass
+    return ''
+
+
+
+
+# 222 self-heal relay ring (Dec 31 2026). Rings jay-ai-relay once per alert per ET day.
+def _selfheal_secret(name):
+    """Read one Notte function_env secret. Never logged."""
+    try:
+        import requests as _rq
+        from notte_sdk import NotteClient
+        api = NotteClient().functions
+        r = _rq.get(api.server_url.rstrip("/") + "/secrets/" + name, params={"namespace": "function_env"},
+                    headers=api.headers(), timeout=20)
+        if r.status_code == 200:
+            return str(r.json().get("value") or "")
+    except Exception:
+        pass
+    return ""
+
+
+def selfheal_ring(what, week, detail, mode, now):
+    """POST one relay ring (to auto, role dev) per alert key per ET day. Never raises."""
+    try:
+        if mode != "auto":
+            return "skipped (not auto)"
+        day = now.strftime("%Y-%m-%d")
+        key = f"{day}:{what}"
+        if not KEYS.get("ncb") or not KEYS.get("ncb_instance"):
+            return "skipped (no ncb for daily dedupe)"
+        if _load_log_existing("notte:selfheal-ring", key):
+            return "already rang today"
+        relay_key = _selfheal_secret("AI_RELAY_MCP_ACCESS_KEY")
+        if not relay_key:
+            return "skipped (relay key unavailable)"
+        note = f"Football IQ self-heal: {what}"
+        body = (
+            "Football IQ self-heal\n"
+            f"Week: {week}\n"
+            f"What failed: {what}\n"
+            f"Detail: {detail}\n"
+            f"When (ET): {now.isoformat()}\n"
+            "TO: auto\nROLE: dev\n"
+        )
+        resp = requests.post(
+            f"https://jay-ai-relay.netlify.app/doorbell/{relay_key}/ring",
+            timeout=30,
+            headers={"Content-Type": "application/json"},
+            json={"from": "grok", "to": "auto", "role": "dev", "kind": "task", "note": note[:300], "body": body[:4000]},
+        )
+        if resp.status_code >= 300:
+            return f"ring failed HTTP {resp.status_code}"
+        log_row("notte:selfheal-ring", "auto", 1, {"request_key": key, "what": what, "week": week}, False, key)
+        return "rang"
+    except Exception as exc:
+        return f"ring error {"exception"}"
+
+
 def run(gh_token: str = "", ncb_api_key: str = "", ncb_instance: str = "", mode: str = "dry", action: str = "auto",
         season: int = 2026, week: int = 0, repo: str = "xilb51x/football-iq", workflow: str = "football-publish.yml",
         ref: str = "main", now_override: str = "", time_budget_s: int = 120):
+    # b20261202_notte_secrets: empty secret variables are read from Notte function_env secrets
+    gh_token = gh_token or _nte_secret('FOOTBALL_GH_DISPATCH_TOKEN')
+    ncb_api_key = ncb_api_key or _nte_secret('FOOTBALL_IQ_NCB_SECRET_KEY')
     KEYS.update({"ncb": ncb_api_key.strip(), "ncb_instance": ncb_instance.strip()})
     out = {"version": VERSION, "mode": mode, "action_in": action}
     try:
@@ -367,6 +441,7 @@ def run(gh_token: str = "", ncb_api_key: str = "", ncb_instance: str = "", mode:
         if KEYS.get("ncb") and KEYS.get("ncb_instance"):
             done_rows = ncb_read_all("load_log", {"tbl": DONE}, max_pages=4)
             out["alert"] = watchdog(n, done_rows, int(season), wk) or None
+            out["selfheal_ring"] = selfheal_ring("slate_missing", wk, "watchdog result.alert = slate_missing", mode, n) if out.get("alert") == "slate_missing" else None
             if d["action"] != "none" and _load_log_existing(JOB, req_key):
                 out["skip"] = "already dispatched (load_log)"
                 return out
@@ -384,6 +459,11 @@ def run(gh_token: str = "", ncb_api_key: str = "", ncb_instance: str = "", mode:
         out["ncb"] = log_row(JOB, mode, len(d["games"]), {"request_key": req_key, "games": out["games"], "repo": repo}, False, req_key)
     except Exception as exc:
         _err("run", exc)
+        try:
+            _sh_now = n
+        except Exception:
+            _sh_now = datetime.now(ET)
+        out["selfheal_ring"] = selfheal_ring("publish dispatch failed", out.get("week"), "exception", mode, _sh_now)
         out["ok"] = False
     out["errors"] = ERRORS
     out["stats"] = STATS

@@ -29,7 +29,7 @@ Modes: dry (default; reads ESPN, GitHub and NCB, writes nothing, never dispatche
 Run inputs (names only): gh_token (actions:write on football-iq), ncb_api_key, ncb_instance (football instance).
 """
 
-VERSION = "football-weekly-backup v1.0 2026-12-05"
+VERSION = "football-weekly-backup v1.1 2026-12-31"
 
 # ---------------- shared helpers (pasted into every main.py by code/notte/_shared/build.py; edit HERE, then rebuild) ----------------
 # Notte sandbox rules: no `os`, no `threading`, no lambdas, no private attributes. Keys arrive as run inputs and are never printed.
@@ -425,6 +425,61 @@ def covered(c: dict, runs: list, now: datetime, state_of) -> dict:
     return {"covered": False, "runs": states}
 
 
+
+
+# 222 self-heal relay ring (Dec 31 2026). Rings jay-ai-relay once per alert per ET day.
+def _selfheal_secret(name):
+    """Read one Notte function_env secret. Never logged."""
+    try:
+        import requests as _rq
+        from notte_sdk import NotteClient
+        api = NotteClient().functions
+        r = _rq.get(api.server_url.rstrip("/") + "/secrets/" + name, params={"namespace": "function_env"},
+                    headers=api.headers(), timeout=20)
+        if r.status_code == 200:
+            return str(r.json().get("value") or "")
+    except Exception:
+        pass
+    return ""
+
+
+def selfheal_ring(what, week, detail, mode, now):
+    """POST one relay ring (to auto, role dev) per alert key per ET day. Never raises."""
+    try:
+        if mode != "auto":
+            return "skipped (not auto)"
+        day = now.strftime("%Y-%m-%d")
+        key = f"{day}:{what}"
+        if not KEYS.get("ncb") or not KEYS.get("ncb_instance"):
+            return "skipped (no ncb for daily dedupe)"
+        if _load_log_existing("notte:selfheal-ring", key):
+            return "already rang today"
+        relay_key = _selfheal_secret("AI_RELAY_MCP_ACCESS_KEY")
+        if not relay_key:
+            return "skipped (relay key unavailable)"
+        note = f"Football IQ self-heal: {what}"
+        body = (
+            "Football IQ self-heal\n"
+            f"Week: {week}\n"
+            f"What failed: {what}\n"
+            f"Detail: {detail}\n"
+            f"When (ET): {now.isoformat()}\n"
+            "TO: auto\nROLE: dev\n"
+        )
+        resp = requests.post(
+            f"https://jay-ai-relay.netlify.app/doorbell/{relay_key}/ring",
+            timeout=30,
+            headers={"Content-Type": "application/json"},
+            json={"from": "grok", "to": "auto", "role": "dev", "kind": "task", "note": note[:300], "body": body[:4000]},
+        )
+        if resp.status_code >= 300:
+            return f"ring failed HTTP {resp.status_code}"
+        log_row("notte:selfheal-ring", "auto", 1, {"request_key": key, "what": what, "week": week}, False, key)
+        return "rang"
+    except Exception as exc:
+        return f"ring error {"exception"}"
+
+
 def run(gh_token: str = "", ncb_api_key: str = "", ncb_instance: str = "", mode: str = "dry", season: int = 2026,
         repo: str = "xilb51x/football-iq", workflow: str = "football-weekly.yml", ref: str = "main",
         now_override: str = "", fixed_grace_min: int = 20, fixed_max_age_min: int = 60, tick_grace_min: int = 8,
@@ -517,6 +572,11 @@ def run(gh_token: str = "", ncb_api_key: str = "", ncb_instance: str = "", mode:
                 out["slots"].append(rec)
     except Exception as exc:
         _err("run", exc)
+        try:
+            _sh_now = n
+        except Exception:
+            _sh_now = datetime.now(ET)
+        out["selfheal_ring"] = selfheal_ring("weekly backup dispatch failed", out.get("week"), "exception", mode, _sh_now)
         out["ok"] = False
     finally:
         out["errors"] = ERRORS
