@@ -1,0 +1,3 @@
+football-publish-dispatch v1.1 2026-12-31
+state: DEPLOYED Dec 31 2026 (Notte version v20261231_143941). Standalone function has no schedule; live ticks run inside football-ops-dispatch.
+function cbc81180-0fa8-4ea8-a06d-8ab88e5f626e

@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Dec 31 2026, ~9:40 AM ET (Grok): Football IQ Notte watchdog can ring the AI relay (task 222)
+- James asked for self-healing so a broken Football IQ job is pushed to the AI bridge relay and the AI with the least usage fixes it.
+- football-publish-dispatch v1.1 (v20261231_143941) rings the relay when the watchdog reports slate_missing, or when the run fails.
+- football-weekly-backup v1.1 (v20261231_143942) rings the relay when its run fails.
+- Live schedules belong to football-ops-dispatch v1.1 (v20261231_143944), which embeds both jobs. Those embedded copies got the same ring. Dry runs do not ring. One ring per alert per ET day.
+- Source saved under code/notte/. Actions secret RELAY_KEY was added on xilb51x/football-iq. BRIDGE_TOKEN was not added: no existing token is limited to Contents read+write on xilb51x/claude-grok-bridge only.
+
+
 ## Dec 30 2026, ~1:45 PM ET (Claude): Tuesday full build can't silently skip a week (weekly_schedule 1.1)
 - James: the dashboard showed stale data (Week 16) on Wed Dec 30.
 - Cause: GitHub started the Tue Dec 29 8 AM ET `football-weekly` cron at 2:30 PM ET (6.5 h late). `fixed_slot` only accepts a run within 90 min of the slot, so it skipped ("time guard"), and the only other full build is Notte's Wed 9 PM ET dispatch. Second gap: on Tuesday ESPN's current week is still the finished week (it said 16), so even an on-time run would have rebuilt Week 16.
