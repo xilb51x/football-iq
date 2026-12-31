@@ -1,5 +1,12 @@
 # Changelog (Football IQ)
 
+## Dec 31 2026, ~10:15 AM ET (Claude): bulk edit on Queued slips (slips.js 1.7)
+- James: "add in a button so I can switch all slips to live and adjust all slips price ... keep [per-slip editing] ... add on top a bulk update feature".
+- `dashboard/web/slips.js` 1.7: new "All N slips" bar (`bulkBar`, `bulkSetPaper`, `bulkSetStake`) under the sync line when 2+ slips are open: All paper / All live, stake chips $0.50 / $5 / $10 / $25, custom amount + Set all. Applies to every open slip not being sent. All live asks once with slip count and total stake; a stake change while any slip is LIVE asks once with the new LIVE total. Never sends; saves through the same `queueSync` path as single edits. Per-slip controls unchanged.
+- `index.html` adds `#qsBulk`; `style.css` bulk bar styles (wraps on a phone).
+- Tests: new `dashboard/tests/slip_bulk_edit_test.mjs` 28 checks; SLIPS_JS_VERSION asserts moved to 1.7 (slip_send_all, combo_send_block); all dashboard mjs tests pass.
+- Live check (Dec 31 ~10:05 AM ET): ran the bulk code on an in-memory copy of the live Week 17 queue in the signed-in browser: All live, stake chips, back to paper and a custom amount changed every open slip, left sent slips alone, asked before LIVE, and the real queue was unchanged (no save, no send). At a 375 px panel the bar fits with no sideways scroll; the custom amount + Set all got their own row.
+- Docs: `docs/QUEUED-SLIP.md` "Bulk edit" section, README.
 ## Dec 31 2026, ~10:10 AM ET (Claude): self-heal through the AI relay (self_heal 1.0); catch-up cron crash fixed (weekly_schedule 1.3)
 - James 9:32 AM ET: "We need self healing on this so if something is broken ai models can fix it ... it should push to our ai bridge relay and the bot that has the least usage used should fix it".
 - Bug found: v1.2's Tue/Wed catch-up cron `20 */2 * * 2,3` crashed the decide step (`int('*/2')`, run 2026-12-31 01:05 UTC). `football/weekly_schedule.py` 1.3: that cron only runs the live-slate catch-up (`CATCHUP_CRONS`); `_parse_cron_hm` returns None for non-numeric crons. New test decides every cron in the workflow.
