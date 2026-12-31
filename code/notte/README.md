@@ -94,6 +94,7 @@ stays the only decider; this function only re-creates a slot GitHub did not run,
 ## Dec 31 2026 — self-heal relay ring (task 222)
 - football-publish-dispatch v1.1 and football-weekly-backup v1.1 ring the AI relay (to auto, role dev, kind task, from grok) when the publish watchdog sets alert = slate_missing or a dispatch/run raises.
 - The live schedule is football-ops-dispatch (4df05acf-10d6-4ff4-bf75-40e3388270ff, Notte v20261231_143944), which embeds both functions. Its embedded copies were updated the same way. Source backup: code/notte/football-ops-dispatch/main.py.
+- Task 224 (Dec 31 2026): football-ops-dispatch v1.2, Notte v20261231_163400. The embedded helpers were defined as wb_wb__selfheal_secret and pd_pd__selfheal_secret but called as wb__selfheal_secret and pd__selfheal_secret, so the live ring raised NameError and sent nothing. Definitions renamed to match the calls. Schedules unchanged.
 - Rings only in mode=auto, and at most once per alert key per ET day, recorded in NCB load_log table notte:selfheal-ring.
 - The relay key is read at runtime from the Notte secret AI_RELAY_MCP_ACCESS_KEY. It is not stored in this repo.
 - Deployed Notte versions: publish v20261231_143941, weekly backup v20261231_143942.

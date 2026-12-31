@@ -1,3 +1,9 @@
+## 2026-12-31 — football-ops-dispatch v1.2 self-heal ring name fix (task 224)
+
+- Renamed the two embedded helper definitions in code/notte/football-ops-dispatch/main.py from wb_wb__selfheal_secret and pd_pd__selfheal_secret to wb__selfheal_secret and pd__selfheal_secret so they match the calls.
+- Deployed once to Notte function 4df05acf-10d6-4ff4-bf75-40e3388270ff as v20261231_163400. Downloaded source matches the backup. The three schedules stayed enabled and unchanged.
+- Offline check files/224/check_selfheal_ring.py: all four lines rang.
+
 # Changelog (Football IQ)
 
 ## Dec 31 2026, ~9:40 AM ET (Grok): Football IQ Notte watchdog can ring the AI relay (task 222)

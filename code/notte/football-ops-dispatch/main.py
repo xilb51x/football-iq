@@ -14,7 +14,7 @@ Run inputs: mode (dry|auto; default dry), only (comma list wb,gr,pd,mf: force th
 to every sub-job and used for the cron match), ncb_instance.
 Sources: {"wb": {"function": "football-weekly-backup", "id": "23232003", "sha256": "465c0048e2f15a5d"}, "gr": {"function": "football-gameday-report", "id": "4f910a90", "sha256": "0cbac383b443c483"}, "pd": {"function": "football-publish-dispatch", "id": "cbc81180", "sha256": "2df11a85efe674a0"}, "mf": {"function": "football-market-flags", "id": "0e06099c", "sha256": "4cfa1a83bfb390ac"}}
 """
-DISPATCH_VERSION = "football-ops-dispatch v1.1 2026-12-31 (NS-6, self-heal relay ring)"
+DISPATCH_VERSION = "football-ops-dispatch v1.2 2026-12-31 (NS-6, self-heal relay ring)"
 
 import json
 
@@ -358,7 +358,7 @@ def wb_covered(c: dict, runs: list, now: datetime, state_of) -> dict:
 
 
 # 222 self-heal relay ring (Dec 31 2026). Rings jay-ai-relay once per alert per ET day.
-def wb_wb__selfheal_secret(name):
+def wb__selfheal_secret(name):
     """Read one Notte function_env secret. Never logged."""
     try:
         import requests as _rq
@@ -1356,7 +1356,7 @@ def pd__nte_secret(name):
 
 
 # 222 self-heal relay ring (Dec 31 2026). Rings jay-ai-relay once per alert per ET day.
-def pd_pd__selfheal_secret(name):
+def pd__selfheal_secret(name):
     """Read one Notte function_env secret. Never logged."""
     try:
         import requests as _rq
