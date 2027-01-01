@@ -1,0 +1,257 @@
+{
+ "version": "1.0",
+ "week": 17,
+ "generated_at": "2027-01-01 07:52",
+ "n_lines": 44,
+ "overall": {
+  "n": 44,
+  "below": 0.023,
+  "above": 0.295,
+  "at_pred": 0.818
+ },
+ "by_stat": {
+  "pass att": {
+   "n": 2,
+   "below": 0.0,
+   "above": 0.5,
+   "at_pred": 1.0
+  },
+  "completions": {
+   "n": 2,
+   "below": 0.0,
+   "above": 0.5,
+   "at_pred": 1.0
+  },
+  "pass yds": {
+   "n": 2,
+   "below": 0.0,
+   "above": 0.5,
+   "at_pred": 1.0
+  },
+  "pass TD": {
+   "n": 2,
+   "below": 0.0,
+   "above": 0.0,
+   "at_pred": 1.0
+  },
+  "INT": {
+   "n": 2,
+   "below": 0.0,
+   "above": 0.0,
+   "at_pred": 0.5
+  },
+  "rush att": {
+   "n": 2,
+   "below": 0.5,
+   "above": 0.0,
+   "at_pred": 0.5
+  },
+  "rush yds": {
+   "n": 1,
+   "below": 0.0,
+   "above": 1.0,
+   "at_pred": 1.0
+  },
+  "receptions": {
+   "n": 11,
+   "below": 0.0,
+   "above": 0.273,
+   "at_pred": 0.818
+  },
+  "rec yds": {
+   "n": 8,
+   "below": 0.0,
+   "above": 0.25,
+   "at_pred": 0.625
+  },
+  "rush+rec yds": {
+   "n": 4,
+   "below": 0.0,
+   "above": 0.5,
+   "at_pred": 0.75
+  },
+  "team points": {
+   "n": 2,
+   "below": 0.0,
+   "above": 0.5,
+   "at_pred": 1.0
+  },
+  "team FGs": {
+   "n": 2,
+   "below": 0.0,
+   "above": 0.0,
+   "at_pred": 1.0
+  },
+  "team sacks": {
+   "n": 2,
+   "below": 0.0,
+   "above": 0.0,
+   "at_pred": 1.0
+  },
+  "team total yards": {
+   "n": 2,
+   "below": 0.0,
+   "above": 0.5,
+   "at_pred": 1.0
+  }
+ },
+ "patterns": [],
+ "biggest": [
+  {
+   "game_id": "2026_17_BAL_CIN",
+   "team": "BAL",
+   "player": "",
+   "stat": "team total yards",
+   "floor": 200.0,
+   "prediction": 285.0,
+   "ceiling": 370.0,
+   "actual": 485.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_17_BAL_CIN",
+   "team": "BAL",
+   "player": "Derrick Henry",
+   "stat": "rush yds",
+   "floor": 15.0,
+   "prediction": 45.0,
+   "ceiling": 75.0,
+   "actual": 109.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_17_BAL_CIN",
+   "team": "CIN",
+   "player": "Mike Gesicki",
+   "stat": "receptions",
+   "floor": 0.0,
+   "prediction": 1.0,
+   "ceiling": 2.0,
+   "actual": 3.0,
+   "side": "above",
+   "tags": "volume",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_17_BAL_CIN",
+   "team": "BAL",
+   "player": "Justice Hill",
+   "stat": "rec yds",
+   "floor": 0.0,
+   "prediction": 21.0,
+   "ceiling": 40.0,
+   "actual": 53.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_17_BAL_CIN",
+   "team": "BAL",
+   "player": "",
+   "stat": "team points",
+   "floor": 5.0,
+   "prediction": 14.0,
+   "ceiling": 24.0,
+   "actual": 30.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_17_BAL_CIN",
+   "team": "BAL",
+   "player": "Justice Hill",
+   "stat": "receptions",
+   "floor": 1.0,
+   "prediction": 3.0,
+   "ceiling": 5.0,
+   "actual": 6.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_17_BAL_CIN",
+   "team": "CIN",
+   "player": "Joe Burrow",
+   "stat": "pass att",
+   "floor": 24.0,
+   "prediction": 38.0,
+   "ceiling": 52.0,
+   "actual": 59.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_17_BAL_CIN",
+   "team": "CIN",
+   "player": "Joe Burrow",
+   "stat": "completions",
+   "floor": 13.0,
+   "prediction": 23.0,
+   "ceiling": 32.0,
+   "actual": 36.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_17_BAL_CIN",
+   "team": "BAL",
+   "player": "Derrick Henry",
+   "stat": "rush+rec yds",
+   "floor": 20.0,
+   "prediction": 60.0,
+   "ceiling": 105.0,
+   "actual": 117.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_17_BAL_CIN",
+   "team": "CIN",
+   "player": "Ja'Marr Chase",
+   "stat": "rush+rec yds",
+   "floor": 5.0,
+   "prediction": 80.0,
+   "ceiling": 165.0,
+   "actual": 185.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_17_BAL_CIN",
+   "team": "CIN",
+   "player": "Ja'Marr Chase",
+   "stat": "rec yds",
+   "floor": 0.0,
+   "prediction": 81.0,
+   "ceiling": 165.0,
+   "actual": 185.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  },
+  {
+   "game_id": "2026_17_BAL_CIN",
+   "team": "CIN",
+   "player": "Ja'Marr Chase",
+   "stat": "receptions",
+   "floor": 2.0,
+   "prediction": 7.0,
+   "ceiling": 11.0,
+   "actual": 12.0,
+   "side": "above",
+   "tags": "",
+   "cause": ""
+  }
+ ]
+}

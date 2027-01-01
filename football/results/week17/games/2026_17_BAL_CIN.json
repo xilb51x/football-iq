@@ -1,0 +1,28 @@
+{
+ "game_id": "2026_17_BAL_CIN",
+ "graded_at_et": "2027-01-01 07:52",
+ "model_version": "published-53057415167_post_inactives",
+ "source": "post_inactives",
+ "pred_winner": "CIN",
+ "actual_winner": "CIN",
+ "winner_right": true,
+ "margin_abs_err": 6.6,
+ "total_abs_err": 20.0,
+ "n_lines": 46,
+ "floor_hit": {
+  "rate": 0.9773,
+  "n": 44
+ },
+ "pred_hit": {
+  "rate": 0.8182,
+  "n": 44
+ },
+ "within_range": {
+  "rate": 0.6818,
+  "n": 44
+ },
+ "td_hit": {
+  "rate": 0.5,
+  "n": 2
+ }
+}

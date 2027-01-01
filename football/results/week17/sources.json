@@ -1,0 +1,14 @@
+{
+ "2026_17_BAL_CIN": {
+  "source": "football-publish artifact",
+  "run": 53057415167,
+  "artifact": "football-publish-window-tnf-53057415167",
+  "kind": "post_inactives",
+  "variant": "old",
+  "asof_et": "2026-12-31 18:47",
+  "kickoff_et": "2026-12-31 20:15",
+  "model_version": "published-53057415167_post_inactives",
+  "lines": 46,
+  "sha": "fd7c0d1"
+ }
+}

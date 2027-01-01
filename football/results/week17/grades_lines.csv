@@ -1,0 +1,47 @@
+game_id,team,player,stat,floor,prediction,ceiling,actual,status,floor_hit,pred_hit,within_range,above_ceiling,td_hit,wide_miss,tags,cause_summary,variant,model_version
+2026_17_BAL_CIN,BAL,Jacoby Brissett,pass att,22.0,30.0,38.0,31.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Jacoby Brissett,completions,14.0,21.0,28.0,23.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Jacoby Brissett,pass yds,175.0,215.0,330.0,328.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Jacoby Brissett,pass TD,0.0,1.0,2.0,1.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Jacoby Brissett,INT,0.0,1.0,2.0,0.0,ok,True,False,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Derrick Henry,rush att,5.0,14.0,24.0,16.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Derrick Henry,rush yds,15.0,45.0,75.0,109.0,ok,True,True,False,True,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Derrick Henry,receptions,0.0,1.0,3.0,1.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Derrick Henry,rec yds,0.0,11.0,20.0,8.0,ok,True,False,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Derrick Henry,rush+rec yds,20.0,60.0,105.0,117.0,ok,True,True,False,True,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Justice Hill,receptions,1.0,3.0,5.0,6.0,ok,True,True,False,True,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Justice Hill,rec yds,0.0,21.0,40.0,53.0,ok,True,True,False,True,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Zay Flowers,receptions,3.0,5.0,7.0,7.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Zay Flowers,rec yds,15.0,66.0,120.0,120.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Ja'Kobi Lane,receptions,0.0,3.0,6.0,2.0,ok,True,False,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Mark Andrews,receptions,1.0,3.0,4.0,2.0,ok,True,False,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Mark Andrews,rec yds,0.0,26.0,50.0,12.0,ok,True,False,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,Mark Andrews,rush+rec yds,5.0,25.0,50.0,12.0,ok,True,False,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,,team points,5.0,14.0,24.0,30.0,ok,True,True,False,True,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,,team FGs,0.0,2.0,4.0,3.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,,team sacks,0.0,2.0,3.0,2.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,BAL,,team total yards,200.0,285.0,370.0,485.0,ok,True,True,False,True,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Joe Burrow,pass att,24.0,38.0,52.0,59.0,ok,True,True,False,True,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Joe Burrow,completions,13.0,23.0,32.0,36.0,ok,True,True,False,True,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Joe Burrow,pass yds,135.0,269.0,405.0,410.0,ok,True,True,False,True,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Joe Burrow,pass TD,1.0,2.0,4.0,4.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Joe Burrow,INT,0.0,0.0,1.0,0.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Samaje Perine,rush att,9.0,15.0,21.0,8.0,ok,False,False,False,False,,False,volume,no football cause flagged (variance / projection level),old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Samaje Perine,receptions,0.0,2.0,5.0,3.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Ja'Marr Chase,receptions,2.0,7.0,11.0,12.0,ok,True,True,False,True,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Ja'Marr Chase,rec yds,0.0,81.0,165.0,185.0,ok,True,True,False,True,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Ja'Marr Chase,rush+rec yds,5.0,80.0,165.0,185.0,ok,True,True,False,True,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Tee Higgins,receptions,1.0,4.0,7.0,7.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Tee Higgins,rec yds,0.0,60.0,115.0,106.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Tee Higgins,rush+rec yds,10.0,65.0,120.0,106.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Mike Gesicki,receptions,0.0,1.0,2.0,3.0,ok,True,True,False,True,,True,volume,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Dohnte Meyers,receptions,0.0,1.0,3.0,1.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Dohnte Meyers,rec yds,0.0,15.0,40.0,10.0,ok,True,False,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Andrei Iosivas,receptions,0.0,1.0,2.0,2.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Andrei Iosivas,rec yds,0.0,10.0,25.0,15.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,,team points,15.0,28.0,40.0,37.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,,team FGs,0.0,2.0,4.0,3.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,,team sacks,1.0,3.0,6.0,4.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,,team total yards,260.0,345.0,430.0,429.0,ok,True,True,True,False,,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Ja'Marr Chase,anytime TD,,1.0,,1.0,ok,,,,,True,False,,,old,published-53057415167_post_inactives
+2026_17_BAL_CIN,CIN,Samaje Perine,anytime TD,,1.0,,0.0,ok,,,,,False,False,,,old,published-53057415167_post_inactives

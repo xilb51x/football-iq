@@ -1,0 +1,2 @@
+game_id,model_version,variant,pred_winner,actual_winner,winner_right,pred_home_margin,actual_home_margin,margin_abs_err,pred_total,actual_total,total_abs_err,cause_summary
+2026_17_BAL_CIN,published-53057415167_post_inactives,old,CIN,CIN,True,13.6,7.0,6.6,47.0,67.0,20.0,

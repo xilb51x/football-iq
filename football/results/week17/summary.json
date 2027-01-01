@@ -1,18 +1,63 @@
 {
  "season": 2026,
  "week": 17,
- "generated_at_et": "2026-12-31 23:54",
- "games_graded": 0,
- "pending": [
-  {
-   "game_id": "2026_17_BAL_CIN",
-   "reason": "final score in but player stats not loaded yet (player rows 0)",
-   "stale": false
-  }
- ],
+ "generated_at_et": "2027-01-01 07:52",
+ "games_graded": 1,
+ "pending": [],
  "gaps": [],
- "rec_yds": {},
+ "rec_yds": {
+  "old": {
+   "n": 8,
+   "floor_hit": 1.0,
+   "ci90": [
+    0.747,
+    1.0
+   ],
+   "verdict": "OK so far (n=8 < 30, watch)",
+   "games": [
+    "2026_17_BAL_CIN"
+   ]
+  },
+  "A2": {
+   "n": 0,
+   "floor_hit": null,
+   "ci90": [
+    null,
+    null
+   ],
+   "verdict": "NO DATA: no graded game this week was published with the A2 floor",
+   "games": []
+  }
+ },
  "baseline_rec_yds": 0.8,
- "graded_game_ids": [],
- "games_graded_total": 0
+ "graded_game_ids": [
+  "2026_17_BAL_CIN"
+ ],
+ "totals": {
+  "winner_right": "1/1",
+  "margin_mae": 6.6,
+  "total_mae": 20.0,
+  "floor_hit": [
+   0.9772727272727273,
+   44
+  ],
+  "pred_hit": [
+   0.8181818181818182,
+   44
+  ],
+  "within_range": [
+   0.6818181818181818,
+   44
+  ],
+  "above_ceiling": [
+   0.29545454545454547,
+   44
+  ],
+  "td_hit": [
+   0.5,
+   2
+  ]
+ },
+ "rec_yds_flag": "NO DATA: no graded game this week was published with the A2 floor",
+ "games_graded_total": 1
 }

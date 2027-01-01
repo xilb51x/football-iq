@@ -1,31 +1,60 @@
 {
- "generated_at_et": "2026-12-31 23:54",
+ "generated_at_et": "2027-01-01 07:52",
  "note": "Post-game check: published pre-kickoff numbers vs what happened. Football metrics only.",
  "weeks": [
   {
    "season": 2026,
    "week": 17,
-   "graded_game_ids": [],
-   "last_graded_at_et": "2026-12-31 23:54",
-   "winner_right": null,
-   "totals": {
-    "floor_hit": {
-     "rate": null,
-     "n": 0
-    },
-    "pred_hit": {
-     "rate": null,
-     "n": 0
-    },
-    "within_range": {
-     "rate": null,
-     "n": 0
-    }
-   },
-   "pending": [
+   "graded_game_ids": [
     "2026_17_BAL_CIN"
    ],
-   "games": {}
+   "last_graded_at_et": "2027-01-01 07:52",
+   "winner_right": "1/1",
+   "totals": {
+    "floor_hit": {
+     "rate": 0.9773,
+     "n": 44
+    },
+    "pred_hit": {
+     "rate": 0.8182,
+     "n": 44
+    },
+    "within_range": {
+     "rate": 0.6818,
+     "n": 44
+    }
+   },
+   "pending": [],
+   "games": {
+    "2026_17_BAL_CIN": {
+     "game_id": "2026_17_BAL_CIN",
+     "graded_at_et": "2027-01-01 07:52",
+     "model_version": "published-53057415167_post_inactives",
+     "source": "post_inactives",
+     "pred_winner": "CIN",
+     "actual_winner": "CIN",
+     "winner_right": true,
+     "margin_abs_err": 6.6,
+     "total_abs_err": 20.0,
+     "n_lines": 46,
+     "floor_hit": {
+      "rate": 0.9773,
+      "n": 44
+     },
+     "pred_hit": {
+      "rate": 0.8182,
+      "n": 44
+     },
+     "within_range": {
+      "rate": 0.6818,
+      "n": 44
+     },
+     "td_hit": {
+      "rate": 0.5,
+      "n": 2
+     }
+    }
+   }
   },
   {
    "season": 2026,
@@ -1008,41 +1037,39 @@
  ],
  "miss_review": {
   "version": "1.0",
-  "week": 16,
-  "generated_at": "2026-12-31 23:54",
-  "n": 875,
-  "below": 0.072,
-  "above": 0.119,
-  "at_pred": 0.511,
-  "patterns": [
-   "rush yds: 23% over the ceiling in weeks 13, 14, 15 (target about 10%)"
-  ],
+  "week": 17,
+  "generated_at": "2027-01-01 07:52",
+  "n": 44,
+  "below": 0.023,
+  "above": 0.295,
+  "at_pred": 0.818,
+  "patterns": [],
   "worst_stats": [
    {
-    "stat": "pass yds",
-    "n": 28,
-    "below": 0.286,
-    "above": 0.0
-   },
-   {
-    "stat": "rush att",
-    "n": 54,
-    "below": 0.148,
-    "above": 0.167
-   },
-   {
     "stat": "rush yds",
-    "n": 51,
-    "below": 0.157,
-    "above": 0.157
+    "n": 1,
+    "below": 0.0,
+    "above": 1.0
+   },
+   {
+    "stat": "pass att",
+    "n": 2,
+    "below": 0.0,
+    "above": 0.5
+   },
+   {
+    "stat": "completions",
+    "n": 2,
+    "below": 0.0,
+    "above": 0.5
    }
   ],
   "biggest": [
-   "IND Seth McGowan rec yds: 10 vs 0-0",
-   "NYJ Isaiah Williams receptions: 1 vs 0-0",
-   "LV Mike Washington Jr. rec yds: -1 vs 0-0",
-   "NYJ Isaiah Williams rec yds: 22 vs 0-5",
-   "DAL Brevyn Spann-Ford rec yds: 93 vs 0-25"
+   "BAL  team total yards: 485 vs 200-370",
+   "BAL Derrick Henry rush yds: 109 vs 15-75",
+   "CIN Mike Gesicki receptions: 3 vs 0-2",
+   "BAL Justice Hill rec yds: 53 vs 0-40",
+   "BAL  team points: 30 vs 5-24"
   ],
   "legs": null
  }
