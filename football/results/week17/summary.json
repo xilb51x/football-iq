@@ -1,0 +1,18 @@
+{
+ "season": 2026,
+ "week": 17,
+ "generated_at_et": "2026-12-31 23:54",
+ "games_graded": 0,
+ "pending": [
+  {
+   "game_id": "2026_17_BAL_CIN",
+   "reason": "final score in but player stats not loaded yet (player rows 0)",
+   "stale": false
+  }
+ ],
+ "gaps": [],
+ "rec_yds": {},
+ "baseline_rec_yds": 0.8,
+ "graded_game_ids": [],
+ "games_graded_total": 0
+}
