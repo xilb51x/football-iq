@@ -8,7 +8,7 @@
 // v1.1 (Dec 18 2026): the Sent section asks /api/slips?ids= for its own sent slips, so a placed slip no longer keeps its
 //   send-time "received" once it falls out of the store's newest 100.
 "use strict";
-const SLIPS_JS_VERSION = "1.7";   // 1.7 (Dec 31 2026, James): "All N slips" bar on Queued slips sets Paper/Live and the stake on every open slip at once (per-slip controls unchanged; never sends). 1.6 (Dec 27 2026): Quick slips send their bucket as note "quick:<tier>" for the slip grader. 1.5 1.5 (Dec 26 2026, James): a game-winner leg under 65% shows "weak leg" (backtest/GAME_WINNERS_BT_20261226.md).
+const SLIPS_JS_VERSION = "1.8";   // 1.8 (Dec 31 2026, James: slips "stuck in received"): a sent slip the trade bot has not touched in 10+ min shows "waiting on bot" and a warning above the queue (the bot went quiet when its live permission ran out). 1.7 (Dec 31 2026, James): "All N slips" bar on Queued slips sets Paper/Live and the stake on every open slip at once (per-slip controls unchanged; never sends). 1.6 (Dec 27 2026): Quick slips send their bucket as note "quick:<tier>" for the slip grader. 1.5 1.5 (Dec 26 2026, James): a game-winner leg under 65% shows "weak leg" (backtest/GAME_WINNERS_BT_20261226.md).
 // 1.4 (Dec 26 2026, James): Submit all sends every ready slip with no LIVE pop-up per slip; one tap = the OK.
 // 1.3:   // 1.2 (Dec 19 2026): Send refuses a combo Kalshi would refuse (kalshi_combo.js)
 // 1.3 (Dec 19 2026, branch, not deployed): Slip tab UX. Row PAPER/LIVE tag is a tap toggle; row "Add here" is a quick Submit
@@ -502,6 +502,42 @@ function slipFreshNote(sl) {
   return parts.filter(Boolean).length || f.stale.length ? p : null;
 }
 // What the Sent card says. The send-time answer ("received") is only shown until the bot's own status is known.
+// v1.8 (Dec 31 2026): the trade bot skipped every slip after its live permission (NCB lease) ran out at 6:59 PM ET, and the
+// page kept saying "received" with no reason. A sent slip that is still received/matching with no bot message 10+ min after it
+// was sent is "waiting on bot"; a banner says so. Display only: nothing is re-sent.
+const BOT_STUCK_MIN = 10;
+function botWaitMin(sl, bot, now = Date.now()) {
+  const info = sl && sl.sent; if (!info || !info.at) return 0;
+  const st = bot && bot.status ? String(bot.status) : "received";
+  if ((st !== "received" && st !== "matching") || (bot && bot.message)) return 0;
+  const t = Date.parse(info.at); if (!isFinite(t)) return 0;
+  const m = Math.floor((now - t) / 60000);
+  return m >= BOT_STUCK_MIN ? m : 0;
+}
+function stuckSent(now = Date.now()) {
+  return sentSlips().filter(sl => botWaitMin(sl, B.bot.get(sl.sent && sl.sent.slip_id), now) > 0);
+}
+// Advance warning: the bot (2.7.4+) stamps its live-permission end on each slip it reports. Warn 5 days ahead and after.
+const LEASE_WARN_DAYS = 5;
+function leaseWarning(now = Date.now()) {
+  let exp = null;
+  for (const b of B.bot.values()) if (b && typeof b.bot_lease_expiry === "string" && (!exp || b.bot_lease_expiry > exp)) exp = b.bot_lease_expiry;
+  const t = exp ? Date.parse(exp) : NaN; if (!isFinite(t)) return "";
+  const days = (t - now) / 86400000;
+  if (days > LEASE_WARN_DAYS) return "";
+  const when = new Date(t).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+  return days <= 0 ? `The trade bot's live permission ended ${when} ET. It won't place slips until it is renewed (NCB bettingdb, betting_meta lease:football_trade_bot).`
+    : `The trade bot's live permission ends ${when} ET (${Math.max(1, Math.ceil(days))} day${Math.ceil(days) > 1 ? "s" : ""}). Renew it before then (NCB bettingdb, betting_meta lease:football_trade_bot).`;
+}
+function renderBotStuck() {
+  const p = $("botStuck"); if (!p) return;
+  const st = stuckSent(), lw = leaseWarning();
+  if (!st.length) { p.hidden = !lw; p.textContent = lw; return; }
+  const live = st.filter(sl => !sl.sent.paper).length;
+  const oldest = Math.max(...st.map(sl => botWaitMin(sl, B.bot.get(sl.sent.slip_id))));
+  p.textContent = `${plural(st.length, "sent slip")} (${live} LIVE) waiting on the trade bot for up to ${oldest} min. The bot may be paused (for example its live permission ran out). Nothing was bought for these yet.${lw ? " " + lw : ""}`;
+  p.hidden = false;
+}
 function sentStatusText(bot, info) {
   if (bot && bot.status) {
     const st = String(bot.status);
@@ -514,13 +550,13 @@ function sentStatusText(bot, info) {
 function sentCard(sl) {
   const open = B.open.has(sl.id), info = sl.sent || {}, bot = B.bot.get(info.slip_id);
   const card = el("article", { class: `qs sent${open ? " open" : ""}`, "data-slip": sl.id });
-  const stText = sentStatusText(bot, info);
+  const wait = botWaitMin(sl, bot), stText = wait ? `waiting on bot · ${wait} min` : sentStatusText(bot, info);
   card.append(el("div", { class: "qs-sum" },
     el("button", { class: "qs-tog", type: "button", "aria-expanded": String(open), onclick: () => { open ? B.open.delete(sl.id) : B.open.add(sl.id); saveOpen(); renderSlip(); } },
       el("span", { class: "qs-chev", "aria-hidden": "true", text: "▸" }), el("span", { class: "qs-name", text: sl.name }),
       el("span", { class: "qs-n", text: plural(info.legs || sl.legs.length, "leg") }),
       el("span", { class: `qs-tag ${info.paper ? "paper" : "live"}`, text: info.paper ? "PAPER" : "LIVE" }),
-      el("span", { class: `qs-state ${/placed|filled|settled/.test(stText) ? "okst" : /reject|review/.test(stText) ? "bad" : "sent"}`, text: stText }))));
+      el("span", { class: `qs-state ${/placed|filled|settled/.test(stText) ? "okst" : /reject|review|waiting on bot/.test(stText) ? "bad" : "sent"}`, text: stText }))));
   if (!open) return card;
   const body = el("div", { class: "qs-body" });
   body.append(el("div", { class: "qacts qtop" },
@@ -559,7 +595,7 @@ function renderSlip(opts = {}) {
   $("emptySlip").hidden = open.length > 0;
   $("sentBox").hidden = !sent.length; $("sentCount").textContent = sent.length ? `(${sent.length})` : "";
   $("sentList").replaceChildren(...sent.map(sentCard));
-  renderAddTo(); renderHandle(); renderQueueBar();
+  renderAddTo(); renderHandle(); renderQueueBar(); renderBotStuck();
 }
 function renderHandle() {
   const act = activeSlip(), open = openSlips();

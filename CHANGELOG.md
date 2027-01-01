@@ -1,5 +1,11 @@
 # Changelog (Football IQ)
 
+## Dec 31 2026, ~8:45 PM ET (Claude): sent slips that the bot never touches now say so (slips.js 1.8, slips lib bot_lease_expiry)
+- James (8:19 PM ET): "Why are our slips still stuck in received". Cause: the trade bot's live permission (NCB `778050_bettingdb` `betting_meta` `lease:football_trade_bot`, set Nov 27 with expiry 2026-12-31T23:59:46Z = 6:59 PM ET) ran out. The bot's `run()` returns `skipped` when the lease is not valid and, by design, writes nothing, so slips sent 8:07-8:09 PM ET stayed "received" with no reason. Renewing the lease turns live trading back on, so it is James's step, not an AI's.
+- `dashboard/web/slips.js` 1.8: a sent slip still received/matching with no bot message 10+ min after sending shows "waiting on bot · N min" (red), and a banner above the queue says how many (and how many LIVE) are waiting and that nothing was bought. Display only; nothing is re-sent.
+- Advance warning: `netlify/lib/slips.mjs` `publicSlip` passes through `result_json.bot_lease_expiry` (ISO string only); the page warns 5 days before it and after it. Needs the bot to stamp the field (bot 2.7.4, separate change in box-data-mirror); until then only the 10-minute warning shows.
+- Tests: new `dashboard/tests/slip_bot_stuck_test.mjs` 16 checks; SLIPS_JS_VERSION asserts moved to 1.8; all dashboard mjs tests pass.
+
 ## Dec 31 2026, ~12:50 PM ET (Claude): self-heal reads the failed job's log (self_heal 1.1)
 - First dry run after #219 (self-heal run 53010097096) built the task but could not read the job log: GitHub's logs endpoint redirects to signed storage, and urllib sent the GitHub token there (401). `tools/self_heal.py` 1.1 `job_log` asks without following the redirect, then fetches the signed URL with no token.
 - Secrets (Grok, bridge outbox/222): `RELAY_KEY` added, so failures ring the relay directly (to auto, role dev). `BRIDGE_TOKEN` not added yet (needs a new token limited to the bridge repo); until then tasks arrive as rings, not inbox files.

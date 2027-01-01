@@ -79,5 +79,5 @@ assert.match(sj, /seg\("Paper or live", \[\["paper", "Paper"\], \["live", "Live"
 assert.match(sj, /for \(const v of \[0\.5, 5, 10, 25\]\) srow\.append\(el\("button", \{ class: `qchip\$\{sl\.stake_usd === v/); n++;
 assert.match(html, /id="qsBulk"[^>]*>\s*<\/div>\s*<div id="qsList"/); n++;
 assert.doesNotMatch(sj.slice(sj.indexOf("function bulkTargets"), sj.indexOf("function renderBulk")), /submit\(|quickSubmit|submitAllOpen/, "bulk code never calls a send"); n++;
-assert.equal(vm.runInContext("SLIPS_JS_VERSION", c), "1.7"); n++;
+assert.equal(vm.runInContext("SLIPS_JS_VERSION", c), "1.8"); n++;
 console.log(`slip_bulk_edit_test: ${n} checks passed`);
