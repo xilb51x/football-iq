@@ -1,5 +1,14 @@
 # Changelog (Football IQ)
 
+## Jan 1 2027, ~3:30 PM ET (Claude): form blend in R23 (FORM_BLEND 1.0) + weekly form study
+- James 1:58 PM ET: "look at football metrics and do better research and due diligence and find patterns ... deep analysis on football metrics and all the different variables".
+- `backtest/form_study/` 1.0 (build.py, study.py, blend.py, run.py): nflverse 2026 pbp / player weeks / snaps / schedule joined to our graded lines (weeks 12-17), walk-forward by week. Report `FORM_STUDY_20270101.md`.
+- Finding: our projection under-reacts to recent games. Last-3 average vs our projection called the side 60.4% of 1,102 held-out picks (every week 57-64%). Team pace, pass rate, defense EPA, pressure, rest, dome, home: 46-53%. No pre-game team metric flagged the BAL@CIN shootout.
+- `football/r23_model.py`: `FORM_BLEND_VERSION` 1.0, `form_blend()`, applied in `fit_predict(blend=True)` from `main` to rush att, rush yds, completions, pass att only (held-out MAE rush att 4.21 -> 3.68). State version gets `-fb1` and a `form_blend` field. Off switch: env `FIQ_FORM_BLEND=0`.
+- `.github/workflows/football-grade.yml`: existing workflow runs the form study after miss_review and commits `football/results/FORM_STUDY.md` (no new workflow).
+- Tests: new `tests/test_form_blend.py` 4; `test_r23_live.py` passes.
+- Not merged or deployed; takes effect at the next R23 refit after James merges.
+
 ## Dec 31 2026, ~12:50 PM ET (Claude): self-heal reads the failed job's log (self_heal 1.1)
 - First dry run after #219 (self-heal run 53010097096) built the task but could not read the job log: GitHub's logs endpoint redirects to signed storage, and urllib sent the GitHub token there (401). `tools/self_heal.py` 1.1 `job_log` asks without following the redirect, then fetches the signed URL with no token.
 - Secrets (Grok, bridge outbox/222): `RELAY_KEY` added, so failures ring the relay directly (to auto, role dev). `BRIDGE_TOKEN` not added yet (needs a new token limited to the bridge repo); until then tasks arrive as rings, not inbox files.
