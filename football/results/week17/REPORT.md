@@ -1,9 +1,9 @@
 # Week 17 results (football-grade)
 
-Generated 2027-01-01 07:52 ET by `tools/football_grade.py` on GitHub Actions. Football metrics only; no betting or line data.
+Generated 2027-01-01 11:24 ET by `tools/football_grade.py` on GitHub Actions. Football metrics only; no betting or line data.
 Predictions graded are the ones published/frozen BEFORE each kickoff (no look-ahead); only FINAL games are graded.
 
-Games graded: 1 of 1 listed; pending: 0; coverage gaps: 0.
+Games graded: 1 of 16 listed; pending: 15; coverage gaps: 0.
 
 ## Headline
 
@@ -55,3 +55,21 @@ Root-cause tags (a miss can carry several): volume 1
 
 ## Games the winner or margin missed (0)
 
+
+## Pending (not graded; checked again on the next run)
+
+- 2026_17_WAS_JAX: not played yet (kickoff Sat 01-02 16:30 ET)
+- 2026_17_KC_LAC: not played yet (kickoff Sat 01-02 20:00 ET)
+- 2026_17_BUF_MIA: not played yet (kickoff Sun 01-03 13:00 ET)
+- 2026_17_IND_CLE: not played yet (kickoff Sun 01-03 13:00 ET)
+- 2026_17_LA_TB: not played yet (kickoff Sun 01-03 13:00 ET)
+- 2026_17_MIN_NYJ: not played yet (kickoff Sun 01-03 13:00 ET)
+- 2026_17_NO_ATL: not played yet (kickoff Sun 01-03 13:00 ET)
+- 2026_17_NYG_DAL: not played yet (kickoff Sun 01-03 13:00 ET)
+- 2026_17_PIT_TEN: not played yet (kickoff Sun 01-03 13:00 ET)
+- 2026_17_SEA_CAR: not played yet (kickoff Sun 01-03 13:00 ET)
+- 2026_17_LV_ARI: not played yet (kickoff Sun 01-03 16:05 ET)
+- 2026_17_DET_CHI: not played yet (kickoff Sun 01-03 16:25 ET)
+- 2026_17_PHI_SF: not played yet (kickoff Sun 01-03 16:25 ET)
+- 2026_17_DEN_NE: not played yet (kickoff Sun 01-03 20:20 ET)
+- 2026_17_HOU_GB: not played yet (kickoff Mon 01-04 20:15 ET)
