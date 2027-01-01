@@ -157,7 +157,27 @@ def feats_for(st, feats, extra=None):
     return list(feats)
 
 
-def fit_predict(X, feats, stats=KEEP_STATS, extra=None):
+# Form blend (Jan 1 2027, James: "deep analysis on football metrics ... find patterns"). Walk-forward on our graded 2026 lines, weeks 12-17
+# (backtest/form_study/FORM_STUDY_20270101.md): when a player's recent games sit far from our projection, the actual follows the recent
+# games. Blending the median toward recent form cut error on these four stats in held-out weeks (rush att MAE 4.21 -> 3.68; side calls at the
+# old projection 73 of 101). new = pred + a * (w3 * last-3 avg + (1 - w3) * season avg - pred). (a, w3) refit each week by
+# backtest/form_study/run.py. Receptions and yardage lines did not improve, so they are left alone. Off switch: env FIQ_FORM_BLEND=0.
+FORM_BLEND_VERSION = "1.0"
+FORM_BLEND = {"rush att": (0.8, 0.25), "rush yds": (0.7, 0.25), "completions": (0.8, 0.75), "pass att": (0.4, 0.75)}
+
+
+def form_blend(v, l3, season_avg, a, w3):
+    """Blend a median toward the player's recent form. Returns v unchanged when either form number is missing."""
+    try:
+        l3 = float(l3); season_avg = float(season_avg); v = float(v)
+    except (TypeError, ValueError):
+        return v
+    if not (np.isfinite(l3) and np.isfinite(season_avg) and np.isfinite(v)):
+        return v
+    return max(0.0, v + a * (w3 * l3 + (1 - w3) * season_avg - v))
+
+
+def fit_predict(X, feats, stats=KEEP_STATS, extra=None, blend=False):
     from sklearn.ensemble import HistGradientBoostingRegressor
     out = {}
     for st in stats:
@@ -168,6 +188,9 @@ def fit_predict(X, feats, stats=KEEP_STATS, extra=None):
         mdl = HistGradientBoostingRegressor(loss="absolute_error", max_iter=300, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=40, random_state=0)
         mdl.fit(tr[F], tr["y_" + c])
         p = mdl.predict(te[F])
+        if blend and st in FORM_BLEND and os.environ.get("FIQ_FORM_BLEND", "1") != "0" and f"{c}_l3" in te and f"{c}_s" in te:
+            a, w3 = FORM_BLEND[st]
+            p = [form_blend(v, l3, sa, a, w3) for v, l3, sa in zip(p, te[f"{c}_l3"], te[f"{c}_s"])]
         for (i, r), v in zip(te.iterrows(), p):
             out.setdefault((r.team, r.gsis), dict(team=r.team, gsis=r.gsis, player=r.player, stats={}))["stats"][st] = round(float(max(v, 0)), 2)
     return list(out.values())
@@ -205,11 +228,13 @@ def main(argv):
         except Exception as e:  # noqa: BLE001  - a missing source must not stop the weekly refit; base features still work
             print(f"r23 extra: SKIPPED ({type(e).__name__}: {e}); base features only")
             src = extra = None
-    rows = fit_predict(X, feats, extra=extra)
+    rows = fit_predict(X, feats, extra=extra, blend=True)
     names = dict(zip(PL.gsis_id, PL.display_name))
     for r in rows:
         r["name"] = names.get(r["gsis"]) or r["player"]
-    state = dict(version="r23-3" if extra else "r23-2", built=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), season=up[0], week=up[1], stats=KEEP_STATS,
+    fb = os.environ.get("FIQ_FORM_BLEND", "1") != "0"
+    print(f"form blend {FORM_BLEND_VERSION}: {'ON ' + str(FORM_BLEND) if fb else 'OFF (FIQ_FORM_BLEND=0)'}")
+    state = dict(version=("r23-3" if extra else "r23-2") + ("-fb1" if fb else ""), form_blend=FORM_BLEND if fb else None, built=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), season=up[0], week=up[1], stats=KEEP_STATS,
                  feats=len(feats), extra_feats=len(extra or []), rows=rows, rule="median from HistGradientBoosting refit on all completed games; features use earlier games only",
                  backtest="backtest/r23/R23_RESULTS.md (run 49705926508)")
     json.dump(state, open(os.path.join(out, "r23_state.json"), "w"), indent=0)

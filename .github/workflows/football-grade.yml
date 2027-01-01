@@ -136,6 +136,8 @@ jobs:
           # Dec 26 2026 (James: "why didn't our model predict the things that did happen"): plain-code miss review, no AI.
           # Writes weekNN/MISS_REVIEW.md + miss_review.json and adds a "miss_review" summary to grades_status.json for the dashboard.
           python3 "$GITHUB_WORKSPACE/tools/miss_review.py" --results football/results || echo "::warning::miss_review failed"
+          # Jan 1 2027 (James: "deep analysis on football metrics"): weekly football-only form study, free code, no AI (backtest/form_study/run.py 1.0).
+          python3 "$GITHUB_WORKSPACE/backtest/form_study/run.py" --results football/results --out football/results/FORM_STUDY.md >/dev/null || echo "::warning::form_study failed"
           cp -f football/results/grades_status.json "$RUNNER_TEMP/grades_status.json" 2>/dev/null || true
           git add -A
           if git diff --cached --quiet; then echo "no change to commit"; else
