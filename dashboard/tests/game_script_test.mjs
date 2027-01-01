@@ -4,7 +4,7 @@ new Function(fs.readFileSync(new URL("../web/kalshi_combo.js", import.meta.url),
 new Function(fs.readFileSync(new URL("../web/autoslip.js", import.meta.url), "utf8"))();
 const { scriptKeep, scriptSide, autoEdge, AUTO_SCRIPT, autoBuild, AUTO_VERSION } = globalThis.__FIQ_AUTO;
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
-ok(AUTO_VERSION === "2.4" && AUTO_SCRIPT.margin === 6, "v2.4, lopsided = model margin 6+");
+ok(AUTO_VERSION === "2.5" && AUTO_SCRIPT.margin === 6, "v2.4, lopsided = model margin 6+");
 const lop = { winner: "DET", margin: 9.5 }, close = { winner: "DET", margin: 2 };
 // favorite by 6+: its QB throws less; its own rushing is a coin flip (no rule)
 ok(!scriptKeep(lop, "DET", "pass att", "over") && scriptKeep(lop, "DET", "pass att", "under"), "favorite QB: no Yes on pass att, No stays");

@@ -4,6 +4,8 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Dec 31 2026, ~9:30 PM ET: cushion rule + slip grader 1.1 (claude/cushion-rule)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/cushion-rule (draft PR) | STATUS: draft | DEPLOY_ID: none (one dashboard-site-deploy after James merges and says deploy) | TESTS: cushion_rule 12, slip_grades_cushion 10, all dashboard mjs pass | SECRETS_SCAN: clean | CTO_TODO: after merge + James's deploy yes, one dashboard-site-deploy; check AUTO_VERSION 2.5 and /api/slip-grades report has "cushion" and "props" | NOTES: autoslip 2.5 drops 55%+ legs with cushion < 0.20; grader 1.1 tracks it weekly with no AI; evidence private in box-data-mirror.
 ## Dec 28 2026, ~10:30 PM ET: playoff stakes in Quick slips (claude/playoff-stakes)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/playoff-stakes (draft PR) | STATUS: draft | DEPLOY_ID: none (next football-publish rebuilds slate.json with stakes; one dashboard-site-deploy after merge for autoslip 2.2 / app.js 1.6) | TESTS: test_playoff_stakes 6, playoff_stakes_slip 15, all dashboard mjs pass, pytest same 38 fail as main | SECRETS_SCAN: clean | CTO_TODO: after James merges, one dashboard-site-deploy; next publish log should print "PLAYOFF STAKES: playoff_stakes 1.0 on N games"; /data/slate.json export_version 2026.12.28-stakes1 with games[].stakes | NOTES: rules from backtest/LATE_SEASON_FACTORS_20261228.md; projections unchanged.
 ## Dec 28 2026, ~6:45 AM ET: each game into NCB once it ends (claude/postgame-ingest)
