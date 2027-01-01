@@ -137,6 +137,9 @@ jobs:
           # Writes weekNN/MISS_REVIEW.md + miss_review.json and adds a "miss_review" summary to grades_status.json for the dashboard.
           python3 "$GITHUB_WORKSPACE/tools/miss_review.py" --results football/results || echo "::warning::miss_review failed"
           cp -f football/results/grades_status.json "$RUNNER_TEMP/grades_status.json" 2>/dev/null || true
+          # Jan 1 2027 (James: "look at all metrics holistically"): one model per stat over every football feature, walk-forward,
+          # vs our projections (backtest/holistic/run.py 1.0, free nflverse data, no AI, no betting data). Runs at most once a day.
+          timeout 2700 python3 "$GITHUB_WORKSPACE/backtest/holistic/run.py" --results football/results --first 12 --max-age-hours 20 --out football/results/HOLISTIC.md >/dev/null || echo "::warning::holistic model run failed"
           git add -A
           if git diff --cached --quiet; then echo "no change to commit"; else
             git commit -q -m "football-grade: week(s) ${{ steps.weeks.outputs.weeks }} results (run $GITHUB_RUN_ID)" && git push -q origin football-results && echo "pushed results to football-results"

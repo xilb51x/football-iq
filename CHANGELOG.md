@@ -1,5 +1,13 @@
 # Changelog (Football IQ)
 
+## Jan 1 2027, ~4:30 PM ET (Claude): holistic model v1.0 (all football metrics together)
+- James 3:48 PM ET: "Stop looking at individual metrics you need to look at all metrics holistically".
+- `backtest/holistic/` 1.0: `features.py` (one pre-game row per player-week, 196 features: form, usage, team and opponent EPA/pace/PROE/pressure, defense vs position, injuries and vacated usage, rest, venue, weather, game-script matchup; free nflverse 2026, no market lines), `model.py` (scikit-learn gradient boosting per stat: 11 quantiles, Poisson for pass TD, INT, anytime TD; chance of passing a line from earlier out-of-sample misses), `evaluate.py` (walk-forward week by week vs our projections, optional private legs file, SHAP), `run.py` (downloads, skips if the output is under `--max-age-hours` old).
+- Result `HOLISTIC_20270101.md`: lower error than ours on pass yds, pass att, completions, INT, rush att, rush yds, anytime TD; tie on receiving; worse on pass TD. Average of both is best or near best everywhere.
+- `.github/workflows/football-grade.yml`: existing workflow runs it at most once a day after grading and commits `football/results/HOLISTIC.md` (no new workflow, no new package).
+- Tests: `tests/test_holistic.py` (4).
+- Not merged or deployed. Not yet wired into live projections or slips.
+
 ## Dec 31 2026, ~12:50 PM ET (Claude): self-heal reads the failed job's log (self_heal 1.1)
 - First dry run after #219 (self-heal run 53010097096) built the task but could not read the job log: GitHub's logs endpoint redirects to signed storage, and urllib sent the GitHub token there (401). `tools/self_heal.py` 1.1 `job_log` asks without following the redirect, then fetches the signed URL with no token.
 - Secrets (Grok, bridge outbox/222): `RELAY_KEY` added, so failures ring the relay directly (to auto, role dev). `BRIDGE_TOKEN` not added yet (needs a new token limited to the bridge repo); until then tasks arrive as rings, not inbox files.

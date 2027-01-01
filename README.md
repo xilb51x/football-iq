@@ -98,6 +98,9 @@ Player floors/ceilings are the model's own 10th/90th percentile (`football/model
 
 Learned model (R23, live Dec 16 2026; QB pass att, completions and pass yds added Dec 22 2026, r23-2): pass att, completions, pass yds, rush att, rush yds, receptions, rec yds and rush+rec yds predictions come from `football/r23_model.py`, a gradient-boosted model on about 90 football inputs. `football-r23-refit.yml` refits it 5 times a week and writes `r23_state.json` to the football-metrics branch. Off switch: `football/rules/flags_override.json` `r23.enabled`. Backtest: `backtest/r23/R23_RESULTS.md`; against the published numbers on every graded 2026 week: `backtest/r23/R23_VS_PUBLISHED_20261222.md`. Since Dec 23 2026 the runner stats (rush att, rush yds, rush+rec yds) also learn from `football/r23_extra.py` (injury report, defense vs position, opponent offense, FTN charting, Next Gen Stats, PFR advanced; `backtest/r23/R23_EXTRA_20261223.md`).
 
+## Holistic model (Jan 1 2027)
+`backtest/holistic/` trains one model per stat over all football features together and compares it week by week with our projections. See `backtest/holistic/HOLISTIC_20270101.md`.
+
 ## What lives where
 - **Git:** code, config, docs, knowledge, backtest methods and reports.
 - **DuckDB (box):** the warehouse (PBP, logs, snaps, NGS, PFR, FTN, injuries, referees, weather) and the prediction tables.
