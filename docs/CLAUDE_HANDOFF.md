@@ -4,6 +4,8 @@ Newest first. Times are ET. Claude appends one block per finished task (see `CLA
 Grok CTO: after reading a block, update `docs/KNOWLEDGE_TRANSFER.md` if needed, mirror docs to NCB
 (`opsshareddb.reports`), and run the SOP checks.
 
+## Jan 1 2027, ~4:30 PM ET: holistic model v1.0 (claude/holistic-model)
+CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/holistic-model (draft PR) | STATUS: draft | DEPLOY_ID: none | TESTS: test_holistic 4 | SECRETS_SCAN: clean | CTO_TODO: after James merges, check football-grade commits football/results/HOLISTIC.md once a day; next step is wiring holistic chances into autoslip (drop legs it puts under 50%) only on James's word | NOTES: football data only; Kalshi comparison is in box-data-mirror (private).
 ## Dec 28 2026, ~10:30 PM ET: playoff stakes in Quick slips (claude/playoff-stakes)
 CLAUDE-SYNC | REPO: xilb51x/football-iq | PR/COMMIT: claude/playoff-stakes (draft PR) | STATUS: draft | DEPLOY_ID: none (next football-publish rebuilds slate.json with stakes; one dashboard-site-deploy after merge for autoslip 2.2 / app.js 1.6) | TESTS: test_playoff_stakes 6, playoff_stakes_slip 15, all dashboard mjs pass, pytest same 38 fail as main | SECRETS_SCAN: clean | CTO_TODO: after James merges, one dashboard-site-deploy; next publish log should print "PLAYOFF STAKES: playoff_stakes 1.0 on N games"; /data/slate.json export_version 2026.12.28-stakes1 with games[].stakes | NOTES: rules from backtest/LATE_SEASON_FACTORS_20261228.md; projections unchanged.
 ## Dec 28 2026, ~6:45 AM ET: each game into NCB once it ends (claude/postgame-ingest)
