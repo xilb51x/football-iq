@@ -347,6 +347,8 @@ export function publicSlip(row) {
   if (row.updated_at || res.updated_at) out.updated_at = row.updated_at || res.updated_at;
   if (res.message) out.message = res.message;
   for (const k of ["paper_cost_usd", "paper_payout_usd", "pnl_usd", "settled_at"]) if (k in res) out[k] = res[k];
+  // Dec 31 2026: when the trade bot's live permission (NCB lease) ends, so the page can warn days ahead (bot 2.7.4+ writes it)
+  if (typeof res.bot_lease_expiry === "string" && /^\d{4}-\d{2}-\d{2}T/.test(res.bot_lease_expiry)) out.bot_lease_expiry = res.bot_lease_expiry.slice(0, 32);
   return out;
 }
 

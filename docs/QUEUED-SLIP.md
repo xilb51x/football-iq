@@ -117,3 +117,8 @@ Revert the PR. The `slip-draft` blobs are inert without the page code (`current`
 - **All live** asks once: "Switch N queued slips to LIVE? Total stake $X ...". A stake change while any slip is LIVE asks once with the new LIVE total. Paper changes never ask.
 - Bulk edits never send. Submit / Submit all stay separate taps. Each changed slip is saved through the same debounced path as a single edit (dirty + `queueSync` -> `/api/slip-draft`).
 - Test: `node dashboard/tests/slip_bulk_edit_test.mjs` (28 checks).
+
+## Waiting on the bot, slips.js 1.8 (Dec 31 2026)
+- A sent slip the trade bot has not touched (status received/matching, no bot message) 10+ min after it was sent shows "waiting on bot · N min", and a banner above the queue counts them. Display only.
+- The usual cause is the bot's live permission: NCB `778050_bettingdb` > `betting_meta` > `lease:football_trade_bot` > `expiry`. When it passes, every bot run is skipped and nothing is written. Renewing it is James's step.
+- The page also warns 5 days before the permission ends, once the bot stamps `bot_lease_expiry` on the slips it reports (bot 2.7.4+).
