@@ -4,7 +4,7 @@ new Function(fs.readFileSync(new URL("../web/kalshi_combo.js", import.meta.url),
 new Function(fs.readFileSync(new URL("../web/autoslip.js", import.meta.url), "utf8"))();
 const { autoBuild, balanceLegs, autoUsedLegs, autoLegKey, AUTO_MAX_LEGS, AUTO_LEG_REUSE, AUTO_BALANCE, AUTO_VERSION } = globalThis.__FIQ_AUTO;
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
-ok(AUTO_VERSION === "2.4" && AUTO_MAX_LEGS.high === 4 && AUTO_LEG_REUSE === 2, "v2.3: High max 4 legs, one leg on at most 2 slips");
+ok(AUTO_VERSION === "2.5" && AUTO_MAX_LEGS.high === 4 && AUTO_LEG_REUSE === 2, "v2.3: High max 4 legs, one leg on at most 2 slips");
 // ---- High max 4 legs: 92% legs made 7-leg slips under v2.2 (0.92^6 = 61% still cleared the 60% floor)
 const mk = (n, p) => Array.from({ length: n }, (_, i) => ({ line: { line_id: `b${p}_${i}` }, p, t: 1 }));
 ok(balanceLegs(mk(30, 0.92), AUTO_BALANCE.high)[0].length === 6, "v2.2 rule alone: 92% legs -> 6-leg slips");

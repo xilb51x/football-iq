@@ -1,5 +1,14 @@
 # Changelog (Football IQ)
 
+## Dec 31 2026, ~9:30 PM ET (Claude): cushion rule for High and Medium legs (autoslip 2.5); slip grader 1.1
+- James 8:57 PM ET: "keep doing analysis on our football metrics to give better predictions target is 100% ... Over or under the predicted floor/ceiling is what you should consider a hit. Floors are what kalshi gives us and ceilings are what kalshi gives us" (a hit = the stat lands past Kalshi's line on our side).
+- Graded every settled slip leg in NCB against its Kalshi line (Kalshi's own result, or the real stat where Kalshi settled the slip early; the two agree on 1,413 of 1,420). Numbers are private: box-data-mirror `notte/football-trade-bot/reports/KALSHI_LEG_GRADES_20261231.md`.
+- Finding: when the Kalshi strike sits right on top of our projection, the leg hits far below its model chance, in every graded week. Cushion = (prediction - strike) / (ceiling - floor) for Yes, (strike - 0.5 - prediction) / range for No.
+- `dashboard/web/autoslip.js` 2.5: `AUTO_CUSHION` {min 0.20, fromP 0.55}, `autoCushion`, `cushionKeep`; `autoBuild` drops High and Medium candidates (model chance 55%+) under the cushion and counts them in `res.cushion_left`. Low legs and lines with no range (anytime TD) untouched. Threshold chosen on weeks 13-15, checked on week 16. Off switch: `AUTO_CUSHION.min = -Infinity`.
+- `dashboard/netlify/lib/slip_grades.mjs` 1.1 (the */20 Netlify job, no AI): `props` (every leg kind, hit vs model), `cushion` bands, thin-cushion tag in the why-missed text, one panel line comparing thin vs roomy legs.
+- Tests: new `dashboard/tests/cushion_rule_test.mjs` 12, `slip_grades_cushion_test.mjs` 10; AUTO_VERSION asserts moved to 2.5; all dashboard mjs tests pass. `slip_grades_fn_test.mts` needs `@netlify/blobs` (CI).
+- Not deployed. Needs James's merge and deploy yes.
+
 ## Dec 31 2026, ~12:50 PM ET (Claude): self-heal reads the failed job's log (self_heal 1.1)
 - First dry run after #219 (self-heal run 53010097096) built the task but could not read the job log: GitHub's logs endpoint redirects to signed storage, and urllib sent the GitHub token there (401). `tools/self_heal.py` 1.1 `job_log` asks without following the redirect, then fetches the signed URL with no token.
 - Secrets (Grok, bridge outbox/222): `RELAY_KEY` added, so failures ring the relay directly (to auto, role dev). `BRIDGE_TOKEN` not added yet (needs a new token limited to the bridge repo); until then tasks arrive as rings, not inbox files.

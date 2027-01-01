@@ -9,7 +9,16 @@
 
 import { normName } from "./full_dist.mjs";
 
-export const SLIP_GRADES_VERSION = "1.0";
+export const SLIP_GRADES_VERSION = "1.1";   // 1.1 (Dec 31 2026): leg hit rate by prop type and by cushion band, thin-cushion tag on misses
+// v1.1 cushion = how far the Kalshi strike sat from our projection, as a share of our floor-to-ceiling range (same formula as
+// autoslip.js v2.5). Bands let the weekly job show, with no AI, whether legs right on top of our projection keep missing.
+export const CUSHION_BANDS = [["under 0", -Infinity, 0], ["0-0.10", 0, 0.10], ["0.10-0.20", 0.10, 0.20], ["0.20-0.35", 0.20, 0.35], ["0.35+", 0.35, Infinity]];
+export function legCushion(leg, thr) {
+  const m = leg && leg.model || {}, fl = num(m.floor), pr = num(m.prediction), ce = num(m.ceiling), t = num(thr ?? leg.threshold);
+  if (fl === null || pr === null || ce === null || t === null || !(ce > fl)) return null;
+  return (leg.side === "under" ? t - 0.5 - pr : pr - t) / (ce - fl);
+}
+const cushionBand = c => c === null ? "no range" : (CUSHION_BANDS.find(([, lo, hi]) => c >= lo && c < hi) || ["?"])[0];
 // Same chance bands as web/autoslip.js AUTO_TIERS (High 78%+, Medium 55-78%, Low 30-55%).
 export const TIERS = [["High", 0.78, 1.01], ["Medium", 0.55, 0.78], ["Low", 0.30, 0.55]];
 export const BUCKET_ORDER = ["High", "Medium", "Low", "Game winners", "Stack", "Other"];
@@ -86,7 +95,8 @@ const sideWord = (leg, thr) => leg.stat === "game winner" ? `${leg.team} to win`
 export function whyMissed(leg, gl) {
   const t = gl.thr ?? leg.threshold, l = gl.line, who = `${leg.player || leg.team} ${sideWord(leg, t)}`;
   const chance = `${Math.round((num(leg.model_p) || 0) * 100)}%`;
-  if (!l) return `${who} (${chance}): lost; no graded line for this player yet.`;
+  const c = legCushion(leg, t), thin = c !== null && c < 0.10 ? ". Strike sat right on our projection (thin cushion)" : "";   // v1.1
+  if (!l) return `${who} (${chance}): lost; no graded line for this player yet${thin}.`;
   const a = num(l.actual), fl = num(l.floor), pr = num(l.prediction), ce = num(l.ceiling);
   let where = "";
   if (a !== null && pr !== null) {
@@ -95,7 +105,7 @@ export function whyMissed(leg, gl) {
     else where = `inside our range ${fl ?? "?"}-${ce ?? "?"} (projection ${pr})`;
   }
   const tags = [l.tags, l.cause_summary].filter(Boolean).join("; ");
-  return `${who} (${chance}): got ${a ?? "?"}${where ? `, ${where}` : ""}${tags ? `. Cause: ${tags}` : ""}.`;
+  return `${who} (${chance}): got ${a ?? "?"}${where ? `, ${where}` : ""}${tags ? `. Cause: ${tags}` : ""}${thin}.`;
 }
 
 const legSig = l => `${l.line_id}|${l.side}|${l.threshold}`;
@@ -111,7 +121,7 @@ export function gradeSlips(rows, { season, week, lines = [], games = [], now = n
     slips.push({ row, sj, rj, t: Date.parse(row.created_at || sj.created_at) || 0 });
   }
   slips.sort((a, b) => a.t - b.t);
-  const buckets = {}, paper = emptyB(), refused = { n: 0 }, repeats = { slips: 0, won: 0, pnl: 0 }, lost = [], groups = new Map(), seen = new Map();
+  const cush = new Map(), buckets = {}, paper = emptyB(), refused = { n: 0 }, repeats = { slips: 0, won: 0, pnl: 0 }, lost = [], groups = new Map(), seen = new Map();
   const out = { version: SLIP_GRADES_VERSION, generated_at: now, season, week, buckets, paper, refused, repeats, lost_legs: [], patterns: [], games: {} };
   for (const { row, sj, rj } of slips) {
     const st = String(row.status || ""), isPaper = row.paper === true || row.paper === 1 || PAPER.has(st);
@@ -133,6 +143,8 @@ export function gradeSlips(rows, { season, week, lines = [], games = [], now = n
       if (isPaper) continue;
       const gk = `${l.stat}|${l.side}`, gr = groups.get(gk) || { stat: l.stat, side: l.side, n: 0, hit: 0, exp: 0 };
       if (g.won !== null && !repeatOf) { gr.n++; gr.hit += g.won ? 1 : 0; gr.exp += num(l.model_p) || 0; groups.set(gk, gr); }
+      if (g.won !== null && !repeatOf) { const cb = cushionBand(legCushion(l, g.thr)), e = cush.get(cb) || { band: cb, n: 0, hit: 0, exp: 0 };   // v1.1
+        e.n++; e.hit += g.won ? 1 : 0; e.exp += num(l.model_p) || 0; cush.set(cb, e); }
       if (g.won === false && !repeatOf) lost.push({ bucket: b, game_id: l.game_id, player: l.player, stat: l.stat, side: l.side,
         threshold: g.thr, model_p: num(l.model_p), actual: g.actual, why: whyMissed(l, g) });
     }
@@ -152,6 +164,10 @@ export function gradeSlips(rows, { season, week, lines = [], games = [], now = n
   out.patterns = [...groups.values()].filter(g => g.n >= 4 && g.exp - g.hit >= 2)
     .sort((a, b) => (b.exp - b.hit) - (a.exp - a.hit))
     .map(g => ({ stat: g.stat, side: g.side, n: g.n, hit: g.hit, expected: Math.round(g.exp * 10) / 10 }));
+  const rnd = g => ({ ...g, exp: undefined, expected: Math.round(g.exp * 10) / 10 });   // v1.1
+  out.props = [...groups.values()].sort((a, b) => b.n - a.n).map(g => { const { exp, ...r } = rnd(g); return r; });
+  const order = [...CUSHION_BANDS.map(b => b[0]), "no range"];
+  out.cushion = [...cush.values()].sort((a, b) => order.indexOf(a.band) - order.indexOf(b.band)).map(g => { const { exp, ...r } = rnd(g); return r; });
   out.lost_legs = lost.sort((a, b) => (b.model_p || 0) - (a.model_p || 0)).slice(0, 40);
   out.lost_legs_total = lost.length;
   return out;
@@ -168,6 +184,9 @@ export function slipGradeLines(rep) {
   }
   if (rep.repeats && rep.repeats.slips) out.push(`Sent twice: ${rep.repeats.slips} slips repeated an earlier slip's legs (${money(rep.repeats.pnl)})`);
   for (const p of rep.patterns || []) out.push(`Keeps missing: ${p.side === "under" ? "No/under" : "Yes/over"} ${p.stat} hit ${p.hit} of ${p.n} (model expected ${p.expected})`);
+  const thin = (rep.cushion || []).filter(c => c.band === "under 0" || c.band === "0-0.10").reduce((a, c) => ({ n: a.n + c.n, hit: a.hit + c.hit }), { n: 0, hit: 0 });
+  const room = (rep.cushion || []).filter(c => ["0.20-0.35", "0.35+"].includes(c.band)).reduce((a, c) => ({ n: a.n + c.n, hit: a.hit + c.hit }), { n: 0, hit: 0 });
+  if (thin.n && room.n) out.push(`Cushion: legs on top of our projection hit ${thin.hit} of ${thin.n}; legs with room hit ${room.hit} of ${room.n}`);   // v1.1
   for (const l of (rep.lost_legs || []).slice(0, 8)) out.push(`Missed: ${l.why}`);
   return out;
 }

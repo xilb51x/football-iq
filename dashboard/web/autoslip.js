@@ -96,8 +96,16 @@
 //   "Script edge" Quick slips (autoEdge) build 2-leg slips from only those three legs, across different games: 489 legs
 //   hit 62% at the strike next to our projection; random 2-leg slips of them were up 11 of 16 weeks.
 //   Off switch: a slate game without margin/winner keeps every leg and makes no Script edge leg.
+// v2.5 (Dec 31 2026, James: "keep doing analysis ... target is 100%"; a hit = the stat lands past Kalshi's line on our side):
+//   cushion rule. Evidence is private (real slips): box-data-mirror notte/football-trade-bot/reports/
+//   KALSHI_LEG_GRADES_20261231.md. Cushion = how far the Kalshi strike sits from our projection, as a share of our own
+//   floor-to-ceiling range (Yes: (prediction - strike) / range; No: (strike - 0.5 - prediction) / range). Legs whose strike
+//   sits right on top of our projection hit far below their model chance in every graded week (13-16), while legs with room
+//   hit near it. So a High or Medium leg (model chance 55%+) needs cushion >= AUTO_CUSHION.min. Chosen on weeks 13-15,
+//   checked on week 16. Low (upside) legs and lines with no range (anytime TD) are not touched.
+//   Off switch: AUTO_CUSHION.min = -Infinity.
 "use strict";
-const AUTO_VERSION = "2.4";   // 2.4 (Dec 29 2026): game script rule, no pass TD Yes. 2.3 (Dec 29 2026): High slips max 4 legs; one leg on at most 2 slips. 2.2 (Dec 28 2026, James): playoff stakes rules. 2.1: Game winners Quick slip (60%+ picks on one slip). 2.0: Submit all, no pop-ups
+const AUTO_VERSION = "2.5";   // 2.5 (Dec 31 2026): cushion rule for High and Medium legs. 2.4 (Dec 29 2026): game script rule, no pass TD Yes. 2.3 (Dec 29 2026): High slips max 4 legs; one leg on at most 2 slips. 2.2 (Dec 28 2026, James): playoff stakes rules. 2.1: Game winners Quick slip (60%+ picks on one slip). 2.0: Submit all, no pop-ups
 const AUTO_WIN = { min: 0.60, weak: 0.65, label: "Game winners" };   // v2.1 rules (backtest/GAME_WINNERS_BT_20261226.md)
 const AUTO_BALANCE = { high: 0.60, medium: 0.35, low: 0.20 };   // v1.9: lowest combined model chance one slip of the tier may have
 const AUTO_MAX_SLIPS = 5;                                        // v1.9: slips per tap (the best legs first)
@@ -157,6 +165,18 @@ function scriptKeep(g, team, stat, side) {
   if (stat === "pass TD" && side === "over") return false;
   const want = scriptSide(g, team, stat);
   return want === null || side === want;
+}
+// v2.5: cushion rule (see header). l = slate line with floor / prediction / ceiling, x = {t, p, side}.
+const AUTO_CUSHION = { min: 0.20, fromP: 0.55 };
+function autoCushion(l, t, side) {
+  const fl = Number(l && l.floor), pr = Number(l && l.prediction), ce = Number(l && l.ceiling), k = Number(t);
+  if (!l || l.floor == null || l.prediction == null || l.ceiling == null || ![fl, pr, ce, k].every(isFinite) || !(ce > fl)) return null;
+  return (side === "over" ? pr - k : k - 0.5 - pr) / (ce - fl);
+}
+function cushionKeep(l, x) {
+  if (!(x.p >= AUTO_CUSHION.fromP)) return true;
+  const c = autoCushion(l, x.t, x.side);
+  return c === null || c >= AUTO_CUSHION.min;
 }
 const autoPlayerStat = x => `${x.line.game_id}|${x.line.team}|${String(x.line.player || "").toLowerCase()}|${x.line.stat}`;
 // v1.4: best legs first, at most one leg per player+stat category (different categories for the same player allowed),
@@ -321,6 +341,7 @@ function autoBuild(o) {
     const g = stakesOf.get(l.game_id), st = g && g.stakes && g.stakes[l.team];   // v2.2
     if (st) { const n0 = c.length; c = c.filter(x => stakesKeep(st, g.stakes.week, x.side, x.p)); res.stakes_left += n0 - c.length; }
     { const n0 = c.length; c = c.filter(x => scriptKeep(g, l.team, l.stat, x.side)); res.script_left = (res.script_left || 0) + n0 - c.length; }   // v2.4
+    { const n0 = c.length; c = c.filter(x => cushionKeep(l, x)); res.cushion_left = (res.cushion_left || 0) + n0 - c.length; }   // v2.5
     if (c.length) byLine.set(l, c);
   }
   // ---- tiers
@@ -575,4 +596,4 @@ function autoInit() {
   document.addEventListener("click", () => setTimeout(autoRender, 0), true);   // follow the game filter chips
 }
 if (typeof document !== "undefined" && typeof S !== "undefined") autoInit();
-globalThis.__FIQ_AUTO = { scriptKeep, scriptSide, autoEdge, AUTO_SCRIPT, autoUsedLegs, autoLegKey, AUTO_MAX_LEGS, AUTO_LEG_REUSE, autoBuild, stakesKeep, AUTO_STAKES, autoWinners, AUTO_WIN, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, oneDirection, leanSide, chooseBest, splitLegs, balanceLegs, autoSubmittable, AUTO_BALANCE, AUTO_MAX_SLIPS, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };
+globalThis.__FIQ_AUTO = { cushionKeep, autoCushion, AUTO_CUSHION, scriptKeep, scriptSide, autoEdge, AUTO_SCRIPT, autoUsedLegs, autoLegKey, AUTO_MAX_LEGS, AUTO_LEG_REUSE, autoBuild, stakesKeep, AUTO_STAKES, autoWinners, AUTO_WIN, autoRefreshSlips, autoRefreshCore, parseAutoName, autoLegSig, autoWeather, AUTO_TIERS, AUTO_CAPS, sizeTier, oneDirection, leanSide, chooseBest, splitLegs, balanceLegs, autoSubmittable, AUTO_BALANCE, AUTO_MAX_SLIPS, autoLegBytes, AUTO_SPLIT, AUTO_VERSION, AUTO_NOTE };
